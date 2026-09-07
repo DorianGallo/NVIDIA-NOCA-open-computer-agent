@@ -1,0 +1,72 @@
+[llm_gateway]
+model = "nemocua/general"
+base_url = "https://inference.local/v1"
+api_key = "dummy"
+max_output_tokens = 16384
+context_window = 128000
+temperature = 0
+
+[llm_gateway.planning]
+model = "nemocua/planning"
+base_url = "https://inference.local/v1"
+api_key = "dummy"
+max_output_tokens = 16384
+context_window = 128000
+temperature = 0
+
+[llm_gateway.vision]
+model = "nemocua/general"
+base_url = "https://inference.local/v1"
+api_key = "dummy"
+max_output_tokens = 16384
+context_window = 128000
+temperature = 0
+
+[llm_gateway.reasoning]
+model = "nemocua/planning"
+base_url = "https://inference.local/v1"
+api_key = "dummy"
+max_output_tokens = 16384
+context_window = 128000
+temperature = 0
+
+[parser]
+enabled = false
+model = "nemocua/parser"
+base_url = "https://inference.local/v1/completions"
+api_key = "dummy"
+timeout = 30
+
+[role]
+storage_path = "/sandbox/.role_storage"
+
+[sandbox]
+use_sandbox = false
+base_image = "ubuntu:22.04"
+work_dir = "/sandbox/workspace"
+memory_limit = "1024M"
+cpu_limit = 1.0
+timeout = 900
+network_enabled = true
+
+[memory]
+enabled = false
+
+[tool_servers]
+base_host = "services-vm"
+computer_use_port = 8000
+browser_use_port = 8001
+terminal_use_port = 8002
+computer_use_scheme = "http"
+browser_use_scheme = "https"
+terminal_use_scheme = "https"
+auth_header = "Authorization"
+auth_token = ""
+
+[vnc]
+enabled = false
+
+[agent_fallbacks]
+default = "default"
+terminal_use = "computer_use"
+computer_use = "terminal_use"

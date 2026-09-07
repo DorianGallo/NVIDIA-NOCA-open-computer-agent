@@ -1,0 +1,28 @@
+version: 2
+
+builds:
+  - id: nemocua
+    main: .
+    binary: nemocua
+    ldflags:
+      - -s -w
+      - -X github.com/nvidia/nemocua-cli/internal/buildinfo.Version={{.Version}}
+      - -X github.com/nvidia/nemocua-cli/internal/buildinfo.Commit={{.Commit}}
+      - -X github.com/nvidia/nemocua-cli/internal/buildinfo.Date={{.Date}}
+    goos:
+      - linux
+      - darwin
+    goarch:
+      - amd64
+      - arm64
+
+archives:
+  - id: default
+    format: tar.gz
+    name_template: "nemocua_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+
+checksum:
+  name_template: "checksums.txt"
+
+changelog:
+  sort: asc

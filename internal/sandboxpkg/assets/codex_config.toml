@@ -1,0 +1,14 @@
+profile = "lumina"
+
+[profiles.lumina]
+model = "nemocua/general"
+model_provider = "lumina_proxy"
+approval_policy = "on-request"
+sandbox_mode = "danger-full-access"
+model_reasoning_effort = "high"
+
+[model_providers.lumina_proxy]
+name = "Lumina OpenAI-Compatible Provider"
+base_url = "https://inference.local/v1"
+env_key = "LUMINA_PROVIDER_API_KEY"
+wire_api = "responses"

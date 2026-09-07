@@ -1,0 +1,66 @@
+# Run GitHub Actions locally with act
+
+[`act`](https://github.com/nektos/act) runs the repository's GitHub Actions jobs in Docker containers. The checked-in `.actrc` selects `.github/workflows/ci.yml` and a runner image with the tools needed by the Go and documentation jobs.
+
+## Prerequisites
+
+- Docker Engine, Docker Desktop, Colima, or another Docker-compatible daemon.
+- `act` 0.2.89 or newer.
+- At least 4 CPUs and 4 GB of memory available to the Docker VM. The Docusaurus production build can fail or stall with a smaller limit.
+
+On macOS with Homebrew and Colima:
+
+```bash
+brew install act colima docker
+colima start --cpu 4 --memory 4
+```
+
+Verify the setup:
+
+```bash
+act --version
+docker info
+```
+
+## Run CI
+
+From the repository root:
+
+```bash
+# List the jobs act finds.
+act --list
+
+# Validate planning without running containers.
+act pull_request --dryrun
+
+# Run all pull-request jobs.
+act pull_request
+
+# Run one job.
+act pull_request --job go
+act pull_request --job docs
+```
+
+The first run may download the runner image, action implementations, Go toolchain, and Node dependencies.
+
+## Architecture behavior
+
+The repository intentionally does not set `--container-architecture` in `.actrc`. Docker therefore runs the CI container using the host VM's native architecture: arm64 with an arm64 Colima/Docker VM on Apple Silicon, and amd64 on an amd64 host. GitHub-hosted `ubuntu-latest` remains amd64, so the hosted workflow still validates amd64.
+
+To explicitly try the amd64 container on an arm64 host:
+
+```bash
+act pull_request --container-architecture linux/amd64
+```
+
+That mode uses emulation and may be slower or fail in toolchains that do not behave reliably under emulation. Use the default native mode for routine local CI and GitHub Actions for the authoritative hosted amd64 result.
+
+## Secrets and event data
+
+The current CI workflow does not require secrets. If a future workflow does, keep local values in `.act.secrets`, `.act.vars`, or `.act.event.json`; these files are ignored by Git. Never commit credentials.
+
+```bash
+act pull_request --secret-file .act.secrets
+```
+
+Local `act` success is a fast compatibility check, not a replacement for GitHub's required status checks.

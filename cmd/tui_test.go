@@ -1,0 +1,29 @@
+package cmd
+
+import (
+	"testing"
+)
+
+func TestTUICommandRegistered(t *testing.T) {
+	for _, c := range rootCmd.Commands() {
+		if c.Name() == "tui" {
+			return
+		}
+	}
+	t.Fatal("root command missing subcommand \"tui\"")
+}
+
+func TestPersistentCLIArgs(t *testing.T) {
+	orig := cfgFile
+	t.Cleanup(func() { cfgFile = orig })
+
+	cfgFile = ""
+	if got := persistentCLIArgs(); got != nil {
+		t.Fatalf("persistentCLIArgs() = %#v, want nil", got)
+	}
+
+	cfgFile = "/tmp/nemocua.yaml"
+	if got := persistentCLIArgs(); len(got) != 2 || got[0] != "--config" || got[1] != "/tmp/nemocua.yaml" {
+		t.Fatalf("persistentCLIArgs() = %#v, want [--config /tmp/nemocua.yaml]", got)
+	}
+}

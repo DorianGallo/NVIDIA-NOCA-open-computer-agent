@@ -1,0 +1,3 @@
+name: nemocua-ubuntu-24.04
+description: Minimal Ubuntu 24.04 sandbox package for NeMoCUA managed lifecycle.
+version: 0.1.0

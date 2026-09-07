@@ -1,0 +1,46 @@
+version: 1
+
+network_policies:
+  allow_github_downloads:
+    name: github-downloads
+    endpoints:
+      - host: github.com
+        port: 443
+      - host: api.github.com
+        port: 443
+      - host: release-assets.githubusercontent.com
+        port: 443
+    binaries:
+      - path: /usr/local/bin/codex*
+      - path: /usr/local/lib/node_modules/@openai/codex/bin/codex.js
+      - path: /usr/bin/curl
+  allow_tiktoken_downloads:
+    name: tiktoken-downloads
+    endpoints:
+      - host: openaipublic.blob.core.windows.net
+        port: 443
+    binaries:
+      - path: /usr/local/bin/codex*
+      - path: /usr/local/lib/node_modules/@openai/codex/bin/codex.js
+      - path: /usr/local/bin/uvicorn*
+      - path: /usr/local/bin/python*
+      - path: /usr/bin/bash*
+      - path: /usr/bin/curl
+filesystem_policy:
+  include_workdir: true
+  read_only:
+    - /
+  read_write:
+    - /tmp
+    - /sandbox
+    - /app
+    - /app/logs
+    - /app/detection_output
+    - /app/som_output
+    - /app/workspace
+    - /dev/null
+landlock:
+  compatibility: best_effort
+process:
+  run_as_user: sandbox
+  run_as_group: sandbox

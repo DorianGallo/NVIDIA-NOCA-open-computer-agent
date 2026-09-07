@@ -1,154 +1,149 @@
-# __NVIDIA_OSS__ Standard Repo Template
+# NeMoCUA CLI
 
-This README file is from the NVIDIA_OSS standard repo template of [PLC-OSS-Template](https://github.com/NVIDIA-GitHub-Management/PLC-OSS-Template?tab=readme-ov-file). It provides a list of files in the PLC-OSS-Template and guidelines on how to use (clone and customize) them.
+NeMoCUA is a command-line interface for provisioning virtual machines, managing OpenShell sandboxes, routing model requests, and running computer-use agent tasks.
 
-**Upon completing the customization for the project repo, the repo admin should replace this README template with the project specific README file.**
+> [!IMPORTANT]
+> This repository is being prepared for its initial public source release. The CLI builds and its unit tests run without NVIDIA-internal access. Managed sandbox workflows require access to the NeMoCUA image on GHCR, and complete workflows require compatible model-provider configuration. See [Open-source readiness](OPEN_SOURCE_CHECKLIST.md) before publishing.
 
-- Files (org-wide templates in the NVIDIA .github org repo; per-repo overrides allowed) in [PLC-OSS-Template](https://github.com/NVIDIA-GitHub-Management/PLC-OSS-Template?tab=readme-ov-file)
+## Features
 
-   - Root 
-     - README.md skeleton (CTA + Quickstart + Support/Security/Governance links) 
-     - LICENSE (Apache 2.0 by default)
-        - For other licenses, see the [Confluence page](https://confluence.nvidia.com/pages/viewpage.action?pageId=788418816) for other licenses
-        - CLA.md file (delete if not using MIT or BSD licenses)
-     - CODE_OF_CONDUCT.md 
-     - SECURITY.md (vuln reporting path) 
-     - CONTRIBUTING.md (base; repo can add specifics)
-     - SUPPORT.md (Support levels/channels)
-     - GOVERNANCE.md (baseline; repo may extend)
-     - CITATION.md (for projects that need citation)
+- Create and manage local Multipass virtual machines or register existing SSH hosts.
+- Create, inspect, link, edit, and remove OpenShell-managed agent sandboxes.
+- Run the default NeMoCUA agent runtime or Codex in a managed sandbox.
+- Configure a local model router with provider profiles and model aliases.
+- Run persistent tasks against a sandbox and inspect task or sandbox logs.
+- Use the bundled NeMoCUA agent skill from supported coding-agent environments.
 
-   - .github/ 
-     - ISSUE_TEMPLATE/ (<https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/configuring-issue-templates-for-your-repository>)
-       - bug.yml, feature.yml, task.yml, config.yml 
-     - PULL_REQUEST_TEMPLATE.md (<https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/creating-a-pull-request-template-for-your-repository>)
-     - workflows/
-     - Note: workflow-templates/ for starter workflows should live in the org-level .github repo, not per-repo
+## Requirements
 
-   - Repo-specific (not org-template, maintained by the team)
-     - CODEOWNERS (place at .github/CODEOWNERS or repo root)
-     - CHANGELOG.md (or RELEASE.md) 
-     - ROADMAP.md 
-     - MAINTAINERS.md 
-     - NOTICE or THIRD_PARTY_NOTICES / THIRD_PARTY_LICENSES (dependency specific)
-     - Build/package files (CMake, pyproject, Dockerfile, etc.)
+- Go 1.26.1 or newer to build from source.
+- Linux or macOS.
+- Docker Engine, Docker Desktop, Colima, or another compatible Docker API for sandbox workflows.
+- Access to `ghcr.io/nvidia/nemocua:latest`; authenticate Docker to `ghcr.io` first if your account requires it.
+- [OpenShell](https://github.com/NVIDIA/OpenShell) v0.0.106 for managed sandbox workflows.
+- Multipass for locally managed VM workflows, or SSH access to an existing machine.
 
-   - Recommended structure and hygiene
-     - docs/
-     - examples/
-     - tests/
-     - scripts/
-     - Container/dev env: Dockerfile, docker/, .devcontainer/ (optional)
-     - Build/package (language-specific):
-       - Python: pyproject.toml, setup.cfg/setup.py, requirements.txt, environment.yml
-       - C++: CMakeLists.txt, cmake/, vcpkg.json
-     - Repo hygiene: .gitignore, .gitattributes, .editorconfig, .pre-commit-config.yaml, .clang-format
+Some features have additional environment-specific requirements. Run `nemocua <command> --help` before using a workflow against real infrastructure.
 
+## Build from source
 
-## Usage of [PLC-OSS-Template](https://github.com/NVIDIA-GitHub-Management/PLC-OSS-Template?tab=readme-ov-file) for NEW NVIDIA OSS repos
-
-1. Clone the [PLC-OSS-Template](https://github.com/NVIDIA-GitHub-Management/PLC-OSS-Template?tab=readme-ov-file)
-2. Find/replace all in the clone of `___PROJECT___` and `__PROJECT_NAME__` with the name of the specific project.
-3. Inspect all files to make sure all replacements work and update text as needed
-
-
-**What you can reuse immediately**
-- CODE_OF_CONDUCT.md
-- SECURITY.md
-- CONTRIBUTING.md (base)
-- .github/ISSUE_TEMPLATE/.yml (bug/feature/task + config.yml)
-- .github/PULL_REQUEST_TEMPLATE.md
-- Reusable workflows 
-
-**What you must customize per repo**
-- README.md: copy the skeleton and fill in product-specific details (Quickstart, Requirements, Usage, Support level, links)
-- LICENSE: check file is correct, update year, consult Confluence for alternatives https://confluence.nvidia.com/pages/viewpage.action?pageId=788418816, add CLA.md only if your license/process requires it
-- CODEOWNERS: replace <TEAM> with your GitHub team handle(s). Place at .github/CODEOWNERS (or repo root)
-- MAINTAINERS.md: list maintainers names/roles, escalation path
-- CHANGELOG.md (or RELEASE.md): track releases/changes
-- SUPPORT.md: Update for your project
-- ROADMAP.md (optional): upcoming milestones
-- NOTICE / THIRD_PARTY_NOTICES (if you ship third‑party content)
-- Build/package files (CMake/pyproject/Dockerfile/etc.), tests/, docs/, examples/, scripts/ as appropriate
-- Workflows: Edit if you need custom behavior 
-
-
-4. Change git origin to point to new repo and push
-5. Remove the line break below and everything above it
-
-## Usage for existing NVIDIA OSS repos
-
-1. Follow the steps above, but add the files to your existing repo and merge
-
-<!-- REMOVE THE LINE BELOW AND EVERYTHING ABOVE -->
------------------------------------------
-# [Project Title]
-One-sentence value proposition for users. Who is it for, and why it matters. 
-
-# Overview
-What the project does? Why the project is useful?
-Provide a brief overview, highlighting key features or problem-solving capabilities.
-
-# Getting Started
-Guide users on how they can get started with the project. This should include basic installation step, quick-start examples 
 ```bash
-# Option A: Package manager (pip/conda/npm/etc.)
-<copy-paste install>
-
-# Option B: Container
-docker run <image> <args>
-
-# Verify (hello world)
-<one-liner or ~10-line example>
+git clone https://github.com/NVIDIA/NemoCUA.git
+cd NemoCUA
+go build -o nemocua .
+./nemocua --help
 ```
-# Requirements
-Include a list of pre-requisites. 
-- OS/Arch: <summary or link to full matrix>
-- Runtime/Compiler: <versions>
-- GPU/Drivers (if applicable): CUDA <ver>, driver <ver>, etc.
 
-# Usage
+No public binary release is assumed by these instructions. Public release packaging will be added separately after the release and dependency reviews in [OPEN_SOURCE_CHECKLIST.md](OPEN_SOURCE_CHECKLIST.md) are complete.
+
+## Quick start
+
+The following shows the shape of a managed workflow. It requires the relevant Docker, OpenShell, model-provider, and VM configuration.
+
 ```bash
-# Minimal runnable snippet (≤20 lines)
-<code>
+# Create or register a VM.
+nemocua vm create
+
+# Configure authentication and the model router.
+nemocua auth setup
+nemocua router setup
+nemocua router start
+
+# Create a sandbox and link it to a VM.
+nemocua sandbox create
+nemocua sandbox link <sandbox-name> <vm-name>
+
+# Run a task and inspect its logs.
+nemocua task run <sandbox-name> --prompt "Describe the desktop"
+nemocua task logs <task-id>
 ```
-- More examples/tutorials: <link>
-- API reference: <link>
 
-# Performance (Optional)
-Summary of benchmarks; link to detailed results and hardware used.
+Use `--pull-policy always`, `--pull-policy missing`, or `--pull-policy never` with `nemocua sandbox create` when you need to override the default sandbox-image refresh behavior.
 
-## Releases & Roadmap 
-- Releases/Changelog: <link>
-- (Optional) Next milestones or link to `ROADMAP.md`.
-  
-# Contribution Guidelines
-- Start here: `CONTRIBUTING.md`
-- Code of Conduct: `CODE_OF_CONDUCT.md`
-- Development quickstart (build/test):
+Managed sandbox creation pulls `ghcr.io/nvidia/nemocua:latest` directly through Docker. NeMoCUA uses the host's normal Docker credential store and does not perform a separate registry login. `--base-tag <tag>` selects the corresponding `ghcr.io/nvidia/nemocua:<tag>` image; `--codex` selects `ghcr.io/nvidia/nemocua:codex-v1`.
+
+## Main command groups
+
+| Command | Purpose |
+| --- | --- |
+| `nemocua auth` | Configure credentials and authentication. |
+| `nemocua config` | Inspect and update CLI configuration. |
+| `nemocua gateway` | Manage the OpenShell gateway lifecycle. |
+| `nemocua router` | Configure and operate the local model router. |
+| `nemocua sandbox` | Create and manage agent sandboxes. |
+| `nemocua task` | Run persistent tasks and inspect task logs. |
+| `nemocua vm` | Create, register, inspect, and remove target machines. |
+
+Run `nemocua help`, `nemocua <command> --help`, or `nemocua <command> -h` for the authoritative command reference.
+
+## Service packages for registered machines
+
+The `nemocua vm add` workflow detects the remote platform, downloads the matching NeMoCUA services archive, verifies and caches it, uploads it over SSH, and starts the packaged service binaries directly on the registered machine.
+
+Service packages are published as assets on [NVIDIA/NemoCUA GitHub Releases](https://github.com/NVIDIA/NemoCUA/releases) under tags named `services-v<version>`. Set `nemocua_services_version` in `~/.nemocua/config.yaml` or pass `--service-tag <version>` to pin a release such as `0.0.66-dev-v35`. If no version is configured, the CLI selects the newest published service release containing the required platform asset. Downloaded packages are SHA-256 verified when GitHub publishes an asset digest and cached under `~/.nemocua/cache/services/`.
+
+Public release assets require no authentication. While the repository is private, first authenticate with `gh auth login`; the CLI retries a failed anonymous GitHub request using `GH_TOKEN`, `GITHUB_TOKEN`, or the active GitHub CLI login. The token is sent only over HTTPS to `api.github.com` or `github.com` and is never persisted by NeMoCUA.
+
+## Configuration and local state
+
+User-level configuration and state live under `~/.nemocua/`, including:
+
+- `config.yaml` for CLI settings;
+- `sandboxes.yaml` and `vms.yaml` for managed resource records;
+- `router.yaml` for model-router configuration;
+- `cache/services/` for downloaded service packages; and
+- runtime manifests and logs created by individual workflows.
+
+Do not commit real credentials, generated state, private certificates, or logs. Configuration values can also be provided by the environment; consult command help and the implementation for the currently supported names.
+
+## Development
+
+For the quickest setup, open the repository in its checked-in [Dev Container](docs/dev-container.md). It provides Go 1.26, Node.js 20, Docker tooling, GitHub CLI, and `act`; the initial setup downloads the project dependencies.
+
+Run the standard checks from the repository root:
+
 ```bash
-<clone> && <deps> && <build/test>
+go test ./...
+go vet ./...
+go build ./...
 ```
-## Governance & Maintainers
-- Governance: `GOVERNANCE.md`
-- Maintainers: <team/handles>
-- Labeling/triage policy: <link>
 
-## Security
-- Vulnerability disclosure: `SECURITY.md`
-- Do not file public issues for security reports.
+Run the same GitHub Actions workflow locally with [`act`](https://github.com/nektos/act):
 
-## Support
-- Level: <Experimental | Maintained | Stable>
-- How to get help: Issues/Discussions/<channel link>
-- Response expectations (if any).
+```bash
+act pull_request
+```
 
-# Community
-Provide the channel for community communications.
+The checked-in `.actrc` uses the Docker host's native architecture. This is especially useful on Apple Silicon, where it avoids amd64 emulation. Setup details and targeted commands are in [docs/local-github-actions.md](docs/local-github-actions.md).
 
-# References
-Provide a list of related references
+The documentation site is under `hosted_docs/`:
 
-# License
-This project is licensed under the [NAME HERE] License - see the LICENSE.md file for details
-- License: <link>
+```bash
+cd hosted_docs
+npm ci
+npm run build
+```
+
+## Architecture
+
+```text
+nemocua CLI
+├── OpenShell gateway and managed sandboxes
+├── local model router and provider configuration
+├── task state, logs, and sandbox-to-VM links
+└── Multipass or SSH-managed target machines
+```
+
+The Cobra command layer is in `cmd/`; implementation packages are under `internal/`; the Docusaurus documentation is under `hosted_docs/`; and the distributable agent skill is under `agent_skills/`.
+
+## Contributing and support
+
+Before contributing, read [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [GOVERNANCE.md](GOVERNANCE.md). Use GitHub Issues for reproducible bugs, feature requests, and maintainer tasks. For usage support, see [SUPPORT.md](SUPPORT.md).
+
+Do not disclose security vulnerabilities in public issues. Follow [SECURITY.md](SECURITY.md) to report them privately to NVIDIA.
+
+## License
+
+Copyright © 2026 NVIDIA Corporation. Licensed under the [Apache License 2.0](LICENSE).
+
+Third-party dependencies and attribution are documented in [THIRD_PARTY_DEPENDENCIES.csv](THIRD_PARTY_DEPENDENCIES.csv) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
