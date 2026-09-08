@@ -1,0 +1,114 @@
+name: Release
+
+on:
+  release:
+    types:
+      - published
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+env:
+  GO_VERSION: 1.26.1
+
+jobs:
+  build:
+    if: startsWith(github.event.release.tag_name, 'v')
+    name: Build ${{ matrix.goos }}/${{ matrix.goarch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - goos: linux
+            goarch: amd64
+            runner: '["self-hosted", "Linux", "X64", "amd64"]'
+          - goos: darwin
+            goarch: amd64
+            runner: '["self-hosted", "Linux", "X64", "amd64"]'
+          - goos: linux
+            goarch: arm64
+            runner: '["self-hosted", "Linux", "ARM64"]'
+          - goos: darwin
+            goarch: arm64
+            runner: '["self-hosted", "Linux", "ARM64"]'
+    runs-on: ${{ fromJSON(matrix.runner) }}
+    steps:
+      - name: Check out release tag
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+
+      - name: Build and package
+        id: package
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_CREATED_AT: ${{ github.event.release.created_at }}
+          TARGET_GOOS: ${{ matrix.goos }}
+          TARGET_GOARCH: ${{ matrix.goarch }}
+        run: |
+          set -euo pipefail
+
+          if [[ ! "${RELEASE_TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-dev-v[0-9]+)?$ ]]; then
+            echo "Unsupported CLI release tag: ${RELEASE_TAG}" >&2
+            exit 1
+          fi
+
+          version="${RELEASE_TAG#v}"
+          commit="$(git rev-parse HEAD)"
+          build_date="${RELEASE_CREATED_AT:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
+          archive="nemocua_${version}_${TARGET_GOOS}_${TARGET_GOARCH}.tar.gz"
+          ldflags="-s -w -X github.com/nvidia/nemocua-cli/internal/buildinfo.Version=${version} -X github.com/nvidia/nemocua-cli/internal/buildinfo.Commit=${commit} -X github.com/nvidia/nemocua-cli/internal/buildinfo.Date=${build_date}"
+
+          mkdir -p dist package
+          CGO_ENABLED=0 GOOS="${TARGET_GOOS}" GOARCH="${TARGET_GOARCH}" \
+            go build -trimpath -ldflags "${ldflags}" -o package/nemocua .
+          chmod 0755 package/nemocua
+          tar -C package -czf "dist/${archive}" nemocua
+
+          echo "archive=${archive}" >> "${GITHUB_OUTPUT}"
+
+      - name: Upload packaged binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: dist/${{ steps.package.outputs.archive }}
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    if: startsWith(github.event.release.tag_name, 'v')
+    name: Publish release assets
+    needs:
+      - build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download packaged binaries
+        uses: actions/download-artifact@v5
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+
+      - name: Generate checksums
+        working-directory: dist
+        run: sha256sum nemocua_*.tar.gz > checksums.txt
+
+      - name: Upload assets to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "${RELEASE_TAG}" dist/*.tar.gz dist/checksums.txt --clobber --repo "${GITHUB_REPOSITORY}"

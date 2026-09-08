@@ -233,7 +233,7 @@ nemocua task start <sandbox> --task-id demo-task --query "open settings"`}</Code
           <div className="heroShell">
             <h2 className="sectionTitle brandText">Public releases</h2>
             <p className="sectionSubtitle">
-              Public binary packaging will be added after the initial source, dependency, and release reviews are complete.
+              Versioned GitHub Releases provide verified CLI archives for supported Linux and macOS systems.
             </p>
             <div className="grid2">
               <Card title="Source">
@@ -243,7 +243,7 @@ nemocua task start <sandbox> --task-id demo-task --query "open settings"`}</Code
                   <span>GitHub</span>
                 </a>
               </Card>
-              <Card title="Planned release content">
+              <Card title="Release content">
                 <ul className="featureList">
                   <li>Linux and macOS archives for amd64 and arm64.</li>
                   <li>Checksums and build provenance.</li>

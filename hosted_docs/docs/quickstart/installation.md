@@ -11,7 +11,7 @@ Install the latest published CLI release:
 curl -fsSL https://raw.githubusercontent.com/NVIDIA/NemoCUA/main/scripts/install.sh | sh
 ```
 
-Set `NEMOCUA_INSTALL_VERSION=v<version>` to select an exact GitHub release or `NEMOCUA_INSTALL_DIR` to change the destination from `~/.local/bin`. The installer selects the versioned GoReleaser archive for the host platform from `checksums.txt` and verifies it before installation.
+Set `NEMOCUA_INSTALL_VERSION=v<version>` to select an exact GitHub release or `NEMOCUA_INSTALL_DIR` to change the destination from `~/.local/bin`. The installer selects the versioned release archive for the host platform from `checksums.txt` and verifies it before installation.
 
 Alternatively, build the current source release:
 
@@ -22,7 +22,7 @@ go build -o nemocua .
 ./nemocua --help
 ```
 
-The installation script requires a published GitHub release. GitHub release automation, signing, and provenance remain tracked in `OPEN_SOURCE_CHECKLIST.md`.
+The installation script requires a published GitHub release. Release automation produces the four supported platform archives and SHA-256 checksums; signing and provenance remain tracked in `OPEN_SOURCE_CHECKLIST.md`.
 
 ## Install Agent Skill
 

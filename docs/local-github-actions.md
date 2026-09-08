@@ -64,3 +64,14 @@ act pull_request --secret-file .act.secrets
 ```
 
 Local `act` success is a fast compatibility check, not a replacement for GitHub's required status checks.
+
+## Release builds
+
+Release packaging is defined in `.github/workflows/release.yml` and runs only on GitHub when a release is published. CLI tags must match `vX.Y.Z` or `vX.Y.Z-dev-vN`; service release tags such as `services-v0.0.66-dev-v35` skip the CLI build jobs.
+
+The build matrix uses the repository's self-hosted Linux runners:
+
+- amd64 targets use `[self-hosted, Linux, X64, amd64]` on `nemocua-lnx-amd64`;
+- arm64 targets use `[self-hosted, Linux, ARM64]` on `nemocua-lnx-arm64`.
+
+Each native architecture runner builds both its Linux and macOS target with `CGO_ENABLED=0`. The workflow uploads four `nemocua_<version>_<os>_<arch>.tar.gz` archives and a shared `checksums.txt` to the published GitHub Release. The self-hosted release workflow is intentionally outside `.actrc`; local `act` remains scoped to the non-publishing CI workflow.

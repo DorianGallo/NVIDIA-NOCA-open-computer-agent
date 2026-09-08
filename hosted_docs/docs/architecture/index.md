@@ -550,7 +550,7 @@ cd NemoCUA
 go build -o nemocua .
 ```
 
-No public binary release is assumed during the initial GitHub migration. Public release packaging will be added after the release and dependency reviews are complete.
+Publishing a supported CLI `v<version>` release builds Linux and macOS archives for amd64 and arm64, generates SHA-256 checksums, and uploads them to the GitHub Release. Native Linux amd64 and arm64 self-hosted runners perform the builds; service releases tagged `services-v<version>` are excluded.
 
 ## CUA Task Management
 

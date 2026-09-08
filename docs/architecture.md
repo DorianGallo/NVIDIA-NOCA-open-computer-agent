@@ -763,7 +763,7 @@ The VM store separates durable metadata from credentials. `vms.yaml` stores VM m
 | **Python (asyncio)** | Task runner implementation inside the sandbox, such as `/app/run_with_harness.py` |
 | **FastAPI** | Tool service HTTP APIs |
 | **Redis / DB** | Task registry (task records, heartbeats, state tracking) |
-| **GoReleaser** | Cross-platform binary builds and releases |
+| **GitHub Actions** | Cross-platform binary builds and GitHub Release assets |
 
 ## Installation and Release
 
@@ -773,12 +773,12 @@ cd NemoCUA
 go build -o nemocua .
 ```
 
-No public binary release is assumed during the initial GitHub migration. GitHub Actions validates the Go code and documentation site; public release packaging will be added after the release and dependency reviews are complete.
+GitHub Actions validates the Go code and documentation site. Publishing a CLI release with a supported `v<version>` tag runs four `CGO_ENABLED=0` builds on the repository's native amd64 and arm64 Linux runners, packages Linux and macOS archives, generates SHA-256 checksums, and uploads the assets to that GitHub Release. Service releases whose tags begin with `services-v` do not run the CLI build jobs.
 
 Build and release assumptions:
 
 - Go modules for dependency management
-- GoReleaser for cross-platform builds
+- native-architecture self-hosted runners for amd64 and arm64 release builds
 - version metadata injected at build time
 
 ## Protocol Reference

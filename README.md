@@ -34,7 +34,7 @@ go build -o nemocua .
 ./nemocua --help
 ```
 
-No public binary release is assumed by these instructions. Public release packaging will be added separately after the release and dependency reviews in [OPEN_SOURCE_CHECKLIST.md](OPEN_SOURCE_CHECKLIST.md) are complete.
+Published CLI releases attach Linux and macOS archives for amd64 and arm64 plus `checksums.txt`. The release workflow accepts tags such as `v1.2.3` and `v1.2.3-dev-v4`; until the first CLI release is published, build from source as shown above.
 
 ## Quick start
 
