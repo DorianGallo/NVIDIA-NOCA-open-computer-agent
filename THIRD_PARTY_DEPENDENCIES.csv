@@ -50,7 +50,7 @@ golang.org/x/sync,0.20.0,BSD-3-Clause
 golang.org/x/sys,0.43.0,BSD-3-Clause
 golang.org/x/term,0.40.0,BSD-3-Clause
 golang.org/x/text,0.34.0,BSD-3-Clause
-noVNC,Vendored snapshot,MPL-2.0 AND BSD-2-Clause AND BSD-3-Clause
+noVNC,1.6.0 (upstream commit a8dfd6a3ea3c74244f5ebdaa5a7f1023007a7820; locally modified),MPL-2.0 AND BSD-2-Clause AND BSD-3-Clause
 pako,Vendored with noVNC,MIT
 regenerator-runtime,Vendored with generated noVNC bundles,MIT
 @babel/helpers,Vendored with generated noVNC bundles,MIT

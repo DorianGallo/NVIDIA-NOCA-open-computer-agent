@@ -14,6 +14,8 @@ The VM dashboard contains vendored browser code under `internal/vmdashboard/asse
 - pako code is licensed under the MIT License.
 - generated bundles contain regenerator-runtime and Babel helper code licensed under the MIT License.
 
+The embedded noVNC code is based on [`@novnc/novnc` 1.6.0](https://www.npmjs.com/package/@novnc/novnc/v/1.6.0), upstream commit [`a8dfd6a3ea3c74244f5ebdaa5a7f1023007a7820`](https://github.com/novnc/noVNC/tree/a8dfd6a3ea3c74244f5ebdaa5a7f1023007a7820). NeMoCUA modifies `lib/util/browser.js` to replace top-level `await` with asynchronous promise handling and generates `core/rfb.js` from the vendored `lib/` tree. Binary recipients can obtain the corresponding Source Code Form from the source archive for the matching NeMoCUA release tag on [NVIDIA/NemoCUA Releases](https://github.com/NVIDIA/NemoCUA/releases); within that source archive, see `internal/vmdashboard/assets/vendor/novnc/`.
+
 The upstream copyright and license headers in those files are retained. The corresponding license and attribution files are distributed under [third_party/licenses/vendor](third_party/licenses/vendor/).
 
 ## Development, documentation, and runtime dependencies
