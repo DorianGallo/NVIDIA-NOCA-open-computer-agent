@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
 name: nemocua-ubuntu-24.04
 description: Minimal Ubuntu 24.04 sandbox package for NeMoCUA managed lifecycle.
 version: 0.1.0

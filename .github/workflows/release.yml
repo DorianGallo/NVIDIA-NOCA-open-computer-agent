@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
 name: Release
 
 on:
@@ -75,7 +78,12 @@ jobs:
           CGO_ENABLED=0 GOOS="${TARGET_GOOS}" GOARCH="${TARGET_GOARCH}" \
             go build -trimpath -ldflags "${ldflags}" -o package/nemocua .
           chmod 0755 package/nemocua
-          tar -C package -czf "dist/${archive}" nemocua
+          cp LICENSE NOTICE THIRD_PARTY_NOTICES.md THIRD_PARTY_DEPENDENCIES.csv \
+            THIRD_PARTY_NPM_DEPENDENCIES.csv package/
+          cp -R third_party package/
+          tar -C package -czf "dist/${archive}" \
+            nemocua LICENSE NOTICE THIRD_PARTY_NOTICES.md THIRD_PARTY_DEPENDENCIES.csv \
+            THIRD_PARTY_NPM_DEPENDENCIES.csv third_party
 
           echo "archive=${archive}" >> "${GITHUB_OUTPUT}"
 

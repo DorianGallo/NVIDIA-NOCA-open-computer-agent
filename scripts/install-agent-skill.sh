@@ -1,4 +1,7 @@
 #!/bin/sh
+
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
 set -eu
 
 base_url="${NEMOCUA_AGENT_SKILL_BASE_URL:-https://api.github.com/repos/NVIDIA/NemoCUA/tarball}"

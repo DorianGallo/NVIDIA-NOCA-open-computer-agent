@@ -138,12 +138,16 @@ The Cobra command layer is in `cmd/`; implementation packages are under `interna
 
 ## Contributing and support
 
-Before contributing, read [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [GOVERNANCE.md](GOVERNANCE.md). Use GitHub Issues for reproducible bugs, feature requests, and maintainer tasks. For usage support, see [SUPPORT.md](SUPPORT.md).
+This project is currently not accepting contributions.
+
+Please do not open pull requests. You may use GitHub Issues for reproducible bugs and feature requests. For usage support, see [SUPPORT.md](SUPPORT.md), and review [CONTRIBUTING.md](CONTRIBUTING.md) for the current contribution policy.
 
 Do not disclose security vulnerabilities in public issues. Follow [SECURITY.md](SECURITY.md) to report them privately to NVIDIA.
 
 ## License
 
-Copyright © 2026 NVIDIA Corporation. Licensed under the [Apache License 2.0](LICENSE).
+Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 
-Third-party dependencies and attribution are documented in [THIRD_PARTY_DEPENDENCIES.csv](THIRD_PARTY_DEPENDENCIES.csv) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+NeMoCUA is licensed under the [Apache License 2.0](LICENSE).
+
+Third-party dependencies, notices, attributions, and license texts are documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), [THIRD_PARTY_DEPENDENCIES.csv](THIRD_PARTY_DEPENDENCIES.csv), [THIRD_PARTY_NPM_DEPENDENCIES.csv](THIRD_PARTY_NPM_DEPENDENCIES.csv), and [third_party/licenses](third_party/licenses/README.md).

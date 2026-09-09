@@ -1,10 +1,10 @@
-## What changed
+# External contributions are not accepted
 
-Describe the problem and the proposed solution.
+This project is currently not accepting contributions. Pull requests from outside the NVIDIA NeMoCUA maintainer team will be closed without review. Please use GitHub Issues for reproducible bugs and feature requests, and follow `SECURITY.md` for vulnerability reports.
 
-## Validation
+## Maintainer change
 
-List the commands and environments used to test the change.
+NVIDIA NeMoCUA maintainers should describe the problem, the proposed solution, and the validation performed.
 
 ## Impact
 
@@ -13,7 +13,6 @@ List the commands and environments used to test the change.
 - [ ] Dependencies and third-party notices are unchanged or updated.
 - [ ] No secrets, private data, or internal-only links are included.
 - [ ] Security, compatibility, and distribution effects are described.
-- [ ] Commits include DCO sign-off (`git commit -s`).
 
 ## Related issues
 
