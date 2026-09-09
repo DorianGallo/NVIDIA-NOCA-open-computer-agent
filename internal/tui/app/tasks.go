@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+
 // Package tasks renders the Tasks tab: a master list of recent task runs and
 // a live bridge-session drill-in showing the NDJSON event stream for the
 // highlighted task.

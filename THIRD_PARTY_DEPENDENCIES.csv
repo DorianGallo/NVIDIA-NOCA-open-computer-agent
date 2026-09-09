@@ -1,19 +1,59 @@
 Name,Version,License
+Go runtime and standard library,1.26.7,BSD-3-Clause AND additional permissive notices
+charm.land/bubbles/v2,2.1.0,MIT
+charm.land/bubbletea/v2,2.0.6,MIT
+charm.land/lipgloss/v2,2.0.3,MIT
 github.com/NimbleMarkets/ntcharts/v2,2.0.3,MIT
+github.com/atotto/clipboard,0.1.4,BSD-3-Clause
+github.com/aymanbagabas/go-osc52/v2,2.0.1,MIT
 github.com/charmbracelet/bubbles,1.0.0,MIT
 github.com/charmbracelet/bubbletea,1.3.10,MIT
+github.com/charmbracelet/colorprofile,0.4.3,MIT
+github.com/charmbracelet/harmonica,0.2.0,MIT
 github.com/charmbracelet/lipgloss,1.1.0,MIT
+github.com/charmbracelet/ultraviolet,v0.0.0-20260428153724-66037269d7be,MIT
 github.com/charmbracelet/x/ansi,0.11.7,MIT
+github.com/charmbracelet/x/cellbuf,0.0.15,MIT
+github.com/charmbracelet/x/term,0.2.2,MIT
+github.com/charmbracelet/x/termios,0.1.1,MIT
+github.com/charmbracelet/x/windows,0.2.2,MIT
+github.com/clipperhouse/displaywidth,0.11.0,MIT
+github.com/clipperhouse/uax29/v2,2.7.0,MIT
 github.com/fsnotify/fsnotify,1.9.0,BSD-3-Clause
+github.com/go-viper/mapstructure/v2,2.4.0,MIT
 github.com/gofrs/flock,0.13.0,BSD-3-Clause
 github.com/gorilla/websocket,1.5.3,BSD-2-Clause
+github.com/kr/fs,0.1.0,BSD-3-Clause
+github.com/lrstanley/bubblezone/v2,2.0.0,MIT
+github.com/lucasb-eyer/go-colorful,1.4.0,MIT
+github.com/mattn/go-isatty,0.0.20,MIT
+github.com/mattn/go-runewidth,0.0.23,MIT
+github.com/muesli/ansi,v0.0.0-20230316100256-276c6243b2f6,MIT
+github.com/muesli/cancelreader,0.2.2,MIT
 github.com/muesli/termenv,0.16.0,MIT
+github.com/pelletier/go-toml/v2,2.2.4,MIT
 github.com/pkg/sftp,1.13.7,BSD-2-Clause
+github.com/rivo/uniseg,0.4.7,MIT
+github.com/sagikazarmark/locafero,0.11.0,MIT
+github.com/sahilm/fuzzy,0.1.1,MIT
+github.com/sourcegraph/conc,v0.3.1-0.20240121214520-5f936abd7ae8,MIT
+github.com/spf13/afero,1.15.0,Apache-2.0
+github.com/spf13/cast,1.10.0,MIT
 github.com/spf13/cobra,1.10.2,Apache-2.0
+github.com/spf13/pflag,1.0.10,BSD-3-Clause
 github.com/spf13/viper,1.21.0,MIT
+github.com/subosito/gotenv,1.6.0,MIT
+github.com/xo/terminfo,v0.0.0-20220910002029-abceb7e1c41e,MIT
 go.yaml.in/yaml/v3,3.0.4,MIT AND Apache-2.0
 golang.org/x/crypto,0.48.0,BSD-3-Clause
+golang.org/x/sync,0.20.0,BSD-3-Clause
+golang.org/x/sys,0.43.0,BSD-3-Clause
 golang.org/x/term,0.40.0,BSD-3-Clause
+golang.org/x/text,0.34.0,BSD-3-Clause
+noVNC,1.6.0 (upstream commit a8dfd6a3ea3c74244f5ebdaa5a7f1023007a7820; locally modified),MPL-2.0 AND BSD-2-Clause AND BSD-3-Clause
+pako,Vendored with noVNC,MIT
+regenerator-runtime,Vendored with generated noVNC bundles,MIT
+@babel/helpers,Vendored with generated noVNC bundles,MIT
 bash,Unpinned,GPL-3.0-or-later
 ca-certificates,Unpinned,MPL-2.0 AND GPL-2.0-or-later
 curl,Unpinned,curl License
@@ -35,7 +75,7 @@ NVIDIA OpenShell,0.0.106,Apache-2.0
 Docker CLI/Engine or compatible implementation,Unpinned,Apache-2.0 for OSS Docker CLI/Moby engine
 Canonical Multipass,Unpinned,GPL-3.0
 lsof,Unpinned,lsof License
-Microsoft Dev Containers Go image,2.1.6-1.26-bookworm,MIT and included Debian component licenses
+Microsoft Dev Containers Go image,2.2.2-1.26-bookworm,MIT and included Debian component licenses
 Dev Containers Node.js feature,1.7.1,MIT
 Dev Containers Docker-outside-of-Docker feature,1.10.0,MIT
 Dev Containers GitHub CLI feature,1.1.2,MIT

@@ -7,13 +7,15 @@ This checklist records work that must be completed or explicitly accepted before
 - [ ] Replace the placeholder in `MAINTAINERS.md` with approved names and GitHub handles.
 - [ ] Add `.github/CODEOWNERS` after repository teams and ownership paths are confirmed.
 - [ ] Confirm repository description, topics, Discussions policy, and issue permissions.
-- [ ] Configure branch protection, required CI checks, DCO enforcement, and review requirements.
+- [ ] Configure branch protection, required CI checks, external pull-request restrictions, and review requirements.
 
 ## Licensing and dependencies
 
-- [ ] Confirm Apache-2.0 is the approved outbound license for all source in the imported snapshot.
-- [ ] Complete legal review of `THIRD_PARTY_DEPENDENCIES.csv` and expand notices for transitive, vendored, generated, and binary content.
-- [ ] Resolve the recorded NVIDIA OpenShell version discrepancy: runtime documentation requires v0.0.106 while the imported dependency inventory records v0.0.36.
+- [x] Record Apache-2.0 as the approved outbound license for NVIDIA-authored source in the imported snapshot.
+- [x] Add SPDX copyright/license identifiers to NVIDIA-authored source and sidecars for strict JSON files.
+- [x] Include license and notice files for the Go runtime and standard library, compiled Go dependencies, and vendored browser code under `third_party/licenses/`.
+- [x] Include project and third-party legal files in every CLI release archive.
+- [x] Record NVIDIA OpenShell v0.0.106 consistently in runtime documentation and the dependency inventory.
 - [ ] Review the hosted video and all other large or binary assets for redistribution rights and Git LFS availability.
 - [ ] Review the Dev Container base image, maintained features, and pinned `act` tool as development-only dependencies.
 - [ ] Run source, secret, credential, personal-data, binary, and license scans on the final commit history and tree.
@@ -30,7 +32,8 @@ This checklist records work that must be completed or explicitly accepted before
 
 - [x] Replace the legacy CI/CD validation with a GitHub Actions workflow.
 - [x] Add native-architecture local CI instructions for `act`.
-- [ ] Add and validate GitHub release automation, checksums, provenance, and signing.
+- [x] Add GitHub release automation for Linux and macOS amd64/arm64 archives and checksums.
+- [ ] Add release provenance and signing.
 - [ ] Decide whether and how to publish the Docusaurus site with GitHub Pages.
 - [x] Update installation and agent-skill scripts for the public GitHub URL and GoReleaser asset layout.
 

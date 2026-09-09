@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+
 import React from 'react';
 import Layout from '@theme/Layout';
 import Link from '@docusaurus/Link';
@@ -158,7 +161,7 @@ export default function Home(): React.ReactElement {
             </p>
             <div className="installStack">
               <InstallStep step="1" title="Build from source">
-                <p>Clone the public repository and build the CLI with Go 1.26.1 or newer.</p>
+                <p>Clone the public repository and build the CLI with Go 1.26.7 or newer.</p>
                 <CodeBlock>{`git clone https://github.com/NVIDIA/NemoCUA.git
 cd NemoCUA
 go build -o nemocua .`}</CodeBlock>

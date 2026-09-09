@@ -52,7 +52,7 @@ Set `NEMOCUA_AGENT_SKILL_REF` to install the skill from a different branch, tag,
 ## Requirements
 
 - Linux amd64, Linux arm64, macOS Intel, macOS Apple Silicon, or Windows through WSL2 using the Linux CLI artifact.
-- Go 1.26.1 or newer and Git for the source build.
+- Go 1.26.7 or newer and Git for the source build.
 - Docker Desktop or Docker Engine for OpenShell-managed sandboxes.
 - OpenShell `v0.0.106`. NeMoCUA may use a compatible external binary or download verified fixed-release artifacts itself; it always owns the gateway lifecycle.
 - Network access to GitHub, Go modules, required package artifacts, and `ghcr.io/nvidia/nemocua:latest`.
