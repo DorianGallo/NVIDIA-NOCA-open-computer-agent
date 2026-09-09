@@ -9,8 +9,8 @@ const config = {
   tagline: 'Computer control for agents',
   favicon: 'img/nemocua-logo.svg',
 
-  url: 'https://nvidia.github.io',
-  baseUrl: '/NemoCUA/',
+  url: process.env.NEMOCUA_DOCS_URL || 'https://nvidia.github.io',
+  baseUrl: process.env.NEMOCUA_DOCS_BASE_URL || '/NemoCUA/',
 
   organizationName: 'nvidia',
   projectName: 'NemoCUA',

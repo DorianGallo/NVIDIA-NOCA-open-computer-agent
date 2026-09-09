@@ -125,15 +125,15 @@ npm run build
 npm run serve -- --host 127.0.0.1 --port 4174
 ```
 
-Keep this terminal running while using the architecture explorer below. Press `Ctrl+C` to stop the server.
+For local development, keep this terminal running and open `http://127.0.0.1:4174/NemoCUA/explorer/`. Press `Ctrl+C` to stop the server.
 
 ## Architecture
 
-[![NemoCUA architecture explorer: operator host, agent sandbox and target services](docs/architecture-explorer.svg)](http://127.0.0.1:4174/NemoCUA/explorer/)
+[![NemoCUA architecture explorer: operator host, agent sandbox and target services](docs/architecture-explorer.svg)](https://github.com/NVIDIA/NemoCUA/deployments)
 
-**[Try the interactive architecture explorer →](http://127.0.0.1:4174/NemoCUA/explorer/)** Drill into components, trace requests, and explore Full/Lite paths, simulated failures, and proposed extensions.
+**[Open documentation deployments →](https://github.com/NVIDIA/NemoCUA/deployments)** Drill into components, trace requests, and explore Full/Lite paths, simulated failures, and proposed extensions.
 
-These links open the local preview and require the documentation server on port 4174. Replace them with the hosted explorer URL before publishing.
+Open the latest successful `github-pages` deployment, then choose **Explorer** in the documentation navbar. No local server is needed.
 
 The Cobra command layer is in `cmd/`; implementation packages are under `internal/`; the Docusaurus documentation is under `hosted_docs/`; and the distributable agent skill is under `agent_skills/`.
 
