@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 )
 
@@ -24,6 +25,32 @@ func TestRootCommandHasSubcommands(t *testing.T) {
 	for _, name := range expected {
 		if !names[name] {
 			t.Errorf("root command missing subcommand %q", name)
+		}
+	}
+}
+
+func TestRootHelpHidesCompatibilityCommands(t *testing.T) {
+	if !rootCmd.CompletionOptions.HiddenDefaultCmd {
+		t.Fatal("Cobra's default completion command should be hidden")
+	}
+	for _, command := range []*cobra.Command{loginCmd, logoutCmd} {
+		if !command.Hidden {
+			t.Fatalf("%s command should be hidden", command.Name())
+		}
+	}
+
+	oldOut := rootCmd.OutOrStdout()
+	t.Cleanup(func() { rootCmd.SetOut(oldOut) })
+	var stdout strings.Builder
+	rootCmd.SetOut(&stdout)
+	rootCmd.InitDefaultCompletionCmd()
+	if err := rootCmd.Help(); err != nil {
+		t.Fatalf("Help() error = %v", err)
+	}
+	help := stdout.String()
+	for _, command := range []string{"completion", "login", "logout"} {
+		if strings.Contains(help, "\n  "+command) {
+			t.Fatalf("root help exposes hidden command %q:\n%s", command, help)
 		}
 	}
 }

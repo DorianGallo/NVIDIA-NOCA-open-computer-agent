@@ -22,6 +22,9 @@ var rootCmd = &cobra.Command{
 	Short:        "NeMoCUA CLI — orchestration layer for NeMoCUA",
 	Long:         "NeMoCUA CLI manages NeMoCUA Agent sandboxes, inference routing, and task execution for the NeMoCUA automation framework.",
 	SilenceUsage: true,
+	CompletionOptions: cobra.CompletionOptions{
+		HiddenDefaultCmd: true,
+	},
 }
 
 func Execute() {

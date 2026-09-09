@@ -10,8 +10,9 @@ import (
 )
 
 var loginCmd = &cobra.Command{
-	Use:   "login",
-	Short: "Authenticate with the platform",
+	Use:    "login",
+	Short:  "Authenticate with the platform",
+	Hidden: true,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return errors.New("nemocua login: not implemented")
 	},
