@@ -1,0 +1,582 @@
+{
+  "distribution": "public",
+  "date": "2026-09-09",
+  "repos": {
+    "cli": {
+      "name": "NemoCUA CLI",
+      "branch": "main",
+      "commit": "02c509a51201c53859d22a8b9364178aa38ab71d",
+      "url": "https://github.com/NVIDIA/NemoCUA"
+    },
+    "agent": {
+      "name": "NeMoCUA agent"
+    },
+    "services": {
+      "name": "NemoCUA services"
+    }
+  },
+  "modules": [
+    {
+      "id": "cli",
+      "name": "NemoCUA CLI",
+      "repo": "cli",
+      "summary": "commands · configuration",
+      "files": [
+        "cmd/root.go",
+        "cmd/task.go",
+        "cmd/sandbox.go",
+        "cmd/vm.go",
+        "cmd/inference.go"
+      ]
+    },
+    {
+      "id": "launcher",
+      "name": "Task launcher",
+      "repo": "cli",
+      "summary": "sandbox exec",
+      "files": [
+        "internal/harnesscli/client.go",
+        "cmd/task.go"
+      ]
+    },
+    {
+      "id": "gateway",
+      "name": "Managed gateway",
+      "repo": "cli",
+      "summary": "OpenShell lifecycle",
+      "files": [
+        "internal/managedgateway/gateway.go",
+        "internal/managedgateway/destroy_operation.go",
+        "internal/managedgateway/exclusivity.go",
+        "internal/openshell/runtime.go",
+        "internal/openshell/compatibility.json"
+      ]
+    },
+    {
+      "id": "sandbox",
+      "name": "Sandbox link",
+      "repo": "cli",
+      "summary": "URLs · CA · policy",
+      "files": [
+        "internal/sandbox/linker.go",
+        "internal/sandbox/store.go",
+        "internal/sandboxcfg/base_host.go",
+        "internal/sandbox/vm_tls_policy.go"
+      ]
+    },
+    {
+      "id": "vm",
+      "name": "Target provisioner",
+      "repo": "cli",
+      "summary": "Multipass / SSH",
+      "files": [
+        "internal/vm/manager.go",
+        "internal/vm/provision.go",
+        "internal/vm/remote_service_install.go",
+        "internal/vm/service_packages.go",
+        "internal/vm/service_tls.go"
+      ]
+    },
+    {
+      "id": "registry",
+      "name": "Resource state",
+      "repo": "cli",
+      "summary": "~/.nemocua",
+      "files": [
+        "internal/vm/store.go",
+        "internal/sandbox/store.go",
+        "internal/operationjournal/store.go",
+        "docs/credential-storage.md"
+      ]
+    },
+    {
+      "id": "router",
+      "name": "Model router",
+      "repo": "cli",
+      "summary": "X-Model-Id → provider",
+      "files": [
+        "internal/router/proxy.go",
+        "internal/router/config.go",
+        "internal/router/translator_openai.go",
+        "internal/router/translator_anthropic.go",
+        "internal/router/reload.go",
+        "internal/router/telemetry.go"
+      ]
+    },
+    {
+      "id": "ux",
+      "name": "Operator UI",
+      "repo": "cli",
+      "summary": "TUI · desktop proxy",
+      "files": [
+        "internal/vmdashboard/server.go",
+        "internal/vmdashboard/proxy.go",
+        "internal/tui/state/tasks.go",
+        "internal/localmcp/registry.go",
+        "cmd/agent_skill.go"
+      ]
+    },
+    {
+      "id": "entry",
+      "name": "Harness entrypoint",
+      "repo": "agent",
+      "summary": "run_with_harness.py",
+      "files": []
+    },
+    {
+      "id": "harness",
+      "name": "Harness",
+      "repo": "agent",
+      "summary": "task ID · checkpoint",
+      "files": []
+    },
+    {
+      "id": "store",
+      "name": "Task store",
+      "repo": "agent",
+      "summary": "JSON · events.jsonl",
+      "files": []
+    },
+    {
+      "id": "planner",
+      "name": "Planner",
+      "repo": "agent",
+      "summary": "dependency graph",
+      "files": []
+    },
+    {
+      "id": "executor",
+      "name": "Executor",
+      "repo": "agent",
+      "summary": "workers · exclusivity",
+      "files": []
+    },
+    {
+      "id": "loop",
+      "name": "Agent loop",
+      "repo": "agent",
+      "summary": "observe → think → act",
+      "files": []
+    },
+    {
+      "id": "tools",
+      "name": "Tool collection",
+      "repo": "agent",
+      "summary": "computer · browser · terminal",
+      "files": []
+    },
+    {
+      "id": "llm",
+      "name": "Model client",
+      "repo": "agent",
+      "summary": "inference · parser",
+      "files": []
+    },
+    {
+      "id": "http",
+      "name": "Service client",
+      "repo": "agent",
+      "summary": "HTTP(S) · bearer",
+      "files": []
+    },
+    {
+      "id": "lite",
+      "name": "Lite session",
+      "repo": "agent",
+      "summary": "external decisions",
+      "files": []
+    },
+    {
+      "id": "feedback",
+      "name": "Human feedback",
+      "repo": "agent",
+      "summary": "respond · inject",
+      "files": []
+    },
+    {
+      "id": "observe",
+      "name": "Run recorder",
+      "repo": "agent",
+      "summary": "events · artifacts",
+      "files": []
+    },
+    {
+      "id": "computer",
+      "name": "Computer",
+      "repo": "services",
+      "summary": "HTTP :8000",
+      "files": []
+    },
+    {
+      "id": "browser",
+      "name": "Browser",
+      "repo": "services",
+      "summary": "HTTPS :8001",
+      "files": []
+    },
+    {
+      "id": "terminal",
+      "name": "Terminal",
+      "repo": "services",
+      "summary": "HTTPS :8002",
+      "files": []
+    },
+    {
+      "id": "auth",
+      "name": "Service admission",
+      "repo": "services",
+      "summary": "bearer · packaged TLS",
+      "files": []
+    },
+    {
+      "id": "interaction",
+      "name": "Interaction API",
+      "repo": "services",
+      "summary": "integration unverified",
+      "files": []
+    },
+    {
+      "id": "platform",
+      "name": "Native adapters",
+      "repo": "services",
+      "summary": "UIA · AT-SPI · macOS",
+      "files": []
+    }
+  ],
+  "flows": [
+    {
+      "id": "full",
+      "name": "Full task execution",
+      "steps": [
+        [
+          "cli",
+          "Start a task"
+        ],
+        [
+          "launcher",
+          "Check the active task"
+        ],
+        [
+          "gateway",
+          "Enter the sandbox"
+        ],
+        [
+          "entry",
+          "Validate the task contract"
+        ],
+        [
+          "harness",
+          "Create or restore durable state"
+        ],
+        [
+          "planner",
+          "Plan dependencies"
+        ],
+        [
+          "executor",
+          "Schedule workers"
+        ],
+        [
+          "loop",
+          "Decide the next action"
+        ],
+        [
+          "http",
+          "Call the target service"
+        ],
+        [
+          "computer",
+          "Act and observe"
+        ],
+        [
+          "store",
+          "Inspect completion evidence"
+        ]
+      ]
+    },
+    {
+      "id": "inference",
+      "name": "Model request routing",
+      "steps": [
+        [
+          "llm",
+          "Select logical model"
+        ],
+        [
+          "gateway",
+          "Cross inference.local"
+        ],
+        [
+          "router",
+          "Resolve the route"
+        ],
+        [
+          "router",
+          "Translate and forward"
+        ],
+        [
+          "llm",
+          "Consume response"
+        ]
+      ]
+    },
+    {
+      "id": "lite",
+      "name": "Lite / external agent",
+      "steps": [
+        [
+          "cli",
+          "Create a Lite sandbox"
+        ],
+        [
+          "sandbox",
+          "Link a target"
+        ],
+        [
+          "lite",
+          "Start a session"
+        ],
+        [
+          "lite",
+          "Send a direct request"
+        ],
+        [
+          "computer",
+          "Return service output"
+        ],
+        [
+          "lite",
+          "Close the session"
+        ]
+      ]
+    },
+    {
+      "id": "link",
+      "name": "Provision and link",
+      "steps": [
+        [
+          "vm",
+          "Prepare a target"
+        ],
+        [
+          "auth",
+          "Validate packaged transport"
+        ],
+        [
+          "gateway",
+          "Provision the agent sandbox"
+        ],
+        [
+          "sandbox",
+          "Apply VM link"
+        ],
+        [
+          "sandbox",
+          "Allow endpoints"
+        ],
+        [
+          "router",
+          "Probe inference"
+        ]
+      ]
+    },
+    {
+      "id": "resume",
+      "name": "Pause, feedback and replan",
+      "steps": [
+        [
+          "feedback",
+          "A question or correction arises"
+        ],
+        [
+          "harness",
+          "Request cooperative suspension"
+        ],
+        [
+          "store",
+          "Persist resumable state"
+        ],
+        [
+          "feedback",
+          "Apply an answer or correction"
+        ],
+        [
+          "harness",
+          "Resume the existing task"
+        ]
+      ]
+    }
+  ],
+  "sources": {
+    "cli:cmd/root.go": {
+      "repo": "cli",
+      "path": "cmd/root.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/cmd/root.go"
+    },
+    "cli:cmd/task.go": {
+      "repo": "cli",
+      "path": "cmd/task.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/cmd/task.go"
+    },
+    "cli:cmd/sandbox.go": {
+      "repo": "cli",
+      "path": "cmd/sandbox.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/cmd/sandbox.go"
+    },
+    "cli:cmd/vm.go": {
+      "repo": "cli",
+      "path": "cmd/vm.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/cmd/vm.go"
+    },
+    "cli:cmd/inference.go": {
+      "repo": "cli",
+      "path": "cmd/inference.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/cmd/inference.go"
+    },
+    "cli:internal/harnesscli/client.go": {
+      "repo": "cli",
+      "path": "internal/harnesscli/client.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/harnesscli/client.go"
+    },
+    "cli:internal/managedgateway/gateway.go": {
+      "repo": "cli",
+      "path": "internal/managedgateway/gateway.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/managedgateway/gateway.go"
+    },
+    "cli:internal/managedgateway/destroy_operation.go": {
+      "repo": "cli",
+      "path": "internal/managedgateway/destroy_operation.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/managedgateway/destroy_operation.go"
+    },
+    "cli:internal/managedgateway/exclusivity.go": {
+      "repo": "cli",
+      "path": "internal/managedgateway/exclusivity.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/managedgateway/exclusivity.go"
+    },
+    "cli:internal/openshell/runtime.go": {
+      "repo": "cli",
+      "path": "internal/openshell/runtime.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/openshell/runtime.go"
+    },
+    "cli:internal/openshell/compatibility.json": {
+      "repo": "cli",
+      "path": "internal/openshell/compatibility.json",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/openshell/compatibility.json"
+    },
+    "cli:internal/sandbox/linker.go": {
+      "repo": "cli",
+      "path": "internal/sandbox/linker.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/sandbox/linker.go"
+    },
+    "cli:internal/sandbox/store.go": {
+      "repo": "cli",
+      "path": "internal/sandbox/store.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/sandbox/store.go"
+    },
+    "cli:internal/sandboxcfg/base_host.go": {
+      "repo": "cli",
+      "path": "internal/sandboxcfg/base_host.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/sandboxcfg/base_host.go"
+    },
+    "cli:internal/sandbox/vm_tls_policy.go": {
+      "repo": "cli",
+      "path": "internal/sandbox/vm_tls_policy.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/sandbox/vm_tls_policy.go"
+    },
+    "cli:internal/vm/manager.go": {
+      "repo": "cli",
+      "path": "internal/vm/manager.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/vm/manager.go"
+    },
+    "cli:internal/vm/provision.go": {
+      "repo": "cli",
+      "path": "internal/vm/provision.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/vm/provision.go"
+    },
+    "cli:internal/vm/remote_service_install.go": {
+      "repo": "cli",
+      "path": "internal/vm/remote_service_install.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/vm/remote_service_install.go"
+    },
+    "cli:internal/vm/service_packages.go": {
+      "repo": "cli",
+      "path": "internal/vm/service_packages.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/vm/service_packages.go"
+    },
+    "cli:internal/vm/service_tls.go": {
+      "repo": "cli",
+      "path": "internal/vm/service_tls.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/vm/service_tls.go"
+    },
+    "cli:internal/vm/store.go": {
+      "repo": "cli",
+      "path": "internal/vm/store.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/vm/store.go"
+    },
+    "cli:internal/operationjournal/store.go": {
+      "repo": "cli",
+      "path": "internal/operationjournal/store.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/operationjournal/store.go"
+    },
+    "cli:docs/credential-storage.md": {
+      "repo": "cli",
+      "path": "docs/credential-storage.md",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/docs/credential-storage.md"
+    },
+    "cli:internal/router/proxy.go": {
+      "repo": "cli",
+      "path": "internal/router/proxy.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/router/proxy.go"
+    },
+    "cli:internal/router/config.go": {
+      "repo": "cli",
+      "path": "internal/router/config.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/router/config.go"
+    },
+    "cli:internal/router/translator_openai.go": {
+      "repo": "cli",
+      "path": "internal/router/translator_openai.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/router/translator_openai.go"
+    },
+    "cli:internal/router/translator_anthropic.go": {
+      "repo": "cli",
+      "path": "internal/router/translator_anthropic.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/router/translator_anthropic.go"
+    },
+    "cli:internal/router/reload.go": {
+      "repo": "cli",
+      "path": "internal/router/reload.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/router/reload.go"
+    },
+    "cli:internal/router/telemetry.go": {
+      "repo": "cli",
+      "path": "internal/router/telemetry.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/router/telemetry.go"
+    },
+    "cli:internal/vmdashboard/server.go": {
+      "repo": "cli",
+      "path": "internal/vmdashboard/server.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/vmdashboard/server.go"
+    },
+    "cli:internal/vmdashboard/proxy.go": {
+      "repo": "cli",
+      "path": "internal/vmdashboard/proxy.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/vmdashboard/proxy.go"
+    },
+    "cli:internal/tui/state/tasks.go": {
+      "repo": "cli",
+      "path": "internal/tui/state/tasks.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/tui/state/tasks.go"
+    },
+    "cli:internal/localmcp/registry.go": {
+      "repo": "cli",
+      "path": "internal/localmcp/registry.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/internal/localmcp/registry.go"
+    },
+    "cli:cmd/agent_skill.go": {
+      "repo": "cli",
+      "path": "cmd/agent_skill.go",
+      "url": "https://github.com/NVIDIA/NemoCUA/blob/02c509a51201c53859d22a8b9364178aa38ab71d/cmd/agent_skill.go"
+    }
+  }
+}

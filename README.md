@@ -116,23 +116,24 @@ act pull_request
 
 The checked-in `.actrc` uses the Docker host's native architecture. This is especially useful on Apple Silicon, where it avoids amd64 emulation. Setup details and targeted commands are in [docs/local-github-actions.md](docs/local-github-actions.md).
 
-The documentation site is under `hosted_docs/`:
+To build and start the documentation site, run from the repository root:
 
 ```bash
 cd hosted_docs
 npm ci
 npm run build
+npm run serve -- --host 127.0.0.1 --port 4174
 ```
+
+Keep this terminal running while using the architecture explorer below. Press `Ctrl+C` to stop the server.
 
 ## Architecture
 
-```text
-nemocua CLI
-├── OpenShell gateway and managed sandboxes
-├── local model router and provider configuration
-├── task state, logs, and sandbox-to-VM links
-└── Multipass or SSH-managed target machines
-```
+[![NemoCUA architecture explorer: operator host, agent sandbox and target services](docs/architecture-explorer.svg)](http://127.0.0.1:4174/NemoCUA/explorer/)
+
+**[Try the interactive architecture explorer →](http://127.0.0.1:4174/NemoCUA/explorer/)** Drill into components, trace requests, and explore Full/Lite paths, simulated failures, and proposed extensions.
+
+These links open the local preview and require the documentation server on port 4174. Replace them with the hosted explorer URL before publishing.
 
 The Cobra command layer is in `cmd/`; implementation packages are under `internal/`; the Docusaurus documentation is under `hosted_docs/`; and the distributable agent skill is under `agent_skills/`.
 

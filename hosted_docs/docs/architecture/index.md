@@ -4,8 +4,16 @@ title: Architecture
 
 import workflowImage from '@site/static/img/workflow.png';
 import architectureSimpleImage from '@site/static/img/arch_simple.png';
+import useBaseUrl from '@docusaurus/useBaseUrl';
+import Link from '@docusaurus/Link';
 
 # Architecture
+
+<Link href="pathname:///explorer/" target="_self" aria-label="Open the interactive architecture explorer">
+  <img src={useBaseUrl('/img/architecture-explorer.svg')} alt="NemoCUA architecture: operator host, agent sandbox and target services. Open the interactive explorer." />
+</Link>
+
+<Link href="pathname:///explorer/" target="_self">Open architecture explorer →</Link> — drill into components, trace requests, and experiment with Full/Lite paths and simulated failures.
 
 ## System Overview
 

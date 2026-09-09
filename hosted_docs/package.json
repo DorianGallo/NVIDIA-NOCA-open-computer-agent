@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "start": "docusaurus start",
+    "test:explorer": "node --test tests/explorer.test.mjs",
+    "prebuild": "npm run test:explorer",
     "build": "docusaurus build",
     "serve": "docusaurus serve",
     "clear": "docusaurus clear"

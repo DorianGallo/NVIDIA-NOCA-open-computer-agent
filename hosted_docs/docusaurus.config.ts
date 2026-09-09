@@ -62,6 +62,8 @@ const config = {
         {to: '/docs/quickstart', label: 'Quickstart', position: 'left'},
         {to: '/docs/docs/', label: 'Docs', position: 'left'},
         {to: '/docs/architecture', label: 'Architecture', position: 'left'},
+        // A static application needs a full-page navigation, outside the docs router.
+        {href: 'pathname:///explorer/', label: 'Explorer', position: 'left', target: '_self'},
         {
           href: 'https://github.com/NVIDIA/NemoCUA',
           label: 'GitHub',

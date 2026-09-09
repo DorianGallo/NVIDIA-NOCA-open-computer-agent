@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111419"><title>NemoCUA — Architecture Playground</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app"><div class="boot">NemoCUA <span>Loading map…</span></div></div>
+  <dialog id="source"><div id="source-body"></div></dialog>
+  <dialog id="help"><div class="dialog-top"><strong>Canvas controls</strong><button data-close="help" aria-label="Close controls">✕</button></div><div class="shortcuts"><span>Move canvas</span><kbd>Drag background</kbd><span>Move component</span><kbd>Drag node</kbd><span>Zoom</span><kbd>Scroll / pinch</kbd><span>Drill in</span><kbd>Double-click</kbd><span>Fit diagram</span><kbd>F</kbd><span>Play / pause</span><kbd>Space</kbd><span>Step trace</span><kbd>← →</kbd><span>Clear selection</span><kbd>Esc</kbd></div></dialog>
+  <div id="toast" role="status"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

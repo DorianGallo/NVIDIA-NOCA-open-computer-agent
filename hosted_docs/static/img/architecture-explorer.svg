@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 866" role="img" aria-labelledby="title desc">
+<title id="title">NemoCUA architecture explorer</title>
+<desc id="desc">The operator CLI manages the OpenShell gateway. The sandbox harness plans and runs agent tasks. Tools call computer, browser and terminal services on a target machine. Inference returns through the model router. Open the interactive explorer to drill into each layer.</desc>
+<defs>
+<pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".7" fill="#303945"/></pattern>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="#8797ac" stroke-width="1.4"/></marker>
+</defs>
+<rect width="1280" height="866" rx="18" fill="#111419"/>
+<rect x="1" y="1" width="1278" height="864" rx="18" fill="url(#dots)" stroke="#38424e"/>
+<g font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+<path d="M18 1H1262Q1279 1 1279 18V87H1V18Q1 1 18 1" fill="#1a1e25"/>
+<text x="40" y="42" font-size="24" font-weight="700" fill="#e4eaf2">NemoCUA</text>
+<text x="40" y="65" font-size="13" fill="#99a6b8">Architecture explorer</text>
+<rect x="875" y="24" width="82" height="39" rx="8" fill="#303b2c"/>
+<text x="916" y="49" text-anchor="middle" font-size="14" fill="#b6e091">Map</text>
+<text x="1013" y="49" text-anchor="middle" font-size="14" fill="#99a6b8">Trace</text>
+<text x="1138" y="49" text-anchor="middle" font-size="14" fill="#99a6b8">Playground</text>
+<g transform="translate(35 91)">
+<rect x="30" y="30" width="300" height="650" rx="17" fill="#181d24" stroke="#425064" stroke-dasharray="5 5"/>
+<text x="54" y="60" fill="#8e9eb2" font-size="11" letter-spacing="1.6">OPERATOR HOST</text>
+<text x="54" y="87" fill="#d4dce7" font-size="17" font-weight="600">NemoCUA CLI</text>
+<text x="295" y="74" fill="#8e9eb2" font-size="20">↗</text>
+<rect x="435" y="30" width="340" height="650" rx="17" fill="#181d24" stroke="#425064" stroke-dasharray="5 5"/>
+<text x="459" y="60" fill="#8e9eb2" font-size="11" letter-spacing="1.6">AGENT SANDBOX</text>
+<text x="459" y="87" fill="#d4dce7" font-size="17" font-weight="600">NeMoCUA agent</text>
+<text x="740" y="74" fill="#8e9eb2" font-size="20">↗</text>
+<rect x="880" y="30" width="300" height="650" rx="17" fill="#181d24" stroke="#425064" stroke-dasharray="5 5"/>
+<text x="904" y="60" fill="#8e9eb2" font-size="11" letter-spacing="1.6">TARGET MACHINE</text>
+<text x="904" y="87" fill="#d4dce7" font-size="17" font-weight="600">NemoCUA services</text>
+<text x="1145" y="74" fill="#8e9eb2" font-size="20">↗</text>
+<path d="M 180 210 C 180 252.5, 180 252.5, 180 295" fill="none" stroke="#778aa3" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<rect x="147.35" y="242.5" width="65.30000000000001" height="21" rx="4" fill="#111419" stroke="#303a47"/>
+<text x="180" y="256.5" text-anchor="middle" fill="#a6b6ca" font-size="10">lifecycle</text>
+<path d="M 292 335 C 392.5 335, 392.5 170, 493 170" fill="none" stroke="#778aa3" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<rect x="351.3" y="242.5" width="82.4" height="21" rx="4" fill="#111419" stroke="#303a47"/>
+<text x="392.5" y="256.5" text-anchor="middle" fill="#a6b6ca" font-size="10">sandbox exec</text>
+<path d="M 605 210 C 605 237.5, 605 237.5, 605 265" fill="none" stroke="#778aa3" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<rect x="586.6" y="227.5" width="36.8" height="21" rx="4" fill="#111419" stroke="#303a47"/>
+<text x="605" y="241.5" text-anchor="middle" fill="#a6b6ca" font-size="10">plan</text>
+<path d="M 605 345 C 605 372.5, 605 372.5, 605 400" fill="none" stroke="#778aa3" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<rect x="549.55" y="362.5" width="110.9" height="21" rx="4" fill="#111419" stroke="#303a47"/>
+<text x="605" y="376.5" text-anchor="middle" fill="#a6b6ca" font-size="10">scheduled workers</text>
+<path d="M 605 480 C 605 507.5, 605 507.5, 605 535" fill="none" stroke="#778aa3" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<rect x="572.35" y="497.5" width="65.30000000000001" height="21" rx="4" fill="#111419" stroke="#303a47"/>
+<text x="605" y="511.5" text-anchor="middle" fill="#a6b6ca" font-size="10">tool call</text>
+<path d="M 493 440 C 392.5 440, 392.5 570, 292 570" fill="none" stroke="#b2a1d2" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<rect x="342.75" y="495" width="99.5" height="21" rx="4" fill="#111419" stroke="#303a47"/>
+<text x="392.5" y="509" text-anchor="middle" fill="#a6b6ca" font-size="10">inference.local</text>
+<path d="M 717 575 C 817.5 575, 817.5 225, 918 225" fill="none" stroke="#778aa3" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<rect x="799.1" y="390" width="36.8" height="21" rx="4" fill="#111419" stroke="#303a47"/>
+<text x="817.5" y="404" text-anchor="middle" fill="#a6b6ca" font-size="10">REST</text>
+<path d="M 717 575 C 817.5 575, 817.5 400, 918 400" fill="none" stroke="#778aa3" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<rect x="799.1" y="477.5" width="36.8" height="21" rx="4" fill="#111419" stroke="#303a47"/>
+<text x="817.5" y="491.5" text-anchor="middle" fill="#a6b6ca" font-size="10">REST</text>
+<path d="M 717 575 C 817.5 575, 817.5 575, 918 575" fill="none" stroke="#778aa3" stroke-width="1.7"  marker-end="url(#arrow)"/>
+<rect x="799.1" y="565" width="36.8" height="21" rx="4" fill="#111419" stroke="#303a47"/>
+<text x="817.5" y="579" text-anchor="middle" fill="#a6b6ca" font-size="10">REST</text>
+<g transform="translate(68 130)">
+<rect width="224" height="80" rx="11" fill="#222a34" stroke="#506079"/>
+<rect x="16" y="20" width="4" height="40" rx="2" fill="#b6e091"/>
+<text x="33" y="33" fill="#e4eaf2" font-size="15" font-weight="600">NemoCUA CLI</text>
+<text x="33" y="54" fill="#9fadc0" font-size="11">commands · configuration</text>
+</g>
+<g transform="translate(68 295)">
+<rect width="224" height="80" rx="11" fill="#222a34" stroke="#506079"/>
+<rect x="16" y="20" width="4" height="40" rx="2" fill="#b6e091"/>
+<text x="33" y="33" fill="#e4eaf2" font-size="15" font-weight="600">Managed gateway</text>
+<text x="33" y="54" fill="#9fadc0" font-size="11">OpenShell lifecycle</text>
+</g>
+<g transform="translate(68 530)">
+<rect width="224" height="80" rx="11" fill="#222a34" stroke="#506079"/>
+<rect x="16" y="20" width="4" height="40" rx="2" fill="#b6e091"/>
+<text x="33" y="33" fill="#e4eaf2" font-size="15" font-weight="600">Model router</text>
+<text x="33" y="54" fill="#9fadc0" font-size="11">X-Model-Id → provider</text>
+</g>
+<g transform="translate(493 130)">
+<rect width="224" height="80" rx="11" fill="#222a34" stroke="#506079"/>
+<rect x="16" y="20" width="4" height="40" rx="2" fill="#99baf3"/>
+<text x="33" y="33" fill="#e4eaf2" font-size="15" font-weight="600">Harness</text>
+<text x="33" y="54" fill="#9fadc0" font-size="11">task ID · checkpoint</text>
+</g>
+<g transform="translate(493 265)">
+<rect width="224" height="80" rx="11" fill="#222a34" stroke="#506079"/>
+<rect x="16" y="20" width="4" height="40" rx="2" fill="#99baf3"/>
+<text x="33" y="33" fill="#e4eaf2" font-size="15" font-weight="600">Planner</text>
+<text x="33" y="54" fill="#9fadc0" font-size="11">dependency graph</text>
+</g>
+<g transform="translate(493 400)">
+<rect width="224" height="80" rx="11" fill="#222a34" stroke="#506079"/>
+<rect x="16" y="20" width="4" height="40" rx="2" fill="#99baf3"/>
+<text x="33" y="33" fill="#e4eaf2" font-size="15" font-weight="600">Agent loop</text>
+<text x="33" y="54" fill="#9fadc0" font-size="11">observe → think → act</text>
+</g>
+<g transform="translate(493 535)">
+<rect width="224" height="80" rx="11" fill="#222a34" stroke="#506079"/>
+<rect x="16" y="20" width="4" height="40" rx="2" fill="#99baf3"/>
+<text x="33" y="33" fill="#e4eaf2" font-size="15" font-weight="600">Tool collection</text>
+<text x="33" y="54" fill="#9fadc0" font-size="11">computer · browser · terminal</text>
+</g>
+<g transform="translate(918 185)">
+<rect width="224" height="80" rx="11" fill="#222a34" stroke="#506079"/>
+<rect x="16" y="20" width="4" height="40" rx="2" fill="#c5b0ed"/>
+<text x="33" y="33" fill="#e4eaf2" font-size="15" font-weight="600">Computer</text>
+<text x="33" y="54" fill="#9fadc0" font-size="11">HTTP :8000</text>
+</g>
+<g transform="translate(918 360)">
+<rect width="224" height="80" rx="11" fill="#222a34" stroke="#506079"/>
+<rect x="16" y="20" width="4" height="40" rx="2" fill="#c5b0ed"/>
+<text x="33" y="33" fill="#e4eaf2" font-size="15" font-weight="600">Browser</text>
+<text x="33" y="54" fill="#9fadc0" font-size="11">HTTPS :8001</text>
+</g>
+<g transform="translate(918 535)">
+<rect width="224" height="80" rx="11" fill="#222a34" stroke="#506079"/>
+<rect x="16" y="20" width="4" height="40" rx="2" fill="#c5b0ed"/>
+<text x="33" y="33" fill="#e4eaf2" font-size="15" font-weight="600">Terminal</text>
+<text x="33" y="54" fill="#9fadc0" font-size="11">HTTPS :8002</text>
+</g>
+</g>
+<text x="64" y="814" fill="#9baabd" font-size="13">3 layers</text><circle cx="134" cy="809" r="2" fill="#627286"/>
+<text x="149" y="814" fill="#9baabd" font-size="13">26 components</text><circle cx="264" cy="809" r="2" fill="#627286"/>
+<text x="279" y="814" fill="#9baabd" font-size="13">5 flows</text><circle cx="346" cy="809" r="2" fill="#627286"/>
+<text x="361" y="814" fill="#9baabd" font-size="13">Full / Lite simulations</text>
+<rect x="913" y="790" width="298" height="44" rx="9" fill="#b6e091"/>
+<text x="1062" y="818" text-anchor="middle" fill="#1c2915" font-size="15" font-weight="600">Explore the architecture ↗</text>
+</g></svg>
