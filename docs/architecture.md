@@ -261,9 +261,9 @@ In this branch, the implemented task-execution surface is `nemocua task ...`.
 | `nemocua gateway ...` | Operators / admin | OpenShell gateway lifecycle and selection | OpenShell gateway operations |
 | `nemocua sandbox create` | Operators / admin | Provision sandbox and exit once creation succeeds | OpenShell sandbox create |
 | `nemocua sandbox mcp sync` | Operators / admin | Strictly reconcile local MCP policy and discovery for an existing sandbox | Host MCP registry + OpenShell policy/registry operations |
-| `nemocua sandbox list` | Operators / admin | Compact table of live sandboxes with reconciled local metadata | OpenShell sandbox list + local registry reconciliation |
-| `nemocua sandbox status` | Operators / admin | Fast single-field live state check | OpenShell refresh + NeMoCUA state parsing |
-| `nemocua sandbox info` | Operators / admin | Full single-sandbox detail dump | OpenShell refresh + rendered metadata |
+| `nemocua sandbox list` | Operators / admin | Compact table of live sandboxes with reconciled local metadata and regular/Lite interface | OpenShell sandbox list + local registry reconciliation |
+| `nemocua sandbox status` | Operators / admin | Fast state, interface, and parser check | OpenShell refresh + NeMoCUA state parsing |
+| `nemocua sandbox info` | Operators / admin | Full single-sandbox detail dump including regular/Lite interface | OpenShell refresh + rendered metadata |
 | `nemocua sandbox tools` | Operators / harness authors | Discover the tool catalog reported by a specific sandbox image | `openshell sandbox exec` + `/app/run.py --tools` or `/app/run_lite.py tools` |
 | `nemocua sandbox ...` | Operators / admin | Provisioning, editing, inspection, teardown | OpenShell lifecycle operations |
 | `nemocua router ...` | Operators / admin | Model-router and provider management | Local Go router + OpenShell inference config |

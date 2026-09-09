@@ -324,6 +324,8 @@ Relevant sandbox fields include:
 | `last_task_start_at` | Last time the CLI started or resumed a task |
 | `last_refresh_at` | Last local refresh/update time |
 
+Sandbox list, status, and info output derive an `interface` value from this metadata: `lite` when `lightweight` is true and `regular` otherwise. The same `interface` field is included in their JSON sandbox records. The internal lifecycle `mode` is not used for this distinction.
+
 ### 6.2 In-Sandbox Logs
 
 Managed harness launches write stdout/stderr to:

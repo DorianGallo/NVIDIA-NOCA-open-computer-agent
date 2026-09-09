@@ -500,6 +500,7 @@ func TestSandboxStatusAndInfoHonorJSONOutput(t *testing.T) {
 	view := sandbox.View{Record: sandbox.Record{
 		ID:                "sbx-json",
 		State:             "ready",
+		Lightweight:       true,
 		OpenShellObjectID: "obj-json",
 		Workspace:         "default",
 		GatewayName:       "nemocua-test",
@@ -523,6 +524,7 @@ func TestSandboxStatusAndInfoHonorJSONOutput(t *testing.T) {
 				ObjectID  string `json:"openshell_object_id"`
 				Workspace string `json:"workspace"`
 				Gateway   string `json:"gateway"`
+				Interface string `json:"interface"`
 			} `json:"sandbox"`
 		}
 		if err := json.Unmarshal(stdout.Bytes(), &payload); err != nil {
@@ -530,6 +532,9 @@ func TestSandboxStatusAndInfoHonorJSONOutput(t *testing.T) {
 		}
 		if payload.Sandbox.ID != "sbx-json" || payload.Sandbox.ObjectID != "obj-json" || payload.Sandbox.Workspace != "default" || payload.Sandbox.Gateway != "nemocua-test" {
 			t.Fatalf("%s payload = %#v", name, payload.Sandbox)
+		}
+		if payload.Sandbox.Interface != "lite" {
+			t.Fatalf("%s interface = %q, want lite", name, payload.Sandbox.Interface)
 		}
 	}
 }
@@ -540,11 +545,11 @@ func TestRenderSandboxStatus(t *testing.T) {
 		want          string
 	}{
 		"parser disabled": {
-			want: "Sandbox:  pepp-falc-9c9dcbf2\nState:    ready\nParser:   disabled\n",
+			want: "Sandbox:    pepp-falc-9c9dcbf2\nState:      ready\nInterface:  regular\nParser:     disabled\n",
 		},
 		"parser enabled": {
 			parserEnabled: true,
-			want:          "Sandbox:  pepp-falc-9c9dcbf2\nState:    ready\nParser:   enabled\n",
+			want:          "Sandbox:    pepp-falc-9c9dcbf2\nState:      ready\nInterface:  regular\nParser:     enabled\n",
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -562,6 +567,27 @@ func TestRenderSandboxStatus(t *testing.T) {
 				t.Fatalf("renderSandboxStatus() = %q, want %q", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestRenderSandboxViewShowsInterfaceWithoutInternalMode(t *testing.T) {
+	var stdout bytes.Buffer
+	view := sandbox.View{Record: sandbox.Record{
+		ID:          "sbx-lite",
+		Mode:        "managed",
+		State:       "ready",
+		Lightweight: true,
+	}}
+
+	if err := renderSandboxView(&stdout, view); err != nil {
+		t.Fatalf("renderSandboxView() error = %v", err)
+	}
+	output := stdout.String()
+	if !strings.Contains(output, "interface: lite\n") {
+		t.Fatalf("renderSandboxView() = %q, want lite interface", output)
+	}
+	if strings.Contains(output, "mode: managed") {
+		t.Fatalf("renderSandboxView() = %q, must not expose internal managed mode", output)
 	}
 }
 
@@ -797,7 +823,7 @@ func TestSandboxListShowsLinkedVMColumn(t *testing.T) {
 	fake := &fakeLifecycleManager{
 		listViews: []sandbox.View{
 			{Record: sandbox.Record{ID: "sbx_1", State: "ready", LinkedVM: "vm-alpha", ParserEnabled: true, OpenShellVersion: "v0.0.25", SandboxPackage: "nemocua-ubuntu-24.04", SandboxBaseImage: "ghcr.io/nvidia/nemocua:v0.0.1"}},
-			{Record: sandbox.Record{ID: "sbx_2", State: "running", OpenShellVersion: "v0.0.26", AgentRuntime: "codex", SandboxPackage: "nemocua-ubuntu-24.04"}},
+			{Record: sandbox.Record{ID: "sbx_2", State: "running", Lightweight: true, OpenShellVersion: "v0.0.26", AgentRuntime: "codex", SandboxPackage: "nemocua-ubuntu-24.04"}},
 		},
 	}
 	newSandboxLifecycleManager = func(stdout io.Writer) (sandboxLifecycleManager, error) {
@@ -814,6 +840,9 @@ func TestSandboxListShowsLinkedVMColumn(t *testing.T) {
 	}
 	output := stdout.String()
 	if !strings.Contains(output, "LINKED_VM") {
+		t.Fatalf("stdout = %q", output)
+	}
+	if !strings.Contains(output, "INTERFACE") || !strings.Contains(output, "regular") || !strings.Contains(output, "lite") {
 		t.Fatalf("stdout = %q", output)
 	}
 	if !strings.Contains(output, "AGENT") || !strings.Contains(output, "nemocua") || !strings.Contains(output, "codex") {

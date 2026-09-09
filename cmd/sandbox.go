@@ -192,11 +192,11 @@ var sandboxListCmd = &cobra.Command{
 			return nil
 		}
 		tw := tabwriter.NewWriter(cmd.OutOrStdout(), 0, 0, 2, ' ', 0)
-		if _, err := fmt.Fprintln(tw, "NAME\tSTATE\tLINKED_VM\tPARSER\tOPENSHELL_VERSION\tAGENT\tSANDBOX_IMAGE\tBASE_IMAGE"); err != nil {
+		if _, err := fmt.Fprintln(tw, "NAME\tSTATE\tINTERFACE\tLINKED_VM\tPARSER\tOPENSHELL_VERSION\tAGENT\tSANDBOX_IMAGE\tBASE_IMAGE"); err != nil {
 			return err
 		}
 		for _, view := range views {
-			if _, err := fmt.Fprintf(tw, "%s\t%s\t%s\t%t\t%s\t%s\t%s\t%s\n", view.Record.ID, view.Record.State, view.Record.LinkedVM, view.Record.ParserEnabled, view.Record.OpenShellVersion, sandboxAgentLabel(view.Record), view.Record.SandboxPackage, sandboxBaseImageTag(view.Record)); err != nil {
+			if _, err := fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%t\t%s\t%s\t%s\t%s\n", view.Record.ID, view.Record.State, sandboxInterfaceLabel(view.Record), view.Record.LinkedVM, view.Record.ParserEnabled, view.Record.OpenShellVersion, sandboxAgentLabel(view.Record), view.Record.SandboxPackage, sandboxBaseImageTag(view.Record)); err != nil {
 				return err
 			}
 		}
@@ -209,7 +209,7 @@ var sandboxListCmd = &cobra.Command{
 
 var sandboxStatusCmd = &cobra.Command{
 	Use:   "status <target>",
-	Short: "Show the current parsed sandbox state",
+	Short: "Show the current sandbox state and interface",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		manager, err := newSandboxLifecycleManager(cmd.OutOrStdout())
@@ -283,6 +283,13 @@ func sandboxAgentLabel(record sandbox.Record) string {
 		return "codex"
 	}
 	return "nemocua"
+}
+
+func sandboxInterfaceLabel(record sandbox.Record) string {
+	if record.Lightweight {
+		return "lite"
+	}
+	return "regular"
 }
 
 func sandboxBaseImageTag(record sandbox.Record) string {
@@ -779,7 +786,7 @@ func renderSandboxView(stdout io.Writer, view sandbox.View) error {
 	if _, err := fmt.Fprintf(stdout, "id: %s\n", view.Record.ID); err != nil {
 		return err
 	}
-	if _, err := fmt.Fprintf(stdout, "mode: %s\n", view.Record.Mode); err != nil {
+	if _, err := fmt.Fprintf(stdout, "interface: %s\n", sandboxInterfaceLabel(view.Record)); err != nil {
 		return err
 	}
 	if _, err := fmt.Fprintf(stdout, "state: %s\n", view.Record.State); err != nil {
@@ -854,6 +861,9 @@ func renderSandboxStatus(stdout io.Writer, view sandbox.View) error {
 		return err
 	}
 	if _, err := fmt.Fprintf(tw, "State:\t%s\n", view.Record.State); err != nil {
+		return err
+	}
+	if _, err := fmt.Fprintf(tw, "Interface:\t%s\n", sandboxInterfaceLabel(view.Record)); err != nil {
 		return err
 	}
 	if _, err := fmt.Fprintf(tw, "Parser:\t%s\n", parserStatus); err != nil {
@@ -944,6 +954,7 @@ type sandboxRecordJSON struct {
 	ID                string    `json:"id"`
 	Name              string    `json:"name"`
 	State             string    `json:"state"`
+	Interface         string    `json:"interface"`
 	Image             string    `json:"image"`
 	Region            string    `json:"region"`
 	Gateway           string    `json:"gateway"`
@@ -1039,6 +1050,7 @@ func sandboxRecordToJSON(r sandbox.Record) sandboxRecordJSON {
 		ID:                r.ID,
 		Name:              r.ID,
 		State:             r.State,
+		Interface:         sandboxInterfaceLabel(r),
 		Image:             sandboxImageForJSON(r),
 		Region:            "local",
 		Gateway:           gateway,
