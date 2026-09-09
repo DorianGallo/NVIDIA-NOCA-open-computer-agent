@@ -4,7 +4,9 @@ NeMoCUA includes and uses third-party open-source software. Each third-party com
 
 ## Content distributed with the CLI
 
-The NeMoCUA executable statically incorporates Go modules. The complete module/version inventory for the Linux and macOS release targets is in [THIRD_PARTY_DEPENDENCIES.csv](THIRD_PARTY_DEPENDENCIES.csv). Verbatim upstream license, notice, and patent files for those modules are distributed under [third_party/licenses/go](third_party/licenses/go/).
+The NeMoCUA executable statically incorporates the Go 1.26.7 runtime and standard library. The Go license, patent grant, and applicable notices retained from standard-library source used by the Linux and macOS release targets are distributed under [third_party/licenses/go-stdlib/go1.26.7](third_party/licenses/go-stdlib/go1.26.7/).
+
+The executable also statically incorporates Go modules. The complete component/version inventory for the Linux and macOS release targets is in [THIRD_PARTY_DEPENDENCIES.csv](THIRD_PARTY_DEPENDENCIES.csv). Verbatim upstream license, notice, and patent files for those modules are distributed under [third_party/licenses/go](third_party/licenses/go/).
 
 The VM dashboard contains vendored browser code under `internal/vmdashboard/assets/vendor/novnc/`:
 

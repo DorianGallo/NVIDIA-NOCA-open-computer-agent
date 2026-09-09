@@ -1,6 +1,6 @@
 # Develop in a container
 
-The repository includes a Dev Container with Go 1.26, Node.js 20, GitHub CLI, Docker CLI, Docker Compose, and `act` 0.2.89. The image supports both amd64 and arm64 hosts.
+The repository includes a Dev Container with Go 1.26.7, Node.js 20, GitHub CLI, Docker CLI, Docker Compose, and `act` 0.2.89. The image supports both amd64 and arm64 hosts.
 
 ## Open with VS Code
 

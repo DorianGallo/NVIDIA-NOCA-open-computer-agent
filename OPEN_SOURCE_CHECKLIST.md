@@ -13,7 +13,7 @@ This checklist records work that must be completed or explicitly accepted before
 
 - [x] Record Apache-2.0 as the approved outbound license for NVIDIA-authored source in the imported snapshot.
 - [x] Add SPDX copyright/license identifiers to NVIDIA-authored source and sidecars for strict JSON files.
-- [x] Include license and notice files for compiled Go dependencies and vendored browser code under `third_party/licenses/`.
+- [x] Include license and notice files for the Go runtime and standard library, compiled Go dependencies, and vendored browser code under `third_party/licenses/`.
 - [x] Include project and third-party legal files in every CLI release archive.
 - [x] Record NVIDIA OpenShell v0.0.106 consistently in runtime documentation and the dependency inventory.
 - [ ] Review the hosted video and all other large or binary assets for redistribution rights and Git LFS availability.

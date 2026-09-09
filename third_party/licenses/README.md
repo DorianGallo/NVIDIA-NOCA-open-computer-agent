@@ -4,6 +4,7 @@ This directory contains license, notice, attribution, and patent files for third
 
 | Path | Content |
 | --- | --- |
+| [`go-stdlib/go1.26.7/`](go-stdlib/go1.26.7/) | Go 1.26.7 runtime and standard-library license, patent grant, and applicable third-party notices for the Linux and macOS release targets. |
 | [`go/`](go/) | Verbatim files from the module roots of every Go dependency compiled into the Linux and macOS CLI binaries. Paths include the module name and pinned version. |
 | [`vendor/noVNC/`](vendor/noVNC/) | noVNC attribution plus MPL-2.0 and applicable BSD and pako MIT license texts. |
 | [`vendor/regenerator-runtime/`](vendor/regenerator-runtime/) | MIT license for regenerator-runtime code present in generated noVNC bundles. |

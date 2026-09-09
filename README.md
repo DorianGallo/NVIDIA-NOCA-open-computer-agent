@@ -16,7 +16,7 @@ NeMoCUA is a command-line interface for provisioning virtual machines, managing 
 
 ## Requirements
 
-- Go 1.26.1 or newer to build from source.
+- Go 1.26.7 or newer to build from source.
 - Linux or macOS.
 - Docker Engine, Docker Desktop, Colima, or another compatible Docker API for sandbox workflows.
 - Access to `ghcr.io/nvidia/nemocua:latest`; authenticate Docker to `ghcr.io` first if your account requires it.
@@ -98,7 +98,7 @@ Do not commit real credentials, generated state, private certificates, or logs. 
 
 ## Development
 
-For the quickest setup, open the repository in its checked-in [Dev Container](docs/dev-container.md). It provides Go 1.26, Node.js 20, Docker tooling, GitHub CLI, and `act`; the initial setup downloads the project dependencies.
+For the quickest setup, open the repository in its checked-in [Dev Container](docs/dev-container.md). It provides Go 1.26.7, Node.js 20, Docker tooling, GitHub CLI, and `act`; the initial setup downloads the project dependencies.
 
 Run the standard checks from the repository root:
 
