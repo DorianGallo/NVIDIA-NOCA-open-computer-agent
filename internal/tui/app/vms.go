@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+
 // Package byovm renders the BYOVM tab: external VMs reached over SSH with an
 // agent install status pill, capability flags, and a simple add-target form.
 package app

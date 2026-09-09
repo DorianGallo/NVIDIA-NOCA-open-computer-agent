@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+
 // Package app — Inference tab. Routes/providers panes plus a live metrics
 // panel and a recent-requests panel. Forms are constructed via ui.Form and
 // rendered via the shared overlay system.

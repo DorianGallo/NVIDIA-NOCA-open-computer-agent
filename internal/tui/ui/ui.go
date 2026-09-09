@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+
 // Package ui is the TUI design-system facade.
 //
 // It keeps tabs from hand-rolling panels, tables, checkbox rows, overlays,

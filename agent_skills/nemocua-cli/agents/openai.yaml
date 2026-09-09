@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
 display_name: NeMoCUA CLI
 short_description: Manage NeMoCUA sandboxes, VMs, tasks, logs, and computer-use actions.
 default_prompt: Use NeMoCUA CLI to inspect state first, manage sandboxes and VMs carefully, and confirm before destructive operations.

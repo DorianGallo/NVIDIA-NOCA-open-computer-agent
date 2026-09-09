@@ -1,6 +1,9 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+
 module github.com/nvidia/nemocua-cli
 
-go 1.26.1
+go 1.26.7
 
 require (
 	github.com/NimbleMarkets/ntcharts/v2 v2.0.3

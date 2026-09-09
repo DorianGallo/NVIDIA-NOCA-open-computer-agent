@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
 version: 2
 
 builds:
@@ -20,6 +23,13 @@ archives:
   - id: default
     format: tar.gz
     name_template: "nemocua_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - NOTICE
+      - THIRD_PARTY_NOTICES.md
+      - THIRD_PARTY_DEPENDENCIES.csv
+      - THIRD_PARTY_NPM_DEPENDENCIES.csv
+      - third_party/licenses/**/*
 
 checksum:
   name_template: "checksums.txt"
