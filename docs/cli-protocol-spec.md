@@ -324,7 +324,7 @@ Relevant sandbox fields include:
 | `last_task_start_at` | Last time the CLI started or resumed a task |
 | `last_refresh_at` | Last local refresh/update time |
 
-Sandbox list, status, and info output derive an `interface` value from this metadata: `lite` when `lightweight` is true and `regular` otherwise. The same `interface` field is included in their JSON sandbox records. The internal lifecycle `mode` is not used for this distinction.
+Sandbox list, status, and info output derive an `interface` value from this metadata: `lite` when `lightweight` is true and `regular` otherwise. The same `interface` field is included in their JSON sandbox records and displayed in the full and simple TUI sandbox views. The internal lifecycle `mode` is not used for this distinction.
 
 ### 6.2 In-Sandbox Logs
 
@@ -334,7 +334,7 @@ Managed harness launches write stdout/stderr to:
 /sandbox/logs/run_with_harness.log
 ```
 
-The interactive `nemocua sandbox log <target>` viewer and `nemocua task logs <target> --task-id <id> [--limit N]` read this harness log when loading managed sandbox execution output. For Codex sandboxes, both commands also read the active task manifest and append the latest Codex stdout/stderr log paths when present.
+The interactive `nemocua sandbox log <target>` viewer and `nemocua task logs <target> --task-id <id> [--limit N]` read this harness log when loading managed sandbox execution output. `nemocua sandbox log <target> --tail N` prints the most recent N container log lines without starting the interactive viewer, which lets the main TUI ingest them into its contextual Logs tab. For Codex sandboxes, these commands also read the active task manifest and append the latest Codex stdout/stderr log paths when present.
 
 ### 6.3 VM Link State
 

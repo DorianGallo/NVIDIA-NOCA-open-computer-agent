@@ -342,14 +342,23 @@ var sandboxUnlinkCmd = &cobra.Command{
 
 var sandboxLogCmd = &cobra.Command{
 	Use:   "log <target>",
-	Short: "Interactive log viewer (TUI)",
+	Short: "View sandbox logs",
+	Long:  "Open the interactive sandbox log viewer. With --tail, print the most recent container log lines without starting another TUI.",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
+		tail, _ := cmd.Flags().GetInt("tail")
+		if cmd.Flags().Changed("tail") {
+			if tail <= 0 {
+				return errors.New("sandbox log --tail must be a positive integer")
+			}
+			return sandboxLogTailRunner(cmd.OutOrStdout(), args[0], tail)
+		}
 		return sandboxLogRunner(args[0])
 	},
 }
 
 var sandboxLogRunner = runSandboxLogViewer
+var sandboxLogTailRunner = runSandboxLogTail
 var managedSandboxLogViewer = logview.RunManagedSandboxViewer
 var simulatedSandboxLogViewer = logview.RunSimulatedSandboxViewer
 
@@ -363,6 +372,38 @@ func runSandboxLogViewer(target string) error {
 		return managedSandboxLogViewer(target, runtime)
 	}
 	return simulatedSandboxLogViewer(target)
+}
+
+func runSandboxLogTail(stdout io.Writer, target string, limit int) error {
+	var source logview.Source
+	record, err := sandbox.NewStore(config.SandboxesPath()).GetSandbox(target)
+	if err == nil && record.Mode == "managed" {
+		runtime, err := resolveRuntimeForSandboxRecord(record, io.Discard)
+		if err != nil {
+			return err
+		}
+		source = logview.NewManagedSandboxLogSource(target, runtime)
+	} else {
+		source = logview.NewDefaultSimulatedSandboxLogSource(target)
+	}
+
+	data, err := source.Load()
+	if err != nil {
+		return err
+	}
+	for _, line := range tailLogLines(data.ContainerLines, limit) {
+		if _, err := fmt.Fprintln(stdout, line); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func tailLogLines(lines []string, limit int) []string {
+	if limit >= len(lines) {
+		return lines
+	}
+	return lines[len(lines)-limit:]
 }
 
 type gatewayRuntime interface {
@@ -536,6 +577,7 @@ func init() {
 
 	sandboxModelCmd.Flags().StringArray("set", nil, "Set model alias (alias=provider/model)")
 	sandboxModelCmd.Flags().Bool("list", false, "List current model aliases")
+	sandboxLogCmd.Flags().Int("tail", 0, "Print the most recent N container log lines without opening the interactive viewer")
 
 	sandboxCmd.AddCommand(sandboxCreateCmd)
 	sandboxCmd.AddCommand(sandboxDestroyCmd)

@@ -57,6 +57,55 @@ func TestSandboxLogCommandExecutesThroughCobra(t *testing.T) {
 	}
 }
 
+func TestSandboxLogCommandTailModeExecutesThroughCobra(t *testing.T) {
+	oldRunner := sandboxLogTailRunner
+	t.Cleanup(func() {
+		sandboxLogTailRunner = oldRunner
+		_ = sandboxLogCmd.Flags().Set("tail", "0")
+		sandboxLogCmd.Flags().Lookup("tail").Changed = false
+		rootCmd.SetArgs(nil)
+	})
+
+	var gotTarget string
+	var gotTail int
+	sandboxLogTailRunner = func(_ io.Writer, target string, tail int) error {
+		gotTarget = target
+		gotTail = tail
+		return nil
+	}
+
+	rootCmd.SetArgs([]string{"sandbox", "log", "abc123", "--tail", "80"})
+	if err := rootCmd.Execute(); err != nil {
+		t.Fatalf("Execute() returned error: %v", err)
+	}
+	if gotTarget != "abc123" || gotTail != 80 {
+		t.Fatalf("tail runner called with target=%q tail=%d, want abc123/80", gotTarget, gotTail)
+	}
+}
+
+func TestSandboxLogCommandRejectsNonPositiveTail(t *testing.T) {
+	t.Cleanup(func() {
+		_ = sandboxLogCmd.Flags().Set("tail", "0")
+		sandboxLogCmd.Flags().Lookup("tail").Changed = false
+	})
+	if err := sandboxLogCmd.Flags().Set("tail", "0"); err != nil {
+		t.Fatal(err)
+	}
+	sandboxLogCmd.Flags().Lookup("tail").Changed = true
+
+	err := sandboxLogCmd.RunE(sandboxLogCmd, []string{"abc123"})
+	if err == nil || !strings.Contains(err.Error(), "positive integer") {
+		t.Fatalf("RunE() error = %v, want positive integer validation", err)
+	}
+}
+
+func TestTailLogLinesReturnsMostRecentLines(t *testing.T) {
+	got := tailLogLines([]string{"one", "two", "three", "four"}, 2)
+	if strings.Join(got, ",") != "three,four" {
+		t.Fatalf("tailLogLines() = %#v, want last two lines", got)
+	}
+}
+
 func TestSandboxLogCommandDelegatesToRunner(t *testing.T) {
 	oldRunner := sandboxLogRunner
 	defer func() { sandboxLogRunner = oldRunner }()

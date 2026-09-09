@@ -429,6 +429,31 @@ func TestRenderSimpleTargetsTitleAndRows(t *testing.T) {
 	}
 }
 
+func TestRenderTargetPipelineShowsSandboxInterface(t *testing.T) {
+	snap := state.Snapshot{
+		Sandboxes: []state.Sandbox{
+			{ID: "sbx-lite", Name: "lite-box", Interface: "lite", State: state.SandboxReady},
+			{ID: "sbx-regular", Name: "regular-box", Interface: "regular", State: state.SandboxReady},
+		},
+		BYOVMs: []state.BYOVM{
+			{ID: "vm-lite", Name: "lite-vm", SSH: state.SSHUp, Agent: state.AgentInstalled},
+			{ID: "vm-regular", Name: "regular-vm", SSH: state.SSHUp, Agent: state.AgentInstalled},
+		},
+		Bindings: []state.Binding{
+			{SandboxID: "sbx-lite", VMID: "vm-lite", Role: state.RoleTerminal, Status: state.BindingActive},
+			{SandboxID: "sbx-regular", VMID: "vm-regular", Role: state.RoleTerminal, Status: state.BindingActive},
+		},
+	}
+	m := targetsModel(t, snap)
+	pairs := m.targetPairs()
+	out := ansi.Strip(m.renderTargetPipeline(pairs, pairs[0], 100, 8))
+	for _, want := range []string{"● lite", "● regular"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("target pipeline missing %q:\n%s", want, out)
+		}
+	}
+}
+
 func TestRenderSimpleTargetsSinglePair(t *testing.T) {
 	m := targetsModel(t, readyPairSnapshot())
 	if got := len(m.targetPairs()); got != 1 {

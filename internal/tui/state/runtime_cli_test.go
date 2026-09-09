@@ -1347,6 +1347,7 @@ func TestCLIBackendRefreshDecodesSandboxDetailFields(t *testing.T) {
 				"id":"sbx-detail",
 				"name":"detail-box",
 				"state":"failed",
+				"interface":"lite",
 				"image":"custom-image",
 				"region":"local-dev",
 				"gateway":"openshell-test",
@@ -1382,6 +1383,9 @@ func TestCLIBackendRefreshDecodesSandboxDetailFields(t *testing.T) {
 	sb := snap.Sandboxes[0]
 	if sb.Name != "detail-box" || sb.Image != "custom-image" || sb.Region != "local-dev" || sb.Gateway != "openshell-test" || sb.AgentVersion != "agent-v2" || sb.LastError != "refresh failed" {
 		t.Fatalf("sandbox detail strings = %#v", sb)
+	}
+	if sb.Interface != "lite" {
+		t.Fatalf("sandbox Interface = %q, want lite", sb.Interface)
 	}
 	if sb.VCPUs != 12 || sb.RAMGi != 24 || sb.DiskGi != 160 || sb.BridgePort != 9876 {
 		t.Fatalf("sandbox resource details = %#v", sb)

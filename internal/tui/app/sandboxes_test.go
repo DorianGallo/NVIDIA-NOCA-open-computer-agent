@@ -61,7 +61,7 @@ func TestSandboxDetailUsesClearBridgeAndGatewayLabels(t *testing.T) {
 	screen.SetSnapshot(state.Snapshot{
 		Sandboxes: []state.Sandbox{{
 			ID: "sbx-live", Name: "sbx-live", State: state.SandboxReady,
-			Image: "managed", Region: "local", BridgePort: 8765, Gateway: "openshell",
+			Interface: "lite", Image: "managed", Region: "local", BridgePort: 8765, Gateway: "openshell",
 		}},
 	})
 
@@ -71,6 +71,24 @@ func TestSandboxDetailUsesClearBridgeAndGatewayLabels(t *testing.T) {
 	}
 	if !strings.Contains(view, "gateway: openshell") {
 		t.Fatalf("sandbox detail should include clear gateway copy:\n%s", view)
+	}
+	if !strings.Contains(view, "interface: lite") {
+		t.Fatalf("sandbox detail should include the lite interface:\n%s", view)
+	}
+}
+
+func TestSandboxListShowsRegularAndLiteInterfaces(t *testing.T) {
+	screen := newSandboxesScreen(&fakeSandboxesRuntime{})
+	screen.SetSnapshot(state.Snapshot{Sandboxes: []state.Sandbox{
+		{ID: "sbx-regular", Name: "regular-box", Interface: "regular", State: state.SandboxReady},
+		{ID: "sbx-lite", Name: "lite-box", Interface: "lite", State: state.SandboxReady},
+	}})
+
+	view := strings.ToLower(stripANSI(screen.renderLeft(62, 10)))
+	for _, want := range []string{"interface", "regular", "lite"} {
+		if !strings.Contains(view, want) {
+			t.Fatalf("sandbox list missing %q:\n%s", want, view)
+		}
 	}
 }
 
