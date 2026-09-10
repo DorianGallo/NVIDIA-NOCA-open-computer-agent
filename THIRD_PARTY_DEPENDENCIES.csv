@@ -45,11 +45,11 @@ github.com/spf13/viper,1.21.0,MIT
 github.com/subosito/gotenv,1.6.0,MIT
 github.com/xo/terminfo,v0.0.0-20220910002029-abceb7e1c41e,MIT
 go.yaml.in/yaml/v3,3.0.4,MIT AND Apache-2.0
-golang.org/x/crypto,0.48.0,BSD-3-Clause
-golang.org/x/sync,0.20.0,BSD-3-Clause
-golang.org/x/sys,0.43.0,BSD-3-Clause
-golang.org/x/term,0.40.0,BSD-3-Clause
-golang.org/x/text,0.34.0,BSD-3-Clause
+golang.org/x/crypto,0.56.0,BSD-3-Clause
+golang.org/x/sync,0.22.0,BSD-3-Clause
+golang.org/x/sys,0.48.0,BSD-3-Clause
+golang.org/x/term,0.45.0,BSD-3-Clause
+golang.org/x/text,0.41.0,BSD-3-Clause
 noVNC,1.6.0 (upstream commit a8dfd6a3ea3c74244f5ebdaa5a7f1023007a7820; locally modified),MPL-2.0 AND BSD-2-Clause AND BSD-3-Clause
 pako,Vendored with noVNC,MIT
 regenerator-runtime,Vendored with generated noVNC bundles,MIT
