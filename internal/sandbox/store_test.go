@@ -41,7 +41,7 @@ func TestStoreRoundTrip(t *testing.T) {
 		LinkedVM:           "vm-alpha",
 		LinkedVMHost:       "10.0.0.10",
 		ParserEnabled:      true,
-		Lightweight:        true,
+		Lite:               true,
 		Segment:            true,
 	}
 
@@ -952,16 +952,16 @@ func TestManagerCreateManagedWithParserRewriteFailureSavesParserDisabled(t *test
 	}
 }
 
-func TestManagerCreateManagedRejectsSegmentWithoutLightweight(t *testing.T) {
+func TestManagerCreateManagedRejectsSegmentWithoutLite(t *testing.T) {
 	manager := NewManager(NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml")), &fakeRuntime{}, fakePackages{}, io.Discard)
 
 	_, err := manager.CreateManaged(context.Background(), CreateOptions{Segment: true})
-	if err == nil || !strings.Contains(err.Error(), "requires --lightweight") {
+	if err == nil || !strings.Contains(err.Error(), "requires --lite") {
 		t.Fatalf("error = %v, want segment validation", err)
 	}
 }
 
-func TestManagerCreateManagedRecordsLightweightMetadata(t *testing.T) {
+func TestManagerCreateManagedRecordsLiteMetadata(t *testing.T) {
 	store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	runtime := &fakeReadyRuntime{
 		fakeRuntime: fakeRuntime{
@@ -986,19 +986,19 @@ func TestManagerCreateManagedRecordsLightweightMetadata(t *testing.T) {
 	manager.IDGenerator = func() string { return "sbx_lite" }
 	manager.Now = func() time.Time { return time.Date(2026, 6, 10, 12, 0, 0, 0, time.UTC) }
 
-	view, err := manager.CreateManaged(context.Background(), CreateOptions{Lightweight: true, Segment: true})
+	view, err := manager.CreateManaged(context.Background(), CreateOptions{Lite: true, Segment: true})
 	if err != nil {
 		t.Fatalf("CreateManaged() error = %v", err)
 	}
-	if !view.Record.Lightweight || !view.Record.Segment {
-		t.Fatalf("view lightweight metadata = lightweight:%t segment:%t", view.Record.Lightweight, view.Record.Segment)
+	if !view.Record.Lite || !view.Record.Segment {
+		t.Fatalf("view Lite metadata = lite:%t segment:%t", view.Record.Lite, view.Record.Segment)
 	}
 	record, err := store.GetSandbox("sbx_lite")
 	if err != nil {
 		t.Fatalf("GetSandbox() error = %v", err)
 	}
-	if !record.Lightweight || !record.Segment {
-		t.Fatalf("stored lightweight metadata = lightweight:%t segment:%t", record.Lightweight, record.Segment)
+	if !record.Lite || !record.Segment {
+		t.Fatalf("stored Lite metadata = lite:%t segment:%t", record.Lite, record.Segment)
 	}
 }
 

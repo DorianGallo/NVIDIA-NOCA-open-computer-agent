@@ -264,18 +264,21 @@ func (m sandboxesScreen) renderLeft(width, height int) string {
 	focused := !m.editor.InEditor()
 
 	widths := ui.TableColumnWidths(width, true,
-		ui.Track{Frac: 0.32, Min: 10, Max: 15},
-		ui.Track{Frac: 0.68, Min: 14},
+		ui.Track{Frac: 0.28, Min: 8, Max: 12},
+		ui.Track{Frac: 0.44, Min: 10},
+		ui.Track{Frac: 0.28, Min: 7, Max: 9},
 	)
 	cols := []ui.Column{
 		{Title: "state", Width: widths[0]},
 		{Title: "sandbox", Width: widths[1]},
+		{Title: "interface", Width: widths[2]},
 	}
 	rows := make([]ui.Row, 0, len(m.snap.Sandboxes))
 	for _, sb := range m.snap.Sandboxes {
 		rows = append(rows, ui.Row{
 			ui.PillAt(string(sb.State), widths[0]),
 			sb.Name,
+			sandboxInterface(sb.Interface),
 		})
 	}
 	selected := m.cursor
@@ -293,8 +296,8 @@ func (m sandboxesScreen) renderDetail(width, height int, inspect bool) string {
 	}
 	var b strings.Builder
 	b.WriteString(ui.Plain(fmt.Sprintf(
-		"%s · %s · vCPU:%d  RAM:%dGi  disk:%dGi · bridge port: tcp/%d · gateway: %s",
-		sb.Image, sb.Region, sb.VCPUs, sb.RAMGi, sb.DiskGi, sb.BridgePort, sb.Gateway)))
+		"interface: %s · %s · %s · vCPU:%d  RAM:%dGi  disk:%dGi · bridge port: tcp/%d · gateway: %s",
+		sandboxInterface(sb.Interface), sb.Image, sb.Region, sb.VCPUs, sb.RAMGi, sb.DiskGi, sb.BridgePort, sb.Gateway)))
 	b.WriteString("\n")
 	if strings.TrimSpace(sb.LastError) != "" {
 		errW := width - 12
@@ -384,6 +387,13 @@ func orDash(value string) string {
 		return "—"
 	}
 	return value
+}
+
+func sandboxInterface(value string) string {
+	if strings.EqualFold(strings.TrimSpace(value), "lite") {
+		return "lite"
+	}
+	return "regular"
 }
 
 // editorArea is the focus region within the binding editor.

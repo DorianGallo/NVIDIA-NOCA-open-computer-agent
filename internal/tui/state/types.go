@@ -119,6 +119,7 @@ const (
 type Sandbox struct {
 	ID           string
 	Name         string
+	Interface    string
 	Region       string
 	Image        string
 	Gateway      string

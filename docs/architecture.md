@@ -6,7 +6,7 @@ NeMoCUA CLI is a Go/Cobra-based operational CLI for NVLumina. It provisions mana
 
 It has two distinct roles:
 
-- **Operator / admin surface** — provisioning sandboxes, managing BYOVM targets, configuring inference routing, viewing logs, and using lightweight direct-service commands.
+- **Operator / admin surface** — provisioning sandboxes, managing BYOVM targets, configuring inference routing, viewing logs, and using Lite direct-service commands.
 - **Machine-oriented task surface** — in the current managed flow, launching `/app/run_with_harness.py` inside a sandbox via `openshell sandbox exec`, tracking the active task ID locally, and enforcing a single active task per sandbox.
 
 In the current managed task-execution path, the CLI is not using a separate bridge session. The implemented path is `nemocua task start <target> --task-id <id> [--query "..."]`, which runs the harness inside the sandbox and stores task metadata in the local sandbox registry.
@@ -43,12 +43,12 @@ A Harness Orchestrator coordinates one or more Harness Instances, each of which 
 
 The CLI product is broader than the currently implemented managed task surface. Its responsibilities are:
 
-- **Cobra command surface** — structured commands for task execution, sandbox lifecycle, inference routing, log viewing, and lightweight actions.
+- **Cobra command surface** — structured commands for task execution, sandbox lifecycle, inference routing, log viewing, and Lite actions.
 - **Managed Task Launcher** — launches `/app/run_with_harness.py` inside a sandbox via `openshell sandbox exec`, waits for harness status, and records active task metadata locally.
 - **Single-Task Guard / Stop Flow** — rejects conflicting task starts on the same sandbox and can stop the tracked task with `nemocua task stop`.
 - **Sandbox Manager** — provisions, edits, destroys, and inspects managed sandbox targets through OpenShell.
 - **Inference Control Plane** — manages the NeMoCUA Model Router, provider credentials, and route aliases for multi-model inference through `inference.local`.
-- **Service Proxy / Lightweight Interface** — exposes a direct operator path to computer/browser/terminal services for `--view` / `--send` workflows.
+- **Service Proxy / Lite Interface** — exposes a direct operator path to computer/browser/terminal services for `--view` / `--send` workflows.
 - **Interactive UX** — Bubbletea/Lipgloss TUI for logs and operator-oriented inspection.
 
 At the current managed-task boundary, the CLI does **not** own the in-sandbox workflow itself, but it does own the local record of linked VM metadata and active task metadata in `~/.nemocua/sandboxes.yaml`.
@@ -92,8 +92,8 @@ The VM service-package resolver also branches on `AWS_ENV=1`. Cache hits continu
 Managed Multipass VM creation is base-clone driven. The durable `nemocua-vm-base` instance remains stopped and is not stored in `vms.yaml`. Linux service packages are installed under `/opt/nemocua/services/<version>` so their launchers survive the cloned guest's boot-time cleanup of `/tmp`; after a verified installation, `/opt/nemocua/services/active-stage.json` records the exact version and path used by later refreshes. When the base exists, `vm create` clones and starts it, rotates the clone's SSH/VNC/service credentials, validates the clone, and registers only the generated clone name. When it is absent, the normal cloud-init, desktop, and service deployment sequence targets `nemocua-vm-base`; after successful deployment the CLI stops the base, clones it to the generated name, starts and validates the clone, restarts the cloned NeMoCUA service processes with the clone's auth token, and registers that clone. Failures before the base is complete remove the partial base; failures after the base is stopped preserve it and clean up only a partially created clone.
 
 **Flag validation:**
-- `--segment` requires `--lightweight`. The CLI rejects `--segment` without `--lightweight` at sandbox create time.
-- `--lightweight` requires a managed sandbox. The CLI rejects `--lightweight` when `--byovm` is specified, because Lite requests run through the managed sandbox with `openshell sandbox exec`.
+- `--segment` requires `--lite`. The CLI rejects `--segment` without `--lite` at sandbox create time.
+- `--lite` requires a managed sandbox. The CLI rejects `--lite` when `--byovm` is specified, because Lite requests run through the managed sandbox with `openshell sandbox exec`.
 
 #### BYOVM — Bring Your Own VM
 
@@ -212,8 +212,8 @@ nemocua
 │   ├── session
 │   │   ├── start <target> [--session-id <id>] [--force]        Start Lite session; rejects active sessions unless --force finalizes the old session as interrupted
 │   │   └── terminate <target> [--status success|failed|interrupted] [--cleanup-policy preserve|reset|destroy]
-│   ├── view    <target> [--segment]                Lightweight screenshot request
-│   └── send    <target> --service ... --method ... --path ... [--json] [--param key=value]... Lightweight service request
+│   ├── view    <target> [--segment]                Lite screenshot request
+│   └── send    <target> --service ... --method ... --path ... [--json] [--param key=value]... Lite service request
 ├── router
 │   ├── start [--foreground]                       Start the NeMoCUA Model Router
 │   ├── stop                                       Stop the router
@@ -232,9 +232,9 @@ nemocua
 │       ├── start [--foreground]
 │       ├── stop
 │       └── status
-├── actions                                        List supported lightweight action strings
+├── actions                                        List supported Lite action strings
 └── sandbox
-    ├── create [--byovm <host> | --lightweight [--segment]] [--codex]
+    ├── create [--byovm <host> | --lite [--segment]] [--codex]
     ├── destroy <target>
     ├── link <sandbox> <vm>                       Persist sticky sandbox-to-VM mapping
     ├── mcp
@@ -261,17 +261,17 @@ In this branch, the implemented task-execution surface is `nemocua task ...`.
 | `nemocua task status/result/events` | Orchestrators / automation | Read persisted harness state, result, and events | Harness JSON read commands |
 | `nemocua task pause/stop/inject/respond/destroy` | Orchestrators / automation | Cooperative task control | Harness control commands |
 | `nemocua task feedback/plan` | Orchestrators / automation | Inspect feedback requests and persisted plans | Harness JSON read commands |
-| `nemocua task view/send` | Operators / external harnesses | Lightweight direct-service interface | `openshell sandbox exec` + `/app/run_lite.py request` |
+| `nemocua task view/send` | Operators / external harnesses | Lite direct-service interface | `openshell sandbox exec` + `/app/run_lite.py request` |
 | `nemocua gateway ...` | Operators / admin | OpenShell gateway lifecycle and selection | OpenShell gateway operations |
 | `nemocua sandbox create` | Operators / admin | Provision sandbox and exit once creation succeeds | OpenShell sandbox create |
 | `nemocua sandbox mcp sync` | Operators / admin | Strictly reconcile local MCP policy and discovery for an existing sandbox | Host MCP registry + OpenShell policy/registry operations |
-| `nemocua sandbox list` | Operators / admin | Compact table of live sandboxes with reconciled local metadata | OpenShell sandbox list + local registry reconciliation |
-| `nemocua sandbox status` | Operators / admin | Fast single-field live state check | OpenShell refresh + NeMoCUA state parsing |
-| `nemocua sandbox info` | Operators / admin | Full single-sandbox detail dump | OpenShell refresh + rendered metadata |
+| `nemocua sandbox list` | Operators / admin | Compact table of live sandboxes with reconciled local metadata and regular/Lite interface | OpenShell sandbox list + local registry reconciliation |
+| `nemocua sandbox status` | Operators / admin | Fast state, interface, and parser check | OpenShell refresh + NeMoCUA state parsing |
+| `nemocua sandbox info` | Operators / admin | Full single-sandbox detail dump including regular/Lite interface | OpenShell refresh + rendered metadata |
 | `nemocua sandbox tools` | Operators / harness authors | Discover the tool catalog reported by a specific sandbox image | `openshell sandbox exec` + `/app/run.py --tools` or `/app/run_lite.py tools` |
 | `nemocua sandbox ...` | Operators / admin | Provisioning, editing, inspection, teardown | OpenShell lifecycle operations |
 | `nemocua router ...` | Operators / admin | Model-router and provider management | Local Go router + OpenShell inference config |
-| `nemocua actions` | Operators / harness authors | Discover supported lightweight action strings | Static command metadata |
+| `nemocua actions` | Operators / harness authors | Discover supported Lite action strings | Static command metadata |
 
 ## Internal Components
 
@@ -294,7 +294,7 @@ In this branch, the implemented task-execution surface is `nemocua task ...`.
 │                                                              │
 │  ┌────────────────────┐  ┌──────────────────────────────┐    │
 │  │ Inference Manager  │  │ Service Proxy / SSH Manager  │    │
-│  │ router lifecycle   │  │ lightweight view/send        │    │
+│  │ router lifecycle   │  │ Lite view/send               │    │
 │  │ route table        │  │ BYOVM deployment + tunnels   │    │
 │  └────────────────────┘  └──────────────────────────────┘    │
 └──────────────────────────────────────────────────────────────┘
@@ -310,9 +310,9 @@ In this branch, the implemented task-execution surface is `nemocua task ...`.
 | **Managed Task Launcher** | Runs `/app/run_with_harness.py` inside a managed sandbox via `openshell sandbox exec`, records active task metadata, rejects conflicting starts on the same sandbox, and supports cooperative cleanup. |
 | **Inference Manager** | Starts/stops the NeMoCUA Model Router, manages provider credentials, and edits alias-to-upstream model routes. |
 | **Local MCP Manager** | Manages host-side MCP daemons and reconciles sandbox access from `~/.nemocua/mcp/servers.yaml`. The Confluence implementation stores Cloud credentials under `~/.nemocua/mcp/confluence.yaml`, merges its discovery entry into the registry, and serves authenticated read-only MCP tools at the configured container-facing URL. Confluence setup prints `nemocua sandbox mcp sync <target>` for existing sandboxes. |
-| **Lite Request Runner** | Executes lightweight `view` / `send` requests by invoking `/app/run_lite.py request` inside managed lightweight sandboxes. |
-| **Action Catalog** | Static registry for lightweight action strings and expected argument shapes exposed by `nemocua actions` (e.g. `click <x> <y>`, `type <text>`). |
-| **GUI Segmenter** | Future parsed-screen enrichment path for lightweight `view` / `send` responses. |
+| **Lite Request Runner** | Executes Lite `view` / `send` requests by invoking `/app/run_lite.py request` inside managed Lite sandboxes. |
+| **Action Catalog** | Static registry for Lite action strings and expected argument shapes exposed by `nemocua actions` (e.g. `click <x> <y>`, `type <text>`). |
+| **GUI Segmenter** | Future parsed-screen enrichment path for Lite `view` / `send` responses. |
 | **SSH Manager** | Deploys and validates BYOVM service endpoints and SSH tunnels. |
 | **TUI / Log Viewer** | Bubbletea/Lipgloss interface for container logs and persisted execution logs. |
 
@@ -345,11 +345,11 @@ The currently implemented managed autonomous path is `nemocua task start <target
 
 **Task concurrency model:** Autonomous execution is single-lane per target. A given sandbox or VM should have at most one active autonomous task at a time for a given harness-controlled session lane. On the same target, the harness should enqueue subsequent work instead of launching parallel agents that share the same runtime, workspace, and background process state. Concurrency should come from multiple targets: the same harness process may coordinate separate autonomous tasks across different sandboxes or VMs in parallel, with one active task per target lane.
 
-### Lightweight Mode
+### Lite Mode
 
-Lightweight mode is the direct-service path for harnesses or operators that want to do their own reasoning.
+Lite mode is the direct-service path for harnesses or operators that want to do their own reasoning.
 
-- Enabled at sandbox creation time with `--lightweight` (managed sandboxes only; mutually exclusive with `--byovm`)
+- Enabled at sandbox creation time with `--lite` (managed sandboxes only; mutually exclusive with `--byovm`)
 - `nemocua task session start <target> [--session-id <id>] [--force]` calls `python3 /app/run_lite.py start [--session-id <id>] [--force]` inside the sandbox; nvlumina rejects an already-running Lite session unless `--force` finalizes it as `interrupted` and starts a replacement
 - `nemocua task session terminate <target> [--status success|failed|interrupted] [--cleanup-policy preserve|reset|destroy]` calls `python3 /app/run_lite.py terminate --status <status> --cleanup-policy <policy>` inside the sandbox and finalizes Lite observability artifacts
 - `nemocua task view <target>` calls `python3 /app/run_lite.py request --service computer --method GET --path /screenshot/` inside the sandbox
@@ -360,7 +360,7 @@ Lightweight mode is the direct-service path for harnesses or operators that want
 - Before a managed sandbox query launch, the CLI requires a linked VM and uses the sticky host written into `/app/config/config.toml` by the sandbox linker
 - The current CLI enforces the single-task-per-target rule by rejecting a new `--query` launch when the target already has a live autonomous task. This avoids orphaning the older background process until target-local queueing is implemented.
 
-#### Lightweight Response Shape
+#### Lite Response Shape
 
 Both `view` and `send` return the raw Lite service response emitted by `run_lite.py request`:
 
@@ -373,7 +373,7 @@ Both `view` and `send` return the raw Lite service response emitted by `run_lite
 | `headers` | object | always | Response headers from the service |
 | `body` | object | always | Parsed response body from the service; screenshot responses contain a top-level `screenshot` field inside `body` |
 
-**Session context ownership:** In lightweight mode, the CLI maintains no session memory. Each `view` / `send` invocation is stateless and independent. The harness is responsible for tracking its own action history, visual context, and reasoning state across calls. In the current managed autonomous path, the workflow runs inside the sandbox and the CLI only tracks local sandbox metadata such as the active task ID.
+**Session context ownership:** In Lite mode, the CLI maintains no session memory. Each `view` / `send` invocation is stateless and independent. The harness is responsible for tracking its own action history, visual context, and reasoning state across calls. In the current managed autonomous path, the workflow runs inside the sandbox and the CLI only tracks local sandbox metadata such as the active task ID.
 
 ## Inference Layer
 
@@ -625,14 +625,14 @@ Sandbox Code / Agent    OpenShell Gateway    NeMoCUA Model Router    Upstream Pr
 User                    CLI                   OpenShell
  │                       │                       │
  │ nemocua sandbox create │                       │
- │ --lightweight         │                       │
+ │ --lite                │                       │
  │ --segment             │                       │
  │──────────────────────▶│ validate flags        │
  │                       │ create sandbox        │
  │                       │──────────────────────▶│
  │                       │◀──────────────────────│
  │                       │                       │
- │                       │ if --lightweight:     │
+ │                       │ if --lite:            │
  │                       │ persist metadata      │
  │                       │ skip VM-link prompt   │
  │                       │                       │

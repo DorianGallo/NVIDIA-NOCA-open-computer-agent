@@ -13,7 +13,7 @@ NeMoCUA CLI is a Go/Cobra-based operational CLI for computer use agents. It prov
 
 It has two distinct roles:
 
-- **Operator / admin surface** — provisioning agent sandboxes, managing target machines, configuring inference routing, viewing logs, and using lightweight direct-service commands.
+- **Operator / admin surface** — provisioning agent sandboxes, managing target machines, configuring inference routing, viewing logs, and using Lite direct-service commands.
 - **Machine-oriented task surface** — running and managing tasks inside sandboxes, tracking the active task ID locally, and enforcing one active task per sandbox.
 
 In the current managed task-execution path, the CLI starts work with `nemocua task start <target> --task-id <id> [--query "..."]`. That command runs the agent harness inside the selected sandbox and stores active-task metadata in the local sandbox registry.
@@ -52,7 +52,7 @@ A Harness Orchestrator coordinates one or more Harness Instances, each of which 
 
 The CLI's responsibilities are:
 
-- **Cobra command surface** — structured commands for task execution, sandbox lifecycle, inference routing, log viewing, and lightweight actions. Accessible for AI harnesses.
+- **Cobra command surface** — structured commands for task execution, sandbox lifecycle, inference routing, log viewing, and Lite actions. Accessible for AI harnesses.
 - **Managed Task Launcher** — starts and manages sandbox tasks, waits for task status, and records active task metadata locally.
 - **Single-Task Guard / Stop Flow** — rejects conflicting task starts on the same sandbox and can stop the tracked task with `nemocua task stop`. **Ensures a target only receives a single task at a time.**
 - **Sandbox + Target Manager** — provisions, edits, destroys, and inspects agent sandboxes plus registered target machines.
@@ -90,8 +90,8 @@ flowchart LR
 Sandbox provisioning is a setup-phase operation (`nemocua sandbox create` or equivalent). In the current managed-sandbox flow, `nemocua task start <target> --task-id <id> [--query "..."]` later starts work inside that sandbox. The sandbox does not host the desktop services itself; it acts on the linked target machine.
 
 **Flag validation:**
-- At creation, `--segment` requires `--lightweight`.
-- `sandbox edit --lightweight` and `sandbox edit --segment` are exposed but deliberately fail before mutation: converting an existing sandbox runtime is not implemented. Create a replacement with `sandbox create --lightweight [--segment]` instead.
+- At creation, `--segment` requires `--lite`.
+- `sandbox edit --lite` and `sandbox edit --segment` are exposed but deliberately fail before mutation: converting an existing sandbox runtime is not implemented. Create a replacement with `sandbox create --lite [--segment]` instead.
 
 #### Target Machines (VM or physical machine)
 
@@ -166,9 +166,9 @@ The CLI exposes managed task commands plus richer operator/admin commands.
 | `gateway` | `status`, `start`, `stop`, `destroy`, `info`, `select` | Managed OpenShell gateway lifecycle and registration restoration. |
 | `task` | `list`, `start`, `status`, `result`, `events`, `logs`, `pause`, `stop`, `inject`, `respond`, `destroy` | Persisted CUA task launch, inspection, logs, and cooperative control. |
 | `task feedback` / `task plan` | `list`, `show` | Inspect feedback requests and persisted plans. |
-| `task view` / `task send` | `view <target> [--segment]`, `send <target> --action "..." [--segment]` | **[Upcoming]** lightweight direct-service entrypoints. |
+| `task view` / `task send` | `view <target> [--segment]`, `send <target> --action "..." [--segment]` | **[Upcoming]** Lite direct-service entrypoints. |
 | `router` | `start`, `stop`, `status`, `route ...`, `provider ...`, `probe` | Inference router lifecycle, provider records, route aliases, and sandbox probes. |
-| `actions` | `actions` | List supported lightweight action strings. |
+| `actions` | `actions` | List supported Lite action strings. |
 | `sandbox` | `create`, `destroy`, `edit`, `link`, `model`, `list`, `status`, `info`, `log`, `unlink` | OpenShell sandbox lifecycle, parser state, target linking, and inspection. |
 
 All levels support `--help`. Global flags include `--config`, `--verbose`, and `--output json|text`.
@@ -183,7 +183,7 @@ In this branch, the implemented task-execution surface is `nemocua task ...`.
 | `nemocua task status/result/events` | Read persisted harness state, result, and events. |
 | `nemocua task pause/stop/inject/respond/destroy` | Cooperative task control. |
 | `nemocua task feedback/plan` | Inspect feedback requests and persisted plans. |
-| `nemocua task view/send` | **[Upcoming]** lightweight direct-service interface. |
+| `nemocua task view/send` | **[Upcoming]** Lite direct-service interface. |
 | `nemocua gateway ...` | OpenShell gateway lifecycle and selection. |
 | `nemocua sandbox create` | Provision a sandbox and exit once creation succeeds. |
 | `nemocua sandbox list` | Compact table of live sandboxes with reconciled local metadata. |
@@ -191,7 +191,7 @@ In this branch, the implemented task-execution surface is `nemocua task ...`.
 | `nemocua sandbox info` | Full single-sandbox detail dump. |
 | `nemocua sandbox ...` | Provisioning, editing, inspection, target linking, and teardown. |
 | `nemocua router ...` | Inference provider and route management. |
-| `nemocua actions` | Discover supported lightweight action strings. |
+| `nemocua actions` | Discover supported Lite action strings. |
 
 ## Internal Components
 
@@ -205,8 +205,8 @@ In this branch, the implemented task-execution surface is `nemocua task ...`.
 | **VM Manager** | Creates or registers target machines, deploys and validates VM/BYOVM service endpoints, stores credentials, and manages tunnels. |
 | **Managed Task Launcher** | Starts tasks inside managed sandboxes, records active task metadata, rejects conflicting starts on the same sandbox, and supports cooperative cleanup. |
 | **Inference Router** | Starts/stops the inference router, manages provider credentials, and edits alias-to-upstream model routes. |
-| **Service Proxy** | **[Upcoming]** connector for lightweight `task view` / `task send` interactions with target-machine services. |
-| **Action Catalog** | Static registry for lightweight action strings and expected argument shapes exposed by `nemocua actions` (e.g. `click <x> <y>`, `type <text>`). |
+| **Service Proxy** | **[Upcoming]** connector for Lite `task view` / `task send` interactions with target-machine services. |
+| **Action Catalog** | Static registry for Lite action strings and expected argument shapes exposed by `nemocua actions` (e.g. `click <x> <y>`, `type <text>`). |
 | **TUI / Log Viewer** | Bubbletea/Lipgloss interface for container logs and persisted execution logs. |
 
 ## Execution Interfaces
@@ -222,17 +222,17 @@ The **currently implemented** managed autonomous path is `nemocua task start <ta
 
 **Task concurrency model:** Autonomous execution is single-lane per target. A given sandbox or VM should have at most one active autonomous task at a time for a given harness-controlled session lane. On the same target, the harness should enqueue subsequent work instead of launching parallel agents that share the same runtime, workspace, and background process state. Concurrency should come from multiple targets: the same harness process may coordinate separate autonomous tasks across different sandboxes or VMs in parallel, with one active task per target lane.
 
-### Lightweight Mode
+### Lite Mode
 
-Lightweight mode is an upcoming direct-service path for local IDE harnesses or operators that want to do their own reasoning.
+Lite mode is an upcoming direct-service path for local IDE harnesses or operators that want to do their own reasoning.
 
-- `nemocua task view <target>` and `nemocua task send <target> --action "..."` are exposed, but currently return lightweight-mode-not-implemented errors after verifying the sandbox record exists
+- `nemocua task view <target>` and `nemocua task send <target> --action "..."` are exposed, but currently return Lite-mode-not-implemented errors after verifying the sandbox record exists
 - No bridge workflow or autonomous planning loop is involved
-- When `--segment` is enabled in a future lightweight path, responses may include parsed-screen data
+- When `--segment` is enabled in a future Lite path, responses may include parsed-screen data
 - In the current managed flow, use the `task start` pattern for working execution
 - The current CLI enforces the single-task-per-target rule by rejecting a new `--query` launch when the target already has a live autonomous task. This avoids orphaning the older background process until target-local queueing is implemented.
 
-**Session context ownership:** In lightweight mode, the CLI maintains no session memory. Each `view` / `send` invocation is stateless and independent. The harness is responsible for tracking its own action history, visual context, and reasoning state across calls. In the current managed autonomous path, the workflow runs inside the sandbox and the CLI only tracks local sandbox metadata such as the active task ID.
+**Session context ownership:** In Lite mode, the CLI maintains no session memory. Each `view` / `send` invocation is stateless and independent. The harness is responsible for tracking its own action history, visual context, and reasoning state across calls. In the current managed autonomous path, the workflow runs inside the sandbox and the CLI only tracks local sandbox metadata such as the active task ID.
 
 ## Inference Layer
 

@@ -730,6 +730,15 @@ func (m Model) sandboxName(id string) string {
 	return id
 }
 
+func (m Model) sandboxInterface(id string) string {
+	for _, sandbox := range m.snap.Sandboxes {
+		if sandbox.ID == id {
+			return sandboxInterface(sandbox.Interface)
+		}
+	}
+	return "regular"
+}
+
 func (m Model) vmName(id string) string {
 	for _, vm := range m.snap.BYOVMs {
 		if vm.ID == id {

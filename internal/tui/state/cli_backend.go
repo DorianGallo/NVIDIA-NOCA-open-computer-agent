@@ -218,6 +218,7 @@ type cliSandboxRecord struct {
 	ID               string    `json:"id"`
 	Name             string    `json:"name"`
 	State            string    `json:"state"`
+	Interface        string    `json:"interface"`
 	Image            string    `json:"image"`
 	Region           string    `json:"region"`
 	Gateway          string    `json:"gateway"`
@@ -278,6 +279,7 @@ func sandboxRecordToState(record cliSandboxRecord) Sandbox {
 	return Sandbox{
 		ID:           record.ID,
 		Name:         firstNonEmpty(record.Name, record.ID),
+		Interface:    firstNonEmpty(record.Interface, "regular"),
 		Region:       firstNonEmpty(record.Region, "local"),
 		Image:        firstNonEmpty(record.Image, record.SandboxPackage, "managed"),
 		Gateway:      firstNonEmpty(record.Gateway, "openshell"),

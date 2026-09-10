@@ -274,7 +274,8 @@ func (m Model) renderTargetPipelineRow(num int, pair targetPair, focused bool, m
 	vmGlyph := statusGlyph(vmStatus(m.vmSSHState(pair.VMID), m.vmAgentState(pair.VMID)), frame).styled()
 
 	line := marker + circledIndex(num) + " " +
-		padTo(m.sandboxName(pair.SandboxID), maxSbx) + " " + sbxGlyph + "  " +
+		padTo(m.sandboxName(pair.SandboxID), maxSbx) + " " + sbxGlyph + " " +
+		ui.Muted(m.sandboxInterface(pair.SandboxID)) + "  " +
 		padTo(m.pipelineLink(pair, frame), pipelineLinkWidth) + "  " +
 		padTo(m.vmName(pair.VMID), maxVM) + " " + vmGlyph + " " +
 		m.pairStatusLabel(pair, frame)

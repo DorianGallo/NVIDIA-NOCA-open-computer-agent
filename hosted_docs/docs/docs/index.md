@@ -18,4 +18,4 @@ For the end-to-end setup path, review the [Quickstart](../quickstart/index.md). 
 - [Inference](./inference.md): provider records, route aliases, probes, and `~/.nemocua/router.yaml`.
 - [VM and BYOVM](./vm-byovm.md): local Multipass targets, registered external VMs or physical machines, service package deployment, and one-sandbox-to-one-target links.
 - [Local state](./local-state.md): `~/.nemocua/` state files for sandboxes, target machines, inference routes, logs, and service caches.
-- [Lightweight mode](./lightweight.md) **[Upcoming]**: `--lightweight` and `--segment` validation rules, plus the current not-implemented boundary for `task view` and `task send`.
+- [Lite mode](./lite.md) **[Upcoming]**: `--lite` and `--segment` validation rules, plus the current not-implemented boundary for `task view` and `task send`.

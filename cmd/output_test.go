@@ -29,6 +29,7 @@ func TestSandboxListJSONMatchesTUIShape(t *testing.T) {
 		OpenShellVersion: "v1",
 		AgentRuntime:     "codex",
 		ParserEnabled:    true,
+		Lite:             true,
 		LinkedVM:         "vm-1",
 		LinkedAt:         now,
 		CreatedAt:        now,
@@ -42,6 +43,7 @@ func TestSandboxListJSONMatchesTUIShape(t *testing.T) {
 			ID               string    `json:"id"`
 			Name             string    `json:"name"`
 			State            string    `json:"state"`
+			Interface        string    `json:"interface"`
 			Image            string    `json:"image"`
 			Region           string    `json:"region"`
 			Gateway          string    `json:"gateway"`
@@ -71,6 +73,9 @@ func TestSandboxListJSONMatchesTUIShape(t *testing.T) {
 	if !decoded.Sandboxes[0].ParserEnabled || decoded.Sandboxes[0].Agent != "codex" {
 		t.Fatalf("sandbox parser/agent = parser:%t agent:%q, want parser:true agent:codex", decoded.Sandboxes[0].ParserEnabled, decoded.Sandboxes[0].Agent)
 	}
+	if decoded.Sandboxes[0].Interface != "lite" {
+		t.Fatalf("sandbox interface = %q, want lite", decoded.Sandboxes[0].Interface)
+	}
 	if got := decoded.Sandboxes[0]; got.Name != "sbx-a" || got.Image != "lumina-ubuntu-24.04" || got.Region != "local" || got.Gateway != "openshell" || got.AgentVersion != "v1" {
 		t.Fatalf("sandbox detail strings = %#v", got)
 	}
@@ -82,6 +87,19 @@ func TestSandboxListJSONMatchesTUIShape(t *testing.T) {
 	}
 	if len(decoded.Bindings) != 1 || decoded.Bindings[0].SandboxID != "sbx-a" || decoded.Bindings[0].VMID != "vm-1" {
 		t.Fatalf("binding row = %#v", decoded.Bindings)
+	}
+}
+
+func TestSandboxJSONDefaultsInterfaceToRegular(t *testing.T) {
+	view := sandbox.View{Record: sandbox.Record{ID: "sbx-regular"}}
+	var decoded struct {
+		Sandbox struct {
+			Interface string `json:"interface"`
+		} `json:"sandbox"`
+	}
+	mustDecode(t, encode(t, newSandboxCreateJSON(view)), &decoded)
+	if decoded.Sandbox.Interface != "regular" {
+		t.Fatalf("sandbox interface = %q, want regular", decoded.Sandbox.Interface)
 	}
 }
 

@@ -44,7 +44,7 @@ type Record struct {
 	LinkedAt           time.Time              `yaml:"linked_at,omitempty"`
 	AgentRuntime       string                 `yaml:"agent_runtime,omitempty"`
 	ParserEnabled      bool                   `yaml:"parser_enabled,omitempty"`
-	Lightweight        bool                   `yaml:"lightweight,omitempty"`
+	Lite               bool                   `yaml:"lite,omitempty"`
 	Segment            bool                   `yaml:"segment,omitempty"`
 	ActiveTaskID       string                 `yaml:"active_task_id,omitempty"`
 	ActiveTaskRunsDir  string                 `yaml:"active_task_runs_dir,omitempty"`
@@ -163,13 +163,13 @@ func (m *Manager) runtimeForRecord(record Record) (Runtime, error) {
 }
 
 type CreateOptions struct {
-	Codex       bool
-	BaseTag     string
-	PullPolicy  sandboxpkg.PullPolicy
-	AWS         bool
-	Lightweight bool
-	Segment     bool
-	Parser      bool
+	Codex      bool
+	BaseTag    string
+	PullPolicy sandboxpkg.PullPolicy
+	AWS        bool
+	Lite       bool
+	Segment    bool
+	Parser     bool
 }
 
 type View struct {
@@ -514,8 +514,8 @@ func (m *Manager) CreateManaged(ctx context.Context, opts CreateOptions) (view V
 	if compat.SandboxPackage != "" && compat.SandboxPackage != pkg.Name {
 		return View{}, fmt.Errorf("embedded sandbox package %q did not match compatibility manifest package %q", pkg.Name, compat.SandboxPackage)
 	}
-	if opts.Segment && !opts.Lightweight {
-		return View{}, errors.New("sandbox create --segment requires --lightweight")
+	if opts.Segment && !opts.Lite {
+		return View{}, errors.New("sandbox create --segment requires --lite")
 	}
 
 	if opts.AWS {
@@ -560,7 +560,7 @@ func (m *Manager) CreateManaged(ctx context.Context, opts CreateOptions) (view V
 		LastRefreshAt:      now,
 		AgentRuntime:       agentRuntimeForCreateOptions(opts),
 		ParserEnabled:      opts.Parser,
-		Lightweight:        opts.Lightweight,
+		Lite:               opts.Lite,
 		Segment:            opts.Segment,
 		Workspace:          "default",
 		GatewayName:        gatewayName,

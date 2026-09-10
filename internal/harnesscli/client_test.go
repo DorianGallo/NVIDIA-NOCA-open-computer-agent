@@ -63,7 +63,7 @@ func TestToolCatalogInvokesRunPyForFullSandbox(t *testing.T) {
 	}
 }
 
-func TestToolCatalogInvokesRunLiteToolsForLightweightSandbox(t *testing.T) {
+func TestToolCatalogInvokesRunLiteToolsForLiteSandbox(t *testing.T) {
 	runtime := &fakeRuntime{results: []openshell.Result{{Stdout: " {\"version\":1,\"tools\":[]}\n"}}}
 	client := &Client{Runtime: runtime}
 

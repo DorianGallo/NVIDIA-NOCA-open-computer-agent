@@ -95,13 +95,13 @@ var sandboxCreateCmd = &cobra.Command{
 	Args:  cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return runSandboxCreate(cmd.Context(), cmd.OutOrStdout(), cmd.ErrOrStderr(), sandboxCreateFlags{
-			byovm:       mustGetString(cmd, "byovm"),
-			codex:       mustGetBool(cmd, "codex"),
-			baseTag:     mustGetString(cmd, "base-tag"),
-			pullPolicy:  mustGetString(cmd, "pull-policy"),
-			lightweight: mustGetBool(cmd, "lightweight"),
-			segment:     mustGetBool(cmd, "segment"),
-			parser:      mustGetBool(cmd, "parser"),
+			byovm:      mustGetString(cmd, "byovm"),
+			codex:      mustGetBool(cmd, "codex"),
+			baseTag:    mustGetString(cmd, "base-tag"),
+			pullPolicy: mustGetString(cmd, "pull-policy"),
+			lite:       mustGetBool(cmd, "lite"),
+			segment:    mustGetBool(cmd, "segment"),
+			parser:     mustGetBool(cmd, "parser"),
 		})
 	},
 }
@@ -157,7 +157,7 @@ var sandboxEditCmd = &cobra.Command{
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if err := validateSandboxEditModeFlags(
-			cmd.Flags().Changed("lightweight"),
+			cmd.Flags().Changed("lite"),
 			cmd.Flags().Changed("segment"),
 		); err != nil {
 			return err
@@ -192,11 +192,11 @@ var sandboxListCmd = &cobra.Command{
 			return nil
 		}
 		tw := tabwriter.NewWriter(cmd.OutOrStdout(), 0, 0, 2, ' ', 0)
-		if _, err := fmt.Fprintln(tw, "NAME\tSTATE\tLINKED_VM\tPARSER\tOPENSHELL_VERSION\tAGENT\tSANDBOX_IMAGE\tBASE_IMAGE"); err != nil {
+		if _, err := fmt.Fprintln(tw, "NAME\tSTATE\tINTERFACE\tLINKED_VM\tPARSER\tOPENSHELL_VERSION\tAGENT\tSANDBOX_IMAGE\tBASE_IMAGE"); err != nil {
 			return err
 		}
 		for _, view := range views {
-			if _, err := fmt.Fprintf(tw, "%s\t%s\t%s\t%t\t%s\t%s\t%s\t%s\n", view.Record.ID, view.Record.State, view.Record.LinkedVM, view.Record.ParserEnabled, view.Record.OpenShellVersion, sandboxAgentLabel(view.Record), view.Record.SandboxPackage, sandboxBaseImageTag(view.Record)); err != nil {
+			if _, err := fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%t\t%s\t%s\t%s\t%s\n", view.Record.ID, view.Record.State, sandboxInterfaceLabel(view.Record), view.Record.LinkedVM, view.Record.ParserEnabled, view.Record.OpenShellVersion, sandboxAgentLabel(view.Record), view.Record.SandboxPackage, sandboxBaseImageTag(view.Record)); err != nil {
 				return err
 			}
 		}
@@ -209,7 +209,7 @@ var sandboxListCmd = &cobra.Command{
 
 var sandboxStatusCmd = &cobra.Command{
 	Use:   "status <target>",
-	Short: "Show the current parsed sandbox state",
+	Short: "Show the current sandbox state and interface",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		manager, err := newSandboxLifecycleManager(cmd.OutOrStdout())
@@ -285,6 +285,13 @@ func sandboxAgentLabel(record sandbox.Record) string {
 	return "nemocua"
 }
 
+func sandboxInterfaceLabel(record sandbox.Record) string {
+	if record.Lite {
+		return "lite"
+	}
+	return "regular"
+}
+
 func sandboxBaseImageTag(record sandbox.Record) string {
 	image := strings.TrimSpace(record.SandboxBaseImage)
 	if image == "" {
@@ -335,14 +342,23 @@ var sandboxUnlinkCmd = &cobra.Command{
 
 var sandboxLogCmd = &cobra.Command{
 	Use:   "log <target>",
-	Short: "Interactive log viewer (TUI)",
+	Short: "View sandbox logs",
+	Long:  "Open the interactive sandbox log viewer. With --tail, print the most recent container log lines without starting another TUI.",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
+		tail, _ := cmd.Flags().GetInt("tail")
+		if cmd.Flags().Changed("tail") {
+			if tail <= 0 {
+				return errors.New("sandbox log --tail must be a positive integer")
+			}
+			return sandboxLogTailRunner(cmd.OutOrStdout(), args[0], tail)
+		}
 		return sandboxLogRunner(args[0])
 	},
 }
 
 var sandboxLogRunner = runSandboxLogViewer
+var sandboxLogTailRunner = runSandboxLogTail
 var managedSandboxLogViewer = logview.RunManagedSandboxViewer
 var simulatedSandboxLogViewer = logview.RunSimulatedSandboxViewer
 
@@ -356,6 +372,38 @@ func runSandboxLogViewer(target string) error {
 		return managedSandboxLogViewer(target, runtime)
 	}
 	return simulatedSandboxLogViewer(target)
+}
+
+func runSandboxLogTail(stdout io.Writer, target string, limit int) error {
+	var source logview.Source
+	record, err := sandbox.NewStore(config.SandboxesPath()).GetSandbox(target)
+	if err == nil && record.Mode == "managed" {
+		runtime, err := resolveRuntimeForSandboxRecord(record, io.Discard)
+		if err != nil {
+			return err
+		}
+		source = logview.NewManagedSandboxLogSource(target, runtime)
+	} else {
+		source = logview.NewDefaultSimulatedSandboxLogSource(target)
+	}
+
+	data, err := source.Load()
+	if err != nil {
+		return err
+	}
+	for _, line := range tailLogLines(data.ContainerLines, limit) {
+		if _, err := fmt.Fprintln(stdout, line); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func tailLogLines(lines []string, limit int) []string {
+	if limit >= len(lines) {
+		return lines
+	}
+	return lines[len(lines)-limit:]
 }
 
 type gatewayRuntime interface {
@@ -503,13 +551,13 @@ type sandboxLocalMCPSyncer interface {
 }
 
 type sandboxCreateFlags struct {
-	byovm       string
-	codex       bool
-	baseTag     string
-	pullPolicy  string
-	lightweight bool
-	segment     bool
-	parser      bool
+	byovm      string
+	codex      bool
+	baseTag    string
+	pullPolicy string
+	lite       bool
+	segment    bool
+	parser     bool
 }
 
 func init() {
@@ -518,17 +566,18 @@ func init() {
 	sandboxCreateCmd.Flags().Bool("codex", false, "Use the Codex sandbox image")
 	sandboxCreateCmd.Flags().String("base-tag", "", "sandbox base image tag from ghcr.io/nvidia/nemocua (e.g. v0.0.1); defaults to latest")
 	sandboxCreateCmd.Flags().String("pull-policy", "", "Sandbox image pull policy: always, missing, or never (default: always for latest, missing for versioned tags)")
-	sandboxCreateCmd.Flags().Bool("lightweight", false, "Enable lightweight task interface")
-	sandboxCreateCmd.Flags().Bool("segment", false, "Record parsed-screen response preference (requires --lightweight)")
+	sandboxCreateCmd.Flags().Bool("lite", false, "Enable the Lite task interface")
+	sandboxCreateCmd.Flags().Bool("segment", false, "Record parsed-screen response preference (requires --lite)")
 	sandboxCreateCmd.Flags().Bool("parser", false, "Enable screenshot parser for the sandbox agent")
 
-	sandboxEditCmd.Flags().String("lightweight", "", "Unsupported after creation; select lightweight mode with sandbox create")
+	sandboxEditCmd.Flags().String("lite", "", "Unsupported after creation; select Lite mode with sandbox create")
 	sandboxEditCmd.Flags().String("segment", "", "Unsupported after creation; select segment mode with sandbox create")
 	sandboxEditCmd.Flags().Bool("parser", false, "Enable screenshot parser for the sandbox agent")
 	sandboxEditCmd.Flags().Bool("no-parser", false, "Disable screenshot parser for the sandbox agent")
 
 	sandboxModelCmd.Flags().StringArray("set", nil, "Set model alias (alias=provider/model)")
 	sandboxModelCmd.Flags().Bool("list", false, "List current model aliases")
+	sandboxLogCmd.Flags().Int("tail", 0, "Print the most recent N container log lines without opening the interactive viewer")
 
 	sandboxCmd.AddCommand(sandboxCreateCmd)
 	sandboxCmd.AddCommand(sandboxDestroyCmd)
@@ -561,11 +610,11 @@ func runSandboxCreate(ctx context.Context, stdout, stderr io.Writer, flags sandb
 	if flags.codex && strings.TrimSpace(flags.baseTag) != "" {
 		return errors.New("sandbox create --base-tag cannot be used with --codex")
 	}
-	if flags.codex && flags.lightweight {
-		return errors.New("sandbox create --lightweight cannot be used with --codex")
+	if flags.codex && flags.lite {
+		return errors.New("sandbox create --lite cannot be used with --codex")
 	}
-	if flags.segment && !flags.lightweight {
-		return errors.New("sandbox create --segment requires --lightweight")
+	if flags.segment && !flags.lite {
+		return errors.New("sandbox create --segment requires --lite")
 	}
 	pullPolicy, err := sandboxpkg.ParsePullPolicy(flags.pullPolicy)
 	if err != nil {
@@ -584,13 +633,13 @@ func runSandboxCreate(ctx context.Context, stdout, stderr io.Writer, flags sandb
 			return err
 		}
 		view, err = manager.CreateManaged(ctx, sandbox.CreateOptions{
-			Codex:       flags.codex,
-			BaseTag:     strings.TrimSpace(flags.baseTag),
-			PullPolicy:  pullPolicy,
-			AWS:         aws,
-			Lightweight: flags.lightweight,
-			Segment:     flags.segment,
-			Parser:      flags.parser,
+			Codex:      flags.codex,
+			BaseTag:    strings.TrimSpace(flags.baseTag),
+			PullPolicy: pullPolicy,
+			AWS:        aws,
+			Lite:       flags.lite,
+			Segment:    flags.segment,
+			Parser:     flags.parser,
 		})
 		if err != nil {
 			writeOpenShellErrorOutput(operationalOutput, err)
@@ -640,14 +689,14 @@ func parserEditFlag(cmd *cobra.Command) (bool, bool, error) {
 	return false, false, nil
 }
 
-func validateSandboxEditModeFlags(lightweightChanged, segmentChanged bool) error {
+func validateSandboxEditModeFlags(liteChanged, segmentChanged bool) error {
 	switch {
-	case lightweightChanged && segmentChanged:
-		return errors.New("sandbox edit cannot change --lightweight or --segment after creation: runtime conversion is not implemented; create a replacement with `nemocua sandbox create --lightweight --segment`")
-	case lightweightChanged:
-		return errors.New("sandbox edit cannot change --lightweight after creation: runtime conversion is not implemented; create a replacement with `nemocua sandbox create --lightweight`")
+	case liteChanged && segmentChanged:
+		return errors.New("sandbox edit cannot change --lite or --segment after creation: runtime conversion is not implemented; create a replacement with `nemocua sandbox create --lite --segment`")
+	case liteChanged:
+		return errors.New("sandbox edit cannot change --lite after creation: runtime conversion is not implemented; create a replacement with `nemocua sandbox create --lite`")
 	case segmentChanged:
-		return errors.New("sandbox edit cannot change --segment after creation: runtime conversion is not implemented; create a replacement with `nemocua sandbox create --lightweight --segment`")
+		return errors.New("sandbox edit cannot change --segment after creation: runtime conversion is not implemented; create a replacement with `nemocua sandbox create --lite --segment`")
 	default:
 		return nil
 	}
@@ -725,7 +774,7 @@ func runSandboxTools(ctx context.Context, stdout io.Writer, target string) error
 	if err != nil {
 		return err
 	}
-	raw, err := (&harnesscli.Client{Runtime: runtime}).ToolCatalog(ctx, target, record.Lightweight)
+	raw, err := (&harnesscli.Client{Runtime: runtime}).ToolCatalog(ctx, target, record.Lite)
 	if err != nil {
 		return err
 	}
@@ -779,7 +828,7 @@ func renderSandboxView(stdout io.Writer, view sandbox.View) error {
 	if _, err := fmt.Fprintf(stdout, "id: %s\n", view.Record.ID); err != nil {
 		return err
 	}
-	if _, err := fmt.Fprintf(stdout, "mode: %s\n", view.Record.Mode); err != nil {
+	if _, err := fmt.Fprintf(stdout, "interface: %s\n", sandboxInterfaceLabel(view.Record)); err != nil {
 		return err
 	}
 	if _, err := fmt.Fprintf(stdout, "state: %s\n", view.Record.State); err != nil {
@@ -854,6 +903,9 @@ func renderSandboxStatus(stdout io.Writer, view sandbox.View) error {
 		return err
 	}
 	if _, err := fmt.Fprintf(tw, "State:\t%s\n", view.Record.State); err != nil {
+		return err
+	}
+	if _, err := fmt.Fprintf(tw, "Interface:\t%s\n", sandboxInterfaceLabel(view.Record)); err != nil {
 		return err
 	}
 	if _, err := fmt.Fprintf(tw, "Parser:\t%s\n", parserStatus); err != nil {
@@ -944,6 +996,7 @@ type sandboxRecordJSON struct {
 	ID                string    `json:"id"`
 	Name              string    `json:"name"`
 	State             string    `json:"state"`
+	Interface         string    `json:"interface"`
 	Image             string    `json:"image"`
 	Region            string    `json:"region"`
 	Gateway           string    `json:"gateway"`
@@ -1039,6 +1092,7 @@ func sandboxRecordToJSON(r sandbox.Record) sandboxRecordJSON {
 		ID:                r.ID,
 		Name:              r.ID,
 		State:             r.State,
+		Interface:         sandboxInterfaceLabel(r),
 		Image:             sandboxImageForJSON(r),
 		Region:            "local",
 		Gateway:           gateway,

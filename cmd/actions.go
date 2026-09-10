@@ -12,7 +12,7 @@ import (
 
 var actionsCmd = &cobra.Command{
 	Use:   "actions",
-	Short: "List supported lightweight action strings",
+	Short: "List supported Lite action strings",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		_, err := fmt.Fprintln(cmd.OutOrStdout(), agent_context.ActionsDoc())
 		return err

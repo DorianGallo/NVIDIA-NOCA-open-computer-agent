@@ -244,9 +244,9 @@ func (c *Client) LiteSessionTerminate(ctx context.Context, target string, opts L
 	return json.RawMessage(strings.TrimSpace(result.Stdout)), nil
 }
 
-func (c *Client) ToolCatalog(ctx context.Context, target string, lightweight bool) (json.RawMessage, error) {
+func (c *Client) ToolCatalog(ctx context.Context, target string, lite bool) (json.RawMessage, error) {
 	var args []string
-	if lightweight {
+	if lite {
 		args = liteExecArgs(target, "tools")
 	} else {
 		args = []string{

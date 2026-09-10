@@ -56,7 +56,7 @@ func TestCommandCatalogBuildsCLIArgs(t *testing.T) {
 		t.Fatalf("commandArgs() = %#v, want %#v", got, want)
 	}
 	for _, field := range spec.Fields {
-		if field.Key == "lightweight" || field.Key == "segment" {
+		if field.Key == "lite" || field.Key == "segment" {
 			t.Fatalf("cli.sandbox.edit exposes unsupported field %q", field.Key)
 		}
 	}

@@ -111,4 +111,4 @@ nemocua sandbox create --codex
 - A second `task start` is rejected when another task is active on the same target.
 - Starting with the same task ID and no `--query` resumes that task.
 - Task commands use CLI flags and command output; there is no stdin task message flow.
-- Upcoming: `nemocua task view` and `nemocua task send` are exposed lightweight command surfaces, but they are not working task-execution paths.
+- Upcoming: `nemocua task view` and `nemocua task send` are exposed Lite command surfaces, but they are not working task-execution paths.

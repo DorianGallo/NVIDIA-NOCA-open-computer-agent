@@ -26,7 +26,7 @@ This document describes the task-execution path implemented by the `nemocua task
 
 This document defines the current behavior of:
 
-- `nemocua sandbox create [--codex] [--lightweight] [--segment] [--base-tag <tag>] [--pull-policy always|missing|never]`, including direct Docker pull and refresh behavior for the selected sandbox base image
+- `nemocua sandbox create [--codex] [--lite] [--segment] [--base-tag <tag>] [--pull-policy always|missing|never]`, including direct Docker pull and refresh behavior for the selected sandbox base image
 - `nemocua task start <target> --task-id <id> [--query "..."]`
 - `nemocua task view <target>` and direct `nemocua task send <target> --service ... --method ... --path ...` Lite requests
 - `nemocua task list|status|result|events|logs|pause|stop|inject|respond|destroy`
@@ -40,7 +40,7 @@ This document does not define:
 
 - any stdin-driven JSON task protocol
 - any bridge process or control socket
-- direct in-container use of `run_lite.py`; callers should use the `nemocua task session` and lightweight request commands instead
+- direct in-container use of `run_lite.py`; callers should use the `nemocua task session` and Lite request commands instead
 
 ### 1.2 Terminology
 
@@ -156,7 +156,7 @@ Behavior:
 1. `create --codex` creates the OpenShell sandbox from `ghcr.io/nvidia/nemocua:codex-v1`, installs the embedded Codex config, configures Codex to use the `nemocua/general` model alias for inference, and saves `agent_runtime: codex` in `~/.nemocua/sandboxes.yaml`.
 2. VM link/unlink is independent and changes the `[tool_servers]` VM connection settings—host, the required Computer HTTP / Browser HTTPS / Terminal HTTPS schemes, CA path, and service authentication—and the OpenShell network policy for the linked VM service endpoints and allow rules.
 
-### 2.5 Lightweight Entry Points
+### 2.5 Lite Entry Points
 
 ```bash
 nemocua task session start <target> [--session-id <id>] [--force]
@@ -165,7 +165,7 @@ nemocua task send <target> --service <computer|browser|terminal> --method <HTTP_
 nemocua task session terminate <target> [--status success|failed|interrupted] [--cleanup-policy preserve|reset|destroy]
 ```
 
-These are the lightweight task entrypoints. They require a local sandbox record with `lightweight: true`, then execute the matching `python3 /app/run_lite.py` subcommand inside the managed sandbox with `openshell sandbox exec`.
+These are the Lite task entrypoints. They require a local sandbox record with `lite: true`, then execute the matching `python3 /app/run_lite.py` subcommand inside the managed sandbox with `openshell sandbox exec`.
 
 `task session start` invokes `python3 /app/run_lite.py start` inside the sandbox. When `--session-id` is omitted, Lite mode generates the session id. If a Lite session is already running, nvlumina rejects the start unless `--force` is supplied. `--force` forwards to `run_lite.py start --force`, which finalizes the previous running session as `interrupted` with preserved cleanup before starting the replacement session. The command returns the raw Lite start JSON payload as pretty-printed JSON.
 
@@ -317,12 +317,14 @@ Relevant sandbox fields include:
 | `linked_vm_host` | Linked VM IP address |
 | `agent_runtime` | Optional sandbox runtime marker; `codex` means task logs include Codex stdout/stderr manifest refs |
 | `parser_enabled` | Whether the sandbox agent config should run screenshot parser |
-| `lightweight` | Whether the sandbox is persisted in Lite/lightweight mode |
-| `segment` | Whether the Lite sandbox records the parsed-screen response preference; requires `lightweight` |
+| `lite` | Whether the sandbox is persisted in Lite mode |
+| `segment` | Whether the Lite sandbox records the parsed-screen response preference; requires `lite` |
 | `active_task_id` | Currently tracked harness task ID |
 | `active_task_runs_dir` | Internal harness runs directory for the active task |
 | `last_task_start_at` | Last time the CLI started or resumed a task |
 | `last_refresh_at` | Last local refresh/update time |
+
+Sandbox list, status, and info output derive an `interface` value from this metadata: `lite` when `lite` is true and `regular` otherwise. The same `interface` field is included in their JSON sandbox records and displayed in the full and simple TUI sandbox views. The internal lifecycle `mode` is not used for this distinction.
 
 ### 6.2 In-Sandbox Logs
 
@@ -332,7 +334,7 @@ Managed harness launches write stdout/stderr to:
 /sandbox/logs/run_with_harness.log
 ```
 
-The interactive `nemocua sandbox log <target>` viewer and `nemocua task logs <target> --task-id <id> [--limit N]` read this harness log when loading managed sandbox execution output. For Codex sandboxes, both commands also read the active task manifest and append the latest Codex stdout/stderr log paths when present.
+The interactive `nemocua sandbox log <target>` viewer and `nemocua task logs <target> --task-id <id> [--limit N]` read this harness log when loading managed sandbox execution output. `nemocua sandbox log <target> --tail N` prints the most recent N container log lines without starting the interactive viewer, which lets the main TUI ingest them into its contextual Logs tab. For Codex sandboxes, these commands also read the active task manifest and append the latest Codex stdout/stderr log paths when present.
 
 ### 6.3 VM Link State
 

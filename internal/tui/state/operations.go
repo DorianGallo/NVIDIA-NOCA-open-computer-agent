@@ -206,8 +206,8 @@ func sandboxCreateOperation(req SandboxCreateRequest) Operation {
 	if byovm := strings.TrimSpace(req.BYOVM); byovm != "" {
 		args = append(args, "--byovm", byovm)
 	}
-	if req.Lightweight {
-		args = append(args, "--lightweight")
+	if req.Lite {
+		args = append(args, "--lite")
 	}
 	if req.Segment {
 		args = append(args, "--segment")
@@ -238,8 +238,8 @@ func sandboxDestroyOperation(id string) Operation {
 
 func sandboxEditOperation(id string, req SandboxEditRequest) Operation {
 	args := []string{"sandbox", "edit", id}
-	if lightweight := strings.TrimSpace(req.Lightweight); lightweight != "" {
-		args = append(args, "--lightweight", lightweight)
+	if lite := strings.TrimSpace(req.Lite); lite != "" {
+		args = append(args, "--lite", lite)
 	}
 	if segment := strings.TrimSpace(req.Segment); segment != "" {
 		args = append(args, "--segment", segment)

@@ -19,7 +19,7 @@ func TestProvisionFormOnlyExposesSandboxCreateFlags(t *testing.T) {
 			t.Fatalf("provision form missing CLI-backed field %q; values=%#v", key, values)
 		}
 	}
-	for _, key := range []string{"byovm", "lightweight", "segment", "image", "region", "vcpu", "ram", "disk"} {
+	for _, key := range []string{"byovm", "lite", "segment", "image", "region", "vcpu", "ram", "disk"} {
 		if _, ok := values[key]; ok {
 			t.Fatalf("provision form exposes unsupported CLI field %q; values=%#v", key, values)
 		}
@@ -28,16 +28,16 @@ func TestProvisionFormOnlyExposesSandboxCreateFlags(t *testing.T) {
 
 func TestProvisionRequestOnlyUsesSupportedCreateFields(t *testing.T) {
 	req := provisionRequestFromValues(map[string]string{
-		"name":        "sbx-live",
-		"byovm":       "user@host",
-		"lightweight": "on",
-		"segment":     "on",
+		"name":    "sbx-live",
+		"byovm":   "user@host",
+		"lite":    "on",
+		"segment": "on",
 	})
 
 	if req.Name != "sbx-live" {
 		t.Fatalf("Name = %q, want sbx-live", req.Name)
 	}
-	if req.BYOVM != "" || req.Lightweight || req.Segment {
+	if req.BYOVM != "" || req.Lite || req.Segment {
 		t.Fatalf("unsupported create fields should be ignored, got %#v", req)
 	}
 }
@@ -49,7 +49,7 @@ func TestEditFormOnlyExposesSandboxEditFlags(t *testing.T) {
 			t.Fatalf("edit form missing CLI-backed field %q; values=%#v", key, values)
 		}
 	}
-	for _, key := range []string{"lightweight", "segment", "name", "image", "region", "vcpu", "ram", "disk"} {
+	for _, key := range []string{"lite", "segment", "name", "image", "region", "vcpu", "ram", "disk"} {
 		if _, ok := values[key]; ok {
 			t.Fatalf("edit form exposes unsupported CLI field %q; values=%#v", key, values)
 		}
@@ -61,7 +61,7 @@ func TestSandboxDetailUsesClearBridgeAndGatewayLabels(t *testing.T) {
 	screen.SetSnapshot(state.Snapshot{
 		Sandboxes: []state.Sandbox{{
 			ID: "sbx-live", Name: "sbx-live", State: state.SandboxReady,
-			Image: "managed", Region: "local", BridgePort: 8765, Gateway: "openshell",
+			Interface: "lite", Image: "managed", Region: "local", BridgePort: 8765, Gateway: "openshell",
 		}},
 	})
 
@@ -71,6 +71,24 @@ func TestSandboxDetailUsesClearBridgeAndGatewayLabels(t *testing.T) {
 	}
 	if !strings.Contains(view, "gateway: openshell") {
 		t.Fatalf("sandbox detail should include clear gateway copy:\n%s", view)
+	}
+	if !strings.Contains(view, "interface: lite") {
+		t.Fatalf("sandbox detail should include the lite interface:\n%s", view)
+	}
+}
+
+func TestSandboxListShowsRegularAndLiteInterfaces(t *testing.T) {
+	screen := newSandboxesScreen(&fakeSandboxesRuntime{})
+	screen.SetSnapshot(state.Snapshot{Sandboxes: []state.Sandbox{
+		{ID: "sbx-regular", Name: "regular-box", Interface: "regular", State: state.SandboxReady},
+		{ID: "sbx-lite", Name: "lite-box", Interface: "lite", State: state.SandboxReady},
+	}})
+
+	view := strings.ToLower(stripANSI(screen.renderLeft(62, 10)))
+	for _, want := range []string{"interface", "regular", "lite"} {
+		if !strings.Contains(view, want) {
+			t.Fatalf("sandbox list missing %q:\n%s", want, view)
+		}
 	}
 }
 
