@@ -1,4 +1,4 @@
-Supported lightweight action domains:
+Supported Lite action domains:
 
 These actions are used to control and inspect the screen, browser, and terminal of a particular virtual machine through directly exposed tool services.
 

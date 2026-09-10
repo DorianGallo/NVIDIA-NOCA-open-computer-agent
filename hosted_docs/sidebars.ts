@@ -20,7 +20,7 @@ const sidebars = {
         'docs/inference',
         'docs/vm-byovm',
         'docs/local-state',
-        'docs/lightweight',
+        'docs/lite',
       ],
     },
     'architecture/index',

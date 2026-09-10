@@ -50,17 +50,17 @@ type ActiveTaskInfo struct {
 }
 
 type SandboxCreateRequest struct {
-	Name        string
-	Region      string
-	Image       string
-	BYOVM       string
-	Lightweight bool
-	Segment     bool
+	Name    string
+	Region  string
+	Image   string
+	BYOVM   string
+	Lite    bool
+	Segment bool
 }
 
 type SandboxEditRequest struct {
-	Lightweight string
-	Segment     string
+	Lite    string
+	Segment string
 	// Parser toggles the sandbox agent's parser via the CLI's bool
 	// --parser / --no-parser flags. "on" enables, "off" disables, "" leaves
 	// the current state alone. cmd/sandbox.go currently requires a parser

@@ -40,6 +40,6 @@ Unlink removes the target-machine service endpoints from OpenShell policy and re
 
 For the full sandbox and task command surfaces, see [CUA Task Management](../cua-task-management/index.md).
 
-## Lightweight entrypoints
+## Lite entrypoints
 
 `nemocua task view` and `nemocua task send` are exposed command surfaces, but they are not implemented for working task execution yet. Use the `task start` pattern today.

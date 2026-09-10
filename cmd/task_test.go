@@ -441,7 +441,7 @@ func TestTaskClientRejectsIncompleteGatewayBinding(t *testing.T) {
 	}
 }
 
-func TestTaskViewRequiresLightweightSandbox(t *testing.T) {
+func TestTaskViewRequiresLiteSandbox(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	store := sandbox.NewStore(config.SandboxesPath())
 	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_123", Mode: "managed"}); err != nil {
@@ -449,12 +449,12 @@ func TestTaskViewRequiresLightweightSandbox(t *testing.T) {
 	}
 
 	err := runTaskView(taskViewCmd, "sbx_123")
-	if err == nil || !strings.Contains(err.Error(), "requires a lightweight sandbox") || strings.Contains(err.Error(), "not implemented yet") {
+	if err == nil || !strings.Contains(err.Error(), "requires a Lite sandbox") || strings.Contains(err.Error(), "not implemented yet") {
 		t.Fatalf("error = %v", err)
 	}
 }
 
-func TestTaskSendRequiresLightweightSandbox(t *testing.T) {
+func TestTaskSendRequiresLiteSandbox(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	store := sandbox.NewStore(config.SandboxesPath())
 	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_123", Mode: "managed"}); err != nil {
@@ -462,7 +462,7 @@ func TestTaskSendRequiresLightweightSandbox(t *testing.T) {
 	}
 
 	err := runTaskSend(taskSendCmd, "sbx_123")
-	if err == nil || !strings.Contains(err.Error(), "requires a lightweight sandbox") || strings.Contains(err.Error(), "not implemented yet") {
+	if err == nil || !strings.Contains(err.Error(), "requires a Lite sandbox") || strings.Contains(err.Error(), "not implemented yet") {
 		t.Fatalf("error = %v", err)
 	}
 }
@@ -479,7 +479,7 @@ func TestTaskSendInvokesRunLiteRequestWithDirectServiceFlags(t *testing.T) {
 	}
 	installSuccessfulTaskLinker(t, "sbx_lite")
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lightweight: true}); err != nil {
+	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	resetTaskSendFlags(t)
@@ -522,7 +522,7 @@ func TestTaskSendPassesLiteQueryParams(t *testing.T) {
 	}
 	installSuccessfulTaskLinker(t, "sbx_lite")
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lightweight: true}); err != nil {
+	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	resetTaskSendFlags(t)
@@ -552,7 +552,7 @@ func TestTaskSendRejectsInvalidJSONBodyBeforeExec(t *testing.T) {
 		return nil, nil
 	}
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lightweight: true}); err != nil {
+	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	resetTaskSendFlags(t)
@@ -567,7 +567,7 @@ func TestTaskSendRejectsInvalidJSONBodyBeforeExec(t *testing.T) {
 	}
 }
 
-func TestTaskViewRequiresLinkedLightweightSandbox(t *testing.T) {
+func TestTaskViewRequiresLinkedLiteSandbox(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	oldResolver := resolveGatewayRuntime
 	oldLinkerFactory := newSandboxLinker
@@ -582,7 +582,7 @@ func TestTaskViewRequiresLinkedLightweightSandbox(t *testing.T) {
 		return &fakeSandboxLinker{ensureErr: errors.New("sandbox sbx_lite is not linked to a VM")}, nil
 	}
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lightweight: true}); err != nil {
+	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 
@@ -595,7 +595,7 @@ func TestTaskViewRequiresLinkedLightweightSandbox(t *testing.T) {
 	}
 }
 
-func TestTaskSendRequiresLinkedLightweightSandbox(t *testing.T) {
+func TestTaskSendRequiresLinkedLiteSandbox(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	oldResolver := resolveGatewayRuntime
 	oldLinkerFactory := newSandboxLinker
@@ -610,7 +610,7 @@ func TestTaskSendRequiresLinkedLightweightSandbox(t *testing.T) {
 		return &fakeSandboxLinker{ensureErr: errors.New("sandbox sbx_lite is not linked to a VM")}, nil
 	}
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lightweight: true}); err != nil {
+	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	resetTaskSendFlags(t)
@@ -639,7 +639,7 @@ func TestTaskViewInvokesRunLiteScreenshotRequest(t *testing.T) {
 	}
 	installSuccessfulTaskLinker(t, "sbx_lite")
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lightweight: true}); err != nil {
+	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 
@@ -664,7 +664,7 @@ func TestTaskViewInvokesRunLiteScreenshotRequest(t *testing.T) {
 	}
 }
 
-func TestTaskSessionStartRequiresLightweightSandbox(t *testing.T) {
+func TestTaskSessionStartRequiresLiteSandbox(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	store := sandbox.NewStore(config.SandboxesPath())
 	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_123", Mode: "managed"}); err != nil {
@@ -672,12 +672,12 @@ func TestTaskSessionStartRequiresLightweightSandbox(t *testing.T) {
 	}
 
 	err := runTaskSessionStart(taskSessionStartCmd, "sbx_123")
-	if err == nil || !strings.Contains(err.Error(), "requires a lightweight sandbox") {
+	if err == nil || !strings.Contains(err.Error(), "requires a Lite sandbox") {
 		t.Fatalf("error = %v", err)
 	}
 }
 
-func TestTaskSessionTerminateRequiresLightweightSandbox(t *testing.T) {
+func TestTaskSessionTerminateRequiresLiteSandbox(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	store := sandbox.NewStore(config.SandboxesPath())
 	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_123", Mode: "managed"}); err != nil {
@@ -685,12 +685,12 @@ func TestTaskSessionTerminateRequiresLightweightSandbox(t *testing.T) {
 	}
 
 	err := runTaskSessionTerminate(taskSessionTerminateCmd, "sbx_123")
-	if err == nil || !strings.Contains(err.Error(), "requires a lightweight sandbox") {
+	if err == nil || !strings.Contains(err.Error(), "requires a Lite sandbox") {
 		t.Fatalf("error = %v", err)
 	}
 }
 
-func TestTaskSessionStartRequiresLinkedLightweightSandbox(t *testing.T) {
+func TestTaskSessionStartRequiresLinkedLiteSandbox(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	oldResolver := resolveGatewayRuntime
 	oldLinkerFactory := newSandboxLinker
@@ -705,7 +705,7 @@ func TestTaskSessionStartRequiresLinkedLightweightSandbox(t *testing.T) {
 		return &fakeSandboxLinker{ensureErr: errors.New("sandbox sbx_lite is not linked to a VM")}, nil
 	}
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lightweight: true}); err != nil {
+	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	resetTaskSessionStartFlags(t)
@@ -719,7 +719,7 @@ func TestTaskSessionStartRequiresLinkedLightweightSandbox(t *testing.T) {
 	}
 }
 
-func TestTaskSessionTerminateRequiresLinkedLightweightSandbox(t *testing.T) {
+func TestTaskSessionTerminateRequiresLinkedLiteSandbox(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	oldResolver := resolveGatewayRuntime
 	oldLinkerFactory := newSandboxLinker
@@ -734,7 +734,7 @@ func TestTaskSessionTerminateRequiresLinkedLightweightSandbox(t *testing.T) {
 		return &fakeSandboxLinker{ensureErr: errors.New("sandbox sbx_lite is not linked to a VM")}, nil
 	}
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lightweight: true}); err != nil {
+	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	resetTaskSessionTerminateFlags(t)
@@ -760,7 +760,7 @@ func TestTaskSessionStartInvokesRunLiteStart(t *testing.T) {
 	}
 	installSuccessfulTaskLinker(t, "sbx_lite")
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lightweight: true}); err != nil {
+	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	resetTaskSessionStartFlags(t)
@@ -797,7 +797,7 @@ func TestTaskSessionStartPassesForceToRunLiteStart(t *testing.T) {
 	}
 	installSuccessfulTaskLinker(t, "sbx_lite")
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lightweight: true}); err != nil {
+	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	resetTaskSessionStartFlags(t)
@@ -836,7 +836,7 @@ func TestTaskSessionTerminateInvokesRunLiteTerminateWithDefaults(t *testing.T) {
 	}
 	installSuccessfulTaskLinker(t, "sbx_lite")
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lightweight: true}); err != nil {
+	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	resetTaskSessionTerminateFlags(t)
@@ -870,7 +870,7 @@ func TestTaskSessionTerminateRejectsInvalidFlagsBeforeRuntime(t *testing.T) {
 		return nil, nil
 	}
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lightweight: true}); err != nil {
+	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	resetTaskSessionTerminateFlags(t)
@@ -1038,7 +1038,7 @@ func TestTaskRespondHelpMentionsRequiredFlags(t *testing.T) {
 	}
 }
 
-func TestTaskViewHelpMentionsStatelessLightweightBehavior(t *testing.T) {
+func TestTaskViewHelpMentionsStatelessLiteBehavior(t *testing.T) {
 	var stdout bytes.Buffer
 	taskViewCmd.SetOut(&stdout)
 	taskViewCmd.SetErr(&stdout)
@@ -1059,7 +1059,7 @@ func TestTaskViewHelpMentionsStatelessLightweightBehavior(t *testing.T) {
 	}
 }
 
-func TestTaskSendHelpMentionsStatelessLightweightBehavior(t *testing.T) {
+func TestTaskSendHelpMentionsStatelessLiteBehavior(t *testing.T) {
 	var stdout bytes.Buffer
 	taskSendCmd.SetOut(&stdout)
 	taskSendCmd.SetErr(&stdout)

@@ -368,7 +368,7 @@ func TestSandboxToolsRunsNvluminaCatalogForLiteSandbox(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	stubManagedGatewayManifest(t)
-	if err := sandbox.NewStore(config.SandboxesPath()).UpsertSandbox(sandbox.Record{ID: "sbx_lite", Lightweight: true}); err != nil {
+	if err := sandbox.NewStore(config.SandboxesPath()).UpsertSandbox(sandbox.Record{ID: "sbx_lite", Lite: true}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 
@@ -549,7 +549,7 @@ func TestSandboxStatusAndInfoHonorJSONOutput(t *testing.T) {
 	view := sandbox.View{Record: sandbox.Record{
 		ID:                "sbx-json",
 		State:             "ready",
-		Lightweight:       true,
+		Lite:              true,
 		OpenShellObjectID: "obj-json",
 		Workspace:         "default",
 		GatewayName:       "nemocua-test",
@@ -622,10 +622,10 @@ func TestRenderSandboxStatus(t *testing.T) {
 func TestRenderSandboxViewShowsInterfaceWithoutInternalMode(t *testing.T) {
 	var stdout bytes.Buffer
 	view := sandbox.View{Record: sandbox.Record{
-		ID:          "sbx-lite",
-		Mode:        "managed",
-		State:       "ready",
-		Lightweight: true,
+		ID:    "sbx-lite",
+		Mode:  "managed",
+		State: "ready",
+		Lite:  true,
 	}}
 
 	if err := renderSandboxView(&stdout, view); err != nil {
@@ -809,7 +809,7 @@ func TestSandboxCreateRejectsBaseTagWithCodex(t *testing.T) {
 	}
 }
 
-func TestSandboxCreateRejectsLightweightWithCodex(t *testing.T) {
+func TestSandboxCreateRejectsLiteWithCodex(t *testing.T) {
 	oldFactory := newSandboxLifecycleManager
 	defer func() { newSandboxLifecycleManager = oldFactory }()
 
@@ -817,9 +817,9 @@ func TestSandboxCreateRejectsLightweightWithCodex(t *testing.T) {
 		return nil, errors.New("lifecycle manager should not be created")
 	}
 
-	err := runSandboxCreate(t.Context(), &bytes.Buffer{}, io.Discard, sandboxCreateFlags{codex: true, lightweight: true})
-	if err == nil || !strings.Contains(err.Error(), "--lightweight cannot be used with --codex") {
-		t.Fatalf("error = %v, want lightweight/codex validation", err)
+	err := runSandboxCreate(t.Context(), &bytes.Buffer{}, io.Discard, sandboxCreateFlags{codex: true, lite: true})
+	if err == nil || !strings.Contains(err.Error(), "--lite cannot be used with --codex") {
+		t.Fatalf("error = %v, want lite/codex validation", err)
 	}
 }
 
@@ -872,7 +872,7 @@ func TestSandboxListShowsLinkedVMColumn(t *testing.T) {
 	fake := &fakeLifecycleManager{
 		listViews: []sandbox.View{
 			{Record: sandbox.Record{ID: "sbx_1", State: "ready", LinkedVM: "vm-alpha", ParserEnabled: true, OpenShellVersion: "v0.0.25", SandboxPackage: "nemocua-ubuntu-24.04", SandboxBaseImage: "ghcr.io/nvidia/nemocua:v0.0.1"}},
-			{Record: sandbox.Record{ID: "sbx_2", State: "running", Lightweight: true, OpenShellVersion: "v0.0.26", AgentRuntime: "codex", SandboxPackage: "nemocua-ubuntu-24.04"}},
+			{Record: sandbox.Record{ID: "sbx_2", State: "running", Lite: true, OpenShellVersion: "v0.0.26", AgentRuntime: "codex", SandboxPackage: "nemocua-ubuntu-24.04"}},
 		},
 	}
 	newSandboxLifecycleManager = func(stdout io.Writer) (sandboxLifecycleManager, error) {
@@ -1074,14 +1074,14 @@ func TestSandboxCreatePrintsOpenShellOutputOnFailure(t *testing.T) {
 	}
 }
 
-func TestSandboxCreateRejectsSegmentWithoutLightweight(t *testing.T) {
+func TestSandboxCreateRejectsSegmentWithoutLite(t *testing.T) {
 	err := runSandboxCreate(t.Context(), &bytes.Buffer{}, io.Discard, sandboxCreateFlags{segment: true})
-	if err == nil || !strings.Contains(err.Error(), "requires --lightweight") {
+	if err == nil || !strings.Contains(err.Error(), "requires --lite") {
 		t.Fatalf("error = %v, want segment validation", err)
 	}
 }
 
-func TestSandboxCreateAllowsLightweightAndRunsVMLinkPrompt(t *testing.T) {
+func TestSandboxCreateAllowsLiteAndRunsVMLinkPrompt(t *testing.T) {
 	oldFactory := newSandboxLifecycleManager
 	oldPostCreateLink := postCreateSandboxVMLink
 	defer func() { newSandboxLifecycleManager = oldFactory }()
@@ -1091,7 +1091,7 @@ func TestSandboxCreateAllowsLightweightAndRunsVMLinkPrompt(t *testing.T) {
 		ID:               "sbx_lite",
 		OpenShellVersion: "v0.0.25",
 		SandboxPackage:   "nemocua-ubuntu-24.04",
-		Lightweight:      true,
+		Lite:             true,
 	}}}
 	newSandboxLifecycleManager = func(stdout io.Writer) (sandboxLifecycleManager, error) {
 		return fake, nil
@@ -1105,14 +1105,14 @@ func TestSandboxCreateAllowsLightweightAndRunsVMLinkPrompt(t *testing.T) {
 	}
 
 	var stdout bytes.Buffer
-	if err := runSandboxCreate(t.Context(), &stdout, io.Discard, sandboxCreateFlags{lightweight: true}); err != nil {
+	if err := runSandboxCreate(t.Context(), &stdout, io.Discard, sandboxCreateFlags{lite: true}); err != nil {
 		t.Fatalf("runSandboxCreate() error = %v", err)
 	}
-	if !fake.createOpts.Lightweight {
-		t.Fatalf("create opts lightweight = false, want true")
+	if !fake.createOpts.Lite {
+		t.Fatalf("create opts lite = false, want true")
 	}
 	if linkCalls != 1 {
-		t.Fatalf("post-create VM link calls = %d, want 1 for lightweight sandbox", linkCalls)
+		t.Fatalf("post-create VM link calls = %d, want 1 for Lite sandbox", linkCalls)
 	}
 	if linkedSandboxID != "sbx_lite" {
 		t.Fatalf("post-create VM link sandbox ID = %q, want sbx_lite", linkedSandboxID)
@@ -1123,7 +1123,7 @@ func TestSandboxCreateAllowsLightweightAndRunsVMLinkPrompt(t *testing.T) {
 }
 
 func TestSandboxCreateCommandRejectsPositionalArgs(t *testing.T) {
-	err := sandboxCreateCmd.Args(sandboxCreateCmd, []string{"lightweight"})
+	err := sandboxCreateCmd.Args(sandboxCreateCmd, []string{"lite"})
 	if err == nil {
 		t.Fatal("expected positional args to be rejected")
 	}
@@ -1496,32 +1496,32 @@ func TestSandboxEditDoesNotPersistWhenRewriteFails(t *testing.T) {
 
 func TestSandboxEditRejectsRuntimeModeConversion(t *testing.T) {
 	tests := []struct {
-		name               string
-		lightweightChanged bool
-		segmentChanged     bool
-		want               []string
+		name           string
+		liteChanged    bool
+		segmentChanged bool
+		want           []string
 	}{
 		{
-			name:               "lightweight",
-			lightweightChanged: true,
-			want:               []string{"cannot change --lightweight after creation", "sandbox create --lightweight"},
+			name:        "lite",
+			liteChanged: true,
+			want:        []string{"cannot change --lite after creation", "sandbox create --lite"},
 		},
 		{
 			name:           "segment",
 			segmentChanged: true,
-			want:           []string{"cannot change --segment after creation", "sandbox create --lightweight --segment"},
+			want:           []string{"cannot change --segment after creation", "sandbox create --lite --segment"},
 		},
 		{
-			name:               "both",
-			lightweightChanged: true,
-			segmentChanged:     true,
-			want:               []string{"cannot change --lightweight or --segment after creation", "runtime conversion is not implemented"},
+			name:           "both",
+			liteChanged:    true,
+			segmentChanged: true,
+			want:           []string{"cannot change --lite or --segment after creation", "runtime conversion is not implemented"},
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := validateSandboxEditModeFlags(tt.lightweightChanged, tt.segmentChanged)
+			err := validateSandboxEditModeFlags(tt.liteChanged, tt.segmentChanged)
 			if err == nil {
 				t.Fatal("validateSandboxEditModeFlags() error = nil")
 			}

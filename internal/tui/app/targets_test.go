@@ -101,7 +101,7 @@ func TestTargetCreateFormSectionsUseUnlinkedOptions(t *testing.T) {
 	if got := fieldByKey(t, fields, "vm").Options; strings.Join(got, ",") != "free-vm" {
 		t.Fatalf("vm options = %#v, want only free-vm", got)
 	}
-	for _, unsupported := range []string{"lightweight", "segment"} {
+	for _, unsupported := range []string{"lite", "segment"} {
 		if hasField(fields, unsupported) {
 			t.Fatalf("target.create should not expose unsupported sandbox create field %q", unsupported)
 		}
@@ -115,7 +115,7 @@ func TestTargetCreateFormSectionsUseUnlinkedOptions(t *testing.T) {
 			t.Fatalf("target create card missing %q:\n%s", want, view)
 		}
 	}
-	for _, unsupported := range []string{"Lightweight", "Segment"} {
+	for _, unsupported := range []string{"Lite", "Segment"} {
 		if strings.Contains(view, unsupported) {
 			t.Fatalf("target create card should not expose unsupported sandbox option %q:\n%s", unsupported, view)
 		}
@@ -130,7 +130,7 @@ func TestTargetEditFormUsesTwoColumnSections(t *testing.T) {
 	}
 	values := m.commandInitialValues(spec)
 	fields := m.fieldsForCommand(spec, values)
-	for _, unsupported := range []string{"lightweight", "segment"} {
+	for _, unsupported := range []string{"lite", "segment"} {
 		if hasField(fields, unsupported) {
 			t.Fatalf("target.edit should not expose unsupported sandbox create field %q", unsupported)
 		}
@@ -153,7 +153,7 @@ func TestTargetEditFormUsesTwoColumnSections(t *testing.T) {
 			t.Fatalf("target edit card missing %q:\n%s", want, view)
 		}
 	}
-	for _, unsupported := range []string{"Lightweight", "Segment"} {
+	for _, unsupported := range []string{"Lite", "Segment"} {
 		if strings.Contains(view, unsupported) {
 			t.Fatalf("target edit card should not expose unsupported sandbox option %q:\n%s", unsupported, view)
 		}

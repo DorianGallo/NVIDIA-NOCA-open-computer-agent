@@ -731,11 +731,11 @@ func TestRuntimeCLISandboxEditUsesBackend(t *testing.T) {
 	defer cancel()
 	go runtime.Run(ctx)
 
-	runtime.EditSandbox("sbx-live", SandboxEditRequest{Lightweight: "on", Segment: "off", Parser: "on"})
+	runtime.EditSandbox("sbx-live", SandboxEditRequest{Lite: "on", Segment: "off", Parser: "on"})
 
 	select {
 	case got := <-seen:
-		if got != "sandbox edit sbx-live --lightweight on --segment off --parser" {
+		if got != "sandbox edit sbx-live --lite on --segment off --parser" {
 			t.Fatalf("operation args = %q", got)
 		}
 	case <-time.After(2 * time.Second):

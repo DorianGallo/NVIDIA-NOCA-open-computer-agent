@@ -542,7 +542,7 @@ The test then performs and asserts the following full sequence:
 24. Verifies the unrelated decoy registration still exists.
 25. Removes the decoy, restores the previously active registration when possible, and reports success.
 
-The test deliberately does not link a VM, so VM link/unlink, persisted task execution, and lightweight task send/view are outside this lifecycle proof.
+The test deliberately does not link a VM, so VM link/unlink, persisted task execution, and Lite task send/view are outside this lifecycle proof.
 
 ### Exit trap and recovery behavior
 

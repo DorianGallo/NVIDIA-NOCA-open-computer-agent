@@ -29,7 +29,7 @@ func TestSandboxListJSONMatchesTUIShape(t *testing.T) {
 		OpenShellVersion: "v1",
 		AgentRuntime:     "codex",
 		ParserEnabled:    true,
-		Lightweight:      true,
+		Lite:             true,
 		LinkedVM:         "vm-1",
 		LinkedAt:         now,
 		CreatedAt:        now,

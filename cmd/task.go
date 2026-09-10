@@ -20,7 +20,7 @@ import (
 
 var taskCmd = &cobra.Command{
 	Use:   "task",
-	Short: "Manage persisted harness tasks and lightweight service requests",
+	Short: "Manage persisted harness tasks and Lite service requests",
 }
 
 var taskRunsDir = harnesscli.DefaultRunsDir
@@ -111,8 +111,8 @@ var taskInjectCmd = &cobra.Command{
 
 var taskViewCmd = &cobra.Command{
 	Use:   "view <target> [--segment]",
-	Short: "Capture a lightweight view of the target without persisted task state",
-	Long:  "Capture a lightweight stateless view of the target. This command does not use --task-id and does not read or mutate persisted harness task state.",
+	Short: "Capture a Lite view of the target without persisted task state",
+	Long:  "Capture a stateless Lite view of the target. This command does not use --task-id and does not read or mutate persisted harness task state.",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return runTaskView(cmd, args[0])
@@ -121,8 +121,8 @@ var taskViewCmd = &cobra.Command{
 
 var taskSendCmd = &cobra.Command{
 	Use:   "send <target> --service <computer|browser|terminal> --method <HTTP_METHOD> --path <service-path> [--json '<body>'] [--param key=value]...",
-	Short: "Send one lightweight stateless service request to the target",
-	Long:  "Send one lightweight stateless service request to the target. This command does not use --task-id and does not read or mutate persisted harness task state.",
+	Short: "Send one stateless Lite service request to the target",
+	Long:  "Send one stateless Lite service request to the target. This command does not use --task-id and does not read or mutate persisted harness task state.",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return runTaskSend(cmd, args[0])
@@ -131,13 +131,13 @@ var taskSendCmd = &cobra.Command{
 
 var taskSessionCmd = &cobra.Command{
 	Use:   "session",
-	Short: "Manage lightweight Lite sessions for a target",
+	Short: "Manage Lite sessions for a target",
 }
 
 var taskSessionStartCmd = &cobra.Command{
 	Use:   "start <target> [--session-id <id>] [--force]",
-	Short: "Start a lightweight Lite session",
-	Long:  "Start a lightweight Lite session for a target. If --session-id is omitted, Lite mode generates one. Use --force to replace an existing running Lite session.",
+	Short: "Start a Lite session",
+	Long:  "Start a Lite session for a target. If --session-id is omitted, Lite mode generates one. Use --force to replace an existing running Lite session.",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return runTaskSessionStart(cmd, args[0])
@@ -146,8 +146,8 @@ var taskSessionStartCmd = &cobra.Command{
 
 var taskSessionTerminateCmd = &cobra.Command{
 	Use:   "terminate <target> [--status success|failed|interrupted] [--cleanup-policy preserve|reset|destroy]",
-	Short: "Terminate a lightweight Lite session",
-	Long:  "Terminate a lightweight Lite session, finalize observability artifacts, and apply the requested cleanup policy.",
+	Short: "Terminate a Lite session",
+	Long:  "Terminate a Lite session, finalize observability artifacts, and apply the requested cleanup policy.",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return runTaskSessionTerminate(cmd, args[0])
@@ -244,15 +244,15 @@ func init() {
 	taskEventsCmd.Flags().Int("limit", 0, "Return only the most recent N events (must be positive if provided)")
 	taskLogsCmd.Flags().Int("limit", 0, "Return only the most recent N lines (must be positive if provided)")
 	taskInjectCmd.Flags().String("message", "", "Injected user correction (required)")
-	taskViewCmd.Flags().Bool("segment", false, "Reserved for parsed-screen enrichment when lightweight mode supports it")
-	taskSendCmd.Flags().String("action", "", "Deprecated lightweight action string; use --service, --method, --path, and --json")
+	taskViewCmd.Flags().Bool("segment", false, "Reserved for parsed-screen enrichment when Lite mode supports it")
+	taskSendCmd.Flags().String("action", "", "Deprecated Lite action string; use --service, --method, --path, and --json")
 	_ = taskSendCmd.Flags().MarkDeprecated("action", "use --service, --method, --path, and --json")
 	taskSendCmd.Flags().String("service", "", "Lite service group (computer|browser|terminal)")
 	taskSendCmd.Flags().String("method", "", "HTTP method for the Lite service request")
 	taskSendCmd.Flags().String("path", "", "Lite service endpoint path")
 	taskSendCmd.Flags().String("json", "", "JSON request body for the Lite service request")
 	taskSendCmd.Flags().StringArray("param", nil, "Query parameter for the Lite service request (key=value); may be repeated")
-	taskSendCmd.Flags().Bool("segment", false, "Reserved for parsed-screen enrichment when lightweight mode supports it")
+	taskSendCmd.Flags().Bool("segment", false, "Reserved for parsed-screen enrichment when Lite mode supports it")
 	taskSessionStartCmd.Flags().String("session-id", "", "Lite session identifier; generated by Lite mode when omitted")
 	taskSessionStartCmd.Flags().Bool("force", false, "Replace an existing running Lite session before starting the new session")
 	taskSessionTerminateCmd.Flags().String("status", "success", "Lite session final status (success|failed|interrupted)")
@@ -438,7 +438,7 @@ func runTaskInject(cmd *cobra.Command, target string) error {
 }
 
 func runTaskView(cmd *cobra.Command, target string) error {
-	if _, err := ensureLinkedLightweightSandbox(target); err != nil {
+	if _, err := ensureLinkedLiteSandbox(target); err != nil {
 		return err
 	}
 	client, err := newHarnessClient(target)
@@ -457,7 +457,7 @@ func runTaskView(cmd *cobra.Command, target string) error {
 }
 
 func runTaskSend(cmd *cobra.Command, target string) error {
-	if _, err := ensureLightweightSandbox(target); err != nil {
+	if _, err := ensureLiteSandbox(target); err != nil {
 		return err
 	}
 	if strings.TrimSpace(mustGetString(cmd, "action")) != "" {
@@ -489,7 +489,7 @@ func runTaskSend(cmd *cobra.Command, target string) error {
 }
 
 func runTaskSessionStart(cmd *cobra.Command, target string) error {
-	if _, err := ensureLinkedLightweightSandbox(target); err != nil {
+	if _, err := ensureLinkedLiteSandbox(target); err != nil {
 		return err
 	}
 	client, err := newHarnessClient(target)
@@ -508,7 +508,7 @@ func runTaskSessionStart(cmd *cobra.Command, target string) error {
 }
 
 func runTaskSessionTerminate(cmd *cobra.Command, target string) error {
-	if _, err := ensureLightweightSandbox(target); err != nil {
+	if _, err := ensureLiteSandbox(target); err != nil {
 		return err
 	}
 	opts := harnesscli.LiteSessionTerminateOptions{
@@ -649,8 +649,8 @@ func ensureLinkedTarget(target string) error {
 	return err
 }
 
-func ensureLinkedLightweightSandbox(target string) (sandbox.Record, error) {
-	record, err := ensureLightweightSandbox(target)
+func ensureLinkedLiteSandbox(target string) (sandbox.Record, error) {
+	record, err := ensureLiteSandbox(target)
 	if err != nil {
 		return sandbox.Record{}, err
 	}
@@ -660,13 +660,13 @@ func ensureLinkedLightweightSandbox(target string) (sandbox.Record, error) {
 	return record, nil
 }
 
-func ensureLightweightSandbox(target string) (sandbox.Record, error) {
+func ensureLiteSandbox(target string) (sandbox.Record, error) {
 	record, err := sandbox.NewStore(configPathSandboxes()).GetSandbox(target)
 	if err != nil {
 		return sandbox.Record{}, err
 	}
-	if !record.Lightweight {
-		return sandbox.Record{}, fmt.Errorf("task lightweight command requires a lightweight sandbox; recreate %s with `nemocua sandbox create --lightweight`", target)
+	if !record.Lite {
+		return sandbox.Record{}, fmt.Errorf("task Lite command requires a Lite sandbox; recreate %s with `nemocua sandbox create --lite`", target)
 	}
 	return record, nil
 }

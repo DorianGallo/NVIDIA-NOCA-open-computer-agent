@@ -18,7 +18,7 @@ These tests exercise real Docker, OpenShell, router, and sandbox resources. They
 - individual record-scoped destruction of a second sandbox;
 - destruction of a stopped gateway, including restart, deletion of the remaining sandbox, local registry clearing, exact registration removal, and pinned-cache retention.
 
-The test deliberately does **not** link a VM. Consequently it does not run VM link/unlink, persisted task execution, or lightweight `task send`/`task view` flows.
+The test deliberately does **not** link a VM. Consequently it does not run VM link/unlink, persisted task execution, or Lite `task send`/`task view` flows.
 
 ## Gateway persistence canary
 

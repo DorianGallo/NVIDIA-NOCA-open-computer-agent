@@ -1,6 +1,6 @@
 ---
 name: nemocua-cli
-description: Use when working with the NeMoCUA CLI to create or link computer-use sandboxes and VMs, send tasks, inspect logs, manage the model router, or discover supported lightweight actions.
+description: Use when working with the NeMoCUA CLI to create or link computer-use sandboxes and VMs, send tasks, inspect logs, manage the model router, or discover supported Lite actions.
 ---
 
 # NeMoCUA CLI
@@ -15,11 +15,11 @@ Use `nemocua` to manage NeMoCUA computer-use sandboxes, linked VMs, tasks, logs,
 4. Inspect progress with `nemocua task status <sandbox> --task-id <id>`, `nemocua task logs <sandbox> --task-id <id>`, and `nemocua sandbox log <sandbox>`.
 5. Use `nemocua actions` when you need the browser, computer, or terminal action catalog exposed by the target VM services.
 
-## Lightweight Mode
+## Lite Mode
 
-Lightweight mode sends direct Lite service requests from a lightweight sandbox to the linked VM services on ports 8000, 8001, and 8002. It is useful for browser, desktop, and terminal control without creating a persisted harness task.
+Lite mode sends direct service requests from a Lite sandbox to the linked VM services on ports 8000, 8001, and 8002. It is useful for browser, desktop, and terminal control without creating a persisted harness task.
 
-1. Create or identify a VM with ready NeMoCUA services, then create a lightweight sandbox with `nemocua sandbox create --lightweight`.
+1. Create or identify a VM with ready NeMoCUA services, then create a Lite sandbox with `nemocua sandbox create --lite`.
 2. Link the sandbox to the VM with `nemocua sandbox link <sandbox> <vm>`.
 3. Check `nemocua sandbox info <sandbox>` and confirm the policy allows the linked VM host on ports 8000, 8001, and 8002.
 4. Start a Lite session with `nemocua task session start <sandbox>`. Use `--force` only when replacing an already-running session.
@@ -65,7 +65,7 @@ Terminal service calls target the VM terminal service, usually port 8002.
 
 - `GET /command/working-directory` reads the current terminal working directory.
 - `POST /command/working-directory?path=/tmp/project` changes the working directory.
-- `POST /command/execute` with `{"command":"printf lightweight-ok","timeout":30}` runs a blocking shell command.
+- `POST /command/execute` with `{"command":"printf lite-ok","timeout":30}` runs a blocking shell command.
 - `POST /command/execute-async` with `{"command":"sleep 5 && printf done","timeout":30}` starts a long operation and returns an `operation_id`.
 - `GET /operation/<operation_id>` checks async operation status.
 - `DELETE /operation/<operation_id>` cancels an async operation.

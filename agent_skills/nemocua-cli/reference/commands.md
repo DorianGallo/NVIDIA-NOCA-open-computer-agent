@@ -3,7 +3,7 @@
 ## Core
 
 - `nemocua version` prints the installed CLI version.
-- `nemocua actions` prints the browser, computer, and terminal action catalog for lightweight target services.
+- `nemocua actions` prints the browser, computer, and terminal action catalog for Lite target services.
 - `nemocua agent-skill install [--agent all|codex|claude|agents] [--dry-run]` installs this skill for local agents.
 - `nemocua agent-skill uninstall [--agent all|codex|claude|agents] [--dry-run]` removes this skill from local agents.
 
@@ -18,7 +18,7 @@
 
 ## Sandboxes
 
-- `nemocua sandbox create [--codex] [--byovm user@host] [--lightweight] [--segment]` creates a managed sandbox.
+- `nemocua sandbox create [--codex] [--byovm user@host] [--lite] [--segment]` creates a managed sandbox.
 - `nemocua sandbox list` lists tracked sandboxes, link state, parser state, agent runtime, and image.
 - `nemocua sandbox status <sandbox>` shows parsed sandbox state.
 - `nemocua sandbox info <sandbox>` shows sandbox config and interface mode.
@@ -55,17 +55,17 @@
 - `nemocua task plan list <sandbox> --task-id <id>` lists plan versions for a task.
 - `nemocua task plan show <sandbox> --task-id <id> --latest` shows the latest plan.
 - `nemocua task plan show <sandbox> --task-id <id> --version <version>` shows one plan version.
-- `nemocua task session start <sandbox> [--session-id <id>] [--force]` starts a lightweight Lite session. This requires a lightweight sandbox. Without `--force`, nvlumina rejects the start when a Lite session is already running; `--force` replaces the running session after finalizing it as interrupted.
-- `nemocua task session terminate <sandbox> [--status success|failed|interrupted] [--cleanup-policy preserve|reset|destroy]` terminates a lightweight Lite session and finalizes observability artifacts. Defaults are `success` and `preserve`.
-- `nemocua task view <sandbox> [--segment]` captures a lightweight screenshot/view through the linked VM computer service. This requires a lightweight sandbox and an active Lite session.
-- `nemocua task send <sandbox> --service <computer|browser|terminal> --method <HTTP_METHOD> --path <service-path> [--json '<body>'] [--param key=value]...` sends one Lite service request. This requires a lightweight sandbox and an active Lite session.
+- `nemocua task session start <sandbox> [--session-id <id>] [--force]` starts a Lite session. This requires a Lite sandbox. Without `--force`, nvlumina rejects the start when a Lite session is already running; `--force` replaces the running session after finalizing it as interrupted.
+- `nemocua task session terminate <sandbox> [--status success|failed|interrupted] [--cleanup-policy preserve|reset|destroy]` terminates a Lite session and finalizes observability artifacts. Defaults are `success` and `preserve`.
+- `nemocua task view <sandbox> [--segment]` captures a Lite screenshot/view through the linked VM computer service. This requires a Lite sandbox and an active Lite session.
+- `nemocua task send <sandbox> --service <computer|browser|terminal> --method <HTTP_METHOD> --path <service-path> [--json '<body>'] [--param key=value]...` sends one Lite service request. This requires a Lite sandbox and an active Lite session.
 - `nemocua task pause <sandbox> --task-id <id>` pauses a task cooperatively. Confirm with the user first.
 - `nemocua task stop <sandbox> --task-id <id>` stops a task. Confirm with the user first.
 - `nemocua task destroy <sandbox> --task-id <id>` deletes task state. Confirm with the user first.
 
-## Lightweight Service Endpoints
+## Lite Service Endpoints
 
-Lightweight sandboxes talk to the linked VM services through the policy allowlist for ports 8000, 8001, and 8002. Start the session first with `nemocua task session start <sandbox>`, then use `nemocua actions` for the installed action catalog and prefer the explicit `task send` request shape below.
+Lite sandboxes talk to the linked VM services through the policy allowlist for ports 8000, 8001, and 8002. Start the session first with `nemocua task session start <sandbox>`, then use `nemocua actions` for the installed action catalog and prefer the explicit `task send` request shape below.
 
 If the CLI reports `Lite session manifest not found at /app/.nemocua_lite/session.json`, run `nemocua task session start <sandbox>`. If the installed CLI does not expose `task session`, use `$HOME/.nemocua/openshell/<version>/<platform>/openshell sandbox exec -n <sandbox> --no-tty --timeout 60 -- python3 /app/run_lite.py start`.
 
@@ -100,7 +100,7 @@ Most browser endpoints require the `session_id` returned by `/session/initiate`.
 - Service: `terminal`; VM service port: usually `8002`.
 - Working directory: `nemocua task send <sandbox> --service terminal --method GET --path /command/working-directory`
 - Set working directory: `nemocua task send <sandbox> --service terminal --method POST --path /command/working-directory --param path=/tmp/project`
-- Execute command: `nemocua task send <sandbox> --service terminal --method POST --path /command/execute --json '{"command":"printf lightweight-ok","timeout":30}'`
+- Execute command: `nemocua task send <sandbox> --service terminal --method POST --path /command/execute --json '{"command":"printf lite-ok","timeout":30}'`
 - Execute async: `nemocua task send <sandbox> --service terminal --method POST --path /command/execute-async --json '{"command":"sleep 5 && printf done","timeout":30}'`
 - Operation status: `nemocua task send <sandbox> --service terminal --method GET --path /operation/<operation_id>`
 - Cancel operation: `nemocua task send <sandbox> --service terminal --method DELETE --path /operation/<operation_id>`
