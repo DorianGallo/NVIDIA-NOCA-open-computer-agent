@@ -177,10 +177,14 @@ Parser execution still happens in `nvlumina`: the computer-control screenshot fl
 
 The CLI exposes managed task commands plus richer operator/admin commands.
 
-```
+<!-- Hidden compatibility commands retained for future implementation:
 nemocua
 ├── login                          Authenticate user
 ├── logout                         Clear credentials
+-->
+
+```
+nemocua
 ├── version                        Print version
 ├── upgrade                        Self-update binary
 ├── status                         System health check
@@ -296,9 +300,9 @@ In this branch, the implemented task-execution surface is `nemocua task ...`.
 └──────────────────────────────────────────────────────────────┘
 ```
 
+<!-- | **Auth Manager** | Login/logout and credential handling for operator-facing CLI usage. | -->
 | Component | Responsibility |
 |---|---|
-| **Auth Manager** | Login/logout and credential handling for operator-facing CLI usage. |
 | **Config Store** | Local config under `~/.nemocua/`, including `config.yaml` and `router.yaml`. Service-package configuration remains separate from sandbox image access, which uses Docker's credential store. Does not store task records. |
 | **Gateway Manager** | Wraps OpenShell gateway operations (`status`, `start`, `stop`, `destroy`, `info`, `select`) for operator/admin workflows. |
 | **Sandbox Manager** | Wraps OpenShell for sandbox lifecycle (`create`, `destroy`, `edit`, `model`, `list`, `status`, `info`) and sandbox metadata (stored in `~/.nemocua/sandboxes.yaml`). `create` resolves the image pull policy, pulls the selected `ghcr.io/nvidia/nemocua` image directly with Docker when required, then invokes OpenShell and exits after successful provisioning. Mutable `:latest` defaults to refresh; versioned tags and digests default to cache-on-hit. After provisioning, creation performs best-effort local MCP synchronization: failures are warnings and do not discard the sandbox. `list` treats `openshell sandbox list` as the source of truth for live sandbox inventory, then reconciles `~/.nemocua/sandboxes.yaml` by merging preserved local metadata for matching sandbox names, importing newly discovered live sandboxes, and pruning stale local-only records that no longer exist in OpenShell. `status` renders the parsed live state only, while `info` renders the full single-sandbox detail view. Model alias overrides and sandbox-to-VM link metadata are per-sandbox and persisted in sandbox metadata. In the managed NVLumina flow, the sandbox manager provisions the sandbox and launches the in-sandbox runtime, while the services VM lifecycle is handled separately. |

@@ -10,8 +10,9 @@ import (
 )
 
 var logoutCmd = &cobra.Command{
-	Use:   "logout",
-	Short: "Clear stored credentials",
+	Use:    "logout",
+	Short:  "Clear stored credentials",
+	Hidden: true,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return errors.New("nemocua logout: not implemented")
 	},
