@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "capabilities": ["artifact", "native_cli", "gateway", "linked_services", "agent_task", "recovery"],
+  "profiles": [
+    {
+      "id": "linux-amd64",
+      "label": "Linux amd64",
+      "goos": "linux",
+      "goarch": "amd64",
+      "environment": "native",
+      "runner": "ubuntu-24.04",
+      "support_status": "planned",
+      "baseline": "Ubuntu 24.04; Docker Engine and systemd user service for later live qualification",
+      "blockers": {}
+    },
+    {
+      "id": "linux-arm64",
+      "label": "Linux arm64",
+      "goos": "linux",
+      "goarch": "arm64",
+      "environment": "native",
+      "runner": "ubuntu-24.04-arm",
+      "support_status": "planned",
+      "baseline": "Ubuntu 24.04; Docker Engine and systemd user service for later live qualification",
+      "blockers": {}
+    },
+    {
+      "id": "macos-arm64",
+      "label": "macOS Apple Silicon",
+      "goos": "darwin",
+      "goarch": "arm64",
+      "environment": "native",
+      "runner": "macos-15",
+      "support_status": "planned",
+      "baseline": "macOS 15 native CLI; Colima and launchd require separate live qualification",
+      "blockers": {}
+    },
+    {
+      "id": "macos-amd64",
+      "label": "macOS Intel",
+      "goos": "darwin",
+      "goarch": "amd64",
+      "environment": "native",
+      "runner": "macos-15-intel",
+      "support_status": "planned",
+      "baseline": "macOS 15 native CLI; managed workflows blocked on OpenShell host assets",
+      "blockers": {
+        "gateway": "Pinned OpenShell has no darwin-amd64 CLI/gateway assets.",
+        "linked_services": "Managed sandbox requires unavailable darwin-amd64 OpenShell assets.",
+        "agent_task": "Managed sandbox requires unavailable darwin-amd64 OpenShell assets.",
+        "recovery": "Managed workflow recovery requires unavailable darwin-amd64 OpenShell assets."
+      }
+    },
+    {
+      "id": "wsl2-amd64",
+      "label": "Windows WSL2 amd64",
+      "goos": "linux",
+      "goarch": "amd64",
+      "environment": "wsl2",
+      "runner": null,
+      "runner_reason": "No WSL2 runner configured; run the verifier inside an actual WSL2 distribution.",
+      "support_status": "planned",
+      "baseline": "Windows 11 with Ubuntu 24.04 in WSL2; Docker Desktop integration requires live qualification",
+      "blockers": {}
+    }
+  ]
+}

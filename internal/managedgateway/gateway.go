@@ -966,20 +966,23 @@ func renderTOML(v Manifest) string {
 	return strings.Join([]string{"[openshell]", "version = 1", "", "[openshell.gateway]", "compute_drivers = [\"docker\"]", "disable_tls = false", "", "[openshell.gateway.tls]", "cert_path = " + q(filepath.Join(v.TLSDir, "server", "tls.crt")), "key_path = " + q(filepath.Join(v.TLSDir, "server", "tls.key")), "client_ca_path = " + q(filepath.Join(v.TLSDir, "ca.crt")), "require_client_auth = true", "", "[openshell.gateway.mtls_auth]", "enabled = true", "", "[openshell.gateway.gateway_jwt]", "signing_key_path = " + q(filepath.Join(v.JWTDir, "signing.pem")), "public_key_path = " + q(filepath.Join(v.JWTDir, "public.pem")), "kid_path = " + q(filepath.Join(v.JWTDir, "kid")), "gateway_id = " + q(v.Name), "ttl_secs = 0", "", "[openshell.gateway.auth]", "allow_unauthenticated_users = false", "", "[openshell.drivers.docker]", "sandbox_namespace = " + q(v.Name), "grpc_endpoint = " + q(fmt.Sprintf("https://host.openshell.internal:%d", v.Port)), "network_name = " + q(v.Name), "supervisor_image = " + q(v.SupervisorImage), "supervisor_bin = " + q(v.SupervisorBinary), "guest_tls_ca = " + q(filepath.Join(v.TLSDir, "ca.crt")), "guest_tls_cert = " + q(filepath.Join(v.TLSDir, "client", "tls.crt")), "guest_tls_key = " + q(filepath.Join(v.TLSDir, "client", "tls.key")), ""}, "\n")
 }
 
-func renderEnv(v Manifest) (string, error) {
+func gatewayEnvironment(v Manifest) [][2]string {
 	databasePath := v.DatabasePath
 	if databasePath == "" {
 		databasePath = filepath.Join(v.DataDir, "openshell.db")
 	}
-	entries := [][2]string{
+	return [][2]string{
 		{"DOCKER_HOST", v.DockerHost},
 		{"OPENSHELL_GATEWAY_CONFIG", v.ConfigPath},
 		{"OPENSHELL_BIND_ADDRESS", "0.0.0.0"},
 		{"OPENSHELL_SERVER_PORT", strconv.Itoa(v.Port)},
 		{"OPENSHELL_DB_URL", "sqlite:" + databasePath},
 	}
+}
+
+func renderEnv(v Manifest) (string, error) {
 	var out strings.Builder
-	for _, entry := range entries {
+	for _, entry := range gatewayEnvironment(v) {
 		value, err := quoteSystemdEnvironmentValue(entry[1])
 		if err != nil {
 			return "", fmt.Errorf("encode %s for gateway environment: %w", entry[0], err)
@@ -1019,11 +1022,17 @@ func (m *Manager) renderServiceDefinition(value Manifest) (Manifest, []byte, err
 	if err != nil {
 		return Manifest{}, nil, fmt.Errorf("encode systemd gateway executable: %w", err)
 	}
-	envPath, err := quoteSystemdValue(value.EnvPath, false)
-	if err != nil {
-		return Manifest{}, nil, fmt.Errorf("encode systemd environment file: %w", err)
+	// EnvironmentFile does not unquote paths, and its variables are absent
+	// from systemctl show's Environment property used to verify ownership.
+	var environment strings.Builder
+	for _, entry := range gatewayEnvironment(value) {
+		assignment, err := quoteSystemdValue(entry[0]+"="+entry[1], false)
+		if err != nil {
+			return Manifest{}, nil, fmt.Errorf("encode systemd environment %s: %w", entry[0], err)
+		}
+		fmt.Fprintf(&environment, "Environment=%s\n", assignment)
 	}
-	data := fmt.Sprintf("[Unit]\nDescription=NeMoCUA OpenShell gateway\nAfter=docker.service\n\n[Service]\nExecStart=%s\nRestart=always\nEnvironmentFile=%s\n\n[Install]\nWantedBy=default.target\n", execPath, envPath)
+	data := fmt.Sprintf("[Unit]\nDescription=NeMoCUA OpenShell gateway\nAfter=docker.service\n\n[Service]\nExecStart=%s\nRestart=always\n%s\n[Install]\nWantedBy=default.target\n", execPath, environment.String())
 	return value, []byte(data), nil
 }
 

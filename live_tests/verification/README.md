@@ -1,0 +1,62 @@
+# Platform verification
+
+This is the first implementation slice of the [platform verification plan](../../docs/platform-verification-plan.md). It verifies packaged CLI installation and native CLI behavior. Gateway, linked services, agent tasks, and recovery remain separate live qualification work.
+
+`profiles.json` declares all five host families, their proposed baselines, CI runner labels, and capability blockers. All support statuses start as `planned`; a test run never changes support policy. The OS family and CPU must match the profile, while the actual OS/kernel version is captured in evidence. A local macOS 26 run under `macos-arm64` is evidence for that observed host, not for the macOS 15 CI baseline.
+
+The native CI matrix uses Ubuntu 24.04 amd64/arm64 and macOS 15 arm64/Intel. Labels were checked against the [GitHub runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners). Repository runner access still needs a real workflow run. WSL2 has no configured runner; the summary keeps it visible as blocked verification. Intel CLI checks run, while its managed workflows remain blocked by missing pinned OpenShell host assets.
+
+Requirements: Python 3.9+, the Go version in `go.mod`, Git, Bash, tar, the installer prerequisites (`curl` or `wget` and a SHA-256 tool), network access for Go dependencies, and permission to bind a loopback HTTP server. No Docker daemon, desktop target, provider key, or registry credential is used by this suite.
+
+Run from the repository root, choosing the actual host profile and a new output directory for each attempt:
+
+```bash
+python3 live_tests/verification/verify.py matrix
+
+python3 live_tests/verification/verify.py run \
+  --profile macos-arm64 \
+  --output test-results/verification/macos-arm64
+
+python3 -m unittest discover -s live_tests/verification -p 'test_*.py' -v
+```
+
+Available profiles: `linux-amd64`, `linux-arm64`, `macos-arm64`, `macos-amd64`, and `wsl2-amd64`. Run the WSL2 profile inside an actual WSL2 distribution. Normal Linux, WSL1, wrong-architecture Go toolchains, and detected Rosetta execution are rejected as native qualification hosts. CI runner architecture is also checked when available. Other transparent emulation cannot be fully detected by these probes; runner provisioning is part of native qualification.
+
+The verifier:
+
+1. Checks host and toolchain identity.
+2. Runs the existing Go suite with `-count=1` and a package timeout.
+3. Builds a `0.0.0-dev-v1` candidate archive through `scripts/package-cli.sh`, the same packaging helper used by the release workflow.
+4. Inspects archive members, required legal files, executable permissions, and binary GOOS/GOARCH metadata.
+5. Serves that archive on loopback and runs the real installer into a path containing spaces.
+6. Verifies installed bytes, version, commit, and CLI help.
+7. Substitutes a bad checksum and verifies installation fails without writing a binary.
+
+Child processes use a temporary home for CLI state while retaining the explicitly resolved Go caches. Packaging/install scratch directories and the loopback server are removed after execution. The suite saves evidence as each step completes and keeps failed attempts in their original output directories.
+
+```text
+test-results/verification/<profile>/
+  environment.json     Observed host, declared profile, Go version, commit,
+                       whether the worktree contained uncommitted changes,
+                       archive SHA-256 and binary build metadata
+  results.json         Suite outcome, capability outcomes, individual checks
+  junit.xml            Failures and unexecuted/blocked checks for CI consumers
+  commands.log         Commands, output and exit codes for this bounded suite
+```
+
+For `results.json` schema version 1, each test has `id`, `capability`, `status`, `duration_seconds`, and `reason`. Outcomes are `passed`, `failed`, `blocked`, or `not_run`. A failed check takes precedence over a blocked or unexecuted one. A capability passes only when its scheduled checks all pass. Live capabilities are reported as `not_run` or with the declared blocker. `support_status` remains the manifest's policy value.
+
+`junit.xml` represents blocked/not-run checks as skipped, but the verifier still returns nonzero unless every scheduled artifact/native check passed. CI therefore cannot turn a prerequisite failure into a green job merely because JUnit marks it skipped.
+
+To aggregate evidence, place each run under its exact profile ID:
+
+```bash
+python3 live_tests/verification/verify.py summary \
+  --evidence test-results/verification
+```
+
+The summary includes every declared profile and fails when a configured native CI profile has missing or unsuccessful evidence. It checks that result identities, individual test outcomes, and capability outcomes agree. WSL's absent runner and Intel's live-workflow blockers remain visible without blocking the first-stage native CI gate. All four native jobs must produce successful evidence to pass that gate.
+
+CI uploads evidence even after a failed verification step. If setup fails before the verifier starts, the aggregate report identifies missing evidence. The summary is stage-specific, not a release qualification gate. It does not certify other commits, OS versions, Docker backends, desktop targets, or image combinations.
+
+The release workflow still triggers on publication. This slice shares its packaging implementation with verification; candidate promotion before publication and qualification of the exact final release archives remain later phases.

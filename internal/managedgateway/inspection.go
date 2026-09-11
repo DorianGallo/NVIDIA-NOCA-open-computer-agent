@@ -359,6 +359,14 @@ func parseInstalledSystemdDefinition(state *ServiceState, raw string) {
 			continue
 		}
 		value = strings.TrimSpace(value)
+		if key == "Environment" {
+			for _, assignment := range splitSystemdWords(value) {
+				if envKey, envValue, ok := strings.Cut(assignment, "="); ok {
+					state.Environment[envKey] = strings.ReplaceAll(envValue, "%%", "%")
+				}
+			}
+			continue
+		}
 		if unquoted, err := strconv.Unquote(value); err == nil {
 			value = unquoted
 		}

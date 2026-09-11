@@ -33,19 +33,19 @@ act --list
 # Validate planning without running containers.
 act pull_request --dryrun
 
-# Run all pull-request jobs.
-act pull_request
-
-# Run one job.
+# Run the shared Go checks and documentation jobs.
 act pull_request --job go
 act pull_request --job docs
+
+# List the platform matrix without running it.
+python3 live_tests/verification/verify.py matrix
 ```
 
-The first run may download the runner image, action implementations, Go toolchain, and Node dependencies.
+The first run may download the runner image, action implementations, Go toolchain, and Node dependencies. Native unit tests now run in the `native` matrix; `--job go` runs shared vet/build/lint/vulnerability checks. Run `go test ./...` locally or use the [platform verifier](../live_tests/verification/README.md) for native tests and packaged installation together. Running the complete new matrix through `act` does not supply native macOS or WSL environments.
 
 ## Architecture behavior
 
-The repository intentionally does not set `--container-architecture` in `.actrc`. Docker therefore runs the CI container using the host VM's native architecture: arm64 with an arm64 Colima/Docker VM on Apple Silicon, and amd64 on an amd64 host. GitHub-hosted `ubuntu-latest` remains amd64, so the hosted workflow still validates amd64.
+The repository intentionally does not set `--container-architecture` in `.actrc`. Docker therefore runs the CI container using the host VM's native architecture: arm64 with an arm64 Colima/Docker VM on Apple Silicon, and amd64 on an amd64 host. Hosted native verification separately selects Ubuntu amd64/arm64 and macOS arm64/Intel from the profile manifest. It checks the observed OS/CPU before running tests.
 
 To explicitly try the amd64 container on an arm64 host:
 

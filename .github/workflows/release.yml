@@ -69,21 +69,9 @@ jobs:
           fi
 
           version="${RELEASE_TAG#v}"
-          commit="$(git rev-parse HEAD)"
-          build_date="${RELEASE_CREATED_AT:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
           archive="nemocua_${version}_${TARGET_GOOS}_${TARGET_GOARCH}.tar.gz"
-          ldflags="-s -w -X github.com/nvidia/nemocua-cli/internal/buildinfo.Version=${version} -X github.com/nvidia/nemocua-cli/internal/buildinfo.Commit=${commit} -X github.com/nvidia/nemocua-cli/internal/buildinfo.Date=${build_date}"
-
-          mkdir -p dist package
-          CGO_ENABLED=0 GOOS="${TARGET_GOOS}" GOARCH="${TARGET_GOARCH}" \
-            go build -trimpath -ldflags "${ldflags}" -o package/nemocua .
-          chmod 0755 package/nemocua
-          cp LICENSE NOTICE THIRD_PARTY_NOTICES.md THIRD_PARTY_DEPENDENCIES.csv \
-            THIRD_PARTY_NPM_DEPENDENCIES.csv package/
-          cp -R third_party package/
-          tar -C package -czf "dist/${archive}" \
-            nemocua LICENSE NOTICE THIRD_PARTY_NOTICES.md THIRD_PARTY_DEPENDENCIES.csv \
-            THIRD_PARTY_NPM_DEPENDENCIES.csv third_party
+          NEMOCUA_BUILD_DATE="${RELEASE_CREATED_AT:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}" \
+            bash scripts/package-cli.sh "$version" "$TARGET_GOOS" "$TARGET_GOARCH" dist
 
           echo "archive=${archive}" >> "${GITHUB_OUTPUT}"
 

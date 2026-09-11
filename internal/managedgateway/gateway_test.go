@@ -1600,17 +1600,63 @@ func TestSystemdServiceValuesAreQuotedAndEscaped(t *testing.T) {
 		t.Fatalf("quoted ExecStart = %q, want %q", got, want)
 	}
 
-	envPath := `/home/A B%$/gateway.env`
-	got, err = quoteSystemdValue(envPath, false)
+	environment := `OPENSHELL_GATEWAY_CONFIG=/home/A B%$/gateway.toml`
+	got, err = quoteSystemdValue(environment, false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want = `"/home/A B%%$/gateway.env"`
+	want = `"OPENSHELL_GATEWAY_CONFIG=/home/A B%%$/gateway.toml"`
 	if got != want {
-		t.Fatalf("quoted EnvironmentFile = %q, want %q", got, want)
+		t.Fatalf("quoted Environment assignment = %q, want %q", got, want)
 	}
 	if _, err := quoteSystemdValue("/tmp/bad\npath", true); err == nil {
 		t.Fatal("newline-containing systemd path was accepted")
+	}
+}
+
+func TestRenderedSystemdEnvironmentIsAvailableForOwnershipInspection(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	if _, err := canonicalGatewayRoot(true); err != nil {
+		t.Fatal(err)
+	}
+	v := Manifest{
+		GatewayBinary: `/home/A B%$/open"shell\gateway`,
+		DockerHost:    "unix:///tmp/docker socket",
+		ConfigPath:    `/home/A B%$/gateway"config`,
+		DataDir:       `/home/A B%$/data`,
+		Port:          8080,
+	}
+	m := &Manager{GOOS: "linux"}
+	_, definition, err := m.renderServiceDefinition(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(definition), "EnvironmentFile=") {
+		t.Fatalf("systemd ownership requires variables visible in Environment, got:\n%s", definition)
+	}
+	for _, assignment := range []string{
+		`Environment="DOCKER_HOST=unix:///tmp/docker socket"`,
+		`Environment="OPENSHELL_GATEWAY_CONFIG=/home/A B%%$/gateway\"config"`,
+		`Environment="OPENSHELL_SERVER_PORT=8080"`,
+	} {
+		if !strings.Contains(string(definition), assignment) {
+			t.Fatalf("unit missing %q:\n%s", assignment, definition)
+		}
+	}
+	state := ServiceState{Environment: map[string]string{}}
+	parseInstalledSystemdDefinition(&state, string(definition))
+	if state.Program != v.GatewayBinary {
+		t.Fatalf("installed executable = %q, want %q", state.Program, v.GatewayBinary)
+	}
+	want := map[string]string{
+		"DOCKER_HOST":              v.DockerHost,
+		"OPENSHELL_GATEWAY_CONFIG": v.ConfigPath,
+		"OPENSHELL_BIND_ADDRESS":   "0.0.0.0",
+		"OPENSHELL_SERVER_PORT":    "8080",
+		"OPENSHELL_DB_URL":         "sqlite:" + filepath.Join(v.DataDir, "openshell.db"),
+	}
+	if !reflect.DeepEqual(state.Environment, want) {
+		t.Fatalf("installed environment = %#v, want %#v", state.Environment, want)
 	}
 }
 

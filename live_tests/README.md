@@ -1,5 +1,7 @@
 # Live end-to-end tests
 
+The separate [platform verifier](verification/README.md) checks native CLI behavior and packaged installation without Docker or desktop services. It generates evidence for the five host profiles and keeps unexecuted live capabilities visible.
+
 These tests exercise real Docker, OpenShell, router, and sandbox resources. They are intentionally separate from `go test ./...` because they require host services, network access, registry credentials, and destructive cleanup.
 
 ## Managed gateway lifecycle
