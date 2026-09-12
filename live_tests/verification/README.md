@@ -2,9 +2,19 @@
 
 This is the first implementation slice of the [platform verification plan](../../docs/platform-verification-plan.md). It verifies packaged CLI installation, native CLI behavior, and credential-free inference-provider contracts. Gateway, live inference, linked services, agent tasks, and recovery remain separate live qualification work.
 
-`profiles.json` declares all five host families, the OpenAI/Anthropic/local provider axis, proposed baselines, CI runner labels, and capability blockers. All support statuses start as `planned`; a test run never changes support policy. The OS family and CPU must match the profile, while the actual OS/kernel version is captured in evidence. A local macOS 26 run under `macos-arm64` is evidence for that observed host, not for the macOS 15 CI baseline.
+`profiles.json` declares all five qualification profiles, the OpenAI/Anthropic/local provider axis, proposed baselines, runner assignments, and capability blockers. All support statuses start as `planned`; a test run never changes support policy. The OS family and CPU must match the profile, while the actual OS/kernel version is captured in evidence. A local macOS 26 run under `macos-arm64` is evidence for that observed host, not for the macOS 15 CI baseline.
 
-The native CI matrix uses Ubuntu 24.04 amd64/arm64 and macOS 15 arm64/Intel. Labels were checked against the [GitHub runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners). Repository runner access still needs a real workflow run. WSL2 has no configured runner; the summary keeps it visible as blocked verification. Intel CLI checks run, while its managed workflows remain blocked by missing pinned OpenShell host assets.
+```text
+DECLARED QUALIFICATION MATRIX -- five profiles
+
+Linux amd64       --> GitHub-hosted native job: ubuntu-24.04
+Linux arm64       --> GitHub-hosted native job: ubuntu-24.04-arm
+macOS arm64       --> GitHub-hosted native job: macos-15
+macOS Intel       --> GitHub-hosted native job: macos-15-intel
+WSL2 amd64        --> declared profile; manual until a WSL2 runner is registered
+```
+
+The automated GitHub-hosted native matrix therefore has four jobs today, while the qualification matrix and aggregate report contain all five profiles. The WSL2 row uses the qualified Linux amd64 artifact inside an actual Windows 11/WSL2 environment; a normal Linux runner cannot substitute for it. Until a self-hosted WSL2 runner is configured, the summary reports that row as blocked verification. GitHub-hosted labels were checked against the [GitHub runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners). Intel CLI checks run, while its managed workflows remain blocked by missing pinned OpenShell host assets.
 
 Requirements: Python 3.9+, the Go version in `go.mod`, Git, Bash, tar, the installer prerequisites (`curl` or `wget` and a SHA-256 tool), network access for Go dependencies, and permission to bind a loopback HTTP server. No Docker daemon, desktop target, provider key, or registry credential is used by this suite.
 
