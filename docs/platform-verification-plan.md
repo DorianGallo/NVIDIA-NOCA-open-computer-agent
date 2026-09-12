@@ -81,6 +81,8 @@ L = install and execute the same qualified Linux amd64 artifact inside WSL2
 
 Provider coverage is a second axis. Do not multiply every provider test across every platform. Run protocol contracts in ordinary CI, qualify all three real backends on one Linux reference host, and use the selected release provider as the per-platform smoke test.
 
+The [trusted live-inference guide](live-inference-ci.md) turns this policy into concrete credential, GitHub Environment, runner, workflow, assertion, evidence, and rotation steps. It remains an implementation guide until its live verifier and workflow are committed and produce successful evidence.
+
 ```text
 PROVIDER QUALIFICATION AXIS
 
@@ -255,6 +257,6 @@ Implement this in small steps with concrete completion criteria.
 
 Give each phase an owner and estimate only after runner access and baseline duration are measured. Intel dependency resolution can proceed alongside the other phases; its blocked capabilities stay visible. Bootstrap with one verified run per profile, then establish repeatability before claiming support; choose the repeat count and timeout from measured runs rather than treating an arbitrary number as reliability proof.
 
-The current implementation declares platform and provider dimensions under `live_tests/verification/`, runs credential-free provider contracts in the native jobs, and keeps live inference separate. Remaining implementation belongs in suite entrypoints alongside `live_tests/managed_gateway_e2e.sh`, a dedicated trusted live workflow, and candidate/promotion changes in `.github/workflows/release.yml`. Keep the support page derived from the declared profile scope and verified run metadata.
+The current implementation declares platform and provider dimensions under `live_tests/verification/`, runs credential-free provider contracts in the native jobs, and keeps live inference separate. The [trusted live-inference guide](live-inference-ci.md) defines the required setup and execution contract. Remaining implementation belongs in suite entrypoints alongside `live_tests/managed_gateway_e2e.sh`, a dedicated trusted live workflow, and candidate/promotion changes in `.github/workflows/release.yml`. Keep the support page derived from the declared profile scope and verified run metadata.
 
 The release policy is agreed. The decisions to settle next are available physical/virtual runners, the first macOS versions and Docker backends, and whether the next public release promises Codex and all three desktop target families. My proposed starting configurations are Ubuntu 24.04/Docker Engine, macOS Apple Silicon/Colima, WSL2/Docker Desktop, a common Linux target, and explicit limited support for Intel until its dependency gap is resolved.

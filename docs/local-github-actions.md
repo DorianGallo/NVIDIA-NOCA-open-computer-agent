@@ -60,7 +60,7 @@ That mode uses emulation and may be slower or fail in toolchains that do not beh
 
 ## Secrets and event data
 
-The current CI workflow does not require secrets. If a future workflow does, keep local values in `.act.secrets`, `.act.vars`, or `.act.event.json`; these files are ignored by Git. Never commit credentials.
+The current CI workflow does not require secrets. The [trusted live-inference guide](live-inference-ci.md) defines how a separate workflow should obtain protected OpenAI and Anthropic environment secrets and reach a keyless local provider. If a future workflow is exercised through `act`, keep local values in `.act.secrets`, `.act.vars`, or `.act.event.json`; these files are ignored by Git. Never commit credentials.
 
 ```bash
 act pull_request --secret-file .act.secrets
