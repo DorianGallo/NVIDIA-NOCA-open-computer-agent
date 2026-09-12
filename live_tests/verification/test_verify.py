@@ -44,8 +44,34 @@ class VerificationTests(unittest.TestCase):
         capabilities = verify.capability_results(self.manifest, intel, cases)
         self.assertEqual(capabilities["native_cli"]["status"], "passed")
         self.assertEqual(capabilities["gateway"]["status"], "blocked")
+        self.assertEqual(capabilities["live_inference"]["status"], "blocked")
         capabilities = verify.capability_results(self.manifest, self.profile, cases)
         self.assertEqual(capabilities["agent_task"]["status"], "not_run")
+
+    def test_inference_provider_manifest_requires_openai_anthropic_and_local(self):
+        self.assertEqual(
+            {provider["id"] for provider in self.manifest["inference_providers"]},
+            {"openai", "anthropic", "local"},
+        )
+        cases = [{"id": name, "capability": cap, "status": "passed"} for name, cap in verify.TESTS.items()]
+        capabilities = verify.capability_results(self.manifest, self.profile, cases)
+        self.assertEqual(capabilities["provider_contracts"]["status"], "passed")
+        self.assertEqual(capabilities["live_inference"]["status"], "not_run")
+
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "profiles.json"
+            data = copy.deepcopy(self.manifest)
+            data["inference_providers"] = [
+                provider for provider in data["inference_providers"] if provider["id"] != "anthropic"
+            ]
+            path.write_text(json.dumps(data))
+            with self.assertRaisesRegex(ValueError, "Missing required inference providers"):
+                verify.load_manifest(path)
+            data = copy.deepcopy(self.manifest)
+            next(provider for provider in data["inference_providers"] if provider["id"] == "local")["credential_env"] = "LOCAL_KEY"
+            path.write_text(json.dumps(data))
+            with self.assertRaisesRegex(ValueError, "Local inference"):
+                verify.load_manifest(path)
 
     def test_unexecuted_smoke_test_prevents_native_pass(self):
         cases = [{"id": "unit-tests", "capability": "native_cli", "status": "passed"},
@@ -134,7 +160,7 @@ class VerificationTests(unittest.TestCase):
             report, failed = verify.summarize(self.manifest, evidence)
             self.assertFalse(failed)
             self.assertIn("| Windows WSL2 amd64 | blocked | blocked |", report)
-            self.assertIn("| macOS Intel | passed | passed | blocked |", report)
+            self.assertIn("| macOS Intel | passed | passed | passed | blocked | blocked |", report)
             path = evidence / self.profile["id"] / "results.json"
             data = json.loads(path.read_text())
             data["capabilities"]["agent_task"]["status"] = "passed"

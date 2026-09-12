@@ -2,6 +2,8 @@
 
 The separate [platform verifier](verification/README.md) checks native CLI behavior and packaged installation without Docker or desktop services. It generates evidence for the five host profiles and keeps unexecuted live capabilities visible.
 
+Inference verification has two stages. The native verifier runs credential-free router contracts for OpenAI-compatible, Anthropic Messages, and local providers. Real endpoint/model checks remain a trusted live task: qualify all three providers on the reference Linux host, then smoke-test the selected provider through `inference.local` on each supported host. The router's synthetic `nemocua/_probe` response proves the sandbox path reaches the router; it does not prove an upstream provider works.
+
 These tests exercise real Docker, OpenShell, router, and sandbox resources. They are intentionally separate from `go test ./...` because they require host services, network access, registry credentials, and destructive cleanup.
 
 ## Managed gateway lifecycle

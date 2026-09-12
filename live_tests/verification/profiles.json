@@ -1,6 +1,32 @@
 {
   "schema_version": 1,
-  "capabilities": ["artifact", "native_cli", "gateway", "linked_services", "agent_task", "recovery"],
+  "capabilities": ["artifact", "native_cli", "provider_contracts", "gateway", "live_inference", "linked_services", "agent_task", "recovery"],
+  "inference_providers": [
+    {
+      "id": "openai",
+      "label": "OpenAI",
+      "type": "openai",
+      "wire_protocol": "openai",
+      "credential_env": "OPENAI_API_KEY",
+      "requires_base_url": false
+    },
+    {
+      "id": "anthropic",
+      "label": "Anthropic",
+      "type": "anthropic",
+      "wire_protocol": "anthropic-messages",
+      "credential_env": "ANTHROPIC_API_KEY",
+      "requires_base_url": false
+    },
+    {
+      "id": "local",
+      "label": "Local inference",
+      "type": "local",
+      "wire_protocol": "openai",
+      "credential_env": null,
+      "requires_base_url": true
+    }
+  ],
   "profiles": [
     {
       "id": "linux-amd64",
@@ -46,6 +72,7 @@
       "baseline": "macOS 15 native CLI; managed workflows blocked on OpenShell host assets",
       "blockers": {
         "gateway": "Pinned OpenShell has no darwin-amd64 CLI/gateway assets.",
+        "live_inference": "Sandbox-to-provider verification requires unavailable darwin-amd64 OpenShell assets.",
         "linked_services": "Managed sandbox requires unavailable darwin-amd64 OpenShell assets.",
         "agent_task": "Managed sandbox requires unavailable darwin-amd64 OpenShell assets.",
         "recovery": "Managed workflow recovery requires unavailable darwin-amd64 OpenShell assets."

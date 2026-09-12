@@ -39,6 +39,9 @@ act pull_request --job docs
 
 # List the platform matrix without running it.
 python3 live_tests/verification/verify.py matrix
+
+# List the OpenAI, Anthropic, and local inference qualification axis.
+python3 live_tests/verification/verify.py providers
 ```
 
 The first run may download the runner image, action implementations, Go toolchain, and Node dependencies. Native unit tests now run in the `native` matrix; `--job go` runs shared vet/build/lint/vulnerability checks. Run `go test ./...` locally or use the [platform verifier](../live_tests/verification/README.md) for native tests and packaged installation together. Running the complete new matrix through `act` does not supply native macOS or WSL environments.

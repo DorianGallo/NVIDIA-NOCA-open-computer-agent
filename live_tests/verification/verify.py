@@ -28,6 +28,7 @@ MANIFEST = Path(__file__).with_name("profiles.json")
 VERSION = "0.0.0-dev-v1"
 TESTS = {
     "host": "native_cli", "unit-tests": "native_cli", "cli-smoke": "native_cli",
+    "inference-contracts": "provider_contracts",
     "package": "artifact", "archive": "artifact", "install": "artifact",
     "checksum-rejection": "artifact",
 }
@@ -45,6 +46,32 @@ def load_manifest(path=MANIFEST):
     capabilities = data["capabilities"]
     if len(set(capabilities)) != len(capabilities) or not set(TESTS.values()) <= set(capabilities):
         raise ValueError("Invalid capability list")
+    providers = data.get("inference_providers", [])
+    provider_ids = set()
+    required_providers = {"openai", "anthropic", "local"}
+    for provider in providers:
+        identity = provider.get("id", "")
+        if not re.fullmatch(r"[a-z0-9-]+", identity) or identity in provider_ids:
+            raise ValueError("Invalid or duplicate inference provider ID: " + identity)
+        provider_ids.add(identity)
+        if provider.get("type") not in ("openai", "anthropic", "local"):
+            raise ValueError("Unsupported inference provider type: " + identity)
+        if provider.get("wire_protocol") not in ("openai", "anthropic-messages"):
+            raise ValueError("Unsupported inference wire protocol: " + identity)
+        if not isinstance(provider.get("requires_base_url"), bool):
+            raise ValueError("Inference provider requires_base_url must be boolean: " + identity)
+        credential_env = provider.get("credential_env")
+        if credential_env is not None and not re.fullmatch(r"[A-Z][A-Z0-9_]+", credential_env):
+            raise ValueError("Invalid inference provider credential env: " + identity)
+    if not required_providers <= provider_ids:
+        raise ValueError("Missing required inference providers: " + ", ".join(sorted(required_providers - provider_ids)))
+    providers_by_id = {provider["id"]: provider for provider in providers}
+    if (providers_by_id["local"]["credential_env"] is not None
+            or not providers_by_id["local"]["requires_base_url"]):
+        raise ValueError("Local inference must be credential-free and require an explicit base URL")
+    for identity in ("openai", "anthropic"):
+        if not providers_by_id[identity]["credential_env"]:
+            raise ValueError(identity + " inference must declare a credential environment variable")
     ids = set()
     for profile in data["profiles"]:
         identity = profile["id"]
@@ -162,7 +189,11 @@ class Verification:
         self.manifest, self.profile, self.output = manifest, profile, output
         self.cases = [{"id": name, "capability": capability, "status": "not_run", "duration_seconds": 0,
                        "reason": "Prerequisite did not complete."} for name, capability in TESTS.items()]
-        self.environment = {"observed": probe_host(), "profile": profile, "started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+        self.environment = {
+            "observed": probe_host(), "profile": profile,
+            "inference_providers": manifest["inference_providers"],
+            "started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        }
 
     def step(self, name, action, failure_status="failed"):
         case = next(case for case in self.cases if case["id"] == name)
@@ -207,6 +238,7 @@ class Verification:
         write_json(self.output / "environment.json", self.environment)
         result = {"schema_version": 1, "profile_id": self.profile["id"], "suite": "artifact-and-native-cli",
                   "support_status": self.profile["support_status"], "status": outcome(self.cases),
+                  "inference_providers": [p["id"] for p in self.manifest["inference_providers"]],
                   "capabilities": capability_results(self.manifest, self.profile, self.cases), "tests": self.cases}
         write_json(self.output / "results.json", result)
         skipped = sum(case["status"] in ("blocked", "not_run") for case in self.cases)
@@ -254,6 +286,8 @@ def run_native(manifest, profile, output):
                    CGO_ENABLED="0", GOOS=profile["goos"], GOARCH=profile["goarch"], LC_ALL="C")
         env.pop("GITHUB_OUTPUT", None)
         verification.step("unit-tests", lambda: verification.checked(["go", "test", "-count=1", "-timeout=10m", "./..."], env, 1200))
+        verification.step("inference-contracts", lambda: verification.checked(
+            ["go", "test", "-count=1", "-timeout=5m", "./internal/router"], env, 600))
         release = work / "releases" / "download" / ("v" + VERSION)
         release.mkdir(parents=True)
         package_ok = verification.step("package", lambda: verification.checked(
@@ -319,9 +353,9 @@ def run_native(manifest, profile, output):
 
 
 def summarize(manifest, evidence):
-    lines = ["## Platform verification", "", "Results cover artifact installation and native CLI checks only. Support policy remains separate.", "",
-             "| Profile | Artifact | Native CLI | Gateway | Linked services | Agent task | Recovery |",
-             "| --- | --- | --- | --- | --- | --- | --- |"]
+    lines = ["## Platform verification", "", "Results cover artifact installation, native CLI checks, and credential-free provider contracts. Live inference and support policy remain separate.", "",
+             "| Profile | Artifact | Native CLI | Provider contracts | Gateway | Live inference | Linked services | Agent task | Recovery |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     missing_or_failed = False
     reasons = []
     for profile in manifest["profiles"]:
@@ -332,7 +366,9 @@ def summarize(manifest, evidence):
             if result.get("profile_id") != profile["id"] or result.get("schema_version") != 1:
                 raise ValueError("Mismatched evidence: " + str(path))
             cases = result.get("tests", [])
-            if (result.get("suite") != "artifact-and-native-cli" or len(cases) != len(TESTS)
+            if (result.get("suite") != "artifact-and-native-cli"
+                    or result.get("inference_providers") != [p["id"] for p in manifest["inference_providers"]]
+                    or len(cases) != len(TESTS)
                     or {case.get("id") for case in cases} != set(TESTS)
                     or any(case.get("capability") != TESTS[case["id"]]
                            or case.get("status") not in ("passed", "failed", "blocked", "not_run") for case in cases)):
@@ -360,6 +396,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("matrix", help="Validate profiles and print the native GitHub Actions matrix")
+    sub.add_parser("providers", help="Validate and print the live inference provider matrix")
     run = sub.add_parser("run", help="Run L0/L1 checks on the current native host")
     run.add_argument("--profile", required=True)
     run.add_argument("--output", type=Path, required=True, help="New directory; existing evidence is never overwritten")
@@ -369,6 +406,15 @@ def main():
     manifest = load_manifest()
     if args.command == "matrix":
         print(json.dumps({"include": [{"profile": p["id"], "runner": p["runner"]} for p in manifest["profiles"] if p["runner"]]}))
+        return 0
+    if args.command == "providers":
+        print(json.dumps({"include": [
+            {
+                "provider": p["id"], "type": p["type"], "wire_protocol": p["wire_protocol"],
+                "credential_env": p["credential_env"], "requires_base_url": p["requires_base_url"],
+            }
+            for p in manifest["inference_providers"]
+        ]}))
         return 0
     if args.command == "summary":
         report, failed = summarize(manifest, args.evidence)

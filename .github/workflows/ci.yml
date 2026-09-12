@@ -35,6 +35,7 @@ jobs:
         id: profiles
         run: |
           python3 -m unittest discover -s live_tests/verification -p 'test_*.py' -v
+          python3 live_tests/verification/verify.py providers
           matrix="$(python3 live_tests/verification/verify.py matrix)"
           echo "matrix=${matrix}" >> "$GITHUB_OUTPUT"
 
