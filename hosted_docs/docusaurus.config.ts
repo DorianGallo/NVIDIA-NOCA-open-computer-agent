@@ -11,9 +11,8 @@ const config = {
   tagline: 'Computer control for agents',
   favicon: 'img/nemocua-logo.svg',
 
-  // TODO: Replace placeholder URLs after the GitHub site and release migration.
-  url: 'https://docs-migration-pending.invalid',
-  baseUrl: '/nemocua-cli/',
+  url: process.env.NEMOCUA_DOCS_URL || 'https://nvidia.github.io',
+  baseUrl: process.env.NEMOCUA_DOCS_BASE_URL || '/NemoCUA/',
 
   organizationName: 'NVIDIA',
   projectName: 'NemoCUA',

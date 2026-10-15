@@ -44,7 +44,7 @@ This checklist applies to the current GitHub migration branch. Completed items d
 - [x] Import and refresh the inventories and license tree required by release packaging.
 - [ ] Validate the four Linux/macOS x86-64/ARM64 release archives and checksums.
 - [ ] Configure release provenance and signing.
-- [ ] Decide whether and how to publish the documentation site on GitHub Pages.
+- [ ] Enable GitHub Pages with source **GitHub Actions** so `.github/workflows/pages.yml` can deploy the documentation site.
 - [x] Remove GitLab CI configuration and CI-only Sonar jobs; retain GitHub Actions workflows.
 
 ## Validation
