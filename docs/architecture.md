@@ -833,20 +833,29 @@ Local CLI configuration remains under `~/.nemocua/`:
 ```text
 ~/.nemocua/
 ├── config.yaml          # Credentials, defaults, CLI settings
-├── credentials.json     # Plaintext VM SSH, VNC, and service credentials (mode 0600)
+├── credentials.json     # Linux VM credentials (plaintext, mode 0600); migrated to Keychain on macOS
 ├── sandboxes.yaml       # Local sandbox registry (IDs, states, linked VM metadata, model aliases, active task metadata)
 ├── vms.yaml             # Non-secret VM metadata and Multipass details
 ├── router.yaml          # Model-router routes, provider config, and Guardrails check settings
 └── guardrails/          # Managed safety service config, editable policy, and optional private API key
 ```
 
-The VM store separates durable metadata from credentials. `vms.yaml` stores VM metadata as a `vms:` sequence, while the `vms` object in `credentials.json` is keyed by `Record.ID`. Loads join each metadata record with its credentials through `Record.ID`, producing the existing in-memory VM record so callers do not handle storage details. Saves stage credentials first, atomically replace the metadata, and then prune credentials for removed VMs; this ordering favors recoverability if a write is interrupted. Legacy secrets found in `vms.yaml` are migrated under the existing registry lock before the metadata file is rewritten without them.
+The VM store separates durable metadata from credentials. `vms.yaml` stores VM
+metadata as a `vms:` sequence. macOS stores one credential item for each VM in
+the login Keychain. Linux stores a `vms` object in `credentials.json`, keyed by
+`Record.ID`. Loads join metadata and credentials through `Record.ID`, so callers
+continue to use one in-memory VM record. Saves stage credentials, atomically
+replace the metadata, and then prune credentials for removed VMs. On macOS, the
+store reads each staged Keychain item back before it removes a legacy plaintext
+file or rewrites legacy metadata. Legacy secrets in `vms.yaml` are migrated while
+the registry lock is held.
 
 ## Technology Stack
 
 | Technology | Purpose |
 |---|---|
 | **Go** | NeMoCUA CLI implementation language |
+| **macOS Keychain** | Encrypted VM credential storage on macOS |
 | **spf13/cobra** | Command framework |
 | **spf13/viper** | Configuration management |
 | **charmbracelet/bubbletea** | Interactive TUI |

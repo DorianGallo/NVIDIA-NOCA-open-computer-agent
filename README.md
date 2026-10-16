@@ -771,7 +771,7 @@ NeMoCUA CLI stores local configuration in `~/.nemocua/`:
 ```text
 ~/.nemocua/
 ├── config.yaml          # Credentials and settings
-├── credentials.json     # VM SSH, VNC, and service credentials (plaintext, mode 0600)
+├── credentials.json     # Linux VM credentials (plaintext, mode 0600); migrated to Keychain on macOS
 ├── guardrails/          # Managed safety-service config, policy, and optional private API key
 ├── sandboxes.yaml       # Local sandbox registry (IDs, states, active task metadata, linked VM metadata)
 ├── vms.yaml             # Non-secret VM metadata and Multipass details
@@ -782,7 +782,14 @@ NeMoCUA CLI stores local configuration in `~/.nemocua/`:
 
 The CLI stores active-task metadata in `sandboxes.yaml`. Persisted task state and logs are maintained by the harness inside the sandbox under the recorded `active_task_runs_dir`; no external task database is part of the CLI architecture.
 
-VM credentials are stored as plaintext in `credentials.json`; NeMoCUA does not encrypt them at rest. The CLI restricts `~/.nemocua/` to mode `0700` and the credentials, registry, temporary, and lock files to mode `0600`. Existing credentials in `vms.yaml` are moved automatically on the first VM registry operation after upgrading. See [VM credential storage](docs/credential-storage.md) for the storage, migration, and security details.
+On macOS, NeMoCUA stores VM SSH, VNC, and service credentials in the user's
+login Keychain. On Linux, it stores these credentials as plaintext in
+`credentials.json` with mode `0600`. The CLI restricts `~/.nemocua/` to mode
+`0700` and the credential, registry, temporary, and lock files to mode `0600`.
+On the first VM registry operation after an upgrade, macOS migrates existing
+plaintext credentials to the Keychain and removes `credentials.json` only after
+it verifies the stored values. See [VM credential storage](docs/credential-storage.md)
+for storage, migration, and security details.
 
 For the VM subsystem, `nemocua vm create` and BYOVM `nemocua vm add` deploy NeMoCUA services from the packaged service archives cached under `~/.nemocua/cache/services/`. Set `nemocua_services_version` to pin a default package version, or pass `--service-tag v0.0.6` on either command to override it for one invocation. When unset or set to `latest`, the CLI resolves the newest compatible published GitHub service release that contains both the target archive and its signed manifest. Prereleases are eligible; pin a version for reproducible deployments.
 
@@ -875,7 +882,12 @@ After `nemocua vm create` or `nemocua vm add`, the CLI prints a ready-to-copy `n
 
 A VM can be linked to only one sandbox at a time. If it is already in use, unlink the current sandbox before reusing that VM. This prevents 2 harnesses from acting on a machine at the same time.
 
-For dashboard-capable VMs, NeMoCUA provisions a per-VM VNC password and stores it in `~/.nemocua/credentials.json`. The raw VNC service listens on the VM network interface. Multipass noVNC browser access is intended to go through the localhost tunnel; BYOVM noVNC access may use the VM-hosted URL directly when the network permits it.
+For dashboard-capable VMs, NeMoCUA provisions a per-VM VNC password and stores
+it in the macOS Keychain or the Linux `~/.nemocua/credentials.json` file. The raw
+VNC service listens on the VM network interface. Multipass noVNC browser access
+is intended to go through the localhost tunnel; BYOVM noVNC access may use the
+VM-hosted URL directly when the network permits it.
+
 ## Requirements
 
 - Docker Engine, Docker Desktop, or Colima with a reachable absolute Unix `DOCKER_HOST`

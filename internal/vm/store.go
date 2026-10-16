@@ -5,7 +5,6 @@ package vm
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -33,8 +32,8 @@ type vmCredentials struct {
 }
 
 type Store struct {
-	path            string
-	credentialsPath string
+	path        string
+	credentials credentialStore
 }
 
 var (
@@ -70,9 +69,20 @@ func (g *pathGate) release() {
 }
 
 func NewStore(path string) *Store {
+	credentialsPath := filepath.Join(filepath.Dir(path), "credentials.json")
 	return &Store{
-		path:            path,
-		credentialsPath: filepath.Join(filepath.Dir(path), "credentials.json"),
+		path:        path,
+		credentials: newFileCredentialStore(credentialsPath),
+	}
+}
+
+// NewSystemStore uses the native credential store when the host platform
+// provides one. Other platforms use the private credential file.
+func NewSystemStore(path string) *Store {
+	credentialsPath := filepath.Join(filepath.Dir(path), "credentials.json")
+	return &Store{
+		path:        path,
+		credentials: newSystemCredentialStore(credentialsPath),
 	}
 }
 
@@ -84,7 +94,7 @@ func (s *Store) Load() ([]Record, error) {
 			return err
 		}
 		if legacyCredentials {
-			if err := s.saveLocked(loaded); err != nil {
+			if err := s.saveLocked(loaded, recordIDs(loaded)); err != nil {
 				return fmt.Errorf("migrate vm credentials: %w", err)
 			}
 		}
@@ -99,17 +109,21 @@ func (s *Store) Load() ([]Record, error) {
 
 func (s *Store) Save(records []Record) error {
 	return s.withLock(func() error {
-		return s.saveLocked(records)
+		previousVMIDs, err := s.storedVMIDsLocked()
+		if err != nil {
+			return err
+		}
+		return s.saveLocked(records, previousVMIDs)
 	})
 }
 
-func (s *Store) saveLocked(records []Record) error {
+func (s *Store) saveLocked(records []Record, previousVMIDs []string) error {
 	dir := filepath.Dir(s.path)
 	if err := ensurePrivateDirectory(dir); err != nil {
 		return fmt.Errorf("create vm registry directory: %w", err)
 	}
 
-	currentCredentials, err := s.readCredentialFileLocked()
+	currentCredentials, _, err := s.credentials.Load(previousVMIDs)
 	if err != nil {
 		return err
 	}
@@ -124,7 +138,7 @@ func (s *Store) saveLocked(records []Record) error {
 		}
 		stagedCredentials[record.ID] = credentials
 	}
-	if err := s.writeCredentialFileLocked(stagedCredentials); err != nil {
+	if err := s.credentials.Stage(stagedCredentials); err != nil {
 		return err
 	}
 
@@ -148,7 +162,7 @@ func (s *Store) saveLocked(records []Record) error {
 			activeCredentials[record.ID] = credentials
 		}
 	}
-	if err := s.writeCredentialFileLocked(activeCredentials); err != nil {
+	if err := s.credentials.Prune(activeCredentials, previousVMIDs); err != nil {
 		return fmt.Errorf("prune removed vm credentials: %w", err)
 	}
 	return nil
@@ -170,12 +184,12 @@ func (s *Store) loadLocked() ([]Record, bool, error) {
 	if err := yaml.Unmarshal(data, &file); err != nil {
 		return nil, false, fmt.Errorf("decode vm registry: %w", err)
 	}
-	credentials, err := s.readCredentialFileLocked()
+	credentials, credentialMigration, err := s.credentials.Load(recordIDs(file.VMs))
 	if err != nil {
 		return nil, false, err
 	}
 
-	legacyCredentials := false
+	legacyCredentials := credentialMigration
 	for i := range file.VMs {
 		legacy := credentialsFromRecord(file.VMs[i])
 		if !legacy.empty() {
@@ -188,39 +202,29 @@ func (s *Store) loadLocked() ([]Record, bool, error) {
 	return file.VMs, legacyCredentials, nil
 }
 
-func (s *Store) readCredentialFileLocked() (credentialFile, error) {
-	if err := os.Chmod(s.credentialsPath, 0o600); os.IsNotExist(err) {
-		return credentialFile{VMs: make(map[string]vmCredentials)}, nil
-	} else if err != nil {
-		return credentialFile{}, fmt.Errorf("restrict vm credentials permissions: %w", err)
+func (s *Store) storedVMIDsLocked() ([]string, error) {
+	data, err := os.ReadFile(s.path)
+	if os.IsNotExist(err) {
+		return nil, nil
 	}
-
-	data, err := os.ReadFile(s.credentialsPath)
 	if err != nil {
-		return credentialFile{}, fmt.Errorf("read vm credentials: %w", err)
+		return nil, fmt.Errorf("read vm registry: %w", err)
 	}
-
-	var file credentialFile
-	if err := json.Unmarshal(data, &file); err != nil {
-		return credentialFile{}, fmt.Errorf("decode vm credentials: %w", err)
+	var file registryFile
+	if err := yaml.Unmarshal(data, &file); err != nil {
+		return nil, fmt.Errorf("decode vm registry: %w", err)
 	}
-	if file.VMs == nil {
-		file.VMs = make(map[string]vmCredentials)
-	}
-	return file, nil
+	return recordIDs(file.VMs), nil
 }
 
-func (s *Store) writeCredentialFileLocked(credentials map[string]vmCredentials) error {
-	file := credentialFile{VMs: credentials}
-	data, err := json.MarshalIndent(file, "", "  ")
-	if err != nil {
-		return fmt.Errorf("encode vm credentials: %w", err)
+func recordIDs(records []Record) []string {
+	ids := make([]string, 0, len(records))
+	for _, record := range records {
+		if record.ID != "" {
+			ids = append(ids, record.ID)
+		}
 	}
-	data = append(data, '\n')
-	if err := writeAtomicPrivateFile(s.credentialsPath, data, "vm credentials"); err != nil {
-		return err
-	}
-	return nil
+	return ids
 }
 
 func credentialsFromRecord(record Record) vmCredentials {
@@ -321,7 +325,7 @@ func (s *Store) EnsureNameAvailable(displayName, excludeID string) error {
 			return err
 		}
 		if legacyCredentials {
-			if err := s.saveLocked(records); err != nil {
+			if err := s.saveLocked(records, recordIDs(records)); err != nil {
 				return fmt.Errorf("migrate vm credentials: %w", err)
 			}
 		}
@@ -340,6 +344,7 @@ func (s *Store) Upsert(record Record) error {
 		if err != nil {
 			return err
 		}
+		previousVMIDs := recordIDs(records)
 		for _, existing := range records {
 			if existing.DisplayName == record.DisplayName && existing.ID != record.ID {
 				return fmt.Errorf("vm name %q already exists", record.DisplayName)
@@ -358,7 +363,7 @@ func (s *Store) Upsert(record Record) error {
 			records = append(records, record)
 		}
 
-		return s.saveLocked(records)
+		return s.saveLocked(records, previousVMIDs)
 	})
 }
 
@@ -372,8 +377,9 @@ func (s *Store) Delete(id string) error {
 		if err != nil {
 			return err
 		}
+		previousVMIDs := recordIDs(records)
 		records = append(records[:matchIndex], records[matchIndex+1:]...)
-		return s.saveLocked(records)
+		return s.saveLocked(records, previousVMIDs)
 	})
 }
 

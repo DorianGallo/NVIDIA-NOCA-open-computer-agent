@@ -531,7 +531,7 @@ type sandboxLinker interface {
 var newSandboxLinker = func() (sandboxLinker, error) {
 	linker := sandbox.NewLinker(
 		sandbox.NewStore(config.SandboxesPath()),
-		vm.NewStore(config.VMsPath()),
+		vm.NewSystemStore(config.VMsPath()),
 		nil,
 	)
 	linker.RuntimeForRecord = func(record sandbox.Record) (sandbox.ConfigRuntime, error) {

@@ -463,7 +463,7 @@ type vmDashboardServer interface {
 
 var newVMManager = func() vmManager {
 	manager := vm.NewManager(
-		vm.NewStore(config.VMsPath()),
+		vm.NewSystemStore(config.VMsPath()),
 		vm.NewMultipassClient(),
 		vm.SSHValidator{Timeout: 10 * time.Second},
 	)
@@ -529,7 +529,7 @@ var newSandboxStore = func() *sandbox.Store {
 }
 
 var newVMStore = func() *vm.Store {
-	return vm.NewStore(config.VMsPath())
+	return vm.NewSystemStore(config.VMsPath())
 }
 
 var prepareCreatedNoVNC = prepareCreatedMultipassNoVNC
@@ -605,7 +605,7 @@ var newVMPrompter = func(in io.Reader, out io.Writer) vmPrompter {
 
 var newVMDashboardServer = func() vmDashboardServer {
 	return &cobraVMDashboardServer{
-		server: vmdashboard.New(vm.NewStore(config.VMsPath()), nil),
+		server: vmdashboard.New(vm.NewSystemStore(config.VMsPath()), nil),
 	}
 }
 
