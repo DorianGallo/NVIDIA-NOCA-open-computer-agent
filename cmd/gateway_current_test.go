@@ -294,7 +294,7 @@ func TestGatewayStartIgnoresExternalRegistrationsAndCreatesManagedGateway(t *tes
 		{Stdout: `[{"name":"nemoclaw","endpoint":"https://127.0.0.1:8080","active":true}]`},
 		{},
 		{},
-		{Stdout: `{"status":"connected","version":"0.0.106"}`},
+		{Stdout: `{"status":"connected","authentication":{"status":"authenticated"},"version":"0.1.4"}`},
 	}}
 	resolveGatewayRuntime = func(io.Writer) (gatewayCommandRunner, error) { return fake, nil }
 
@@ -333,7 +333,7 @@ func TestGatewayStartReusesOnlyManagedManifest(t *testing.T) {
 	fake := &fakeGatewayRuntime{results: []openshell.Result{
 		{Stdout: `[{"name":"nemoclaw","endpoint":"https://127.0.0.1:8080","active":true},{"name":"nemocua-owned","endpoint":"https://127.0.0.1:18080","active":false}]`},
 		{},
-		{Stdout: `{"status":"connected","version":"0.0.106"}`},
+		{Stdout: `{"status":"connected","authentication":{"status":"authenticated"},"version":"0.1.4"}`},
 	}}
 	resolveGatewayRuntime = func(io.Writer) (gatewayCommandRunner, error) { return fake, nil }
 
@@ -470,8 +470,8 @@ func TestGatewayStatusAndInfoAreManifestScoped(t *testing.T) {
 	managed := managedgateway.Manifest{Name: "nemocua-owned", Endpoint: "https://127.0.0.1:18080", Ownership: managedgateway.OwnershipOwned, Lifecycle: managedgateway.LifecycleRunning}
 	loadGatewayManifest = func() (managedgateway.Manifest, error) { return managed, nil }
 	fake := &fakeGatewayRuntime{results: []openshell.Result{
-		{Stdout: `{"gateway":"external","server":"http://127.0.0.1:9","status":"connected","version":"0.0.106"}`},
-		{Stdout: `{"gateway":"external","server":"http://127.0.0.1:9","status":"connected","version":"0.0.106"}`},
+		{Stdout: `{"gateway":"external","server":"http://127.0.0.1:9","status":"connected","authentication":{"status":"authenticated"},"version":"0.1.4"}`},
+		{Stdout: `{"gateway":"external","server":"http://127.0.0.1:9","status":"connected","authentication":{"status":"authenticated"},"version":"0.1.4"}`},
 	}}
 	resolveGatewayRuntime = func(io.Writer) (gatewayCommandRunner, error) { return fake, nil }
 	var statusOut bytes.Buffer
@@ -524,7 +524,7 @@ func TestGatewayStopRestartPreservesSandboxRegistryIdentity(t *testing.T) {
 	fake := &fakeGatewayRuntime{results: []openshell.Result{
 		{Stdout: `[{"name":"nemocua-owned","endpoint":"https://127.0.0.1:18080","active":true}]`},
 		{},
-		{Stdout: `{"status":"connected","version":"0.0.106"}`},
+		{Stdout: `{"status":"connected","authentication":{"status":"authenticated"},"version":"0.1.4"}`},
 	}}
 	resolveGatewayRuntime = func(io.Writer) (gatewayCommandRunner, error) { return fake, nil }
 	if err := runGatewayStart(context.Background(), io.Discard); err != nil {
@@ -590,7 +590,7 @@ func TestGatewayDestroyDeletesEverySandboxAndRetainsCache(t *testing.T) {
 	if err := runGatewayDestroy(context.Background(), &stdout, true); err != nil {
 		t.Fatal(err)
 	}
-	if stdout.String() != "destroyed NeMoCUA gateway nemocua-owned; OpenShell v0.0.106 cache retained\n" {
+	if stdout.String() != "destroyed NeMoCUA gateway nemocua-owned; OpenShell cache retained\n" {
 		t.Fatalf("stdout = %q", stdout.String())
 	}
 	if service.removeCalls != 1 {
@@ -699,7 +699,7 @@ func TestGatewayDestroyRestartsStoppedGatewayBeforeInventory(t *testing.T) {
 	fake := &fakeGatewayRuntime{results: []openshell.Result{
 		{Stdout: `[{"name":"nemocua-owned","endpoint":"https://127.0.0.1:18080","active":true}]`},
 		{Stdout: `[{"name":"nemocua-owned","endpoint":"https://127.0.0.1:18080","active":true}]`},
-		{Stdout: `{"status":"connected","version":"0.0.106"}`},
+		{Stdout: `{"status":"connected","authentication":{"status":"authenticated"},"version":"0.1.4"}`},
 		{Stdout: `[]`},
 		{Stdout: `[{"name":"nemocua-owned","endpoint":"https://127.0.0.1:18080","active":true}]`},
 		{},
@@ -732,7 +732,7 @@ func TestGatewayDestroyUsesObservedStoppedStateInsteadOfRunningManifest(t *testi
 	fake := &fakeGatewayRuntime{results: []openshell.Result{
 		{Stdout: `[{"name":"nemocua-owned","endpoint":"https://127.0.0.1:18080","active":true}]`},
 		{Stdout: `[{"name":"nemocua-owned","endpoint":"https://127.0.0.1:18080","active":true}]`},
-		{Stdout: `{"status":"connected","version":"0.0.106"}`},
+		{Stdout: `{"status":"connected","authentication":{"status":"authenticated"},"version":"0.1.4"}`},
 		{Stdout: `[]`},
 		{Stdout: `[{"name":"nemocua-owned","endpoint":"https://127.0.0.1:18080","active":true}]`},
 		{},
@@ -804,7 +804,7 @@ func TestGatewayDestroySupersedesProvisioningWithoutCreatingRegistration(t *test
 	fake := &fakeGatewayRuntime{results: []openshell.Result{
 		{Stdout: `[]`},
 		{Stdout: `[]`},
-		{Stdout: `{"status":"connected","version":"0.0.106"}`},
+		{Stdout: `{"status":"connected","authentication":{"status":"authenticated"},"version":"0.1.4"}`},
 		{Stdout: `[]`},
 		{Stdout: `[]`},
 		{Stdout: `[]`},
@@ -1261,7 +1261,7 @@ func TestDeleteAllLiveSandboxesInventoriesEveryPageBeforeDeleting(t *testing.T) 
 	for i := range items {
 		items[i] = liveSandboxIdentity{ID: fmt.Sprintf("obj-%d", i), Name: fmt.Sprintf("sandbox-%d", i), Workspace: "default", Phase: "ready"}
 	}
-	firstPage, err := json.Marshal(items)
+	firstPage, err := json.Marshal(map[string]any{"sandboxes": items, "next_page_token": "opaque-next"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1274,16 +1274,16 @@ func TestDeleteAllLiveSandboxesInventoriesEveryPageBeforeDeleting(t *testing.T) 
 	if len(fake.argsHistory) != 104 {
 		t.Fatalf("OpenShell calls = %d, want 2 inventory pages plus 101 deletes and a final empty inventory", len(fake.argsHistory))
 	}
-	if got := strings.Join(fake.argsHistory[0], " "); !strings.Contains(got, "--offset 0") {
+	if got := strings.Join(fake.argsHistory[0], " "); !strings.Contains(got, "--page-size 100") || strings.Contains(got, "--page-token") {
 		t.Fatalf("first page call = %q", got)
 	}
-	if got := strings.Join(fake.argsHistory[1], " "); !strings.Contains(got, "--offset 100") {
+	if got := strings.Join(fake.argsHistory[1], " "); !strings.Contains(got, "--page-token opaque-next") {
 		t.Fatalf("second page call = %q", got)
 	}
 	if got := strings.Join(fake.argsHistory[102], " "); !strings.Contains(got, "--workspace other sandbox delete sandbox-last") {
 		t.Fatalf("last delete call = %q", got)
 	}
-	if got := strings.Join(fake.argsHistory[103], " "); !strings.Contains(got, "sandbox list") || !strings.Contains(got, "--offset 0") {
+	if got := strings.Join(fake.argsHistory[103], " "); !strings.Contains(got, "sandbox list") || (!strings.Contains(got, "--page-size 100") || strings.Contains(got, "--page-token")) {
 		t.Fatalf("final reconciliation call = %q", got)
 	}
 }

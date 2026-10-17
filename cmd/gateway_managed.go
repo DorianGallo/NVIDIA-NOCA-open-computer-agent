@@ -209,13 +209,19 @@ func readGatewayStatus(ctx context.Context, rt gatewayCommandRunner, reg gateway
 		return gatewayStatusView{Gateway: reg.Name, Server: reg.Endpoint, Status: "disconnected", Diagnostic: err.Error()}, err
 	}
 	var raw struct {
-		Status  string `json:"status"`
-		Version string `json:"version"`
+		Status         string `json:"status"`
+		Version        string `json:"version"`
+		Authentication struct {
+			Status string `json:"status"`
+		} `json:"authentication"`
 	}
 	if err := json.Unmarshal([]byte(result.Stdout), &raw); err != nil {
 		return gatewayStatusView{}, fmt.Errorf("decode OpenShell status: %w", err)
 	}
 	status := strings.ToLower(raw.Status)
+	if raw.Authentication.Status != "authenticated" {
+		status = "unauthenticated"
+	}
 	if status == "" {
 		status = "disconnected"
 	}
@@ -232,7 +238,7 @@ func waitGatewayReady(ctx context.Context, rt gatewayCommandRunner, m managedgat
 	defer tick.Stop()
 	for {
 		status, err := readGatewayStatus(ctx, rt, gatewayRegistration{Name: m.Name, Endpoint: m.Endpoint})
-		if err == nil && status.Status == "connected" && normalizeVersion(status.Version) == "0.0.106" {
+		if err == nil && status.Status == "connected" && normalizeVersion(status.Version) == normalizeVersion(openshell.Version) {
 			return nil
 		}
 		select {
@@ -695,7 +701,7 @@ func renderGatewayDestroyed(stdout io.Writer, m managedgateway.Manifest) error {
 	if wantJSON() {
 		return writeJSON(stdout, map[string]any{"gateway": m.Name, "destroyed": true})
 	}
-	_, err := fmt.Fprintf(stdout, "destroyed NeMoCUA gateway %s; OpenShell v0.0.106 cache retained\n", m.Name)
+	_, err := fmt.Fprintf(stdout, "destroyed NeMoCUA gateway %s; OpenShell cache retained\n", m.Name)
 	return err
 }
 
@@ -748,7 +754,11 @@ func deleteAllLiveSandboxes(ctx context.Context, rt gatewayCommandRunner, reg ga
 		}
 		for _, item := range items {
 			args := []string{"--gateway", reg.Name, "--gateway-endpoint", reg.Endpoint, "--workspace", item.Workspace, "sandbox", "delete", item.Name}
-			if _, err := rt.Run(ctx, args...); err != nil {
+			result, err := rt.Run(ctx, args...)
+			if err != nil {
+				return err
+			}
+			if err := openshell.WaitSandboxDeletion(ctx, rt, result, item.Name, "--gateway", reg.Name, "--gateway-endpoint", reg.Endpoint, "--workspace", item.Workspace); err != nil {
 				return err
 			}
 		}
@@ -756,23 +766,11 @@ func deleteAllLiveSandboxes(ctx context.Context, rt gatewayCommandRunner, reg ga
 }
 
 func listAllLiveSandboxes(ctx context.Context, rt gatewayCommandRunner, reg gatewayRegistration) ([]liveSandboxIdentity, error) {
-	const pageSize = 100
-	var items []liveSandboxIdentity
-	for offset := 0; ; offset += pageSize {
-		result, err := rt.Run(ctx, "--gateway", reg.Name, "--gateway-endpoint", reg.Endpoint, "sandbox", "list", "--all-workspaces", "--limit", fmt.Sprint(pageSize), "--offset", fmt.Sprint(offset), "--output", "json")
-		if err != nil {
-			return nil, err
-		}
-		page, err := parseLiveSandboxes(result.Stdout)
-		if err != nil {
-			return nil, err
-		}
-		items = append(items, page...)
-		if len(page) < pageSize {
-			break
-		}
+	result, err := openshell.ListSandboxes(ctx, rt, "--gateway", reg.Name, "--gateway-endpoint", reg.Endpoint)
+	if err != nil {
+		return nil, err
 	}
-	return items, nil
+	return parseLiveSandboxes(result.Stdout)
 }
 
 func parseLiveSandboxes(raw string) ([]liveSandboxIdentity, error) {

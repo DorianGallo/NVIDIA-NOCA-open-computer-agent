@@ -43,16 +43,16 @@ func TestCurrentCompatibilityIsFixedRelease(t *testing.T) {
 	}
 }
 
-func TestFixedReleaseUsesOfficialComponentChecksums(t *testing.T) {
+func TestFixedReleaseUsesComponentChecksumManifests(t *testing.T) {
 	compat, err := CurrentCompatibility()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasSuffix(compat.GatewayChecksumsURL, "/v0.0.106/openshell-gateway-checksums-sha256.txt") || !strings.HasSuffix(compat.SandboxChecksumsURL, "/v0.0.106/openshell-sandbox-checksums-sha256.txt") {
+	if !strings.HasSuffix(compat.GatewayChecksumsURL, "/v0.1.4/openshell-gateway-checksums-sha256.txt") || !strings.HasSuffix(compat.SandboxChecksumsURL, "/v0.1.4/openshell-sandbox-checksums-sha256.txt") {
 		t.Fatalf("unexpected checksum URLs: gateway=%q sandbox=%q", compat.GatewayChecksumsURL, compat.SandboxChecksumsURL)
 	}
 	gatewayManifest := []byte("b7760cb752a4363c2f21d32298dd0c683dc438f6edfd16c2e4242bc0baefbb7c  openshell-gateway-x86_64-unknown-linux-gnu.tar.gz\n22b7781249e3487085694d0f0f3797a0e549018b81144cd24b2f1118c730d1c7  openshell-gateway-aarch64-unknown-linux-gnu.tar.gz\nde8f90db9dd0d3b47855b2b6d2542660730917bd1249e53140300990a8690b94  openshell-gateway-aarch64-apple-darwin.tar.gz\n")
-	sandboxManifest := []byte("559b8aaad3a8eeab45c511e7de531d9baa98a311282dcb0c2c5f38cc2d4ca355  openshell-sandbox-x86_64-unknown-linux-gnu.tar.gz\n5e5d758d53c6abc6d7a936be907dafa9dfce10423289536f39b50abe294dfafd  openshell-sandbox-aarch64-unknown-linux-gnu.tar.gz\n")
+	sandboxManifest := []byte("559b8aaad3a8eeab45c511e7de531d9baa98a311282dcb0c2c5f38cc2d4ca355  openshell-sandbox-x86_64-unknown-linux-musl.tar.gz\n5e5d758d53c6abc6d7a936be907dafa9dfce10423289536f39b50abe294dfafd  openshell-sandbox-aarch64-unknown-linux-musl.tar.gz\n")
 	for platform, want := range map[string]string{"linux-amd64": "b7760cb752a4363c2f21d32298dd0c683dc438f6edfd16c2e4242bc0baefbb7c", "linux-arm64": "22b7781249e3487085694d0f0f3797a0e549018b81144cd24b2f1118c730d1c7", "darwin-arm64": "de8f90db9dd0d3b47855b2b6d2542660730917bd1249e53140300990a8690b94"} {
 		got, err := checksumForFilename(gatewayManifest, compat.GatewayAssets[platform].Filename)
 		if err != nil || got != want {
@@ -218,7 +218,7 @@ func TestEnsureBinaryPreservesCacheWhenVersionProbeTimesOut(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := filepath.Join(dir, "openshell")
-	contents := "#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then sleep 1; echo 'openshell 0.0.106'; fi\n"
+	contents := "#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then sleep 1; echo 'openshell 0.1.4'; fi\n"
 	if err := os.WriteFile(path, []byte(contents), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -262,6 +262,11 @@ func TestCreateOwnedSandboxExplicitlyUsesDefaultWorkspace(t *testing.T) {
 		compat: Compatibility{OpenShellVersion: Version},
 		asset:  Asset{Platform: platform},
 	}
+	dockerDir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dockerDir, "docker"), []byte("#!/bin/sh\nif [ \"$1\" = image ]; then echo '{\"id\":\"sha256:"+strings.Repeat("a", 64)+"\",\"os\":\"linux\",\"architecture\":\"arm64\"}'; fi\nexit 0\n"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dockerDir+string(os.PathListSeparator)+os.Getenv("PATH"))
 	packagePath := t.TempDir()
 	if err := os.WriteFile(filepath.Join(packagePath, "sandbox.env"), []byte("HOME=/sandbox\nNEMOCUA_SKILLS_DIR=/app/skills\n"), 0o600); err != nil {
 		t.Fatal(err)
@@ -443,7 +448,7 @@ func makeArchive(t *testing.T, name, contents string) []byte {
 }
 
 func versionedScript(body string) string {
-	return "#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then echo 'openshell 0.0.106'; exit 0; fi\n" + body + "\n"
+	return "#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then echo 'openshell 0.1.4'; exit 0; fi\n" + body + "\n"
 }
 
 func TestSandboxEnvArgsReadsPackageEnvironment(t *testing.T) {
@@ -457,5 +462,15 @@ func TestSandboxEnvArgsReadsPackageEnvironment(t *testing.T) {
 	got := strings.Join(sandboxEnvArgs(dir), " ")
 	if got != "--env HOME=/sandbox" {
 		t.Fatalf("sandboxEnvArgs = %q", got)
+	}
+}
+
+func TestEmbeddedSupervisorPinMatchesRuntime(t *testing.T) {
+	compatibility, err := CurrentCompatibility()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if compatibility.SupervisorImage != SupervisorImage {
+		t.Fatalf("embedded supervisor %q differs from runtime %q", compatibility.SupervisorImage, SupervisorImage)
 	}
 }

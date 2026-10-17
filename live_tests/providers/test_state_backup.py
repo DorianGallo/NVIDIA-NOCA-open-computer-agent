@@ -19,6 +19,9 @@ from state_backup import StateBackup
 
 class BackupTests(unittest.TestCase):
     def setUp(self):
+        sockets = patch('run.socket.socket')
+        sockets.start()
+        self.addCleanup(sockets.stop)
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.home = Path(self.temp.name)

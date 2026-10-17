@@ -134,14 +134,14 @@ func TestSimulatedSandboxLogSourceLoadReadsContainerAndExecutionLogs(t *testing.
 func TestManagedSandboxLogSourceLoadsHarnessLog(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{ID: "demo", Mode: "managed"}); err != nil {
+	if err := store.UpsertSandbox(sandbox.Record{ID: "demo", Mode: "managed", AgentRuntime: "codex", ActiveTaskID: "task-1"}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 
 	runtime := &fakeManagedRuntime{
 		results: []openshell.Result{
-			{Stdout: "line one\nline two\n"},
-			{Stdout: `{"tasks":[]}`},
+			{Stdout: `{"ok":true,"data":{"events":[{"seq":1,"kind":"audit","data":{"message":"line one"}},{"seq":2,"kind":"audit","data":{"message":"line two"}}]}}`},
+			{Stdout: `{"ok":true,"data":{"tasks":[]}}`},
 		},
 	}
 
@@ -152,10 +152,10 @@ func TestManagedSandboxLogSourceLoadsHarnessLog(t *testing.T) {
 	if len(data.ContainerLines) != 2 {
 		t.Fatalf("len(ContainerLines) = %d, want 2", len(data.ContainerLines))
 	}
-	if data.ContainerLines[1] != "line two" {
+	if !strings.Contains(data.ContainerLines[1], "line two") {
 		t.Fatalf("ContainerLines[1] = %q", data.ContainerLines[1])
 	}
-	if got := strings.Join(runtime.argsHistory[0], " "); !strings.Contains(got, "/sandbox/logs/run_with_harness.log") {
+	if got := strings.Join(runtime.argsHistory[0], " "); !strings.Contains(got, "events --task-id task-1") {
 		t.Fatalf("args = %q", got)
 	}
 }
@@ -165,6 +165,7 @@ func TestManagedSandboxLogSourceLoadsExecutionsFromHarnessTasks(t *testing.T) {
 	store := sandbox.NewStore(config.SandboxesPath())
 	if err := store.UpsertSandbox(sandbox.Record{
 		ID:                "demo",
+		AgentRuntime:      "codex",
 		Mode:              "managed",
 		ActiveTaskRunsDir: "/runs",
 	}); err != nil {
@@ -173,12 +174,9 @@ func TestManagedSandboxLogSourceLoadsExecutionsFromHarnessTasks(t *testing.T) {
 
 	runtime := &fakeManagedRuntime{
 		results: []openshell.Result{
-			{Stdout: "harness log\n"},
-			{Stdout: `{"tasks":[{"task_id":"task-old","state":"completed"},{"task_id":"task-new","state":"running"}]}`},
-			{Stdout: `{"target_id":"demo"}`},
-			{Stdout: `{"target_id":"demo"}`},
-			{Stdout: `{"events":[{"type":"task_started","ts":"2026-04-07T12:00:00Z","level":"INFO","message":"old started","source":"workflow","agent":"default"},{"type":"task_completed","ts":"2026-04-07T12:00:05Z","level":"INFO","message":"old completed","source":"workflow","agent":"default"}]}`},
-			{Stdout: `{"events":[{"type":"task_started","ts":"2026-04-07T12:10:00Z","level":"INFO","message":"new started","source":"workflow","agent":"default"}]}`},
+			{Stdout: `{"ok":true,"data":{"tasks":[{"task_id":"task-old","status":"succeeded"},{"task_id":"task-new","status":"running"}]}}`},
+			{Stdout: `{"ok":true,"data":{"events":[{"seq":1,"kind":"audit","data":{"event":"task_started","timestamp":"2026-04-07T12:00:00Z","level":"INFO","message":"old started","source":"workflow","agent":"default"}},{"seq":2,"kind":"audit","data":{"event":"task_completed","timestamp":"2026-04-07T12:00:05Z","level":"INFO","message":"old completed","source":"workflow","agent":"default"}}]}}`},
+			{Stdout: `{"ok":true,"data":{"events":[{"seq":1,"kind":"audit","data":{"event":"task_started","timestamp":"2026-04-07T12:10:00Z","level":"INFO","message":"new started","source":"workflow","agent":"default"}}]}}`},
 		},
 	}
 
@@ -205,10 +203,10 @@ func TestManagedSandboxLogSourceLoadsExecutionsFromHarnessTasks(t *testing.T) {
 	if got := len(data.AllExecutionEvents()); got != 3 {
 		t.Fatalf("len(AllExecutionEvents()) = %d, want 3", got)
 	}
-	if got := strings.Join(runtime.argsHistory[1], " "); !strings.Contains(got, "run_with_harness.py") || !strings.Contains(got, " list") {
+	if got := strings.Join(runtime.argsHistory[0], " "); !strings.Contains(got, "run_with_harness.py") || !strings.Contains(got, " list") {
 		t.Fatalf("list args = %q", got)
 	}
-	if got := strings.Join(runtime.argsHistory[4], " "); !strings.Contains(got, " events ") || !strings.Contains(got, "--task-id task-old") {
+	if got := strings.Join(runtime.argsHistory[1], " "); !strings.Contains(got, " events ") || !strings.Contains(got, "--task-id task-old") {
 		t.Fatalf("events args = %q", got)
 	}
 }
@@ -288,6 +286,7 @@ func TestManagedSandboxLogSourceUsesHarnessTaskStateForStatus(t *testing.T) {
 	store := sandbox.NewStore(config.SandboxesPath())
 	if err := store.UpsertSandbox(sandbox.Record{
 		ID:                "demo",
+		AgentRuntime:      "codex",
 		Mode:              "managed",
 		ActiveTaskRunsDir: "/runs",
 	}); err != nil {
@@ -296,10 +295,8 @@ func TestManagedSandboxLogSourceUsesHarnessTaskStateForStatus(t *testing.T) {
 
 	runtime := &fakeManagedRuntime{
 		results: []openshell.Result{
-			{Stdout: "harness log\n"},
-			{Stdout: `{"tasks":[{"task_id":"task-completed","state":"completed","created_at":"2026-05-14T15:25:47Z","original_query":"Open browser and go to google.com"}]}`},
-			{Stdout: `{"target_id":"demo"}`},
-			{Stdout: `{"events":[{"data":{"status":"completed","step_id":"step_0","step_text":"Open a new browser session and navigate to https://www.google.com"},"timestamp":"2026-05-14T15:26:12Z","type":"step_update"},{"data":{"status":"completed","step_id":"step_0"},"timestamp":"2026-05-14T15:26:12Z","type":"step_checkpoint"}]}`},
+			{Stdout: `{"ok":true,"data":{"tasks":[{"task_id":"task-completed","status":"succeeded","created_at":"2026-05-14T15:25:47Z","query":"Open browser and go to google.com"}]}}`},
+			{Stdout: `{"ok":true,"data":{"events":[{"seq":1,"kind":"step_update","data":{"status":"completed","step_id":"step_0","step_text":"Open a new browser session and navigate to https://www.google.com","timestamp":"2026-05-14T15:26:12Z"}},{"seq":2,"kind":"step_checkpoint","data":{"status":"completed","step_id":"step_0","timestamp":"2026-05-14T15:26:12Z"}}]}}`},
 		},
 	}
 
@@ -392,7 +389,7 @@ func testManagedLogSourceWithoutActiveTask(t *testing.T, agentRuntime string, em
 func idleTaskResults(agentRuntime string, empty bool) []openshell.Result {
 	results := []openshell.Result{}
 	if agentRuntime == "native" {
-		results = append(results, openshell.Result{Stdout: "usage: nemocua_agent"})
+		results = append(results, openshell.Result{Stdout: "usage: nemocua_agent --mcp-registry PATH"})
 	}
 	if empty {
 		results = append(results, openshell.Result{Stdout: `{"ok":true,"data":{"tasks":[]}}`})

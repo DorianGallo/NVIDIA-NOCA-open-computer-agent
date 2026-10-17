@@ -7,11 +7,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"path"
 	"strconv"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/NVIDIA/NemoCUA/internal/mcpbroker"
 	"github.com/NVIDIA/NemoCUA/internal/openshell"
@@ -19,14 +17,12 @@ import (
 )
 
 const (
-	DefaultRunsDir    = "/app/.nemocua_runs"
-	DefaultLogPath    = "/sandbox/logs/run_with_harness.log"
-	noTTYFlag         = "--no-tty"
-	pythonBinary      = "python3"
-	sandboxCommand    = "sandbox"
-	taskIDFlag        = "--task-id"
-	targetMetadataRel = ".nemocua_cli_target.json"
-	timeoutFlag       = "--timeout"
+	DefaultRunsDir = "/app/.nemocua_runs"
+	noTTYFlag      = "--no-tty"
+	pythonBinary   = "python3"
+	sandboxCommand = "sandbox"
+	taskIDFlag     = "--task-id"
+	timeoutFlag    = "--timeout"
 )
 
 var activeStates = map[string]struct{}{
@@ -115,30 +111,10 @@ func (c *Client) Start(ctx context.Context, target, taskID, query, runsDir strin
 			return fmt.Errorf("--approve-tools applies only to new tasks; omit it on resume to retain the saved approval policy")
 		}
 	}
-	if c.usesTaskStore() {
-		return c.nativeStart(ctx, target, taskID, query, runsDir)
-	}
-	runsDir = normalizeRunsDir(runsDir)
-	if err := c.rejectConflictingActiveTask(ctx, target, taskID, runsDir); err != nil {
+	if err := c.validateRuntime(); err != nil {
 		return err
 	}
-	if query == "" {
-		ok, err := c.taskExists(ctx, target, taskID, runsDir)
-		if err != nil {
-			return err
-		}
-		if !ok {
-			return fmt.Errorf("task %s does not exist; pass --query to create a new task", taskID)
-		}
-	}
-
-	command := buildBackgroundStartCommand(target, taskID, query, runsDir)
-	if _, err := c.execShell(ctx, target, 5, command); err != nil {
-		return err
-	}
-
-	_, err := c.waitForRunnableStatus(ctx, target, taskID, runsDir)
-	return err
+	return c.nativeStart(ctx, target, taskID, query, runsDir)
 }
 
 func (c *Client) Pause(ctx context.Context, target, taskID, runsDir string) error {
@@ -148,7 +124,7 @@ func (c *Client) Pause(ctx context.Context, target, taskID, runsDir string) erro
 
 func (c *Client) Stop(ctx context.Context, target, taskID, runsDir string) error {
 	_, err := c.execHarness(ctx, target, 30, runsDir, "stop", taskIDFlag, taskID)
-	if err == nil && c.usesTaskStore() {
+	if err == nil {
 		err = c.nativeWaitStopped(ctx, target, taskID, runsDir)
 	}
 	return err
@@ -170,39 +146,7 @@ func (c *Client) Destroy(ctx context.Context, target, taskID, runsDir string) er
 }
 
 func (c *Client) List(ctx context.Context, target, runsDir string) (json.RawMessage, error) {
-	raw, err := c.readHarnessJSON(ctx, target, runsDir, "list")
-	if err != nil {
-		return nil, err
-	}
-	if c.usesTaskStore() {
-		return raw, nil
-	}
-
-	var payload listResponse
-	if err := json.Unmarshal(raw, &payload); err != nil {
-		return nil, fmt.Errorf("decode harness list response: %w", err)
-	}
-
-	filtered := make([]map[string]any, 0, len(payload.Tasks))
-	for _, task := range payload.Tasks {
-		taskID, _ := task["task_id"].(string)
-		if taskID == "" {
-			continue
-		}
-		taskTarget, err := c.readTaskTarget(ctx, target, runsDir, taskID)
-		if err != nil {
-			return nil, err
-		}
-		if taskTarget == target {
-			filtered = append(filtered, task)
-		}
-	}
-
-	out, err := json.Marshal(listResponse{Tasks: filtered})
-	if err != nil {
-		return nil, fmt.Errorf("encode filtered harness list response: %w", err)
-	}
-	return out, nil
+	return c.readHarnessJSON(ctx, target, runsDir, "list")
 }
 
 func (c *Client) Status(ctx context.Context, target, taskID, runsDir string) (json.RawMessage, error) {
@@ -214,34 +158,12 @@ func (c *Client) Result(ctx context.Context, target, taskID, runsDir string) (js
 }
 
 func (c *Client) Events(ctx context.Context, target, taskID string, limit int, runsDir string) (json.RawMessage, error) {
-	if c.usesTaskStore() {
-		return c.nativeEvents(ctx, target, taskID, limit, runsDir)
-	}
-	args := []string{"events", taskIDFlag, taskID}
-	if limit > 0 {
-		args = append(args, "--limit", fmt.Sprintf("%d", limit))
-	}
-	return c.readHarnessJSON(ctx, target, runsDir, args...)
+	return c.nativeEvents(ctx, target, taskID, limit, runsDir)
 }
 
 func (c *Client) Logs(ctx context.Context, target, taskID, runsDir, agentRuntime string, limit int) (string, error) {
-	if c.usesTaskStore() {
-		raw, err := c.nativeEvents(ctx, target, taskID, limit, runsDir)
-		if err != nil {
-			return "", err
-		}
-		return string(raw), nil
-	}
-	command := buildLogsCommand(taskID, runsDir, agentRuntime)
-	result, err := c.execShell(ctx, target, 5, command)
-	if err != nil {
-		return "", err
-	}
-	output := strings.TrimRight(result.Stdout, "\n")
-	if limit > 0 {
-		output = tailLines(output, limit)
-	}
-	return output, nil
+	raw, err := c.nativeEvents(ctx, target, taskID, limit, runsDir)
+	return string(raw), err
 }
 
 func (c *Client) LiteRequest(ctx context.Context, target string, req LiteRequest) (json.RawMessage, error) {
@@ -258,23 +180,16 @@ func (c *Client) LiteRequest(ctx context.Context, target string, req LiteRequest
 	for _, param := range req.Params {
 		args = append(args, "--param", param)
 	}
-	if c.AgentRuntime == sandboxpkg.RuntimeNative {
-		timeout := liteDefaultTimeout
-		if req.Timeout > 0 {
-			args = append(args, "--timeout", strconv.Itoa(req.Timeout))
-			timeout = req.Timeout
-		}
-		return c.nativeLite(ctx, target, timeout+liteExecMargin, append([]string{"lite-request"}, args...)...)
+	timeout := liteDefaultTimeout
+	if req.Timeout > 0 {
+		args = append(args, "--timeout", strconv.Itoa(req.Timeout))
+		timeout = req.Timeout
 	}
-	return c.legacyLite(ctx, target, append([]string{"request"}, args...)...)
+	return c.nativeLite(ctx, target, timeout+liteExecMargin, append([]string{"lite-request"}, args...)...)
 }
 
-// LiteView captures a screenshot in the running Lite session.
 func (c *Client) LiteView(ctx context.Context, target string) (json.RawMessage, error) {
-	if c.AgentRuntime == sandboxpkg.RuntimeNative {
-		return c.nativeLite(ctx, target, liteDefaultTimeout+liteExecMargin, "lite-view")
-	}
-	return c.legacyLite(ctx, target, "request", "--service", "computer", "--method", "GET", "--path", "/screenshot/")
+	return c.nativeLite(ctx, target, liteDefaultTimeout+liteExecMargin, "lite-view")
 }
 
 func (c *Client) LiteSessionStart(ctx context.Context, target string, opts LiteSessionStartOptions) (json.RawMessage, error) {
@@ -285,10 +200,7 @@ func (c *Client) LiteSessionStart(ctx context.Context, target string, opts LiteS
 	if opts.Force {
 		args = append(args, "--force")
 	}
-	if c.AgentRuntime == sandboxpkg.RuntimeNative {
-		return c.nativeLite(ctx, target, 30, append([]string{"lite-start"}, args...)...)
-	}
-	return c.legacyLite(ctx, target, append([]string{"start"}, args...)...)
+	return c.nativeLite(ctx, target, 30, append([]string{"lite-start"}, args...)...)
 }
 
 func (c *Client) LiteSessionTerminate(ctx context.Context, target string, opts LiteSessionTerminateOptions) (json.RawMessage, error) {
@@ -296,22 +208,10 @@ func (c *Client) LiteSessionTerminate(ctx context.Context, target string, opts L
 	if err := ValidateLiteSessionTerminate(opts); err != nil {
 		return nil, err
 	}
-	if c.AgentRuntime == sandboxpkg.RuntimeNative {
-		return c.nativeLite(ctx, target, 30, "lite-terminate", "--status", opts.Status)
-	}
-	// run_lite.py names a successful session "success".
-	status := opts.Status
-	if status == "succeeded" {
-		status = "success"
-	}
-	return c.legacyLite(ctx, target, "terminate", "--status", status, "--cleanup-policy", "preserve")
+	return c.nativeLite(ctx, target, 30, "lite-terminate", "--status", opts.Status)
 }
 
-// LiteSessionStatus reports a Lite session and its recent requests.
 func (c *Client) LiteSessionStatus(ctx context.Context, target string, opts LiteSessionStatusOptions) (json.RawMessage, error) {
-	if c.AgentRuntime != sandboxpkg.RuntimeNative {
-		return nil, errLegacyLite("lite session status")
-	}
 	args := []string{"lite-status"}
 	if sessionID := strings.TrimSpace(opts.SessionID); sessionID != "" {
 		args = append(args, "--session-id", sessionID)
@@ -333,28 +233,7 @@ func (c *Client) ToolCatalog(ctx context.Context, target string, lite bool) (jso
 		}
 		return c.nativeLite(ctx, target, 30, "lite-tools")
 	}
-	if lite {
-		return c.legacyLite(ctx, target, "tools")
-	}
-	result, err := c.Runtime.Run(ctx, sandboxCommand, "exec", "-n", target, noTTYFlag, timeoutFlag, "30", "--",
-		pythonBinary, "/app/run.py", "--tools")
-	if err != nil {
-		return nil, err
-	}
-	return json.RawMessage(strings.TrimSpace(result.Stdout)), nil
-}
-
-func liteExecArgs(target string, runLiteArgs ...string) []string {
-	args := []string{
-		sandboxCommand, "exec",
-		"-n", target,
-		noTTYFlag,
-		timeoutFlag, "30",
-		"--",
-		pythonBinary, "/app/run_lite.py",
-	}
-	args = append(args, runLiteArgs...)
-	return args
+	return nil, c.validateRuntime()
 }
 
 func (c *Client) FeedbackList(ctx context.Context, target, taskID, runsDir string) (json.RawMessage, error) {
@@ -425,70 +304,6 @@ func (c *Client) rejectConflictingActiveTask(ctx context.Context, target, taskID
 	return fmt.Errorf("sandbox %s already has active task %s in state %s; stop, destroy, or resume that task before starting %s", target, active.TaskID, active.State, taskID)
 }
 
-func (c *Client) taskExists(ctx context.Context, target, taskID, runsDir string) (bool, error) {
-	raw, err := c.List(ctx, target, runsDir)
-	if err != nil {
-		return false, err
-	}
-
-	var payload listResponse
-	if err := json.Unmarshal(raw, &payload); err != nil {
-		return false, fmt.Errorf("decode filtered task list: %w", err)
-	}
-	for _, task := range payload.Tasks {
-		if got, _ := task["task_id"].(string); got == taskID {
-			return true, nil
-		}
-	}
-	return false, nil
-}
-
-func (c *Client) waitForRunnableStatus(ctx context.Context, target, taskID, runsDir string) (json.RawMessage, error) {
-	deadline := time.Now().Add(3 * time.Second)
-	var lastErr error
-	for time.Now().Before(deadline) {
-		raw, err := c.Status(ctx, target, taskID, runsDir)
-		if err == nil {
-			var payload statusResponse
-			if json.Unmarshal(raw, &payload) == nil {
-				if _, ok := activeStates[payload.State]; ok || payload.State == "completed" || payload.State == "failed" || payload.State == "stopped" {
-					return raw, nil
-				}
-			}
-		}
-		lastErr = err
-		time.Sleep(200 * time.Millisecond)
-	}
-	if lastErr != nil {
-		return nil, lastErr
-	}
-	return nil, fmt.Errorf("task %s did not become visible in harness status before timeout", taskID)
-}
-
-func (c *Client) readTaskTarget(ctx context.Context, target, runsDir, taskID string) (string, error) {
-	script := fmt.Sprintf(
-		"if [ -f %s ]; then cat %s; fi",
-		shellQuote(taskMetadataPath(runsDir, taskID)),
-		shellQuote(taskMetadataPath(runsDir, taskID)),
-	)
-	result, err := c.execShell(ctx, target, 5, script)
-	if err != nil {
-		return "", err
-	}
-
-	type taskMetadata struct {
-		TargetID string `json:"target_id"`
-	}
-	var metadata taskMetadata
-	if strings.TrimSpace(result.Stdout) == "" {
-		return "", nil
-	}
-	if err := json.Unmarshal([]byte(strings.TrimSpace(result.Stdout)), &metadata); err != nil {
-		return "", fmt.Errorf("decode task target metadata for %s: %w", taskID, err)
-	}
-	return metadata.TargetID, nil
-}
-
 func (c *Client) readHarnessJSON(ctx context.Context, target, runsDir string, harnessArgs ...string) (json.RawMessage, error) {
 	result, err := c.execHarness(ctx, target, 30, runsDir, harnessArgs...)
 	if err != nil {
@@ -498,21 +313,7 @@ func (c *Client) readHarnessJSON(ctx context.Context, target, runsDir string, ha
 }
 
 func (c *Client) execHarness(ctx context.Context, target string, timeoutSeconds int, runsDir string, harnessArgs ...string) (openshell.Result, error) {
-	if c.usesTaskStore() {
-		return c.nativeCommand(ctx, target, timeoutSeconds, runsDir, harnessArgs...)
-	}
-	args := []string{
-		sandboxCommand, "exec",
-		"-n", target,
-		noTTYFlag,
-		timeoutFlag, fmt.Sprintf("%d", timeoutSeconds),
-		"--",
-		pythonBinary,
-		"/app/run_with_harness.py",
-		"--runs-dir", normalizeRunsDir(runsDir),
-	}
-	args = append(args, harnessArgs...)
-	return c.Runtime.Run(ctx, args...)
+	return c.nativeCommand(ctx, target, timeoutSeconds, runsDir, harnessArgs...)
 }
 
 func (c *Client) execShell(ctx context.Context, target string, timeoutSeconds int, command string) (openshell.Result, error) {
@@ -572,34 +373,6 @@ func ValidateLiteSessionTerminate(opts LiteSessionTerminateOptions) error {
 	return nil
 }
 
-func buildBackgroundStartCommand(target, taskID, query, runsDir string) string {
-	metadataJSON := fmt.Sprintf(`{"target_id":%q}`, target)
-	args := []string{
-		pythonBinary,
-		"/app/run_with_harness.py",
-		"--runs-dir", normalizeRunsDir(runsDir),
-		"start",
-		taskIDFlag, taskID,
-	}
-	if query != "" {
-		args = append(args, "--query", query)
-	}
-
-	quotedArgs := make([]string, 0, len(args))
-	for _, arg := range args {
-		quotedArgs = append(quotedArgs, shellQuote(arg))
-	}
-
-	return fmt.Sprintf(
-		"mkdir -p /sandbox/logs %s && printf '%%s\\n' %s > %s && if [ -f /app/runtime.env ]; then . /app/runtime.env; fi && nohup %s >%s 2>&1 </dev/null &",
-		shellQuote(path.Join(normalizeRunsDir(runsDir), taskID)),
-		shellQuote(metadataJSON),
-		shellQuote(taskMetadataPath(runsDir, taskID)),
-		strings.Join(quotedArgs, " "),
-		shellQuote(DefaultLogPath),
-	)
-}
-
 func normalizeRunsDir(runsDir string) string {
 	if strings.TrimSpace(runsDir) == "" {
 		return DefaultRunsDir
@@ -607,35 +380,11 @@ func normalizeRunsDir(runsDir string) string {
 	return runsDir
 }
 
-func taskMetadataPath(runsDir, taskID string) string {
-	return path.Join(normalizeRunsDir(runsDir), taskID, targetMetadataRel)
-}
-
-func buildLogsCommand(taskID, runsDir, agentRuntime string) string {
-	parts := []string{
-		"emit_file() { label=\"$1\"; path=\"$2\"; if [ -f \"$path\" ]; then printf '===== %s =====\\n' \"$label\"; cat \"$path\"; printf '\\n'; fi; }",
-		"emit_file 'harness' " + shellQuote(DefaultLogPath),
-	}
-
-	return strings.Join(parts, "; ")
-}
-
-func tailLines(output string, limit int) string {
-	if limit <= 0 || output == "" {
-		return output
-	}
-	lines := strings.Split(output, "\n")
-	if len(lines) <= limit {
-		return output
-	}
-	return strings.Join(lines[len(lines)-limit:], "\n")
-}
-
 func shellQuote(value string) string {
 	return "'" + strings.ReplaceAll(value, "'", `'"'"'`) + "'"
 }
 
 // Both runtimes use nemocua-agent's SQLite schema and command envelope.
-func (c *Client) usesTaskStore() bool {
-	return c.AgentRuntime == sandboxpkg.RuntimeNative || c.AgentRuntime == sandboxpkg.RuntimeCodex
+func (c *Client) validateRuntime() error {
+	return sandboxpkg.ValidateRuntime(c.AgentRuntime)
 }

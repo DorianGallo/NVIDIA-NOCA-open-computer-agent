@@ -36,6 +36,22 @@ func TestScopedRuntimeAddsManagedGatewayAndWorkspace(t *testing.T) {
 	}
 }
 
+func TestScopedRuntimePreservesWorkloadScopeArguments(t *testing.T) {
+	base := &recordingCommandRuntime{}
+	runtime, err := NewScopedRuntime(base, Manifest{Name: "nemocua-owned", Endpoint: "https://127.0.0.1:18080"}, "default")
+	if err != nil {
+		t.Fatal(err)
+	}
+	args := []string{"sandbox", "exec", "one", "--", "tool", "--workspace", "workload-dir", "--gateway=workload-gateway", "--gateway-endpoint", "http://workload"}
+	if _, err := runtime.Run(t.Context(), args...); err != nil {
+		t.Fatal(err)
+	}
+	want := append([]string{"--gateway", "nemocua-owned", "--gateway-endpoint", "https://127.0.0.1:18080", "--workspace", "default"}, args...)
+	if !reflect.DeepEqual(base.calls[0], want) {
+		t.Fatalf("workload arguments changed: got %q, want %q", base.calls[0], want)
+	}
+}
+
 func TestScopedRuntimeDeduplicatesMatchingExplicitScope(t *testing.T) {
 	base := &recordingCommandRuntime{}
 	runtime, err := NewScopedRuntime(base, Manifest{Name: "nemocua-owned", Endpoint: "https://127.0.0.1:18080"}, "default")

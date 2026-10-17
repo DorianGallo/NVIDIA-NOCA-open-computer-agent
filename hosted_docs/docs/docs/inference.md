@@ -21,7 +21,9 @@ nemocua router route add --alias nemocua/general --provider nvidia-prod --model 
 nemocua router start --foreground
 ```
 
-When `public_url` is configured and the OpenShell gateway is reachable, `router start` registers the router as an OpenShell provider and configures `inference.local`.
+The router stays HTTP on fixed port **8090**, with sandbox API base **`http://host.openshell.internal:8090/v1`**. The existing generated sandbox policy grants access at creation; there is no OpenShell provider, profile, inference route, or per-sandbox attachment for the router. The router owns upstream credentials and model selection. Router startup does not require a gateway.
+
+Conflicting listener ports or `public_url` values fail validation. Correct those fields in `~/.nemocua/router.yaml`; port conflicts never choose another port or stop an unverified process. Native, Lite, Codex, parser requests, policy generation, and probes share the fixed endpoint.
 
 ## Providers and route capabilities
 
@@ -86,7 +88,7 @@ nemocua router route list
 nemocua router probe <sandbox-name>
 ```
 
-The probe validates the full sandbox path: sandbox to `inference.local` to inference routing.
+The probe repairs only the owned router policy block under the same lock used for VM/MCP changes, waits for activation, and validates sandbox HTTP access through OpenShell enforcement to the host-local router. Model/backend changes behind the same URL do not require sandbox policy changes.
 
 VM link and unlink must not change parser state. Codex rejects parser creation and edit flags.
 
@@ -98,4 +100,4 @@ VM link and unlink must not change parser state. Codex rejects parser creation a
 ~/.nemocua/router.log
 ```
 
-`router.yaml` stores providers, routes, listen address, and optional public URL. Route and provider changes are config changes; the router can pick them up without recreating sandboxes.
+`router.yaml` stores providers, routes, fixed listen port, and fixed managed public URL. Route and provider changes are config changes; the router can pick them up without recreating sandboxes.

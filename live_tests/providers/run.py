@@ -105,6 +105,16 @@ def preflight(state, *, restoring=False):
             pass
         else:
             raise RuntimeError("A router process already exists; use a clean test account")
+    if not restoring:
+        require_router_port_available()
+
+
+def require_router_port_available():
+    with socket.socket() as listener:
+        try:
+            listener.bind(("0.0.0.0", 8090))
+        except OSError as error:
+            raise RuntimeError("Fixed router port 8090 is unavailable; stop its owner before running this test") from error
 
 
 class Runner:
@@ -156,20 +166,6 @@ class Runner:
 
     def cli_command(self, *args, **kwargs):
         return self.command([self.cli, *args], **kwargs)
-
-
-def remove_gateway_network(runner, gateway):
-    """Remove only this gateway's empty network, after gateway destruction."""
-    names = runner.command(['docker', 'network', 'ls', '--format', '{{.Name}}'], timeout=30).splitlines()
-    if gateway not in names:
-        return  # A newer gateway implementation may already remove it.
-    networks = json.loads(runner.command(['docker', 'network', 'inspect', gateway], timeout=30))
-    if len(networks) != 1 or networks[0].get('Name') != gateway or not networks[0].get('Id'):
-        raise RuntimeError(f'Cannot identify test gateway network {gateway}')
-    network = networks[0]
-    if network.get('Containers'):
-        raise RuntimeError(f'Test gateway network {gateway} still has attached containers; retained it')
-    runner.command(['docker', 'network', 'rm', network['Id']], timeout=30)
 
 
 def wait_for_task(runner, sandbox, task_id, timeout=1200):
@@ -255,14 +251,14 @@ def run_sandbox_task(runner, state, gateway, sandbox, config_path, output, vm):
                "write_command": write_command, "read_command": read_command}
     input_path = output / "input.json"
     input_path.write_text(json.dumps(fixture, indent=2) + "\n")
-    remote_input = "/sandbox/input.json"
+    remote_input = "/sandbox/workspace/input.json"
     uploaded_config = output / "config.toml"
     agent_config = config_path.with_suffix(".toml")
     if not agent_config.exists():
         agent_config = HERE / "agent.toml"
     uploaded_config.write_text(agent_config.read_text())
     runner.cli_command("sandbox", "upload", sandbox, str(uploaded_config), "/app/config/")
-    runner.cli_command("sandbox", "upload", sandbox, str(input_path), "/sandbox/")
+    runner.cli_command("sandbox", "upload", sandbox, str(input_path), "/sandbox/workspace/")
     runner.cli_command("sandbox", "link", sandbox, vm)
     (output / "run.json").write_text(json.dumps({"gateway": gateway["gateway"], "sandbox": sandbox,
         "filename": filename, "task_id": task_id, "token": token, "vm": vm}, indent=2) + "\n")
@@ -278,25 +274,17 @@ def run_sandbox_task(runner, state, gateway, sandbox, config_path, output, vm):
     if not (output / "task-result.json").is_file() or not (output / "task-events.json").is_file():
         raise RuntimeError("Task evidence could not be collected")
     for local in (HERE / "scorer.py", output / "task-result.json", output / "task-events.json"):
-        runner.cli_command("sandbox", "upload", sandbox, str(local), "/sandbox/")
+        runner.cli_command("sandbox", "upload", sandbox, str(local), "/sandbox/workspace/")
     print(f"[{config_path.stem}] Scoring through a separate sandbox exec", flush=True)
-    result = json.loads(execute(["python3", "/sandbox/scorer.py",
-        "--input", remote_input, "--result", "/sandbox/task-result.json",
-        "--events", "/sandbox/task-events.json"], 60))
+    result = json.loads(execute(["python3", "/sandbox/workspace/scorer.py",
+        "--input", remote_input, "--result", "/sandbox/workspace/task-result.json",
+        "--events", "/sandbox/workspace/task-events.json"], 60))
     (output / "score.json").write_text(json.dumps(result, indent=2) + "\n")
     if not result["passed"]:
         raise RuntimeError("Scorer rejected the run")
 
 
-def destroy_test_gateway(runner, gateway_name):
-    if gateway_name is None:
-        status = json.loads(runner.cli_command('--output', 'json', 'gateway', 'status'))
-        gateway_name = status['gateway']
-    runner.cli_command("gateway", "destroy", "--yes")
-    remove_gateway_network(runner, gateway_name)
-
-
-def cleanup_provider(runner, state, backup, *, started_router, started_gateway, gateway_name):
+def cleanup_provider(runner, state, backup, *, started_router, started_gateway):
     cleanup_errors = []
     if started_router:
         try:
@@ -305,7 +293,7 @@ def cleanup_provider(runner, state, backup, *, started_router, started_gateway, 
             cleanup_errors.append(str(error))
     if started_gateway and (state / GATEWAY_MANIFEST).exists():
         try:
-            destroy_test_gateway(runner, gateway_name)
+            runner.cli_command("gateway", "destroy", "--yes")
         except Exception as error:
             cleanup_errors.append(str(error))
     if not cleanup_errors:
@@ -328,16 +316,11 @@ def run_provider(cli, env, config_path, output, vm, agent_image=None):
     runner = Runner(cli, env, output)
     runner.command(["docker", "info"], timeout=30)
     existing_openshell, original_active = find_active_gateway(runner, state)
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        port = sock.getsockname()[1]
-    config["listen"] = f":{port}"
-    # Intentional local-test HTTP backend per OpenShell's documented setup.
-    # Agent-facing inference.local uses HTTPS; this host hop remains plaintext.
-    config["public_url"] = f"http://host.openshell.internal:{port}/v1"  # NOSONAR
+    # The managed router endpoint is fixed; preflight rejects a running router.
+    config["listen"] = ":8090"
+    config["public_url"] = "http://host.openshell.internal:8090/v1"  # NOSONAR: approved same-host transport
     backup = StateBackup(state)
     backup.create(existing_openshell, original_active)
-    gateway_name = None
     started_gateway = False
     started_router = False
     try:
@@ -349,7 +332,6 @@ def run_provider(cli, env, config_path, output, vm, agent_image=None):
         print(f"[{config_path.stem}] Creating fresh gateway, router and sandbox", flush=True)
         started_gateway = True  # Also clean partial provisioning if start fails.
         gateway = json.loads(runner.cli_command("--output", "json", "gateway", "start"))
-        gateway_name = gateway["gateway"]
         configure_router_routes(runner, config)
         started_router = True
         runner.cli_command("router", "start")
@@ -357,7 +339,7 @@ def run_provider(cli, env, config_path, output, vm, agent_image=None):
         run_sandbox_task(runner, state, gateway, sandbox, config_path, output, vm)
     finally:
         cleanup_provider(runner, state, backup, started_router=started_router,
-                         started_gateway=started_gateway, gateway_name=gateway_name)
+                         started_gateway=started_gateway)
 
 
 def validate_live_args(parser, args):

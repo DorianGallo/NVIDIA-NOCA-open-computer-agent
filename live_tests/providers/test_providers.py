@@ -16,6 +16,21 @@ import scorer
 
 
 class ProviderTests(unittest.TestCase):
+    def setUp(self):
+        sockets = patch('run.socket.socket')
+        self.socket = sockets.start()
+        self.addCleanup(sockets.stop)
+
+    def test_fixed_router_port_conflict_fails_before_mutation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory)
+            listener = self.socket.return_value.__enter__.return_value
+            listener.bind.side_effect = OSError('occupied')
+            with self.assertRaisesRegex(RuntimeError, 'port 8090 is unavailable'):
+                run.preflight(state)
+            listener.bind.assert_called_once_with(('0.0.0.0', 8090))
+            self.assertEqual(list(state.iterdir()), [])
+
     def test_commands_share_one_redacted_log(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
@@ -274,43 +289,6 @@ class ProviderTests(unittest.TestCase):
             self.assertEqual(json.loads((home / 'output/summary.json').read_text()),
                              {'openai': {'passed': True}, 'nvidia': {'passed': True}})
 
-    def test_network_cleanup_removes_only_exact_empty_gateway_network(self):
-        runner = Mock()
-        runner.command.side_effect = ['gateway\ngateway-other\nunrelated\n',
-            json.dumps([{'Name': 'gateway', 'Id': 'network-id', 'Containers': {}}]), 'removed']
-        run.remove_gateway_network(runner, 'gateway')
-        self.assertEqual(runner.command.call_args_list[-1].args[0],
-                         ['docker', 'network', 'rm', 'network-id'])
-        self.assertEqual(runner.command.call_args_list[1].args[0],
-                         ['docker', 'network', 'inspect', 'gateway'])
-
-    def test_network_cleanup_missing_network_is_noop(self):
-        runner = Mock()
-        runner.command.return_value = 'gateway-other\n'
-        run.remove_gateway_network(runner, 'gateway')
-        self.assertEqual(runner.command.call_count, 1)
-
-    def test_network_cleanup_refuses_attached_or_mismatched_network(self):
-        for network in ({'Name': 'gateway', 'Id': 'id', 'Containers': {'container': {}}},
-                        {'Name': 'other', 'Id': 'id', 'Containers': {}},
-                        {'Name': 'gateway', 'Containers': {}}):
-            with self.subTest(network=network):
-                runner = Mock()
-                runner.command.side_effect = ['gateway\n', json.dumps([network])]
-                with self.assertRaises(RuntimeError):
-                    run.remove_gateway_network(runner, 'gateway')
-                self.assertEqual(runner.command.call_count, 2)
-
-    def _workflow_network_command(self, manifest, failure, args):
-        if args[:3] == ['docker', 'network', 'ls']:
-            self.assertFalse(manifest.exists())
-            return 'fresh\nunrelated-network\n'
-        if args[:3] == ['docker', 'network', 'inspect']:
-            return json.dumps([{'Name': 'fresh', 'Id': 'test-network-id', 'Containers': {}}])
-        if args[:3] == ['docker', 'network', 'rm'] and failure == 'network':
-            raise RuntimeError('network removal failed')
-        return ''
-
     def _workflow_command(self, manifest, commands, failure, args):
         args = list(map(str, args))
         commands.append(args)
@@ -327,13 +305,15 @@ class ProviderTests(unittest.TestCase):
         if args[1:3] in (['task', 'result'], ['task', 'events']):
             return '{}'
         if 'exec' in args:
-            self.assertIn('/sandbox/scorer.py', args)
+            self.assertIn('/sandbox/workspace/scorer.py', args)
             return json.dumps({'passed': True})
         if args[-2:] == ['router', 'stop'] and failure == 'router':
             raise RuntimeError('router stop failed')
         if args[-3:] == ['gateway', 'destroy', '--yes']:
+            if failure == 'gateway':
+                raise RuntimeError('gateway cleanup failed')
             manifest.unlink()
-        return self._workflow_network_command(manifest, failure, args)
+        return ''
 
     def _assert_workflow_commands(self, commands, output, failure):
         task_fails = failure == 'task'
@@ -352,8 +332,8 @@ class ProviderTests(unittest.TestCase):
         self.assertFalse(any('nemocua_agent' in cmd for cmd in commands))
         destroy_index = next(i for i, cmd in enumerate(commands) if cmd[-3:] == ['gateway', 'destroy', '--yes'])
         self.assertEqual(commands[destroy_index - 1][-2:], ['router', 'stop'])
-        self.assertEqual(commands[-1], ['docker', 'network', 'rm', 'test-network-id'])
-        self.assertLess(destroy_index, len(commands) - 1)
+        self.assertEqual(destroy_index, len(commands) - 1)
+        self.assertFalse(any(cmd[:2] == ['docker', 'network'] for cmd in commands))
 
     def _check_provider_workflow(self, home, failure):
         state = home / run.STATE_DIR_NAME
@@ -374,16 +354,16 @@ class ProviderTests(unittest.TestCase):
             with outcome:
                 run.run_provider('/fake/nemocua', {}, run.HERE / 'configs/openai.json', home / 'output', 'local-mac')
         self._assert_workflow_commands(commands, home / 'output', failure)
-        if failure in ('network', 'router'):
+        if failure in ('gateway', 'router'):
             self.assertNotEqual(router.read_text(), 'original router config')
             self.assertTrue((state / run.BACKUP_NAME / 'manifest.json').exists())
         else:
             self.assertEqual(router.read_text(), 'original router config')
             self.assertFalse((state / run.BACKUP_NAME).exists())
-        self.assertFalse(manifest.exists())
+        self.assertEqual(manifest.exists(), failure == 'gateway')
 
     def test_public_setup_upload_task_score_and_failure_cleanup(self):
-        for failure in (None, 'task', 'network', 'router'):
+        for failure in (None, 'task', 'gateway', 'router'):
             with self.subTest(failure=failure), tempfile.TemporaryDirectory() as directory:
                 self._check_provider_workflow(Path(directory), failure)
 

@@ -25,7 +25,7 @@ func TestLoadConfig_ValidFile(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "router.yaml")
 
-	content := `listen: ":9000"
+	content := `listen: ":8090"
 routes:
   gpt4:
     provider: openai-prod
@@ -44,8 +44,8 @@ providers:
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if cfg.Listen != ":9000" {
-		t.Errorf("expected listen :9000, got %q", cfg.Listen)
+	if cfg.Listen != ":8090" {
+		t.Errorf("expected listen :8090, got %q", cfg.Listen)
 	}
 	if r, ok := cfg.Routes["gpt4"]; !ok {
 		t.Error("expected route gpt4")
@@ -414,8 +414,8 @@ func TestDefaultPublicURL(t *testing.T) {
 		want   string
 	}{
 		{":8090", "http://host.openshell.internal:8090/v1"},
-		{":18090", "http://host.openshell.internal:18090/v1"},
-		{"0.0.0.0:9000", "http://host.openshell.internal:9000/v1"},
+		{":8090", "http://host.openshell.internal:8090/v1"},
+		{"0.0.0.0:8090", "http://host.openshell.internal:8090/v1"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.listen, func(t *testing.T) {
@@ -443,19 +443,22 @@ func TestLoadConfig_DefaultPublicURL(t *testing.T) {
 	}
 }
 
-func TestLoadConfig_ExplicitPublicURL(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "router.yaml")
-	content := []byte("listen: \":8090\"\npublic_url: http://custom:9999/v1\nroutes: {}\nproviders: {}\n")
-	if err := os.WriteFile(path, content, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	cfg, err := LoadConfig(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if cfg.PublicURL != "http://custom:9999/v1" {
-		t.Errorf("PublicURL = %q, want explicit value", cfg.PublicURL)
+func TestFixedRouterEndpointRejectsOverrides(t *testing.T) {
+	for _, content := range []string{
+		"listen: ':9000'\n",
+		"listen: ':0'\n",
+		"public_url: http://custom:8090/v1\n",
+		"public_url: https://host.openshell.internal:8090/v1\n",
+	} {
+		t.Run(content, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "router.yaml")
+			if err := os.WriteFile(path, []byte(content), 0600); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := LoadConfig(path); err == nil {
+				t.Fatal("conflicting endpoint accepted")
+			}
+		})
 	}
 }
 

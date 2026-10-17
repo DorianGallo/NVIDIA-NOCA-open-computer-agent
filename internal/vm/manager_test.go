@@ -2074,9 +2074,9 @@ func TestManagerRemoveClearsLinkedSandboxesAndSkipsStaleEntries(t *testing.T) {
 	manager := &Manager{
 		Store:            store,
 		SandboxLinkStore: linkStore,
-		ResetSandboxBaseHost: func(_ context.Context, sandboxID string) error {
+		UnlinkSandbox: func(_ context.Context, sandboxID string) error {
 			resetCalls = append(resetCalls, sandboxID)
-			return nil
+			return linkStore.unlink(sandboxID)
 		},
 		Now: func() time.Time { return now },
 	}
@@ -2121,7 +2121,7 @@ func TestManagerRemoveAbortsWhenSandboxResetFails(t *testing.T) {
 	manager := &Manager{
 		Store:            store,
 		SandboxLinkStore: linkStore,
-		ResetSandboxBaseHost: func(context.Context, string) error {
+		UnlinkSandbox: func(context.Context, string) error {
 			return errors.New("rewrite failed")
 		},
 		Now: func() time.Time { return now },
@@ -2168,9 +2168,9 @@ func TestManagerDestroyClearsLinkedSandboxesBeforeDeletingVM(t *testing.T) {
 		Store:            store,
 		Multipass:        mp,
 		SandboxLinkStore: linkStore,
-		ResetSandboxBaseHost: func(_ context.Context, sandboxID string) error {
+		UnlinkSandbox: func(_ context.Context, sandboxID string) error {
 			resetCalls = append(resetCalls, sandboxID)
-			return nil
+			return linkStore.unlink(sandboxID)
 		},
 		Now: func() time.Time { return now },
 	}
@@ -2210,8 +2210,8 @@ func TestManagerDestroyPersistsClearedLinksWhenMultipassDeleteFails(t *testing.T
 		Store:            store,
 		Multipass:        &fakeMultipass{deleteErr: errors.New("delete failed")},
 		SandboxLinkStore: linkStore,
-		ResetSandboxBaseHost: func(context.Context, string) error {
-			return nil
+		UnlinkSandbox: func(_ context.Context, sandboxID string) error {
+			return linkStore.unlink(sandboxID)
 		},
 		Now: func() time.Time { return now },
 	}
@@ -2649,18 +2649,19 @@ func (f *fakeServiceStatusChecker) ServicesActive(_ context.Context, opts Servic
 
 type fakeSandboxLinkStore struct {
 	records []SandboxLinkRecord
-	saveErr error
 }
 
 func (f *fakeSandboxLinkStore) LoadSandboxLinks() ([]SandboxLinkRecord, error) {
 	return append([]SandboxLinkRecord(nil), f.records...), nil
 }
 
-func (f *fakeSandboxLinkStore) SaveSandboxLinks(records []SandboxLinkRecord) error {
-	if f.saveErr != nil {
-		return f.saveErr
+func (f *fakeSandboxLinkStore) unlink(id string) error {
+	for i := range f.records {
+		if f.records[i].ID == id {
+			f.records[i].LinkedVM = ""
+			f.records[i].LinkedVMHost = ""
+		}
 	}
-	f.records = append([]SandboxLinkRecord(nil), records...)
 	return nil
 }
 

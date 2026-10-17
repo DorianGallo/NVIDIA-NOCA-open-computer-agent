@@ -21,6 +21,7 @@ import (
 	"strings"
 
 	"github.com/NVIDIA/NemoCUA/internal/config"
+	"github.com/NVIDIA/NemoCUA/internal/inferenceendpoint"
 )
 
 //go:embed assets/*
@@ -46,7 +47,6 @@ const (
 const (
 	AWSSandboxBaseImage       = "nemocua-agent:latest"
 	LegacyAWSSandboxBaseImage = "nemocua/agent:latest"
-	nativeConfigFilename      = "native-config.toml"
 	codexConfigFilename       = "codex_config.toml"
 	dockerConfigEnvVariable   = "DOCKER_CONFIG"
 )
@@ -61,9 +61,17 @@ const (
 
 const (
 	RuntimeNative = "native"
-	RuntimeLegacy = "legacy"
 	RuntimeCodex  = "codex"
 )
+
+// ValidateRuntime rejects obsolete or missing runtime metadata instead of
+// selecting an older configuration or command schema.
+func ValidateRuntime(runtime string) error {
+	if runtime != RuntimeNative && runtime != RuntimeCodex {
+		return fmt.Errorf("unsupported sandbox agent runtime %q; recreate the sandbox with the current native, Lite, or Codex image", runtime)
+	}
+	return nil
+}
 
 func ImageHasTag(image string) bool {
 	return strings.Contains(image, "@") || strings.Contains(image[strings.LastIndex(image, "/")+1:], ":")
@@ -450,6 +458,11 @@ func DirectoryHash(root string) (string, error) {
 }
 
 func EmbeddedFiles(cfg PackageConfig) (map[string]string, error) {
+	if cfg.AgentRuntime != "" {
+		if err := ValidateRuntime(cfg.AgentRuntime); err != nil {
+			return nil, err
+		}
+	}
 	files := make(map[string]string)
 	err := fs.WalkDir(embeddedAssets, "assets", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -471,17 +484,22 @@ func EmbeddedFiles(cfg PackageConfig) (map[string]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("load embedded sandbox assets: %w", err)
 	}
+	for name, content := range files {
+		content = strings.ReplaceAll(content, "http://host.openshell.internal:8090/v1", inferenceendpoint.BaseURL)
+		content = strings.ReplaceAll(content, "ROUTER_HOST", inferenceendpoint.Host)
+		content = strings.ReplaceAll(content, "ROUTER_PORT", inferenceendpoint.Port)
+		files[name] = content
+	}
 	if nativeRuntime(cfg) {
-		files["config.toml"] = files[nativeConfigFilename]
 		files["Dockerfile"] += "\nUSER root\nCOPY prepare_native_skills.py /tmp/prepare_native_skills.py\nRUN python3 /tmp/prepare_native_skills.py && rm /tmp/prepare_native_skills.py\nUSER sandbox\n"
 		files["Dockerfile"] += "\nRUN umask 077 && mkdir -p /sandbox/.nemocua/mcp && printf 'servers: {}\\n' > /sandbox/.nemocua/mcp/servers.yaml\n"
 		files["Dockerfile"] += "\nRUN python3 -m nemocua_agent list --help >/dev/null && python3 -m nemocua_agent --config /app/config/config.toml --state-dir /app/.nemocua_runs config --check >/dev/null\n"
 	}
-	if cfg.AgentRuntime == RuntimeCodex || baseImage(cfg) == CodexSandboxBaseImage {
-		files["config.toml"] = files[nativeConfigFilename]
+	if codexRuntime(cfg) {
 		files["Dockerfile"] += "\nUSER root\nRUN mkdir -p /app/.codex-home && chown -R sandbox:sandbox /app/.codex-home\nUSER sandbox\n"
+		files["Dockerfile"] += "\nUSER root\nCOPY prepare_codex_runtime.py /tmp/prepare_codex_runtime.py\nRUN python3 /tmp/prepare_codex_runtime.py && rm /tmp/prepare_codex_runtime.py\nUSER sandbox\n"
+		files["Dockerfile"] += "\nRUN python3 /app/run_with_harness.py --help | grep -q -- --state-dir\n"
 	}
-	delete(files, nativeConfigFilename)
 	files["Dockerfile"] = dockerfileWithBaseImage(files["Dockerfile"], baseImage(cfg))
 	files[codexConfigFilename] = codexConfig(cfg, files[codexConfigFilename])
 	if strings.TrimSpace(files[codexConfigFilename]) != "" {
@@ -521,10 +539,14 @@ func dockerfileWithBaseImage(contents, image string) string {
 }
 
 func codexConfig(cfg PackageConfig, contents string) string {
-	if cfg.AgentRuntime == RuntimeCodex || baseImage(cfg) == CodexSandboxBaseImage {
+	if codexRuntime(cfg) {
 		return contents
 	}
 	return ""
+}
+
+func codexRuntime(cfg PackageConfig) bool {
+	return cfg.AgentRuntime == RuntimeCodex || (cfg.AgentRuntime == "" && baseImage(cfg) == CodexSandboxBaseImage)
 }
 
 func runtimeEnv(cfg PackageConfig) string {

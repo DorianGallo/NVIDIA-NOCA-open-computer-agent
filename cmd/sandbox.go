@@ -278,9 +278,9 @@ var sandboxMCPSyncCmd = &cobra.Command{
 
 func sandboxAgentLabel(record sandbox.Record) string {
 	// The interface column marks Lite sandboxes. Lite sandboxes without a runtime
-	// predate Lite on the native agent and still use run_lite.py; recreate them.
+	// predate Lite on the native agent and are unsupported; recreate them.
 	if record.Lite && strings.TrimSpace(record.AgentRuntime) == "" {
-		return "nemocua (legacy Lite; recreate)"
+		return "nemocua (recreate required)"
 	}
 	if record.AgentRuntime == sandboxpkg.RuntimeNative {
 		return "nemocua-agent"

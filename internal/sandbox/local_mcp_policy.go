@@ -10,7 +10,6 @@ import (
 	"net/netip"
 	"reflect"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
 
@@ -46,6 +45,7 @@ type networkEndpoint struct {
 	AllowedIPs []string `yaml:"allowed_ips,omitempty"`
 	Port       int      `yaml:"port"`
 	Protocol   string   `yaml:"protocol,omitempty"`
+	TLS        string   `yaml:"tls,omitempty"`
 	Rules      []any    `yaml:"rules,omitempty"`
 }
 
@@ -78,13 +78,20 @@ func (m *Manager) reconcileLocalMCPPolicy(ctx context.Context, sandboxID string,
 	if !changed {
 		return nil
 	}
-	return m.applyLocalMCPPolicy(ctx, sandboxID, patched)
+	if err := applyOwnedNetworkPolicy(ctx, m.Runtime, sandboxID, []byte(policyYAML), patched); err != nil {
+		return fmt.Errorf("apply local MCP policy: %w", err)
+	}
+	return nil
 }
 
 func (m *Manager) resolveLocalMCPEndpoints(ctx context.Context, sandboxID string, endpoints []localmcp.NetworkEndpoint) ([]localmcp.NetworkEndpoint, error) {
 	endpoints = append([]localmcp.NetworkEndpoint(nil), endpoints...)
 	resolved := map[string][]string{}
 	for i, endpoint := range endpoints {
+		if endpoint.Host == localMCPHost {
+			endpoints[i].AllowedIPs = nil
+			continue
+		}
 		ip, ok := resolved[endpoint.Host]
 		if !ok {
 			var err error
@@ -100,10 +107,9 @@ func (m *Manager) resolveLocalMCPEndpoints(ctx context.Context, sandboxID string
 }
 
 func (m *Manager) resolveMCPHostIPs(ctx context.Context, sandboxID string, endpoint localmcp.NetworkEndpoint) ([]string, error) {
-	// The host alias is defined inside the sandbox. Ordinary DNS must run in
-	// the control plane: isolated agent processes cannot reach Docker's DNS.
+	// Ordinary DNS runs on the CLI host; workload DNS uses synthetic addresses.
 	if endpoint.Host == localMCPHost {
-		return m.resolveLocalMCPHostIPs(ctx, sandboxID, []localmcp.NetworkEndpoint{endpoint})
+		return nil, nil
 	}
 	if address, err := netip.ParseAddr(endpoint.Host); err == nil {
 		return []string{address.String()}, nil
@@ -132,49 +138,6 @@ func (m *Manager) resolveMCPHostIPs(ctx context.Context, sandboxID string, endpo
 	return canonicalMCPIPs(resolved), nil
 }
 
-func (m *Manager) applyLocalMCPPolicy(ctx context.Context, sandboxID string, policy []byte) error {
-	if err := applySandboxPolicy(ctx, m.Runtime, sandboxID, policy, "nemocua-local-mcp-policy-*.yaml"); err != nil {
-		return fmt.Errorf("apply local MCP policy: %w", err)
-	}
-	return nil
-}
-
-func (m *Manager) resolveLocalMCPHostIPs(ctx context.Context, sandboxID string, endpoints []localmcp.NetworkEndpoint) ([]string, error) {
-	if len(endpoints) == 0 {
-		return nil, fmt.Errorf("resolve local MCP host: at least one validated endpoint is required")
-	}
-	host := endpoints[0].Host
-	for _, endpoint := range endpoints {
-		if endpoint.Port < 1 || endpoint.Port > 65535 {
-			return nil, fmt.Errorf("resolve local MCP host: endpoint %q port %d is outside 1..65535", endpoint.Name, endpoint.Port)
-		}
-		if endpoint.Host != host {
-			return nil, fmt.Errorf("resolve local MCP host: all endpoints must use the same host")
-		}
-	}
-	if m == nil || m.Runtime == nil {
-		return nil, fmt.Errorf("resolve local MCP host: sandbox runtime is required")
-	}
-
-	resolveScript := fmt.Sprintf("import socket; infos=socket.getaddrinfo(%s, %d, type=socket.SOCK_STREAM); print('\\n'.join(sorted({info[4][0] for info in infos})))", strconv.Quote(host), endpoints[0].Port)
-	result, err := m.Runtime.Run(ctx, "sandbox", "exec", "-n", sandboxID, "--no-tty", "--timeout", "20", "--", "python3", "-c", resolveScript)
-	if err != nil {
-		return nil, fmt.Errorf("resolve local MCP host %q in sandbox %s: %w", host, sandboxID, err)
-	}
-	var addresses []string
-	for _, field := range strings.Fields(result.Stdout) {
-		if ip, err := netip.ParseAddr(field); err == nil {
-			addresses = append(addresses, ip.String())
-		}
-	}
-	if len(addresses) == 0 {
-		return nil, fmt.Errorf("resolve local MCP host %q in sandbox %s: no IP addresses", host, sandboxID)
-	}
-	return canonicalMCPIPs(addresses), nil
-}
-
-// Keep address families intact: OpenShell checks every DNS answer, including
-// IPv4-mapped IPv6, against its own family-specific allowlist.
 func canonicalMCPIPs(addresses []string) []string {
 	unique := map[string]bool{}
 	for _, address := range addresses {
@@ -229,8 +192,13 @@ func validateLocalMCPAllowedIP(endpoints []localmcp.NetworkEndpoint, allowedIP s
 		return nil
 	}
 	for _, endpoint := range endpoints {
+		if endpoint.Host == localMCPHost && len(endpoint.AllowedIPs) == 0 {
+			continue
+		}
 		ips := endpoint.AllowedIPs
-		if len(ips) == 0 {
+		if endpoint.Host == localMCPHost {
+			ips = nil
+		} else if len(ips) == 0 {
 			ips = []string{allowedIP}
 		}
 		for _, ip := range ips {
@@ -324,7 +292,9 @@ func newLocalMCPNetworkPolicy(endpoints []localmcp.NetworkEndpoint, allowedIP st
 	desiredEndpoints := make([]networkEndpoint, 0, len(endpoints))
 	for _, endpoint := range endpoints {
 		ips := endpoint.AllowedIPs
-		if len(ips) == 0 {
+		if endpoint.Host == localMCPHost {
+			ips = nil
+		} else if len(ips) == 0 {
 			ips = []string{allowedIP}
 		}
 		desiredEndpoints = append(desiredEndpoints, networkEndpoint{

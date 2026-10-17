@@ -11,33 +11,25 @@ import (
 	"testing"
 )
 
-func TestBuildToolServersRewriteScriptAddsAuthFields(t *testing.T) {
-	script := BuildToolServersRewriteScript("10.0.0.10", "Authorization", "token-123")
+func TestBuildServicesRewriteScriptAddsAuthFields(t *testing.T) {
+	script := BuildNativeServicesRewriteScript("10.0.0.10", "Authorization", "token-123", ServiceTLSCAPath)
 
-	for _, want := range []string{"[tool_servers]", "auth_header", "auth_token", "token-123"} {
+	for _, want := range []string{"[services]", "auth_header", "auth_token", "token-123"} {
 		if !strings.Contains(script, want) {
 			t.Fatalf("script missing %q:\n%s", want, script)
 		}
 	}
 }
 
-func TestToolServersRewriteConfiguresHTTPSAndCA(t *testing.T) {
-	input := "[tool_servers]\nbase_host = \"services-vm\"\nbrowser_use_port = 8001\nterminal_use_port = 8002\n"
-	script := BuildToolServersRewriteScriptWithTransport("10.0.0.20", "Authorization", "token", ToolServerTransport{
-		ComputerUseScheme: "https",
-		BrowserUseScheme:  "https",
-		TerminalUseScheme: "https",
-		TLSCAFile:         ServiceTLSCAPath,
-	})
+func TestServicesRewriteConfiguresCA(t *testing.T) {
+	input := "[services]\nbase_host = \"services-vm\"\nbrowser_port = 8001\nterminal_use_port = 8002\n"
+	script := BuildNativeServicesRewriteScript("10.0.0.20", "Authorization", "token", ServiceTLSCAPath)
 	stdout, output := runRewriteScript(t, input, script)
 	if strings.TrimSpace(stdout) != `base_host = "10.0.0.20"` {
 		t.Fatalf("stdout = %q", stdout)
 	}
 	for _, want := range []string{
-		`computer_use_scheme = "https"`,
-		`browser_use_scheme = "https"`,
-		`terminal_use_scheme = "https"`,
-		`tls_ca_file = "/app/config/nemocua-service-ca.pem"`,
+		`ca_file = "/app/config/nemocua-service-ca.pem"`,
 	} {
 		if !strings.Contains(output, want) {
 			t.Fatalf("rewritten config missing %q:\n%s", want, output)
@@ -47,10 +39,10 @@ func TestToolServersRewriteConfiguresHTTPSAndCA(t *testing.T) {
 
 func TestToolServersRewriteKeepsAuthFieldsInSection(t *testing.T) {
 	input := strings.Join([]string{
-		"[tool_servers]",
+		"[services]",
 		"base_host = \"services-vm\"",
 		"computer_use_port = 8000",
-		"browser_use_port = 8001",
+		"browser_port = 8001",
 		"terminal_use_port = 8002",
 		"",
 		"[vnc]",
@@ -63,27 +55,27 @@ func TestToolServersRewriteKeepsAuthFieldsInSection(t *testing.T) {
 	if strings.TrimSpace(stdout) != `base_host = "10.0.0.10"` {
 		t.Fatalf("stdout = %q", stdout)
 	}
-	toolServersSection := section(t, output, "[tool_servers]")
+	toolServersSection := section(t, output, "[services]")
 	for _, want := range []string{
 		`base_host = "10.0.0.10"`,
 		"computer_use_port = 8000",
-		"browser_use_port = 8001",
+		"browser_port = 8001",
 		"terminal_use_port = 8002",
 		`auth_header = "Authorization"`,
 		`auth_token = "token-123"`,
 	} {
 		if !strings.Contains(toolServersSection, want) {
-			t.Fatalf("tool_servers section missing %q:\n%s", want, toolServersSection)
+			t.Fatalf("services section missing %q:\n%s", want, toolServersSection)
 		}
 	}
-	if !strings.Contains(output, "auth_token = \"token-123\"\n\n[vnc]") {
-		t.Fatalf("auth fields should preserve one separator before vnc:\n%s", output)
+	if strings.Contains(section(t, output, "[vnc]"), "auth_token") {
+		t.Fatalf("auth fields escaped the services section:\n%s", output)
 	}
 }
 
 func TestBaseHostRewriteRemovesAuthFields(t *testing.T) {
 	input := strings.Join([]string{
-		"[tool_servers]",
+		"[services]",
 		"base_host = \"10.0.0.10\"",
 		"computer_use_port = 8000",
 		"auth_header = \"Authorization\"",
@@ -96,9 +88,9 @@ func TestBaseHostRewriteRemovesAuthFields(t *testing.T) {
 
 	_, output := runToolServersRewriteScript(t, input, DefaultToolServerBaseHost, "", "")
 
-	toolServersSection := section(t, output, "[tool_servers]")
+	toolServersSection := section(t, output, "[services]")
 	if !strings.Contains(toolServersSection, `base_host = "services-vm"`) {
-		t.Fatalf("tool_servers section missing restored base_host:\n%s", toolServersSection)
+		t.Fatalf("services section missing restored base_host:\n%s", toolServersSection)
 	}
 	if strings.Contains(toolServersSection, "auth_header") || strings.Contains(toolServersSection, "auth_token") || strings.Contains(output, "token-123") {
 		t.Fatalf("auth fields were not removed:\n%s", output)
@@ -116,9 +108,6 @@ func TestBuildParserEnabledRewriteScriptTargetsParserSection(t *testing.T) {
 	if !strings.Contains(script, "enabled = ") {
 		t.Fatalf("script = %q", script)
 	}
-	if strings.Contains(script, "\n") || strings.Contains(script, "\r") {
-		t.Fatalf("script contains newline characters: %q", script)
-	}
 	if strings.Contains(script, "model =") || strings.Contains(script, "base_url =") || strings.Contains(script, "api_key =") || strings.Contains(script, "timeout =") {
 		t.Fatalf("script should only manage parser enabled, got %q", script)
 	}
@@ -132,9 +121,6 @@ func TestBuildParserEnabledRewriteScriptCanDisableParser(t *testing.T) {
 	if !strings.Contains(script, "false") {
 		t.Fatalf("script = %q", script)
 	}
-	if strings.Contains(script, "\n") || strings.Contains(script, "\r") {
-		t.Fatalf("script contains newline characters: %q", script)
-	}
 }
 
 func TestParserEnabledRewriteUpdatesExistingEnabledAndPreservesFields(t *testing.T) {
@@ -146,7 +132,7 @@ func TestParserEnabledRewriteUpdatesExistingEnabledAndPreservesFields(t *testing
 		"api_key = \"not-needed\"",
 		"timeout = 30",
 		"",
-		"[tool_servers]",
+		"[services]",
 		"base_host = \"services-vm\"",
 		"",
 	}, "\n")
@@ -162,7 +148,7 @@ func TestParserEnabledRewriteUpdatesExistingEnabledAndPreservesFields(t *testing
 		"base_url = \"https://api.nvcf.nvidia.com/v2/nvcf/pexec/functions/abc\"",
 		"api_key = \"not-needed\"",
 		"timeout = 30",
-		"[tool_servers]",
+		"[services]",
 	} {
 		if !strings.Contains(output, want) {
 			t.Fatalf("rewritten config missing %q:\n%s", want, output)
@@ -182,7 +168,7 @@ func TestParserEnabledRewriteInsertsEnabledIntoExistingParserSection(t *testing.
 		"model = \"omni-parser\"",
 		"base_url = \"https://parser.example/v1\"",
 		"",
-		"[tool_servers]",
+		"[services]",
 		"base_host = \"services-vm\"",
 		"",
 	}, "\n")
@@ -203,7 +189,7 @@ func TestParserEnabledRewriteInsertsEnabledIntoExistingParserSection(t *testing.
 
 func TestParserEnabledRewriteAppendsMinimalParserSectionWhenMissing(t *testing.T) {
 	input := strings.Join([]string{
-		"[tool_servers]",
+		"[services]",
 		"base_host = \"services-vm\"",
 		"",
 	}, "\n")
@@ -266,7 +252,7 @@ func runParserRewriteScript(t *testing.T, input string, enabled bool) (string, s
 
 func runToolServersRewriteScript(t *testing.T, input, host, authHeader, authToken string) (string, string) {
 	t.Helper()
-	return runRewriteScript(t, input, BuildToolServersRewriteScript(host, authHeader, authToken))
+	return runRewriteScript(t, input, BuildNativeServicesRewriteScript(host, authHeader, authToken, ""))
 }
 
 func runRewriteScript(t *testing.T, input, script string) (string, string) {

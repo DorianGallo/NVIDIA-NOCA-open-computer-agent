@@ -12,7 +12,9 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"syscall"
 	"text/tabwriter"
@@ -21,9 +23,11 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/NVIDIA/NemoCUA/internal/config"
-	"github.com/NVIDIA/NemoCUA/internal/openshell"
+	"github.com/NVIDIA/NemoCUA/internal/inferenceendpoint"
 	"github.com/NVIDIA/NemoCUA/internal/router"
 	"github.com/NVIDIA/NemoCUA/internal/sandbox"
+	"github.com/NVIDIA/NemoCUA/internal/sandboxcfg"
+	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
 )
 
 const (
@@ -515,7 +519,7 @@ var routerProviderUpdateCmd = &cobra.Command{
 		// vars take effect. The spawned process inherits this CLI's
 		// environment (including any key read from stdin).
 		sup, supErr := newSupervisor(cfgPath)
-		if supErr == nil && sup.IsRunning() {
+		if supErr == nil && sup.IsOwnedRunning() {
 			_, _ = fmt.Println("Router is running — restarting to apply changes...")
 			if err := sup.Stop(); err != nil {
 				_, _ = fmt.Fprintf(os.Stderr, "warning: stop failed: %v\n", err)
@@ -534,7 +538,7 @@ var routerProviderUpdateCmd = &cobra.Command{
 
 var routerProbeCmd = &cobra.Command{
 	Use:   "probe <sandbox-id>",
-	Short: "Verify inference.local reachability from a sandbox",
+	Short: "Verify host-local router reachability from a sandbox",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		sandboxID := args[0]
@@ -552,12 +556,18 @@ var routerProbeCmd = &cobra.Command{
 		}
 
 		// 2. Ensure router is running.
+		if err := reconcileRouterPolicyForProbe(cmd.Context(), rt, sandboxID); err != nil {
+			return fmt.Errorf("repair sandbox router access: %w", err)
+		}
+		if err := reconcileRouterURLsForProbe(cmd.Context(), rt, sandboxID, record.AgentRuntime == sandboxpkg.RuntimeCodex); err != nil {
+			return fmt.Errorf("repair sandbox inference URLs: %w", err)
+		}
 		if err := ensureRouterRunningForProbe(cfgPath); err != nil {
 			return fmt.Errorf("ensure router running: %w", err)
 		}
 
-		// 3. Exec curl inside sandbox to test inference.local → router.
-		_, _ = fmt.Printf("Probing inference.local from sandbox %s...\n", sandboxID)
+		// 3. Exec curl inside sandbox to test sandbox access to the host-local router.
+		_, _ = fmt.Printf("Probing host-local router from sandbox %s...\n", sandboxID)
 
 		probeArgs := []string{
 			"sandbox", "exec",
@@ -566,7 +576,7 @@ var routerProbeCmd = &cobra.Command{
 			"--timeout", "15",
 			"--",
 			"curl", "-s", "--max-time", "10",
-			"https://inference.local/v1/chat/completions",
+			inferenceendpoint.BaseURL + "/chat/completions",
 			"-H", "Content-Type: application/json",
 			"-H", "X-Model-Id: nemocua/_probe",
 			"-d", `{"model":"nemocua/_probe","messages":[{"role":"user","content":"ping"}],"max_tokens":5}`,
@@ -575,23 +585,7 @@ var routerProbeCmd = &cobra.Command{
 		if probeCtx == nil {
 			probeCtx = context.Background()
 		}
-		var result openshell.Result
-		for attempt := 1; attempt <= routerProbeMaxAttempts; attempt++ {
-			result, err = rt.Run(probeCtx, probeArgs...)
-			if !inferenceProbePending(result, err) || attempt == routerProbeMaxAttempts {
-				break
-			}
-			if attempt == 1 {
-				_, _ = fmt.Println("Waiting for the sandbox to refresh its OpenShell inference configuration...")
-			}
-			timer := time.NewTimer(routerProbeRetryDelay)
-			select {
-			case <-probeCtx.Done():
-				timer.Stop()
-				return probeCtx.Err()
-			case <-timer.C:
-			}
-		}
+		result, err := rt.Run(probeCtx, probeArgs...)
 		if err != nil {
 			_, _ = fmt.Printf("FAIL: %v\n", err)
 			if result.Stdout != "" {
@@ -603,14 +597,14 @@ var routerProbeCmd = &cobra.Command{
 		// 4. Check response.
 		response := strings.TrimSpace(result.Stdout)
 		if strings.Contains(response, "pong") {
-			_, _ = fmt.Printf("OK: inference.local -> router -> probe response received\n")
+			_, _ = fmt.Printf("OK: sandbox -> host-local router -> probe response received\n")
 			_, _ = fmt.Printf(responseOutputFormat, response)
 			return nil
 		}
 
 		// If we got a valid JSON response (even not pong), the route works.
 		if strings.HasPrefix(response, "{") && strings.Contains(response, "choices") {
-			_, _ = fmt.Printf("OK: inference.local -> router -> upstream response received\n")
+			_, _ = fmt.Printf("OK: sandbox -> host-local router -> upstream response received\n")
 			_, _ = fmt.Printf(responseOutputFormat, response)
 			return nil
 		}
@@ -622,24 +616,8 @@ var routerProbeCmd = &cobra.Command{
 	},
 }
 
-const routerProbeMaxAttempts = 6
-
-var routerProbeRetryDelay = 2 * time.Second
-
-func inferenceBundlePending(response string) bool {
-	lower := strings.ToLower(response)
-	return strings.Contains(lower, "cluster inference is not configured") ||
-		strings.Contains(lower, "inference route bundle is empty") ||
-		strings.Contains(lower, "no usable inference routes")
-}
-
-func inferenceProbePending(result openshell.Result, err error) bool {
-	parts := []string{result.Stdout, result.Stderr}
-	if err != nil {
-		parts = append(parts, err.Error())
-	}
-	return inferenceBundlePending(strings.Join(parts, "\n"))
-}
+var reconcileRouterPolicyForProbe = sandbox.ReconcileRouterPolicy
+var reconcileRouterURLsForProbe = sandboxcfg.ReconcileInferenceURLs
 
 var ensureRouterRunningForProbe = func(cfgPath string) error {
 	sup, err := newSupervisor(cfgPath)
@@ -664,21 +642,17 @@ var routerServeCmd = &cobra.Command{
 	},
 }
 
-// runRouterForeground starts an explicitly requested foreground router. Unlike
-// the hidden daemon child, this top-level startup path owns the single
-// best-effort OpenShell configuration attempt.
+// runRouterForeground serves the host-local router independently of a gateway.
 func runRouterForeground(ctx context.Context, cfgPath string) error {
-	return runRouterServer(ctx, cfgPath, true)
+	return runRouterServer(ctx, cfgPath)
 }
 
-// runRouterDaemon is the hidden child spawned by Supervisor.EnsureRunning. The
-// parent waits for health and owns OpenShell configuration, so the child only
-// serves router traffic.
+// runRouterDaemon is the hidden child spawned by Supervisor.EnsureRunning.
 func runRouterDaemon(ctx context.Context, cfgPath string) error {
-	return runRouterServer(ctx, cfgPath, false)
+	return runRouterServer(ctx, cfgPath)
 }
 
-func runRouterServer(ctx context.Context, cfgPath string, configureOpenShell bool) error {
+func runRouterServer(ctx context.Context, cfgPath string) error {
 	cfg, err := router.LoadConfig(cfgPath)
 	if err != nil {
 		return fmt.Errorf(loadRouterConfigErrorFormat, err)
@@ -710,14 +684,36 @@ func runRouterServer(ctx context.Context, cfgPath string, configureOpenShell boo
 	if err != nil {
 		return fmt.Errorf("listen on %s: %w", cfg.Listen, err)
 	}
+	defer func() { _ = ln.Close() }()
+	// Foreground routers also publish ownership so probe/start/stop can verify
+	// this listener without adopting an arbitrary process on the fixed port.
+	pidPath := config.RouterPIDPath()
+	if err := os.MkdirAll(filepath.Dir(pidPath), 0o700); err != nil {
+		return err
+	}
+	pid := strconv.Itoa(os.Getpid())
+	if err := os.WriteFile(pidPath, []byte(pid), 0o600); err != nil {
+		return err
+	}
+	defer func() {
+		if data, err := os.ReadFile(pidPath); err == nil && strings.TrimSpace(string(data)) == pid {
+			_ = os.Remove(pidPath)
+		}
+	}()
 
 	srv := &http.Server{Handler: proxy}
 
 	// Signal handling.
 	sigCh := make(chan os.Signal, 1)
 	signal.Notify(sigCh, syscall.SIGTERM, syscall.SIGINT)
+	defer signal.Stop(sigCh)
+	serveCtx, stopServing := context.WithCancel(ctx)
+	defer stopServing()
 	go func() {
-		<-sigCh
+		select {
+		case <-sigCh:
+		case <-serveCtx.Done():
+		}
 		shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer shutdownCancel()
 		_ = srv.Shutdown(shutdownCtx)
@@ -725,71 +721,20 @@ func runRouterServer(ctx context.Context, cfgPath string, configureOpenShell boo
 
 	_, _ = fmt.Fprintf(os.Stderr, "router listening on %s\n", cfg.Listen)
 
-	if configureOpenShell {
-		configureRouterOpenShell(cfgPath)
-	}
-
 	if err := srv.Serve(ln); err != nil && err != http.ErrServerClosed {
 		return fmt.Errorf("serve: %w", err)
 	}
 	return nil
 }
 
-func configureRouterOpenShell(cfgPath string) {
-	sup, err := newSupervisor(cfgPath)
-	if err != nil {
-		_, _ = fmt.Fprintf(os.Stderr, "warning: OpenShell configuration skipped; router remains running: %v\n", err)
-		return
-	}
-	sup.ConfigureOpenShellBestEffort()
-}
-
-// newSupervisor creates a Supervisor for the given config path.
-// It optionally wires an OpenShell Runtime so EnsureRunning can configure
-// inference.local automatically. If OpenShell is unavailable the supervisor
-// still works — it just skips the auto-configuration step.
+// newSupervisor creates a router process supervisor. Sandbox access is granted
+// by the policy supplied at sandbox creation, independently of router startup.
 func newSupervisor(cfgPath string) (*router.Supervisor, error) {
 	cfg, err := router.LoadConfig(cfgPath)
 	if err != nil {
 		return nil, fmt.Errorf(loadRouterConfigErrorFormat, err)
 	}
-
-	sup := &router.Supervisor{
-		ConfigPath:    cfgPath,
-		PIDPath:       config.RouterPIDPath(),
-		LogPath:       config.RouterLogPath(),
-		ListenAddr:    cfg.Listen,
-		PublicURL:     cfg.PublicURL,
-		DefaultModel:  cfg.FirstRouteAlias(),
-		WarningWriter: os.Stderr,
-	}
-
-	// Router lifecycle remains independent of OpenShell. A missing managed
-	// gateway is recorded as a warning and configuration is skipped.
-	if cfg.PublicURL != "" {
-		if rt, err := resolveManifestScopedCommandRuntime(io.Discard); err == nil {
-			sup.Runtime = &openshellAdapter{rt: rt}
-		} else {
-			sup.RuntimeUnavailable = err
-		}
-	}
-
-	return sup, nil
-}
-
-// openshellAdapter converts the managed OpenShell command result to the router
-// runtime result.
-type openshellAdapter struct {
-	rt gatewayCommandRunner
-}
-
-func (a *openshellAdapter) Run(ctx context.Context, args ...string) (router.RuntimeResult, error) {
-	result, err := a.rt.Run(ctx, args...)
-	return router.RuntimeResult{
-		Stdout:   result.Stdout,
-		Stderr:   result.Stderr,
-		ExitCode: result.ExitCode,
-	}, err
+	return &router.Supervisor{ConfigPath: cfgPath, PIDPath: config.RouterPIDPath(), LogPath: config.RouterLogPath(), ListenAddr: cfg.Listen}, nil
 }
 
 func init() {

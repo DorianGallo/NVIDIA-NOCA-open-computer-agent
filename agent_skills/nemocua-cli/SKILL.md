@@ -29,7 +29,7 @@ Lite mode sends direct Lite service requests from a Lite sandbox to the linked V
 7. Check progress with `nemocua task session status <sandbox>`, which lists recent requests and error counts.
 8. End the Lite session with `nemocua task session terminate <sandbox> [--status succeeded|failed|interrupted]`.
 
-Sandboxes listed with agent `nemocua (legacy Lite; recreate)` predate Lite on the native agent; recreate them with `nemocua sandbox create --lite`.
+Sandboxes listed with agent `nemocua (recreate required)` predate Lite on the native agent; recreate them with `nemocua sandbox create --lite`.
 
 ### Computer service
 

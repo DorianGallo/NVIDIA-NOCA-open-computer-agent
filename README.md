@@ -108,7 +108,7 @@ nemocua sandbox destroy abc123
 
 ### OpenShell Gateway Lifecycle
 
-NeMoCUA supports exactly OpenShell `v0.0.106`. Docker must be running before the gateway or a sandbox is started. When using Colima, export its absolute Unix socket and verify the daemon first:
+NeMoCUA supports exactly OpenShell `v0.1.4`. Docker must be running before the gateway or a sandbox is started. When using Colima, export its absolute Unix socket and verify the daemon first:
 
 ```bash
 colima start
@@ -126,15 +126,13 @@ nemocua gateway info
 
 `gateway start` creates one isolated NeMoCUA-managed user service with a unique `nemocua-<suffix>` registration. The service identity is deterministic: it is derived from the canonical `~/.nemocua/openshell/gateway` path, not from the random registration name. Repeated starts therefore reconcile and reuse one exact launchd/systemd service for that state directory. Other OpenShell registrations are ignored.
 
-The manifest records durable operation intent with `provisioning`, `starting`, `running`, `stopping`, `stopped`, or `destroying`. Status reports that lifecycle separately from the observed `Service state`. For example, `Lifecycle: starting` with `Service state: running` means a previous start launched the process but was interrupted before finalization. Rerun the same operation to resume it: rerun `gateway start` for `provisioning`/`starting`, `gateway stop` for `stopping`, and `gateway destroy` for `destroying`. Final state deletion is protected by a resource-scoped record under `~/.nemocua/operations/openshell-gateway/`, which remains outside the gateway directory until that directory is completely removed; status and destroy use it to report and resume `destroying`/`state` even if `manifest.yaml` is already gone. Gateway-dependent sandbox, task, log, MCP-sync, and router configuration commands remain disabled until the lifecycle is `running`.
+The manifest records durable operation intent with `provisioning`, `starting`, `running`, `stopping`, `stopped`, or `destroying`. Status reports that lifecycle separately from the observed `Service state`. For example, `Lifecycle: starting` with `Service state: running` means a previous start launched the process but was interrupted before finalization. Rerun the same operation to resume it: rerun `gateway start` for `provisioning`/`starting`, `gateway stop` for `stopping`, and `gateway destroy` for `destroying`. Final state deletion is protected by a resource-scoped record under `~/.nemocua/operations/openshell-gateway/`, which remains outside the gateway directory until that directory is completely removed; status and destroy use it to report and resume `destroying`/`state` even if `manifest.yaml` is already gone. Gateway-dependent sandbox, task, log, and MCP-sync commands remain disabled until the lifecycle is `running`.
 
 Before starting, stopping, or destroying the gateway, NeMoCUA inspects the exact service and every process holding `gateway/data/openshell.db`. A process is considered managed only when its user, executable, configuration, database, port, and managed root all match. Unknown or ambiguous database users fail closed and are reported; NeMoCUA never kills them. `gateway stop` waits for the service, PID, listener, and database handle to disappear before recording `stopped`, so repeated stop is a true inactive no-op and a stale live process cannot be hidden by manifest state.
 
-Older NeMoCUA manifests are read for diagnostics and migrated under the lifecycle lock. Verified generation-named NeMoCUA services are stopped and replaced by the deterministic identity without replacing the OpenShell database, sandbox records, registration, TLS, JWT, namespace, or port. Any ownership ambiguity leaves the existing service and state untouched.
+The gateway uses TLS and mTLS user authentication for CLI RPCs. OpenShell issues and manages sandbox bearer tokens; user private keys are never mounted into workloads. Protected RPCs reject unauthenticated callers. Gateway JWT keys stay in owner-only files and use OpenShell's session defaults. On macOS, gateway provisioning discovers the native host address from Docker's host network using a pinned, disposable BusyBox DNS probe. The numeric callback address is recorded in the manifest and certificate SANs. Native Linux uses loopback. The CLI registration remains loopback HTTPS.
 
-The managed service uses full mTLS, client certificate authentication, an Ed25519 gateway JWT stored in owner-only files, and a pinned supervisor image. It listens on all host interfaces so Docker sandboxes can call it through `host.openshell.internal`, while the CLI registration remains loopback-only; unauthenticated clients are rejected. The local single-user gateway uses `ttl_secs = 0`; private key material is never placed in the manifest or printed by status.
-
-The CLI and gateway release archives are downloaded from the fixed NVIDIA `v0.0.106` release. Each archive is checked against its matching official SHA-256 manifest. If a compatible external executable reports exactly `0.0.106`, NeMoCUA atomically symlinks it into its own cache and never modifies the external target. Binary reuse does not transfer gateway ownership.
+The CLI and gateway release archives are downloaded from the fixed NVIDIA `v0.1.4` release. Each archive is checked against its matching official SHA-256 manifest. If a compatible external executable reports exactly `0.1.4`, NeMoCUA atomically symlinks it into its own cache and never modifies the external target. Binary reuse does not transfer gateway ownership.
 
 ```bash
 # Restore/select the exact gateway recorded in the managed manifest.
@@ -149,13 +147,13 @@ nemocua gateway destroy
 nemocua gateway destroy --yes
 ```
 
-After confirmation, destroy durably records `destroying` and advances through `sandboxes`, `service`, `registration`, and `state` stages. Sandbox creation shares the gateway mutation lock, so a NeMoCUA create either commits before destroy inventories it or waits until destruction finishes and then fails against the removed manifest. Destroy starts a stopped managed gateway if necessary, repeatedly inventories and deletes every sandbox it hosts across all workspaces until the inventory is empty, clears the local sandbox registry, removes the exact recorded service and registration, and deletes the managed gateway data directory. Before deleting that directory, it publishes a generic operation-journal record keyed by the canonical gateway-root hash; the record is cleared only after directory deletion succeeds. Every stage is retryable; rerunning destroy resumes without asking for confirmation again, including when only the operation record survives. Registration name or endpoint drift aborts the operation, and a resumed destroy never recreates a registration that was already removed. The pinned `v0.0.106` binary cache is retained.
+After confirmation, destroy durably records `destroying` and advances through `sandboxes`, `service`, `registration`, and `state` stages. Sandbox creation shares the gateway mutation lock, so a NeMoCUA create either commits before destroy inventories it or waits until destruction finishes and then fails against the removed manifest. Destroy starts a stopped managed gateway if necessary, repeatedly inventories and deletes every sandbox it hosts across all workspaces until the inventory is empty, clears the local sandbox registry, removes the exact recorded service and registration, and deletes the managed gateway data directory. Before deleting that directory, it publishes a generic operation-journal record keyed by the canonical gateway-root hash; the record is cleared only after directory deletion succeeds. Every stage is retryable; rerunning destroy resumes without asking for confirmation again, including when only the operation record survives. Registration name or endpoint drift aborts the operation, and a resumed destroy never recreates a registration that was already removed. The pinned `v0.1.4` binary cache is retained.
 
 Initial gateway provisioning renders and hashes its deterministic config, environment, and service definition before publishing a create-only `provisioning` manifest as the first durable managed-state file. Artifact writes then become idempotent: a restart recreates missing files from the recorded plan, accepts exact matches, and refuses unexpected content without overwriting it. Once provisioning is complete, normal lifecycle states require every recorded artifact to exist and match its hash.
 
-Sandbox creation is synchronous. OpenShell `v0.0.106` waits for the sandbox to transition to `Ready`; NeMoCUA then reads the object back, verifies its ID, default workspace, gateway binding, and ownership labels, and only afterward writes `sandboxes.yaml`.
+Sandbox creation verifies the agent base image, builds a derived image with Docker against the gateway's selected daemon, and passes the image reference plus generated policy to OpenShell. It waits for `Ready`, verifies object identity, workspace, gateway binding and ownership labels, then finalizes the local record. Inventory follows opaque continuation tokens across every page. Accepted asynchronous deletions must complete before registry or gateway state is removed.
 
-Every sandbox command—including task execution, interactive logs, router probes, and VM unlink cleanup—is forced through the gateway name and endpoint in the managed manifest. A legacy sandbox record with neither gateway field uses that manifest and its recorded workspace without being rewritten; incomplete or conflicting bindings fail closed. Router provider/settings configuration uses the same manifest scope. If the router can run but no valid managed gateway is available, it continues standalone and prints `warning: OpenShell configuration skipped: <reason>`.
+Every sandbox command—including tasks, logs, router probes, and VM unlink cleanup—is scoped to the managed gateway and the record's workspace. Router startup is independent of the gateway. Sandbox creation grants router access through the existing generated policy; no OpenShell provider, profile, inference route, or per-sandbox router attachment is created.
 
 The OpenShell state layout is:
 
@@ -165,7 +163,7 @@ The OpenShell state layout is:
 ├── sandboxes.yaml
 └── openshell/
     ├── .mutation.lock
-    ├── v0.0.106/
+    ├── v0.1.4/
     │   ├── <host-platform>/
     │   │   ├── openshell
     │   │   └── openshell-gateway
@@ -181,9 +179,9 @@ The OpenShell state layout is:
         └── service/
 ```
 
-`manifest.yaml` schema 2 records the canonical database path, the full gateway-root hash, the derived service identity, and the service-definition hash. Destroying the managed gateway retains `v0.0.106/` so verified binaries can be reused.
+`manifest.yaml` schema 1 records the canonical database path, the full gateway-root hash, the derived service identity, and the service-definition hash. Destroying the managed gateway retains `v0.1.4/` so verified binaries can be reused.
 
-The opt-in persistence canary uses a temporary `HOME`, requires a running Docker daemon plus a signed ECR image under both `nemocua-agent:latest` and the test's legacy `nemocua/agent:latest` alias, and waits beyond OpenShell's 300-second orphan grace period. See [live-test prerequisites](live_tests/README.md#gateway-persistence-canary) for the image, signature, and credential setup:
+The opt-in persistence canary uses a temporary `HOME`, requires a running Docker daemon plus a signed ECR image under both `nemocua-agent:latest` and the test's `nemocua/agent:latest` alias, and waits beyond OpenShell's 300-second orphan grace period. See [live-test prerequisites](live_tests/README.md#gateway-persistence-canary) for the image, signature, and credential setup:
 
 ```bash
 NEMOCUA_LIVE_PERSISTENCE_CANARY=1 AWS_ENV=1 \
@@ -198,7 +196,7 @@ It records the sandbox object and Docker container identities, stops and restart
 Configure a model provider available to your account. The NVIDIA example sets the API endpoint explicitly because the default still points to the internal Inference Hub. Replace model and function placeholders before running the commands; choose a vision-capable model for screenshot requests. Steps must be followed in this order:
 
 ```bash
-# 1. Start the managed OpenShell v0.0.106 gateway
+# 1. Start the managed OpenShell v0.1.4 gateway
 nemocua gateway start
 nemocua gateway status  # wait until "Connected"
 
@@ -224,7 +222,7 @@ nemocua router route add \
 # Optional Omniparser route through the NeMoCUA router. Parser is off by default
 # in every sandbox until `sandbox create --parser` or `sandbox edit --parser`.
 # The packaged sandbox config posts parser requests to
-# https://inference.local/v1/completions with X-Model-Id: nemocua/parser.
+# http://host.openshell.internal:8090/v1/completions with X-Model-Id: nemocua/parser.
 # The router then posts image-only JSON to this NVCF provider's full base URL.
 export NVCF_API_KEY="<your-nvcf-api-key>"
 nemocua router provider create \
@@ -240,42 +238,43 @@ nemocua router route add \
   --timeout 30
 
 # 3. Start the router (separate terminal, or remove --foreground to daemonize)
-#    When public_url is set in router.yaml and the managed OpenShell gateway
-#    is available, `router start` registers the router on that exact gateway
-#    and configures inference.local. Otherwise the router starts with a warning.
+#    The router listens on fixed port 8090. Sandbox policy grants access;
+#    router startup does not configure OpenShell providers or inference routes.
 nemocua router start --foreground
 
-# 4. Create a sandbox (needs gateway, router, and inference config ready)
+# 4. Create a sandbox (needs the gateway; inference also needs the router)
 nemocua sandbox create
 ```
+
+The router uses **fixed port 8090** and advertises **`http://host.openshell.internal:8090/v1`** to sandboxes. Alternate listener ports or managed `public_url` values are rejected: correct conflicting values in `~/.nemocua/router.yaml`. An occupied port causes an error, with no automatic alternate port and no termination of an unverified listener. Upstream provider URLs and credentials remain router configuration. The sandbox policy permits specific HTTP paths and binaries; the host alias alone does not grant access. The router defaults to a wildcard HTTP listener and has no inbound client authentication. OpenShell policy restricts sandbox traffic; it does not protect direct connections to host port 8090. Keep that port reachable only from trusted host/Docker networks.
 
 Verify inference from inside the sandbox:
 
 ```bash
-# Quick probe (tests full chain: sandbox → inference.local → router)
+# Quick probe (tests full chain: sandbox → OpenShell HTTP enforcement → router)
 nemocua router probe <sandbox-name>
 
 # Or manual test with multi-model routing via X-Model-Id header
 openshell sandbox exec -n <sandbox-name> --no-tty --timeout 30 -- \
-  curl -s --max-time 20 https://inference.local/v1/chat/completions \
+  curl -s --max-time 20 http://host.openshell.internal:8090/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "X-Model-Id: nemocua/planning" \
   -d '{"model":"nemocua/planning","messages":[{"role":"user","content":"What is 2+2? Answer with just the number."}],"max_tokens":10}' \
   < /dev/null
 ```
 
-The `X-Model-Id` header is required for multi-model routing — OpenShell rewrites the body `model` field to a single configured value, but the header passes through untouched. The `< /dev/null` is needed in non-interactive shells so `openshell sandbox exec` exits cleanly.
+The router selects the alias from `X-Model-Id` when present, otherwise from the JSON `model` field. The direct sandbox-to-router path preserves the body model; the header is optional for model requests and is used for image-only parser requests. The `< /dev/null` is needed in non-interactive shells so `openshell sandbox exec` exits cleanly.
 
 Verify parser routing from inside the sandbox:
 
 ```bash
-# This tests sandbox → inference.local → NeMoCUA router → NVCF parser.
+# This tests sandbox → OpenShell HTTP enforcement → NeMoCUA router → NVCF parser.
 # The payload file avoids OpenShell's command-argument size limit.
 curl -L -s -o /tmp/nemocua-parser-sample.png \
   https://www.conceptdraw.com/How-To-Guide/picture/Windows8Startscreen.png
 python3 -c 'import base64,json; img=open("/tmp/nemocua-parser-sample.png","rb").read(); open("/tmp/nemocua-parser-payload.json","w").write(json.dumps({"image":base64.b64encode(img).decode("ascii")}))'
 openshell sandbox exec -n <sandbox-name> --no-tty --timeout 60 -- \
-  curl -s --max-time 45 https://inference.local/v1/completions \
+  curl -s --max-time 45 http://host.openshell.internal:8090/v1/completions \
   -H "Content-Type: application/json" \
   -H "Accept: application/json" \
   -H "X-Model-Id: nemocua/parser" \
@@ -313,9 +312,9 @@ nemocua sandbox unlink <sandbox-name>
 
 NeMoCUA is a Go/Cobra CLI for operators and external automation. Callers pass command arguments and receive command output and an exit status; task read commands return formatted JSON payloads. The CLI has no separate stdin-driven task bridge or streaming stdout event protocol.
 
-The CLI manages agent sandboxes through OpenShell and deploys desktop services to Multipass or BYOVM targets over SSH. A linked sandbox calls those services directly over HTTPS; SSH is also used for the operator's noVNC desktop tunnel. Inference flows through OpenShell's `inference.local` gateway to the NeMoCUA router and selected provider.
+The CLI manages agent sandboxes through OpenShell and deploys desktop services to Multipass or BYOVM targets over SSH. A linked sandbox calls those services directly over HTTPS; SSH is also used for the operator's noVNC desktop tunnel. Inference calls `http://host.openshell.internal:8090/v1` through OpenShell network enforcement, then the NeMoCUA router selects the upstream provider.
 
-See [docs/cli-protocol-spec.md](docs/cli-protocol-spec.md) for the implemented task protocol, [docs/architecture.png](docs/architecture.png) for the detailed architecture diagram, [docs/architecture.svg](docs/architecture.svg) for a simplified vector view, and [docs/architecture.md](docs/architecture.md) for the component-level design.
+See [docs/cli-protocol-spec.md](docs/cli-protocol-spec.md) for the implemented task protocol, [docs/architecture.svg](docs/architecture.svg) for the architecture diagram, and [docs/architecture.md](docs/architecture.md) for the component-level design.
 
 ## Commands
 
@@ -362,7 +361,7 @@ See [docs/cli-protocol-spec.md](docs/cli-protocol-spec.md) for the implemented t
 | `nemocua sandbox tools <target>` | List the tools reported by the sandbox runtime (Lite: allowed service routes) |
 | `nemocua sandbox unlink <sandbox>` | Remove a sandbox's linked VM and restore `services-vm` |
 | **Router** | |
-| `nemocua router start [--foreground]` | Start the NeMoCUA Model Router (auto-configures OpenShell) |
+| `nemocua router start [--foreground]` | Start the host-local NeMoCUA Model Router |
 | `nemocua router stop` | Stop the router (finds process even without PID file) |
 | `nemocua router status` | Show router health + route/provider tables |
 | `nemocua router route add --alias ... --provider ... --model ... [--capability chat\|parser] [--timeout]` | Add a chat or parser alias route; default capability is `chat` |
@@ -372,7 +371,7 @@ See [docs/cli-protocol-spec.md](docs/cli-protocol-spec.md) for the implemented t
 | `nemocua router provider update <name> [--type] [--base-url] [--api-key-env] [--api-key-stdin]` | Update an existing provider's configuration |
 | `nemocua router provider list` | List providers with credential status |
 | `nemocua router provider delete <name>` | Remove a provider (fails if routes reference it) |
-| `nemocua router probe <sandbox-id>` | Verify inference.local reachability from sandbox |
+| `nemocua router probe <sandbox-id>` | Repair router policy and verify sandbox-to-router access |
 | **VM** | |
 | `nemocua vm create [--service-tag <tag>]` | Create and provision a new local Multipass VM; optionally pin the NeMoCUA services package tag |
 | `nemocua vm add [--service-tag <tag>]` | Register an existing Multipass VM or external machine; optionally pin the NeMoCUA services package tag |
@@ -517,7 +516,7 @@ Expected:
 [parser]
 enabled = true
 model = "nemocua/parser"
-base_url = "https://inference.local/v1/completions"
+base_url = "http://host.openshell.internal:8090/v1/completions"
 api_key = "dummy"
 timeout = 30
 ```
@@ -547,7 +546,7 @@ Successful parser output should include parser JSON from upstream, usually with 
 
 ```bash
 openshell sandbox exec -n <sandbox-name> --no-tty --timeout 60 -- \
-  curl -s --max-time 45 https://inference.local/v1/completions \
+  curl -s --max-time 45 http://host.openshell.internal:8090/v1/completions \
   -H "Content-Type: application/json" \
   -H "Accept: application/json" \
   -H "X-Model-Id: nemocua/parser" \
@@ -555,7 +554,7 @@ openshell sandbox exec -n <sandbox-name> --no-tty --timeout 60 -- \
   < /dev/null
 ```
 
-This exercises the production route used by the agent: sandbox → `inference.local` → NeMoCUA router → NVCF.
+This exercises the production route used by the agent: sandbox → OpenShell HTTP enforcement → NeMoCUA router → NVCF.
 
 9. Test capability mismatch handling:
 
@@ -588,7 +587,7 @@ to turn them off. No manual `router.yaml` edit is needed.
 
 These commands appear in `--help`, and this is their current implementation status in this branch:
 
-- `nemocua router probe <sandbox-id>` is wired: it ensures the router is running, then runs `openshell sandbox exec` with a curl probe request to `https://inference.local/v1/chat/completions`
+- `nemocua router probe <sandbox-id>` is wired: it repairs the owned router policy block under the sandbox policy lock, waits for activation, reconciles managed client URLs while preserving direct provider endpoints, ensures the router is running, then runs `openshell sandbox exec` with a curl probe request to `http://host.openshell.internal:8090/v1/chat/completions`
 - `nemocua task start <target> --task-id <id> [--query "..."]` is wired for managed sandboxes: it launches the recorded agent runtime inside the sandbox, rejects conflicting active tasks on the same sandbox, and requires the sandbox to be linked to a VM first
 - `nemocua task session start|status|terminate`, `nemocua task view`, and `nemocua task send` are wired for Lite sandboxes through the native agent's `lite-*` commands; start rejects an already-running Lite session unless `--force` is used, and terminate defaults to `succeeded`
 - `nemocua sandbox edit --lite` intentionally fails before mutation. Lite mode must be selected when creating a replacement sandbox with `nemocua sandbox create --lite`.
@@ -604,15 +603,17 @@ Native agent images must pass Cosign verification with the CLI's embedded public
 nemocua sandbox create
 ```
 
-New managed sandboxes use `nemocua-agent` by default and record `agent_runtime: native`. The default image is `ghcr.io/nvidia/nemocua:latest`. `--agent-image` selects another compatible image repository; the existing `--base-tag` selects its tag. A full tagged image or digest can be passed directly with `--agent-image`, without `--base-tag`. Custom registries use the operator's existing Docker credentials. Package creation checks that the image supports the native CLI and packaged configuration. Existing sandbox records without a runtime marker retain their legacy runtime. `--lite` uses the same native image; Codex uses its own pinned runtime image.
+New managed sandboxes use `nemocua-agent` by default and record `agent_runtime: native`. The default image is `ghcr.io/nvidia/nemocua:latest`. `--agent-image` selects another compatible image repository; the existing `--base-tag` selects its tag. A full tagged image or digest can be passed directly with `--agent-image`, without `--base-tag`. Custom registries use the operator's existing Docker credentials. Package creation checks that the image supports the native CLI and packaged configuration. Existing sandbox records without a runtime marker are unsupported and must be recreated. `--lite` uses the same native image; Codex uses its own pinned runtime image.
 
 The OpenShell sandbox image and its existing `runtime.env` set `OPENSHELL=true` for native agent command compatibility. OpenShell exec sessions filter image environment variables, so task launchers source `runtime.env` on both start and resume. Rebuild existing sandbox images to pick up this environment setting. Linking an HTTPS VM configures TLS passthrough for all three service ports (8000, 8001, 8002); the agent verifies the VM certificate using the uploaded service CA. Relink existing sandboxes to apply the updated desktop-port policy.
 
-Native and Codex sandboxes start with `[services].base_host = "services-vm"` inside `/app/config/config.toml`. Linking rewrites the host, service authentication and CA settings, and adds OpenShell network policy endpoints for VM ports `8000`, `8001`, and `8002`. Computer Use, Browser Use, and Terminal Use all use HTTPS. The CLI uploads the VM's public CA certificate during linking; packages or VM records without the required HTTPS transport are rejected. Unlinking removes those endpoints and restores the unlinked defaults. Legacy sandboxes retain their `[tool_servers]` configuration.
+Native, Lite, and Codex sandboxes start with `[services].base_host = "services-vm"` inside `/app/config/config.toml`. Linking rewrites the host, service authentication and CA settings, and adds OpenShell network policy endpoints for VM ports `8000`, `8001`, and `8002`. Computer Use, Browser Use, and Terminal Use all use HTTPS. The CLI uploads the VM's public CA certificate during linking; packages or VM records without the required HTTPS transport are rejected. Unlinking removes those endpoints and restores the unlinked defaults.
 
-Native tasks run sequentially and require tool approvals by default. Pass `--approve-tools` with `task start --query` to pre-approve all available tools for a new native task. The agent saves that policy; omit the flag when resuming. The flag is rejected for other runtimes and cannot change an existing task's approval policy. `task start --query` creates a new task; starting an existing task with a query fails. Omit `--query` to resume a suspended or interrupted task. Inspect pending requests with `task status`, record an approval with `task respond --request-id <id> --decision approve` (or `deny`), then resume. Input requests use `--message` instead of `--decision`. Startup succeeds only after the launched process acknowledges ownership in the persisted event log. Native task listing, status, events, logs, result, stop and context injection use the agent's public CLI. Native task destruction, plan-history commands, and tool catalog inspection on non-Lite sandboxes report that they are unsupported.
+Native tasks run sequentially and require tool approvals by default. Pass `--approve-tools` with `task start --query` to pre-approve all available tools for a new native task. The agent saves that policy; omit the flag when resuming. The flag is supported only for native-agent tasks and cannot change an existing task's approval policy. `task start --query` creates a new task; starting an existing task with a query fails. Omit `--query` to resume a suspended or interrupted task. Inspect pending requests with `task status`, record an approval with `task respond --request-id <id> --decision approve` (or `deny`), then resume. Input requests use `--message` instead of `--decision`. Startup succeeds only after the launched process acknowledges ownership in the persisted event log. Native task listing, status, events, logs, result, stop and context injection use the agent's public CLI. Native task destruction, plan-history commands, and tool catalog inspection on non-Lite sandboxes report that they are unsupported.
 
 Codex sandboxes are created with `nemocua sandbox create --codex`. They use `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1`, embed `/app/.codex/config.toml`, configure Codex inference through the `nemocua/general` model alias, set `agent_runtime: codex` in `~/.nemocua/sandboxes.yaml`, and show `codex` in the `sandbox list` `AGENT` column. `--agent-image <reference>` overrides the Codex image. Codex uses the same SQLite task-store lifecycle as the native runtime, with model, endpoint, and credentials read from `/app/config/config.toml`. `task logs` reads persisted events; the sandbox log viewer shows the active task or all persisted tasks when idle. Codex runs tools without approval prompts and rejects explicit `--approve-tools` flags. Plan inspection, task destruction, and Lite commands are unsupported; `sandbox tools` lists the Codex tool catalog.
+
+The validated `v0.1.0-dev-codex-v1` image is Linux ARM64. Its digest is `sha256:57c657a372d39b8a456b0b92140f3e1b7a9c272a1103132479f5bc24615b717f`; use `--agent-image ghcr.io/nvidia/nemocua@sha256:57c657a372d39b8a456b0b92140f3e1b7a9c272a1103132479f5bc24615b717f` to pin those contents explicitly. The derived build adapts process cleanup to OpenShell’s positive-PID signal policy and rejects an unexpected runner implementation. Codex images remain outside the native/Lite signing-key check.
 
 Parser enablement is also sandbox-local state, but it is independent from VM linking. Parser is off by default. `nemocua sandbox create --parser` creates the sandbox with `parser_enabled: true` in `~/.nemocua/sandboxes.yaml` and rewrites only this value inside `/app/config/config.toml`:
 
@@ -631,7 +632,7 @@ The packaged sandbox config defaults parser to the NeMoCUA router, but keeps it 
 [parser]
 enabled = false
 model = "nemocua/parser"
-base_url = "https://inference.local/v1/completions"
+base_url = "http://host.openshell.internal:8090/v1/completions"
 api_key = "dummy"
 timeout = 30
 ```
@@ -644,10 +645,10 @@ When parser is enabled in the sandbox, the runtime flow is:
 NeMoCUA agent screenshot tool
   → raw desktop screenshot from nemocua-services
   → vision analysis through normal LLM route
-  → optional parser POST https://inference.local/v1/completions
+  → optional parser POST http://host.openshell.internal:8090/v1/completions
        headers: X-Model-Id: nemocua/parser
        body:    {"image":"<base64_png>"}
-  → OpenShell inference.local
+  → OpenShell HTTP policy enforcement
   → NeMoCUA router /v1/completions
   → configured parser provider base_url
        body forwarded upstream: {"image":"<base64_png>"}
@@ -656,9 +657,9 @@ NeMoCUA agent screenshot tool
 
 The router does not send the route alias or model to the upstream parser. It uses the alias only to find the parser route and provider, validates that the route has `capability: parser`, injects the provider API key, and forwards only the image body.
 
-**Managed lite:** Creates a native-agent sandbox (same image, Cosign verification, and VM linking as the default mode) marked `lite: true`, for harnesses that do their own reasoning. Each command runs the agent's matching `lite-*` command inside the sandbox through `openshell sandbox exec`. One Lite session runs at a time; `task session start --force` ends the running session as `interrupted` before starting the replacement. `task view` captures a screenshot, saves it in the sandbox, and returns its `state_id`, which computer action routes (`/actions`, `/mouse/*`, `/keyboard/*`) require. `task send` accepts only the routes listed by `nemocua sandbox tools <sandbox>` and returns the service status, headers, and body as data, including HTTP error statuses. `task session status` shows the session with its recent requests, and `task session terminate` defaults to `succeeded`. Sessions and redacted request records are kept in `lite.sqlite3` in the agent state directory. Lite sandboxes created before Lite moved to the native agent still run `/app/run_lite.py`, show agent `nemocua (legacy Lite; recreate)`, and do not support `task session status`; recreate them.
+**Managed lite:** Creates a native-agent sandbox (same image, Cosign verification, and VM linking as the default mode) marked `lite: true`, for harnesses that do their own reasoning. Each command runs the agent's matching `lite-*` command inside the sandbox through `openshell sandbox exec`. One Lite session runs at a time; `task session start --force` ends the running session as `interrupted` before starting the replacement. `task view` captures a screenshot, saves it in the sandbox, and returns its `state_id`, which computer action routes (`/actions`, `/mouse/*`, `/keyboard/*`) require. `task send` accepts only the routes listed by `nemocua sandbox tools <sandbox>` and returns the service status, headers, and body as data, including HTTP error statuses. `task session status` shows the session with its recent requests, and `task session terminate` defaults to `succeeded`. Sessions and redacted request records are kept in `lite.sqlite3` in the agent state directory. Lite sandboxes created before Lite moved to the native agent show `nemocua (recreate required)` and are unsupported; recreate them.
 
-`nemocua sandbox tools <sandbox>` asks the sandbox image for its current catalog. Legacy default sandboxes run `python3 /app/run.py --tools`; Lite sandboxes return the allowed route catalog from the agent's `lite-tools` command. The command prints a table by default and returns the raw catalog with `--output json`.
+`nemocua sandbox tools <sandbox>` asks the sandbox image for its current catalog. Codex sandboxes use `/app/run_with_harness.py --config /app/config/config.toml --state-dir /app/.nemocua_runs tools`; Lite sandboxes return the allowed route catalog from the native agent's `lite-tools` command. Full native sandboxes do not support this catalog command. The command prints a table by default and returns the raw catalog with `--output json`.
 
 ```bash
 nemocua sandbox create --lite
@@ -870,7 +871,7 @@ printf 'secret\n' | nemocua vm add \
 
 `--password-stdin` is the documented password path for non-interactive `vm add` because the password does not appear in argv, process listings, or wrapper command strings. For safer automation, pipe the value from a secret manager instead of typing the secret directly into shell history.
 
-After `nemocua vm create` or `nemocua vm add`, the CLI prints a ready-to-copy `nemocua sandbox link <sandbox-name> <vm-name>` hint. That link controls the sticky `tool_servers.base_host` rewrite inside the sandbox.
+After `nemocua vm create` or `nemocua vm add`, the CLI prints a ready-to-copy `nemocua sandbox link <sandbox-name> <vm-name>` hint. That link controls the sticky `services.base_host` rewrite inside the sandbox.
 
 A VM can be linked to only one sandbox at a time. If it is already in use, unlink the current sandbox before reusing that VM. This prevents 2 harnesses from acting on a machine at the same time.
 
@@ -878,7 +879,7 @@ For dashboard-capable VMs, NeMoCUA provisions a per-VM VNC password and stores i
 ## Requirements
 
 - Docker Engine, Docker Desktop, or Colima with a reachable absolute Unix `DOCKER_HOST`
-- Network access to the pinned NVIDIA OpenShell `v0.0.106` release when no exact local installation is reusable
+- Network access to the pinned NVIDIA OpenShell `v0.1.4` release when no exact local installation is reusable
 - Network access to sandbox environments
 - SSH access to target VMs (BYOVM mode only)
 
@@ -1054,7 +1055,7 @@ the adjacent directory, but cannot discover or use them until the agent supports
 
 Native skills also validate optional `kind` (`planning` or `execution`) and `profiles`
 (`computer_use`, `browser_use`, `terminal_use`). Start a new native task after uploading:
-running processes cache their skill catalog. Start a new Codex task to load its uploaded skills. Lite and legacy sandboxes support file uploads
+running processes cache their skill catalog. Start a new Codex task to load its uploaded skills. Lite sandboxes support file uploads
 but not skill uploads. Both commands support global `--output json`.
 
 See [OpenShell file transfers](https://docs.nvidia.com/openshell/how-it-works/sandboxes/overview#transfer-files)

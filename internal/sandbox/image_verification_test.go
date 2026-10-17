@@ -154,6 +154,7 @@ func TestManagedCreateKeepsCodexSignatureScope(t *testing.T) {
 		opts CreateOptions
 	}{
 		{name: "codex", opts: CreateOptions{Codex: true}},
+		{name: "explicit Codex digest", opts: CreateOptions{Codex: true, AgentImage: "ghcr.io/nvidia/nemocua@sha256:" + strings.Repeat("a", 64)}},
 		{name: "AWS codex", opts: CreateOptions{AWS: true, Codex: true}},
 	} {
 		t.Run(test.name, func(t *testing.T) {

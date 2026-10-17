@@ -24,7 +24,7 @@ func TestRewriteModelProfilesAPIVariants(t *testing.T) {
 
 func checkProfileAPIVariant(t *testing.T, provider, api string) {
 	t.Helper()
-	data := "[models.default]\nmodel='alias'\nbase_url='https://inference.local/v1'\n"
+	data := "[models.default]\nmodel='alias'\nbase_url='http://host.openshell.internal:8090/v1'\n"
 	if api != "" {
 		data += fmt.Sprintf("api=%q\n", api)
 	}
@@ -60,12 +60,12 @@ func TestRewriteModelProfiles(t *testing.T) {
 	original := `# user settings
 [models.default]
 model = "router/default"
-base_url = "https://inference.local/v1"
+base_url = "http://host.openshell.internal:8090/v1"
 max_output_tokens = 20000
 profile_model = "old"
 [models.terminal_use]
 model = "router/terminal"
-base_url = "https://inference.local/v1/"
+base_url = "http://host.openshell.internal:8090/v1/"
 [models.computer_use]
 model = "direct"
 base_url = "https://example.com/v1"
@@ -111,7 +111,7 @@ base_host = "target"
 func TestRewriteModelProfilesRejectsMissingRouteAndInvalidTOML(t *testing.T) {
 	for _, data := range []string{"[broken", `[models.default]
 model="missing"
-base_url="https://inference.local/v1"`} {
+base_url="http://host.openshell.internal:8090/v1"`} {
 		if _, err := RewriteModelProfiles([]byte(data), map[string]string{}); err == nil {
 			t.Fatal("expected config error")
 		}
@@ -125,12 +125,12 @@ base_url="https://inference.local/v1"`} {
 
 func TestProfileEditsPreserveSource(t *testing.T) {
 	for _, tc := range []struct{ name, source, want string }{
-		{"replace with comment", "# keep\n[models.default] # header\nmodel='alias'\nbase_url='https://inference.local/v1'\nprofile_model  = 'old' # keep this\n", "# keep\n[models.default] # header\nmodel='alias'\nbase_url='https://inference.local/v1'\nprofile_model  = 'openai:new' # keep this\n"},
-		{"insert and preserve CRLF", "# keep\r\n[models.default]\r\n  model = 'alias' # alias\r\nbase_url='https://inference.local/v1'", "# keep\r\n[models.default]\r\n  profile_model = 'openai:new'\r\n  model = 'alias' # alias\r\nbase_url='https://inference.local/v1'"},
-		{"dotted quoted keys", "models.\"default\".model = 'alias'\nmodels.default.base_url = 'https://inference.local/v1'\n", "models.\"default\".profile_model = 'openai:new'\nmodels.\"default\".model = 'alias'\nmodels.default.base_url = 'https://inference.local/v1'\n"},
-		{"inline nested", "models = { default = { model='alias', base_url='https://inference.local/v1' } } # keep\n", "models = { default = { profile_model = 'openai:new', model='alias', base_url='https://inference.local/v1' } } # keep\n"},
-		{"inline replacement", "[models]\ndefault = { model='alias', profile_model='old', base_url='https://inference.local/v1' }\n", "[models]\ndefault = { model='alias', profile_model='openai:new', base_url='https://inference.local/v1' }\n"},
-		{"multiline profile", "[models.default]\nmodel='alias'\nbase_url='https://inference.local/v1'\nprofile_model=\"\"\"old\nprofile\"\"\" # keep\n", "[models.default]\nmodel='alias'\nbase_url='https://inference.local/v1'\nprofile_model='openai:new' # keep\n"},
+		{"replace with comment", "# keep\n[models.default] # header\nmodel='alias'\nbase_url='http://host.openshell.internal:8090/v1'\nprofile_model  = 'old' # keep this\n", "# keep\n[models.default] # header\nmodel='alias'\nbase_url='http://host.openshell.internal:8090/v1'\nprofile_model  = 'openai:new' # keep this\n"},
+		{"insert and preserve CRLF", "# keep\r\n[models.default]\r\n  model = 'alias' # alias\r\nbase_url='http://host.openshell.internal:8090/v1'", "# keep\r\n[models.default]\r\n  profile_model = 'openai:new'\r\n  model = 'alias' # alias\r\nbase_url='http://host.openshell.internal:8090/v1'"},
+		{"dotted quoted keys", "models.\"default\".model = 'alias'\nmodels.default.base_url = 'http://host.openshell.internal:8090/v1'\n", "models.\"default\".profile_model = 'openai:new'\nmodels.\"default\".model = 'alias'\nmodels.default.base_url = 'http://host.openshell.internal:8090/v1'\n"},
+		{"inline nested", "models = { default = { model='alias', base_url='http://host.openshell.internal:8090/v1' } } # keep\n", "models = { default = { profile_model = 'openai:new', model='alias', base_url='http://host.openshell.internal:8090/v1' } } # keep\n"},
+		{"inline replacement", "[models]\ndefault = { model='alias', profile_model='old', base_url='http://host.openshell.internal:8090/v1' }\n", "[models]\ndefault = { model='alias', profile_model='openai:new', base_url='http://host.openshell.internal:8090/v1' }\n"},
+		{"multiline profile", "[models.default]\nmodel='alias'\nbase_url='http://host.openshell.internal:8090/v1'\nprofile_model=\"\"\"old\nprofile\"\"\" # keep\n", "[models.default]\nmodel='alias'\nbase_url='http://host.openshell.internal:8090/v1'\nprofile_model='openai:new' # keep\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := RewriteModelProfiles([]byte(tc.source), map[string]string{"alias": "openai:new"})

@@ -7,58 +7,11 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"strings"
 
 	"go.yaml.in/yaml/v3"
 )
 
 var vmTLSServicePorts = []int{8000, 8001, 8002}
-
-func (l *Linker) reconcileSandboxVMTLSPolicy(ctx context.Context, runtime ConfigRuntime, sandboxID, host string, enabled bool) error {
-	if !enabled {
-		return nil
-	}
-	result, err := runtime.Run(ctx, "policy", "get", sandboxID, "--base")
-	if err != nil {
-		return fmt.Errorf("read active policy: %w", err)
-	}
-	policyYAML := extractPolicyYAML(result.Stdout)
-	if strings.TrimSpace(policyYAML) == "" {
-		return fmt.Errorf("read active policy: empty policy output")
-	}
-	patched, changed, err := patchSandboxVMTLSPolicy([]byte(policyYAML), host)
-	if err != nil {
-		return err
-	}
-	if !changed {
-		return nil
-	}
-	return applySandboxPolicy(ctx, runtime, sandboxID, patched, "nemocua-vm-tls-policy-*.yaml")
-}
-
-func patchSandboxVMTLSPolicy(input []byte, host string) ([]byte, bool, error) {
-	host = strings.TrimSpace(host)
-	if host == "" {
-		return nil, false, fmt.Errorf("VM service host is required")
-	}
-
-	document, networkPolicies, err := decodeSandboxNetworkPolicies(input)
-	if err != nil {
-		return nil, false, err
-	}
-	changed, err := patchSandboxNetworkPolicies(networkPolicies, host)
-	if err != nil {
-		return nil, false, err
-	}
-	if !changed {
-		return input, false, nil
-	}
-	output, err := yaml.Marshal(document)
-	if err != nil {
-		return nil, false, fmt.Errorf("encode active sandbox policy: %w", err)
-	}
-	return output, true, nil
-}
 
 func decodeSandboxNetworkPolicies(input []byte) (*yaml.Node, *yaml.Node, error) {
 	var document yaml.Node
@@ -83,108 +36,6 @@ func decodeSandboxNetworkPolicies(input []byte) (*yaml.Node, *yaml.Node, error) 
 	return &document, networkPolicies, nil
 }
 
-func patchSandboxNetworkPolicies(networkPolicies *yaml.Node, host string) (bool, error) {
-	found := make(map[int]bool, len(vmTLSServicePorts))
-	changed := false
-	for i := 1; i < len(networkPolicies.Content); i += 2 {
-		policyChanged, err := patchSandboxNetworkPolicy(networkPolicies.Content[i], host, found)
-		if err != nil {
-			return false, err
-		}
-		changed = changed || policyChanged
-	}
-	for _, port := range vmTLSServicePorts {
-		if !found[port] {
-			return false, fmt.Errorf("active sandbox policy is missing VM service endpoint %s:%d", host, port)
-		}
-	}
-	return changed, nil
-}
-
-func patchSandboxNetworkPolicy(policy *yaml.Node, host string, found map[int]bool) (bool, error) {
-	if policy.Kind != yaml.MappingNode {
-		return false, nil
-	}
-	index, err := yamlMappingKeyIndex(policy, "endpoints")
-	if err != nil {
-		return false, fmt.Errorf("active sandbox network policy: %w", err)
-	}
-	if index < 0 {
-		return false, nil
-	}
-	endpoints := policy.Content[index+1]
-	if endpoints.Kind != yaml.SequenceNode {
-		return false, fmt.Errorf("active sandbox network policy endpoints must be a sequence")
-	}
-	changed := false
-	for _, endpoint := range endpoints.Content {
-		endpointChanged, err := patchSandboxVMEndpoint(endpoint, host, found)
-		if err != nil {
-			return false, err
-		}
-		changed = changed || endpointChanged
-	}
-	return changed, nil
-}
-
-func patchSandboxVMEndpoint(endpoint *yaml.Node, host string, found map[int]bool) (bool, error) {
-	if endpoint.Kind != yaml.MappingNode {
-		return false, nil
-	}
-	endpointHost, endpointPort, err := sandboxPolicyEndpointAddress(endpoint)
-	if err != nil {
-		return false, err
-	}
-	if endpointHost != host || !containsInt(vmTLSServicePorts, endpointPort) {
-		return false, nil
-	}
-	found[endpointPort] = true
-	index, err := yamlMappingKeyIndex(endpoint, "tls")
-	if err != nil {
-		return false, fmt.Errorf("active sandbox network endpoint: %w", err)
-	}
-	if index >= 0 {
-		if endpoint.Content[index+1].Value == "skip" {
-			return false, nil
-		}
-		endpoint.Content[index+1] = &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: "skip"}
-		return true, nil
-	}
-	endpoint.Content = append(endpoint.Content,
-		&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: "tls"},
-		&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: "skip"},
-	)
-	return true, nil
-}
-
-func sandboxPolicyEndpointAddress(endpoint *yaml.Node) (string, int, error) {
-	hostIndex, err := yamlMappingKeyIndex(endpoint, "host")
-	if err != nil {
-		return "", 0, fmt.Errorf("active sandbox network endpoint: %w", err)
-	}
-	portIndex, err := yamlMappingKeyIndex(endpoint, "port")
-	if err != nil {
-		return "", 0, fmt.Errorf("active sandbox network endpoint: %w", err)
-	}
-	if hostIndex < 0 || portIndex < 0 {
-		return "", 0, nil
-	}
-	var port int
-	if err := endpoint.Content[portIndex+1].Decode(&port); err != nil {
-		return "", 0, fmt.Errorf("decode active sandbox network endpoint port: %w", err)
-	}
-	return strings.TrimSpace(endpoint.Content[hostIndex+1].Value), port, nil
-}
-
-func containsInt(values []int, want int) bool {
-	for _, value := range values {
-		if value == want {
-			return true
-		}
-	}
-	return false
-}
-
 func applySandboxPolicy(ctx context.Context, runtime ConfigRuntime, sandboxID string, policy []byte, tempPattern string) error {
 	policyFile, err := os.CreateTemp("", tempPattern)
 	if err != nil {
@@ -206,4 +57,33 @@ func applySandboxPolicy(ctx context.Context, runtime ConfigRuntime, sandboxID st
 		return err
 	}
 	return nil
+}
+
+// updateVMPolicy edits only NeMoCUA's VM block. The caller holds the sandbox
+// policy lock. End-to-end service TLS cannot carry REST inspection rules.
+func updateVMPolicy(ctx context.Context, runtime ConfigRuntime, sandboxID, host string, enabled bool) error {
+	result, err := runtime.Run(ctx, "policy", "get", sandboxID, "--base")
+	if err != nil {
+		return fmt.Errorf("read VM policy: %w", err)
+	}
+	before := []byte(extractPolicyYAML(result.Stdout))
+	var desired *yaml.Node
+	if enabled {
+		policy := networkPolicy{Name: "nemocua_vm_services"}
+		for _, port := range vmTLSServicePorts {
+			policy.Endpoints = append(policy.Endpoints, networkEndpoint{Host: host, Port: port, TLS: "skip"})
+		}
+		for _, binary := range vmPolicyBinaries {
+			policy.Binaries = append(policy.Binaries, networkBinary{Path: binary})
+		}
+		desired = &yaml.Node{}
+		if err := desired.Encode(policy); err != nil {
+			return err
+		}
+	}
+	after, changed, err := patchOwnedNetworkPolicy(before, "nemocua_vm_services", desired)
+	if err != nil || !changed {
+		return err
+	}
+	return applyOwnedNetworkPolicy(ctx, runtime, sandboxID, before, after)
 }

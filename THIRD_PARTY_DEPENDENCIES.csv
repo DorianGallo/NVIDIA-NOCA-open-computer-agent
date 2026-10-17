@@ -74,7 +74,7 @@ vim,Unpinned,Vim License
 wget,Unpinned,GPL-3.0-or-later
 httpx,Unpinned,BSD-3-Clause
 websockets,Unpinned,BSD-3-Clause
-NVIDIA OpenShell,0.0.106,Apache-2.0
+NVIDIA OpenShell,0.1.4,Apache-2.0
 Docker CLI/Engine or compatible implementation,Unpinned,Apache-2.0 for OSS Docker CLI/Moby engine
 Canonical Multipass,Unpinned,GPL-3.0
 lsof,Unpinned,lsof License
@@ -151,3 +151,4 @@ xfce4-terminal,Unpinned (distribution-managed),Distribution-specific; see THIRD_
 xfwm4,Unpinned (distribution-managed),Distribution-specific; see THIRD_PARTY_NOTICES.md
 xorg-xauth,Unpinned (distribution-managed),Distribution-specific; see THIRD_PARTY_NOTICES.md
 xterm,Unpinned (distribution-managed),Distribution-specific; see THIRD_PARTY_NOTICES.md
+BusyBox (Docker host DNS probe),1.38.0-glibc,GPL-2.0-only

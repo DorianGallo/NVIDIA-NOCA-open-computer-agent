@@ -4,7 +4,7 @@
 
 This document describes the task-execution path implemented by the `nemocua task` command group today.
 
-![Implemented NeMoCUA architecture](architecture.png)
+![Implemented NeMoCUA architecture](architecture.svg)
 
 ---
 
@@ -52,20 +52,20 @@ This document does not define:
 
 ## OpenShell gateway contract
 
-The public gateway surface is fixed to `start`, `status`, `info`, `select`, `stop`, and `destroy`. NeMoCUA accepts exactly OpenShell `v0.0.106`.
+The public gateway surface is fixed to `start`, `status`, `info`, `select`, `stop`, and `destroy`. NeMoCUA accepts exactly OpenShell `v0.1.4`.
 
-`gateway start` creates or restarts the one gateway recorded in the managed manifest. With no manifest it creates an isolated `nemocua-<suffix>` user service with full mTLS, required client authentication, file-backed Ed25519 gateway JWT keys, `ttl_secs = 0` for the local single-user deployment, a pinned supervisor image, and the Docker daemon's absolute Unix endpoint in the service environment. The service binds all host interfaces for Docker sandbox callbacks through `host.openshell.internal`, but the CLI registration remains at loopback HTTPS and unauthenticated clients are disabled. No separate workspace is created.
+`gateway start` creates or restarts the managed schema-2 gateway. The CLI uses mTLS user RPC authorization; OpenShell owns sandbox bearer-token bootstrap and lifecycle. TLS remains enabled and unauthenticated protected RPCs are denied. The service uses file-backed Ed25519 JWT keys with upstream session defaults, a pinned supervisor image, and an explicit Docker Unix socket. On macOS the numeric supervisor callback address comes from Docker host-network DNS and is included in server certificate SANs; Linux uses loopback. Gateway configuration preflight must pass before service startup.
 
 For a new gateway, `start` computes all deterministic artifact contents and hashes before atomically creating a `provisioning` manifest without replacement. It then creates or verifies each planned artifact. Rerunning `start` after interruption recreates missing artifacts, accepts exact hash matches, and refuses renderer or on-disk drift without overwriting it.
 
-The managed launchd/systemd identity is derived from the canonical gateway-state path and is stable across registration names. Before a lifecycle mutation, NeMoCUA reconciles the exact service with its PID, executable, UID, configuration, port, and SQLite database users. Unknown database holders cause a non-mutating failure. `stop` persists `stopped` only after the job, process, listener, and database handle are gone; it does not automatically escalate to SIGKILL. Verified schema-1 NeMoCUA services are migrated to the deterministic identity while retaining their database and sandbox state. Status and info diagnose schema-1 or service drift without migrating it.
+The managed launchd/systemd identity is derived from the canonical gateway-state path and is stable across registration names. Before a lifecycle mutation, NeMoCUA reconciles the exact service with its PID, executable, UID, configuration, port, and SQLite database users. Unknown database holders cause a non-mutating failure. `stop` persists `stopped` only after the job, process, listener, and database handle are gone; it does not automatically escalate to SIGKILL. Old manifest schemas and generation-service identities are rejected. This release requires fresh gateway and sandbox state; it does not migrate or adopt old services.
 
 Gateway ownership is always `owned`; other manifest values are invalid. `select` accepts only the exact managed name. Status, info, stop, and sandbox operations use the manifest binding instead of an arbitrary active OpenShell registration. `destroy` requires confirmation, inventories and deletes every sandbox individually across all workspaces, clears the local registry, and then removes the exact service, registration, and gateway state while retaining the pinned binary cache.
 
-Task commands, managed log reads, router probes, router-to-OpenShell settings/provider/inference mutations, and VM unlink cleanup also carry the exact manifest gateway and endpoint. Sandbox-specific calls additionally carry the record's workspace, defaulting to `default`. Legacy records with neither gateway field use the manifest without migration; one-sided or mismatched bindings fail before runtime resolution. Router startup is not coupled to gateway availability: a missing or invalid managed manifest skips OpenShell configuration and emits `warning: OpenShell configuration skipped: <reason>`.
+Task commands, managed log reads, router policy repairs/probes, and VM unlink cleanup carry the exact manifest gateway and endpoint. Sandbox-specific calls carry the record's workspace, defaulting explicitly to `default`. Incomplete or mismatched bindings fail before runtime resolution. Router startup is independent of gateway availability and never creates OpenShell providers or inference routes. The generated sandbox policy authorizes the fixed HTTP endpoint `http://host.openshell.internal:8090/v1`; port overrides and conflicting advertised URLs are rejected. `router probe` repairs only the owned router policy block before probing. Inventory uses `--page-size`/`--page-token`; asynchronous accepted deletions are reconciled before removing state.
 
-OpenShell release archives and their separate official checksum manifests use fixed `v0.0.106` URLs. Exact external binaries are linked into the NeMoCUA cache after a version probe; their targets are never overwritten or removed.
-| **Linked VM** | A VM record associated with a sandbox through `nemocua sandbox link <sandbox> <vm>`. Its IP is written into `/app/config/config.toml` inside the sandbox as `[tool_servers].base_host`. |
+OpenShell release archives and their separate official checksum manifests use fixed `v0.1.4` URLs. Exact external binaries are linked into the NeMoCUA cache after a version probe; their targets are never overwritten or removed.
+| **Linked VM** | A VM record associated with a sandbox through `nemocua sandbox link <sandbox> <vm>`. Its IP is written into `/app/config/config.toml` inside the sandbox as `[services].base_host`. |
 | **Parser-enabled sandbox** | A sandbox whose local record has `parser_enabled: true` and whose in-sandbox `/app/config/config.toml` has `[parser].enabled = true`. |
 | **Harness task** | A persisted task managed by `/app/run_with_harness.py` inside the sandbox. |
 | **Active task ID** | The task identifier stored as `active_task_id` in `~/.nemocua/sandboxes.yaml`. |
@@ -138,17 +138,17 @@ nemocua task start <target> --task-id <id> [--query "..."]
 
 Behavior:
 
-1. Resolves the fixed OpenShell `v0.0.106` runtime bound to the managed gateway manifest and the sandbox workspace.
+1. Resolves the fixed OpenShell `v0.1.4` runtime bound to the managed gateway manifest and the sandbox workspace.
 2. Verifies the target sandbox is linked to a VM.
 3. Rejects conflicting active tasks reported by the harness.
-4. Launches `/app/run_with_harness.py start --task-id <id> [--query ...]` in the sandbox.
-5. Waits briefly until the task is visible in harness status.
+4. Native/Codex launches use their runtime entrypoint with `--config`, `--state-dir`, and `run --query ... --mode sequential` or `resume`.
+5. Native/Codex waits for the launched process to acknowledge ownership in persisted events.
 6. Stores `active_task_id`, `active_task_runs_dir`, and `last_task_start_at` in `~/.nemocua/sandboxes.yaml`.
 7. Prints a human-readable success line.
 
 Use `--query` for a brand-new task. Omit `--query` when resuming an existing task with the same task ID.
 
-For a new native-agent task, `--approve-tools` pre-approves all available tools, without individual approval prompts. It defaults to false. Resume retains the saved policy, so passing this flag without `--query` is rejected. Other agent runtimes do not support this option.
+For a new native-agent task, `--approve-tools` pre-approves all available tools, without individual approval prompts. It defaults to false. Resume retains the saved policy, so passing this flag without `--query` is rejected. Codex runs without approval prompts and rejects explicit `--approve-tools` flags, including `--approve-tools=false`.
 
 ### 2.2 Read Commands
 
@@ -164,7 +164,7 @@ nemocua task plan list <target> --task-id <id>
 nemocua task plan show <target> --task-id <id> (--latest | --version <v>)
 ```
 
-Native tasks invoke `python3 -m nemocua_agent`; Codex invokes `/app/run_with_harness.py --config /app/config/config.toml --state-dir <runs-dir>`. Both use the shared SQLite task-store command envelope. Task logs read persisted events. Plan inspection and task destruction are unsupported for these runtimes; legacy sandboxes retain their original protocol and raw logs.
+Native tasks invoke `python3 -m nemocua_agent`; Codex invokes `/app/run_with_harness.py --config /app/config/config.toml --state-dir <runs-dir>`. Both use the shared SQLite task-store command envelope. Task logs read persisted events. Plan inspection and task destruction are unsupported for these runtimes.
 
 ### 2.3 Control Commands
 
@@ -194,7 +194,7 @@ Behavior:
 3. `edit --parser` and `edit --no-parser` rewrite the sandbox config first and update local metadata only after the rewrite is confirmed.
 4. The parser rewrite changes only `[parser].enabled`; parser `model`, `base_url`, `api_key`, and `timeout` remain owned by the packaged agent config.
 5. Codex rejects `--parser` at creation and parser edits after creation.
-6. VM link/unlink is independent and changes the `[services]` settings for native/Codex or `[tool_servers]` settings for legacy runtimes: VM connection settings—host, the required HTTPS schemes for Computer, Browser, and Terminal services, CA path, and service authentication—and the OpenShell network policy for the linked VM service endpoints and allow rules.
+6. VM link/unlink is independent and changes the shared `[services]` settings for native, Lite, and Codex: VM connection settings—host, the required HTTPS schemes for Computer, Browser, and Terminal services, CA path, and service authentication—and the OpenShell network policy for the linked VM service endpoints and allow rules.
 
 ### 2.5 Lite Entry Points
 
@@ -242,7 +242,7 @@ nemocua task send sbx_lite --service browser --method POST --path /navigation/go
 openshell sandbox exec -n sbx_lite --no-tty --timeout 90 -- sh -c 'set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec "$@"' nemocua-native python3 -m nemocua_agent --config /app/config/config.toml [--mcp-registry /sandbox/.nemocua/mcp/servers.yaml] --state-dir /app/.nemocua_runs lite-request --service browser --method POST --path /navigation/go_to_url --json '{"session_id":"browser-1","url":"https://example.com"}'
 ```
 
-Legacy Lite sandboxes, created before Lite moved to the native agent (`lite: true` without `agent_runtime`), are deprecated. For them, start, view, send, terminate, and tools still run `python3 /app/run_lite.py`; terminate passes run_lite's `success` spelling for `succeeded` and `--cleanup-policy preserve`. `task session status` is not supported for legacy sandboxes. Recreate them with `nemocua sandbox create --lite`.
+Lite sandboxes require `agent_runtime: native` and the current native agent commands. Older runner schemas are unsupported; recreate those sandboxes with `nemocua sandbox create --lite`.
 
 ---
 
@@ -362,7 +362,7 @@ Relevant sandbox fields include:
 | `linked_vm_host` | Linked VM IP address |
 | `agent_runtime` | Optional sandbox runtime marker; `codex` selects the Codex harness and shared SQLite task-store protocol |
 | `parser_enabled` | Whether the sandbox agent config should run screenshot parser |
-| `lite` | Whether the sandbox is persisted in Lite mode; new Lite sandboxes also record `agent_runtime: native`, while `lite: true` without `agent_runtime` marks a deprecated legacy `run_lite.py` sandbox |
+| `lite` | Whether the sandbox is persisted in Lite mode; Lite sandboxes use `agent_runtime: native` |
 | `active_task_id` | Currently tracked harness task ID |
 | `active_task_runs_dir` | Internal harness runs directory for the active task |
 | `last_task_start_at` | Last time the CLI started or resumed a task |
@@ -372,13 +372,15 @@ Sandbox list, status, and info output derive an `interface` value from this meta
 
 ### 6.2 In-Sandbox Logs
 
-Managed harness launches write stdout/stderr to:
+Native and Codex task launches redirect stdout and stderr to `<state-dir>/<task-id>/agent.log`. The default state directory is `/app/.nemocua_runs`, so the default path is:
 
 ```text
-/sandbox/logs/run_with_harness.log
+/app/.nemocua_runs/<task-id>/agent.log
 ```
 
-The interactive `nemocua sandbox log <target>` viewer and `nemocua task logs <target> --task-id <id> [--limit N]` read this harness log when loading managed sandbox execution output. `nemocua sandbox log <target> --tail N` prints the most recent N container log lines without starting the interactive viewer, which lets the main TUI ingest them into its contextual Logs tab. Native and Codex sandboxes instead read persisted SQLite events. The interactive viewer shows the active task or all persisted tasks when idle, and labels that scope.
+The standard launcher uses `>agent.log 2>&1`, so each start or resume replaces that file's previous process output. Native launches using the MCP broker pass the same destination through `secure-launch --log-file`.
+
+`nemocua task logs <target> --task-id <id> [--limit N]` and the interactive `nemocua sandbox log <target>` viewer read persisted SQLite task events. These are separate from the raw stdout/stderr file. The interactive viewer shows the active task or all persisted tasks when idle, and labels that scope. `nemocua sandbox log <target> --tail N` prints recent OpenShell container logs without starting the interactive viewer.
 
 ### 6.3 VM Link State
 
@@ -386,7 +388,7 @@ VM linking is local-registry-backed and config-backed:
 
 - local metadata is stored in `~/.nemocua/sandboxes.yaml`
 - sandbox config is rewritten at `/app/config/config.toml`
-- `[tool_servers].base_host` points at either:
+- `[services].base_host` points at either:
   - `services-vm` when unlinked
   - the linked VM IP when linked
 

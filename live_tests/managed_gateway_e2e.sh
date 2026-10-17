@@ -17,6 +17,7 @@ INSTALLATION_LOCK="${NEMOCUA_DIR}/.installation-id.lock"
 ROUTER_CONFIG="${NEMOCUA_DIR}/router.yaml"
 ROUTER_PID="${NEMOCUA_DIR}/router.pid"
 ROUTER_LOG="${NEMOCUA_DIR}/router.log"
+ROUTER_PORT=8090
 MCP_REGISTRY="${NEMOCUA_DIR}/mcp/servers.yaml"
 RUN_CODE_TESTS="${RUN_CODE_TESTS:-1}"
 RUN_TUI_LOG_SMOKE="${RUN_TUI_LOG_SMOKE:-0}"
@@ -135,7 +136,7 @@ cleanup() {
     set +e
     printf '\n==> Cleanup starting (exit status %d)\n' "${rc}" >&2
 
-    if [[ "${ROUTER_STARTED}" == "1" ]] || [[ -s "${ROUTER_PID}" ]]; then
+    if [[ "${ROUTER_STARTED}" == "1" ]]; then
         "${CLI}" router stop >/dev/null 2>&1 || true
     fi
     if [[ "${E2E_OWNS_GATEWAY}" == "1" &&
@@ -193,6 +194,11 @@ if [[ -s "${ROUTER_PID}" ]]; then
         die "router is already running with PID ${EXISTING_PID}"
     fi
 fi
+python3 - <<'PY' || die "fixed router port 8090 is unavailable; stop its owner before running this test"
+import socket
+with socket.socket() as listener:
+    listener.bind(("0.0.0.0", 8090))
+PY
 docker info >/dev/null
 
 if [[ -e "${ROUTER_CONFIG}" ]]; then
@@ -216,8 +222,8 @@ fi
 STATE_BACKED_UP=1
 
 PRE_OS_BIN=""
-if [[ -d "${NEMOCUA_DIR}/openshell/v0.0.106" ]]; then
-    PRE_OS_BIN="$(find "${NEMOCUA_DIR}/openshell/v0.0.106" -name openshell -perm -111 -print 2>/dev/null | sed -n '1p')"
+if [[ -d "${NEMOCUA_DIR}/openshell/v0.1.4" ]]; then
+    PRE_OS_BIN="$(find "${NEMOCUA_DIR}/openshell/v0.1.4" -name openshell -perm -111 -print 2>/dev/null | sed -n '1p')"
 fi
 [[ -n "${PRE_OS_BIN}" ]] || PRE_OS_BIN="$(command -v openshell || true)"
 if [[ -n "${PRE_OS_BIN}" && -x "${PRE_OS_BIN}" ]]; then
@@ -252,14 +258,14 @@ EP="$(jq -r '.server' "${TMP_ROOT}/gateway-start.json")"
 jq -e --arg gw "${GW}" --arg ep "${EP}" '
     .gateway == $gw and .server == $ep and .status == "connected" and
     .ownership == "owned" and .lifecycle == "running" and
-    ((.version | ltrimstr("v")) == "0.0.106")
+    ((.version | ltrimstr("v")) == "0.1.4")
 ' "${TMP_ROOT}/gateway-start.json" >/dev/null || die "gateway start contract failed"
 [[ "${GW}" == nemocua-* ]] || die "unexpected gateway name: ${GW}"
 [[ "$(manifest_value ownership)" == "owned" ]] || die "manifest ownership is not owned"
 [[ "$(manifest_value name)" == "${GW}" ]] || die "manifest name mismatch"
 [[ "$(manifest_value endpoint)" == "${EP}" ]] || die "manifest endpoint mismatch"
 OS_BIN="$(manifest_value cli_path)"
-"${OS_BIN}" --version | grep -Eq '(^|[[:space:]])v?0\.0\.106$' || die "wrong OpenShell version"
+"${OS_BIN}" --version | grep -Eq '(^|[[:space:]])v?0\.1\.4$' || die "wrong OpenShell version"
 assert_manifest_binary_hash
 
 log "Verify idempotent start and stop/restart"
@@ -364,14 +370,6 @@ fi
 
 log "Create a deterministic temporary router configuration"
 mkdir -p "${NEMOCUA_DIR}"
-ROUTER_PORT="$(python3 - <<'PY'
-import socket
-s = socket.socket()
-s.bind(("127.0.0.1", 0))
-print(s.getsockname()[1])
-s.close()
-PY
-)"
 cat >"${ROUTER_CONFIG}" <<EOF_ROUTER
 listen: ":${ROUTER_PORT}"
 public_url: "http://host.openshell.internal:${ROUTER_PORT}/v1"
@@ -404,7 +402,7 @@ curl -fsS "http://127.0.0.1:${ROUTER_PORT}/health" >"${TMP_ROOT}/router-health.j
 jq -e '.routes == 1' "${TMP_ROOT}/router-health.json" >/dev/null || die "router health failed"
 assert_decoy_active
 scoped_cli router probe "${SB}" | tee "${TMP_ROOT}/router-probe.log"
-grep -Fq 'OK: inference.local -> router -> probe response received' "${TMP_ROOT}/router-probe.log" || die "router probe failed"
+grep -Fq 'OK: sandbox -> host-local router -> probe response received' "${TMP_ROOT}/router-probe.log" || die "router probe failed"
 assert_decoy_active
 assert_manifest_binary_hash
 
@@ -438,7 +436,7 @@ GATEWAY_DESTROYED=1
 
 [[ ! -e "${MANIFEST}" ]] || die "manifest remains after destroy"
 [[ ! -d "${NEMOCUA_DIR}/openshell/gateway" ]] || die "gateway state remains after destroy"
-[[ -d "${NEMOCUA_DIR}/openshell/v0.0.106" ]] || die "pinned cache was not retained"
+[[ -d "${NEMOCUA_DIR}/openshell/v0.1.4" ]] || die "pinned cache was not retained"
 if [[ -s "${SANDBOX_REGISTRY}" ]] && grep -Eq '^[[:space:]]*-[[:space:]]+id:' "${SANDBOX_REGISTRY}"; then
     die "sandbox registry was not cleared"
 fi

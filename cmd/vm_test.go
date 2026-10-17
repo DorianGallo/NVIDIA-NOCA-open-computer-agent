@@ -10,7 +10,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
+	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -20,7 +23,10 @@ import (
 	"github.com/NVIDIA/NemoCUA/internal/config"
 	"github.com/NVIDIA/NemoCUA/internal/openshell"
 	"github.com/NVIDIA/NemoCUA/internal/sandbox"
+	"github.com/NVIDIA/NemoCUA/internal/sandboxcfg"
+	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
 	"github.com/NVIDIA/NemoCUA/internal/vm"
+	"go.yaml.in/yaml/v3"
 )
 
 func TestVMCreateUsesConfiguredServicesVersion(t *testing.T) {
@@ -969,18 +975,26 @@ func TestNewVMManagerUsesConfiguredServicePackageEndpoints(t *testing.T) {
 func TestNewVMManagerResetsSandboxThroughManagedManifestScope(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	stubManagedGatewayManifest(t)
-	if err := sandbox.NewStore(config.SandboxesPath()).UpsertSandbox(sandbox.Record{ID: "sbx-linked", Mode: "managed", Workspace: "other"}); err != nil {
+	if err := sandbox.NewStore(config.SandboxesPath()).UpsertSandbox(sandbox.Record{ID: "sbx-linked", AgentRuntime: sandboxpkg.RuntimeNative, Mode: "managed", Workspace: "other", LinkedVM: "vm-alpha", LinkedVMHost: "10.0.0.10"}); err != nil {
 		t.Fatal(err)
 	}
 	originalResolve := resolveGatewayRuntime
 	t.Cleanup(func() { resolveGatewayRuntime = originalResolve })
-	fake := &fakeGatewayRuntime{result: openshell.Result{Stdout: "base_host = \"services-vm\"\n"}}
+	fake := &fakeGatewayRuntime{runFn: func(args []string) (openshell.Result, error) {
+		if strings.Contains(strings.Join(args, " "), "policy get") {
+			return openshell.Result{Stdout: "version: 1\nnetwork_policies: {}\n"}, nil
+		}
+		return openshell.Result{Stdout: "base_host = \"services-vm\"\n"}, nil
+	}}
 	resolveGatewayRuntime = func(io.Writer) (gatewayCommandRunner, error) { return fake, nil }
 	manager, ok := newVMManager().(*vm.Manager)
 	if !ok {
 		t.Fatalf("newVMManager() = %T", newVMManager())
 	}
-	if err := manager.ResetSandboxBaseHost(t.Context(), "sbx-linked"); err != nil {
+	if err := manager.Store.Upsert(vm.Record{ID: "vm-alpha", Address: "10.0.0.10", ServiceTransport: vm.ServiceTransportHTTPS}); err != nil {
+		t.Fatal(err)
+	}
+	if err := manager.UnlinkSandbox(t.Context(), "sbx-linked"); err != nil {
 		t.Fatal(err)
 	}
 	wantPrefix := []string{"--gateway", "nemocua-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "other"}
@@ -991,6 +1005,132 @@ func TestNewVMManagerResetsSandboxThroughManagedManifestScope(t *testing.T) {
 		if len(args) < len(wantPrefix) || strings.Join(args[:len(wantPrefix)], "\x00") != strings.Join(wantPrefix, "\x00") {
 			t.Fatalf("unscoped VM cleanup call = %#v", args)
 		}
+	}
+}
+
+func TestVMRemovalUnlinksConfigAndPolicyForEveryRuntime(t *testing.T) {
+	for _, agentRuntime := range []string{sandboxpkg.RuntimeNative, "lite", sandboxpkg.RuntimeCodex} {
+		for _, operation := range []string{"remove", "destroy", "policy failure"} {
+			t.Run(agentRuntime+"/"+operation, func(t *testing.T) {
+				manager, runtime := vmRemovalFixture(t, agentRuntime, operation == "policy failure")
+				var err error
+				if operation == "destroy" {
+					err = manager.Destroy(t.Context(), "vm-a")
+				} else {
+					err = manager.Remove(t.Context(), "vm-a")
+				}
+				assertVMRemoval(t, manager, runtime, err)
+			})
+		}
+	}
+}
+
+type vmRemovalRuntime struct {
+	path, policy, oldPolicy string
+	failPolicy, failed      bool
+	primary                 error
+}
+
+func (r *vmRemovalRuntime) run(args []string) (openshell.Result, error) {
+	if i := slices.Index(args, "policy"); i >= 0 {
+		if args[i+1] == "get" {
+			return openshell.Result{Stdout: r.policy}, nil
+		}
+		data, err := os.ReadFile(args[slices.Index(args, "--policy")+1])
+		if err != nil {
+			return openshell.Result{}, err
+		}
+		r.policy = string(data)
+		if r.failPolicy && !r.failed {
+			r.failed = true
+			return openshell.Result{}, r.primary
+		}
+		return openshell.Result{}, nil
+	}
+	if slices.Contains(args, "upload") {
+		return openshell.Result{}, nil
+	}
+	script := strings.ReplaceAll(args[len(args)-1], sandboxcfg.ConfigPath, r.path)
+	out, err := exec.Command("sh", "-c", script).CombinedOutput()
+	return openshell.Result{Stdout: string(out)}, err
+}
+
+func vmRemovalFixture(t *testing.T, agentRuntime string, failPolicy bool) (*vm.Manager, *vmRemovalRuntime) {
+	t.Helper()
+	t.Setenv("HOME", t.TempDir())
+	stubManagedGatewayManifest(t)
+	lite := agentRuntime == "lite"
+	if lite {
+		agentRuntime = sandboxpkg.RuntimeNative
+	}
+	store := sandbox.NewStore(config.SandboxesPath())
+	if err := store.UpsertSandbox(sandbox.Record{ID: "linked", Mode: "managed", AgentRuntime: agentRuntime, Lite: lite, LinkedVM: "vm-a", LinkedVMHost: "10.0.0.10", LinkedAt: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	files, err := sandboxpkg.EmbeddedFiles(sandboxpkg.PackageConfig{AgentRuntime: agentRuntime})
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "config.toml")
+	caKey := "ca_file"
+	linked := strings.Replace(files["config.toml"], `base_host = "services-vm"`, "base_host = \"10.0.0.10\"\nauth_header = \"Authorization\"\nauth_token = \"secret\"\n"+caKey+" = \""+sandboxcfg.ServiceTLSCAPath+"\"", 1)
+	if err := os.WriteFile(path, []byte(linked), 0o640); err != nil {
+		t.Fatal(err)
+	}
+	policy := "version: 1\nnetwork_policies:\n  nemocua_vm_services:\n    endpoints:\n      - host: 10.0.0.10\n        port: 8000\n  nemocua_router:\n    endpoints:\n      - host: host.openshell.internal\n        port: 8090\n  custom:\n    endpoints:\n      - host: example.com\n        port: 443\n"
+	runtime := &vmRemovalRuntime{path: path, policy: policy, oldPolicy: policy, failPolicy: failPolicy, primary: errors.New("policy activation failed")}
+	fake := &fakeGatewayRuntime{runFn: runtime.run}
+	originalResolve := resolveGatewayRuntime
+	t.Cleanup(func() { resolveGatewayRuntime = originalResolve })
+	resolveGatewayRuntime = func(io.Writer) (gatewayCommandRunner, error) { return fake, nil }
+	manager := newVMManager().(*vm.Manager)
+	if err := manager.Store.Upsert(vm.Record{ID: "vm-a", Kind: vm.KindBYOVM, Address: "10.0.0.10", ServiceTransport: vm.ServiceTransportHTTPS, ServiceAuthToken: "secret"}); err != nil {
+		t.Fatal(err)
+	}
+	return manager, runtime
+}
+
+func assertVMRemoval(t *testing.T, manager *vm.Manager, runtime *vmRemovalRuntime, removalErr error) {
+	t.Helper()
+	data, err := os.ReadFile(runtime.path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	record, err := sandbox.NewStore(config.SandboxesPath()).GetSandbox("linked")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, vmErr := manager.Store.Get("vm-a")
+	if runtime.failPolicy {
+		if !errors.Is(removalErr, runtime.primary) || vmErr != nil || record.LinkedVM != "vm-a" || runtime.policy != runtime.oldPolicy || !strings.Contains(string(data), `base_host = "10.0.0.10"`) || !strings.Contains(string(data), `auth_token = "secret"`) {
+			t.Fatalf("failed removal did not recover: err=%v, vm=%v, record=%+v, config=%s, policy=%s", removalErr, vmErr, record, data, runtime.policy)
+		}
+		return
+	}
+	if removalErr != nil || vmErr == nil || record.LinkedVM != "" || record.LinkedVMHost != "" || !record.LinkedAt.IsZero() {
+		t.Fatalf("incomplete removal: err=%v, vm=%v, record=%+v", removalErr, vmErr, record)
+	}
+	assertRemovedVMConfigAndPolicy(t, string(data), runtime.policy)
+}
+
+func assertRemovedVMConfigAndPolicy(t *testing.T, data, policy string) {
+	t.Helper()
+	for _, stale := range []string{"10.0.0.10", "auth_token", "auth_header", "ca_file"} {
+		if strings.Contains(data, stale) {
+			t.Fatalf("retained %s in config: %s", stale, data)
+		}
+	}
+	if !strings.Contains(data, `base_host = "services-vm"`) || !strings.Contains(data, "http://host.openshell.internal:8090/v1") {
+		t.Fatalf("wrong service/inference configuration: %s", data)
+	}
+	var parsed struct {
+		NetworkPolicies map[string]any `yaml:"network_policies"`
+	}
+	if err := yaml.Unmarshal([]byte(policy), &parsed); err != nil {
+		t.Fatal(err)
+	}
+	if len(parsed.NetworkPolicies) != 2 || parsed.NetworkPolicies["nemocua_router"] == nil || parsed.NetworkPolicies["custom"] == nil {
+		t.Fatalf("wrong remaining policy: %s", policy)
 	}
 }
 

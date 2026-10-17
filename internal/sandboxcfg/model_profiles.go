@@ -6,18 +6,16 @@ package sandboxcfg
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
-	"encoding/base64"
 	"fmt"
-	"net/url"
 	"sort"
 	"strings"
 
+	"github.com/NVIDIA/NemoCUA/internal/inferenceendpoint"
 	"github.com/pelletier/go-toml/v2"
 	"github.com/pelletier/go-toml/v2/unstable"
 )
 
-// RewriteModelProfiles resolves only gateway-backed models. Direct endpoints and
+// RewriteModelProfiles resolves only managed router-backed models. Direct endpoints and
 // all user model parameters retain their values. A repeated sync is a no-op.
 func RewriteModelProfiles(data []byte, profiles map[string]string) ([]byte, error) {
 	var config map[string]any
@@ -32,8 +30,7 @@ func RewriteModelProfiles(data []byte, profiles map[string]string) ([]byte, erro
 			continue
 		}
 		base, _ := model["base_url"].(string)
-		endpoint, err := url.Parse(base)
-		if err != nil || endpoint.Hostname() != "inference.local" {
+		if strings.TrimSuffix(base, "/") != inferenceendpoint.BaseURL {
 			continue
 		}
 		alias, _ := model["model"].(string)
@@ -198,22 +195,7 @@ func SyncModelProfiles(ctx context.Context, runtime CommandRunner, target string
 	if string(updated) == string(data) {
 		return nil
 	}
-	// Replace atomically, preserve permissions, and reject concurrent config edits.
-	const script = `import base64,hashlib,os,sys,tempfile
-from pathlib import Path
-p=Path(sys.argv[1])
-if hashlib.sha256(p.read_bytes()).hexdigest()!=sys.argv[2]:
-    raise SystemExit("agent config changed during profile synchronization")
-fd,name=tempfile.mkstemp(dir=p.parent)
-try:
-    os.fchmod(fd,p.stat().st_mode & 0o777)
-    with os.fdopen(fd,"wb") as f: f.write(base64.b64decode(sys.argv[3]))
-    os.replace(name,p)
-finally:
-    if os.path.exists(name): os.unlink(name)
-`
-	_, err = runtime.Run(ctx, "sandbox", "exec", "-n", target, "--no-tty", "--timeout", "10", "--", "python3", "-c", script, ConfigPath, fmt.Sprintf("%x", sha256.Sum256(data)), base64.StdEncoding.EncodeToString(updated))
-	if err != nil {
+	if err := replaceSandboxConfig(ctx, runtime, target, ConfigPath, data, updated); err != nil {
 		return fmt.Errorf("sync agent model profiles: %w", err)
 	}
 	return nil

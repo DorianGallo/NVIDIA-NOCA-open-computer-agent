@@ -13,7 +13,7 @@ copied from the agent's `cosign-container` worktree. No private key is included.
 The CLI does not load a verification key from the current directory or registry.
 Changing the trust key requires a reviewed CLI update.
 
-Before OpenShell builds or starts a new native-agent sandbox, the CLI:
+Before the CLI builds an image and asks OpenShell to start a new native-agent sandbox, the CLI:
 
 1. Applies the existing image pull policy and prepares registry credentials when needed.
 2. Reads the selected image's repository manifest digest from Docker. A Docker image ID is not a manifest digest.
@@ -101,10 +101,29 @@ native configuration and CLI compatibility checks still run. The image must
 support the native `list` command and pass the packaged config check.
 
 Lite sandboxes use the native image and are verified the same way.
-Codex images are outside this agent-key check; their existing runtime and image
-selection are unchanged. Existing sandboxes are not
+Codex images are outside this agent-key check. This is an explicit NeMoCUA
+verification policy, not a Docker or OpenShell requirement: `verifyAgentBaseImage`
+returns before calling Cosign whenever the selected runtime is not `native`.
+`--codex` selects `codex`; `--lite` selects `native`. This exemption predates the
+OpenShell v0.1.4 migration. An explicit Codex image digest pins its contents but
+does not authenticate its publisher. See the [Codex documentation](../hosted_docs/docs/docs/codex.md)
+for the supported image and runtime configuration. Existing sandboxes are not
 retroactively verified or migrated. Create a replacement sandbox to use the
 signed native image.
+
+The native/Lite verification is equivalent to this command, with the public key
+extracted from the CLI's embedded asset and the image resolved to its manifest digest:
+
+```text
+COSIGN_REPOSITORY=<image-repository>/signatures
+cosign verify --key <embedded-public-key-file> \
+  --new-bundle-format=false --insecure-ignore-tlog \
+  <image-repository>@sha256:<selected-manifest-digest>
+```
+
+After Cosign succeeds, NeMoCUA also checks its returned claims: signature type,
+manifest digest, and repository identity must match the selected image or its
+approved upstream identity. The build then uses that exact verified digest.
 
 ## Validation
 

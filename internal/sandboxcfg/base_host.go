@@ -17,43 +17,16 @@ const (
 	ServiceTLSCAPath          = "/app/config/nemocua-service-ca.pem"
 )
 
-type ToolServerTransport struct {
-	ComputerUseScheme string
-	BrowserUseScheme  string
-	TerminalUseScheme string
-	TLSCAFile         string
-	NativeServices    bool
-}
-
 type CommandRunner interface {
 	Run(context.Context, ...string) (openshell.Result, error)
 }
 
-func SetSandboxToolServers(ctx context.Context, runtime CommandRunner, sandboxID, host, authHeader, authToken string) error {
-	return SetSandboxToolServersWithTransport(ctx, runtime, sandboxID, host, authHeader, authToken, ToolServerTransport{
-		ComputerUseScheme: "https",
-		BrowserUseScheme:  "https",
-		TerminalUseScheme: "https",
-	})
-}
-
-func SetSandboxToolServersWithTransport(ctx context.Context, runtime CommandRunner, sandboxID, host, authHeader, authToken string, transport ToolServerTransport) error {
+func SetSandboxServices(ctx context.Context, runtime CommandRunner, sandboxID, host, authHeader, authToken, caFile string) error {
 	if runtime == nil {
 		return fmt.Errorf("sandbox runtime is required")
 	}
-	script := BuildToolServersRewriteScriptWithTransport(host, authHeader, authToken, transport)
-	if transport.NativeServices {
-		script = BuildNativeServicesRewriteScript(host, authHeader, authToken, transport.TLSCAFile)
-	}
-	result, err := runtime.Run(
-		ctx,
-		"sandbox", "exec",
-		"-n", sandboxID,
-		"--no-tty",
-		"--timeout", "10",
-		"--",
-		"sh", "-lc", script,
-	)
+	script := BuildNativeServicesRewriteScript(host, authHeader, authToken, caFile)
+	result, err := runtime.Run(ctx, "sandbox", "exec", "-n", sandboxID, "--no-tty", "--timeout", "10", "--", "sh", "-lc", script)
 	if err != nil {
 		return fmt.Errorf("rewrite sandbox config for %s: %w", sandboxID, err)
 	}
@@ -87,38 +60,8 @@ func SetSandboxParserEnabled(ctx context.Context, runtime CommandRunner, sandbox
 	return nil
 }
 
-func BuildToolServersRewriteScript(host, authHeader, authToken string) string {
-	return BuildToolServersRewriteScriptWithTransport(host, authHeader, authToken, ToolServerTransport{
-		ComputerUseScheme: "https",
-		BrowserUseScheme:  "https",
-		TerminalUseScheme: "https",
-	})
-}
-
-func BuildToolServersRewriteScriptWithTransport(host, authHeader, authToken string, transport ToolServerTransport) string {
-	if strings.TrimSpace(transport.ComputerUseScheme) == "" {
-		transport.ComputerUseScheme = "https"
-	}
-	if strings.TrimSpace(transport.BrowserUseScheme) == "" {
-		transport.BrowserUseScheme = "https"
-	}
-	if strings.TrimSpace(transport.TerminalUseScheme) == "" {
-		transport.TerminalUseScheme = "https"
-	}
-	quotedHost := shellQuote(host)
-	quotedAuthHeader := shellQuote(authHeader)
-	quotedAuthToken := shellQuote(authToken)
-	quotedComputerScheme := shellQuote(transport.ComputerUseScheme)
-	quotedBrowserScheme := shellQuote(transport.BrowserUseScheme)
-	quotedTerminalScheme := shellQuote(transport.TerminalUseScheme)
-	quotedCAFile := shellQuote(transport.TLSCAFile)
-	quotedPath := shellQuote(ConfigPath)
-	return fmt.Sprintf(`set -eu; config=%s; tmp=$(mktemp); awk -v host=%s -v auth_header=%s -v auth_token=%s -v computer_scheme=%s -v browser_scheme=%s -v terminal_scheme=%s -v ca_file=%s 'BEGIN { in_tool_servers=0; updated=0; wrote_auth=0 } function write_transport() { print "base_host = \"" host "\""; print "computer_use_scheme = \"" computer_scheme "\""; print "browser_use_scheme = \"" browser_scheme "\""; print "terminal_use_scheme = \"" terminal_scheme "\""; if (ca_file != "") print "tls_ca_file = \"" ca_file "\"" } function write_auth() { if (auth_token != "") { print "auth_header = \"" auth_header "\""; print "auth_token = \"" auth_token "\"" }; wrote_auth=1 } /^\[/ { if (in_tool_servers && !wrote_auth) write_auth(); in_tool_servers = ($0 == "[tool_servers]") } { if (in_tool_servers && $0 ~ /^base_host[[:space:]]*=/) { write_transport(); updated=1; next } if (in_tool_servers && $0 ~ /^(computer_use_scheme|browser_use_scheme|terminal_use_scheme|tls_ca_file|auth_header|auth_token)[[:space:]]*=/) next; if (in_tool_servers && !wrote_auth && $0 ~ /^[[:space:]]*$/) write_auth(); print } END { if (!updated) exit 11; if (in_tool_servers && !wrote_auth) write_auth() }' "$config" > "$tmp"; mv "$tmp" "$config"; grep '^base_host = ' "$config"`, quotedPath, quotedHost, quotedAuthHeader, quotedAuthToken, quotedComputerScheme, quotedBrowserScheme, quotedTerminalScheme, quotedCAFile)
-}
-
 func BuildParserEnabledRewriteScript(enabled bool) string {
-	quotedPath := shellQuote(ConfigPath)
-	return fmt.Sprintf(`set -eu; config=%s; tmp=$(mktemp); awk -v enabled=%t 'BEGIN { in_parser=0; section_found=0; updated=0 } /^\[/ { if (in_parser && !updated) { print "enabled = " enabled; updated=1 } in_parser = ($0 == "[parser]"); if (in_parser) section_found=1 } { if (in_parser && $0 ~ /^enabled[[:space:]]*=/) { print "enabled = " enabled; updated=1; next } print } END { if (!section_found) { print ""; print "[parser]"; print "enabled = " enabled } else if (in_parser && !updated) { print "enabled = " enabled } }' "$config" > "$tmp"; mv "$tmp" "$config"; awk 'BEGIN { in_parser=0 } /^\[/ { in_parser = ($0 == "[parser]") } in_parser && /^enabled[[:space:]]*=/ { print; exit }' "$config"`, quotedPath, enabled)
+	return lockedConfigRewrite(fmt.Sprintf(`awk -v enabled=%t 'BEGIN { in_parser=0; section_found=0; updated=0 } /^\[/ { if (in_parser && !updated) { print "enabled = " enabled; updated=1 } in_parser = ($0 == "[parser]"); if (in_parser) section_found=1 } { if (in_parser && $0 ~ /^enabled[[:space:]]*=/) { print "enabled = " enabled; updated=1; next } print } END { if (!section_found) { print ""; print "[parser]"; print "enabled = " enabled } else if (in_parser && !updated) { print "enabled = " enabled } }' "$NEMOCUA_CONFIG"`, enabled), fmt.Sprintf("enabled = %t", enabled))
 }
 
 func BuildNativeServicesRewriteScript(host, authHeader, authToken, caFile string) string {
@@ -127,8 +70,8 @@ func BuildNativeServicesRewriteScript(host, authHeader, authToken, caFile string
 in_services && /^(base_host|auth_header|auth_token|ca_file)[[:space:]]*=/ { next }
 { print }
 END { if (!found) exit 11 }`
-	return fmt.Sprintf(`set -eu; config=%s; tmp=$(mktemp); NC_HOST=%s NC_HEADER=%s NC_TOKEN=%s NC_CA=%s awk %s "$config" > "$tmp"; mv "$tmp" "$config"; grep '^base_host = ' "$config"`,
-		shellQuote(ConfigPath), shellQuote(host), shellQuote(authHeader), shellQuote(authToken), shellQuote(caFile), shellQuote(program))
+	return lockedConfigRewrite(fmt.Sprintf(`NC_HOST=%s NC_HEADER=%s NC_TOKEN=%s NC_CA=%s awk %s "$NEMOCUA_CONFIG"`,
+		shellQuote(host), shellQuote(authHeader), shellQuote(authToken), shellQuote(caFile), shellQuote(program)), fmt.Sprintf(`base_host = "%s"`, host))
 }
 
 func shellQuote(value string) string {

@@ -7,7 +7,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"strings"
 
 	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
@@ -22,6 +21,9 @@ const (
 
 // nativeLite runs one of the native agent's lite-* commands.
 func (c *Client) nativeLite(ctx context.Context, target string, timeout int, args ...string) (json.RawMessage, error) {
+	if c.AgentRuntime != sandboxpkg.RuntimeNative {
+		return nil, errors.New("lite commands require a current native-agent Lite sandbox; recreate with nemocua sandbox create --lite")
+	}
 	result, err := c.nativeExec(ctx, target, timeout, "", args...)
 	var native *nativeError
 	// Only an unknown lite-* command means the image predates Lite; other argument
@@ -33,21 +35,4 @@ func (c *Client) nativeLite(ctx context.Context, target string, timeout int, arg
 		return nil, err
 	}
 	return json.RawMessage(result.Stdout), nil
-}
-
-// legacyLite runs the NeMoCUA agent's run_lite.py in sandboxes created before
-// Lite moved to the native agent. Such sandboxes are deprecated.
-func (c *Client) legacyLite(ctx context.Context, target string, args ...string) (json.RawMessage, error) {
-	if c.AgentRuntime == sandboxpkg.RuntimeCodex {
-		return nil, nativeUnsupported("Lite commands")
-	}
-	result, err := c.Runtime.Run(ctx, liteExecArgs(target, args...)...)
-	if err != nil {
-		return nil, err
-	}
-	return json.RawMessage(strings.TrimSpace(result.Stdout)), nil
-}
-
-func errLegacyLite(command string) error {
-	return fmt.Errorf("%s requires a Lite sandbox on the native agent; recreate this legacy sandbox with `nemocua sandbox create --lite`", command)
 }

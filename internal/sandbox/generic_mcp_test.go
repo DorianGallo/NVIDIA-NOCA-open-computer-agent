@@ -121,11 +121,20 @@ func TestMCPPolicyIncludesEveryResolvedAddressWithStableOrder(t *testing.T) {
 	}
 }
 
-func TestMCPHostAliasRetainsBothFamiliesFromSandboxResolver(t *testing.T) {
-	runtime := newLocalMCPSyncRuntime(t, "dual", "")
-	runtime.resolvedIP = "fd00::2\n192.168.5.2\n192.168.5.2\n"
-	got, err := (&Manager{Runtime: runtime}).resolveMCPHostIPs(t.Context(), "dual", localmcp.NetworkEndpoint{Host: localMCPHost, Port: 8091})
-	if err != nil || !reflect.DeepEqual(got, []string{"192.168.5.2", "fd00::2"}) {
-		t.Fatalf("addresses=%v, error=%v", got, err)
+func TestMCPHostAliasNeverPinsSyntheticWorkloadDNS(t *testing.T) {
+	manager := &Manager{LookupMCPHost: func(context.Context, string) ([]netip.Addr, error) {
+		t.Fatal("host alias must not use CLI DNS")
+		return nil, nil
+	}}
+	endpoints, err := manager.resolveLocalMCPEndpoints(t.Context(), "sandbox", []localmcp.NetworkEndpoint{{Host: localMCPHost, Port: 8091, AllowedIPs: []string{"198.18.0.1"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(endpoints[0].AllowedIPs) != 0 {
+		t.Fatal("synthetic IP pin retained")
+	}
+	data, _, err := patchLocalMCPPolicy([]byte("version: 1\nnetwork_policies: {}\n"), endpoints, "")
+	if err != nil || strings.Contains(string(data), "allowed_ips") {
+		t.Fatalf("host policy = %s, %v", data, err)
 	}
 }

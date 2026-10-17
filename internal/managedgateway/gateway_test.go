@@ -99,6 +99,9 @@ func TestStopReconcilesStoppedManifestAgainstActualService(t *testing.T) {
 		ServiceController: inspector,
 		ProcessInspector:  inspector,
 		RunCommand: func(_ context.Context, name string, args, _ []string) ([]byte, error) {
+			if out, ok := gatewayReadCommandFixture(name, args); ok {
+				return out, nil
+			}
 			called++
 			if name != "launchctl" || strings.Join(args, " ") != "bootout gui/501/"+manifest.ServiceIdentity {
 				t.Fatalf("unexpected stop command: %s %s", name, strings.Join(args, " "))
@@ -124,7 +127,10 @@ func TestStopAlreadyActuallyStoppedIsIdempotent(t *testing.T) {
 	manifest.Lifecycle = LifecycleStopped
 	called := false
 	inspector := &fakeStateInspector{alive: map[int]bool{}, processes: map[int]ProcessState{}}
-	manager := Manager{GOOS: "darwin", ServiceController: inspector, ProcessInspector: inspector, RunCommand: func(context.Context, string, []string, []string) ([]byte, error) {
+	manager := Manager{GOOS: "darwin", ServiceController: inspector, ProcessInspector: inspector, RunCommand: func(_ context.Context, command string, commandArgs, _ []string) ([]byte, error) {
+		if out, ok := gatewayReadCommandFixture(command, commandArgs); ok {
+			return out, nil
+		}
 		called = true
 		return nil, nil
 	}}
@@ -197,6 +203,9 @@ func newStandaloneFallbackTestManager(t *testing.T, manifest *Manifest) (*Manage
 		GOOS: "linux", ServiceController: inspector, ProcessInspector: inspector,
 		ensureCredentials: func(context.Context, Manifest) error { return nil },
 		RunCommand: func(_ context.Context, name string, args, _ []string) ([]byte, error) {
+			if out, ok := gatewayReadCommandFixture(name, args); ok {
+				return out, nil
+			}
 			if name != "systemctl" || strings.Join(args, " ") != "--user daemon-reload" {
 				t.Fatalf("unexpected command: %s %s", name, strings.Join(args, " "))
 			}
@@ -447,6 +456,9 @@ func TestNewOwnedPersistsProvisioningManifestBeforeCredentialGeneration(t *testi
 		GOOS: "darwin",
 		UID:  501,
 		RunCommand: func(_ context.Context, name string, args, _ []string) ([]byte, error) {
+			if out, ok := gatewayReadCommandFixture(name, args); ok {
+				return out, nil
+			}
 			if name == "docker" && reflect.DeepEqual(args, []string{"info", "--format", "{{.Architecture}}"}) {
 				return []byte("arm64\n"), nil
 			}
@@ -539,6 +551,9 @@ func artifactInterruptionManager(inspector *fakeStateInspector) Manager {
 		ProcessInspector:  inspector,
 		ensureCredentials: func(context.Context, Manifest) error { return nil },
 		RunCommand: func(_ context.Context, name string, args, _ []string) ([]byte, error) {
+			if out, ok := gatewayReadCommandFixture(name, args); ok {
+				return out, nil
+			}
 			if name == "docker" && reflect.DeepEqual(args, []string{"info", "--format", "{{.Architecture}}"}) {
 				return []byte("arm64\n"), nil
 			}
@@ -606,7 +621,10 @@ func TestPreflightNewRefusesManifestlessGatewayStateWithoutMutation(t *testing.T
 	}
 	mutated := false
 	inspector := &fakeStateInspector{alive: map[int]bool{}}
-	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector, RunCommand: func(context.Context, string, []string, []string) ([]byte, error) {
+	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector, RunCommand: func(_ context.Context, command string, commandArgs, _ []string) ([]byte, error) {
+		if out, ok := gatewayReadCommandFixture(command, commandArgs); ok {
+			return out, nil
+		}
 		mutated = true
 		return nil, nil
 	}}
@@ -688,6 +706,9 @@ func TestLaunchdInventoryIncludesUnloadedManagedDefinition(t *testing.T) {
 		t.Fatal(err)
 	}
 	inspector := systemStateInspector{goos: "darwin", run: func(_ context.Context, name string, args, _ []string) ([]byte, error) {
+		if out, ok := gatewayReadCommandFixture(name, args); ok {
+			return out, nil
+		}
 		if name != "launchctl" || !reflect.DeepEqual(args, []string{"list"}) {
 			t.Fatalf("unexpected command: %s %v", name, args)
 		}
@@ -708,7 +729,10 @@ func TestLaunchdInventoryIncludesUnloadedManagedDefinition(t *testing.T) {
 
 func TestSystemdInventoryFallsBackOnlyWhenUserManagerIsUnavailable(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	unavailable := systemStateInspector{goos: "linux", run: func(context.Context, string, []string, []string) ([]byte, error) {
+	unavailable := systemStateInspector{goos: "linux", run: func(_ context.Context, command string, commandArgs, _ []string) ([]byte, error) {
+		if out, ok := gatewayReadCommandFixture(command, commandArgs); ok {
+			return out, nil
+		}
 		return nil, errors.New("Failed to connect to bus: No medium found")
 	}}
 	services, err := unavailable.Services(context.Background(), "systemd-user", 1000)
@@ -716,7 +740,10 @@ func TestSystemdInventoryFallsBackOnlyWhenUserManagerIsUnavailable(t *testing.T)
 		t.Fatalf("unavailable systemd inventory = %#v, %v", services, err)
 	}
 
-	broken := systemStateInspector{goos: "linux", run: func(context.Context, string, []string, []string) ([]byte, error) {
+	broken := systemStateInspector{goos: "linux", run: func(_ context.Context, command string, commandArgs, _ []string) ([]byte, error) {
+		if out, ok := gatewayReadCommandFixture(command, commandArgs); ok {
+			return out, nil
+		}
 		return nil, errors.New("permission denied")
 	}}
 	if _, err := broken.Services(context.Background(), "systemd-user", 1000); err == nil || !strings.Contains(err.Error(), "permission denied") {
@@ -724,96 +751,37 @@ func TestSystemdInventoryFallsBackOnlyWhenUserManagerIsUnavailable(t *testing.T)
 	}
 }
 
-func TestPrepareMigratesVerifiedLegacyServiceBeforeWritingSchema2(t *testing.T) {
+func TestPrepareRejectsUnsupportedManifestSchemaWithoutMutation(t *testing.T) {
 	manifest := testOwnedManifest(t, "darwin")
-	root, err := canonicalGatewayRoot(false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	legacyIdentity := "com.nvidia.nemocua.openshell.legacy123456"
-	legacyFile := filepath.Join(root, "service", legacyIdentity+".plist")
-	if err := os.WriteFile(legacyFile, []byte("legacy"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	legacyLink := filepath.Join(os.Getenv("HOME"), "Library", "LaunchAgents", legacyIdentity+".plist")
-	if err := os.MkdirAll(filepath.Dir(legacyLink), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Symlink(legacyFile, legacyLink); err != nil {
-		t.Fatal(err)
-	}
-	manifest.SchemaVersion = LegacySchemaVersion
-	manifest.ServiceIdentity = legacyIdentity
-	manifest.ServiceFile = legacyFile
-	manifest.ServiceFileHash = ""
-	manifest.DatabasePath = ""
-	manifest.GatewayRootHash = ""
-	manifest.Lifecycle = LifecycleRunning
-	databasePath := filepath.Join(manifest.DataDir, "openshell.db")
-	state := ServiceState{Manager: "launchd", Identity: legacyIdentity, UID: 501, Loaded: true, Running: true, PID: 5101, Program: manifest.GatewayBinary, ServiceFile: legacyFile, Environment: expectedServiceEnvironment(manifest, databasePath)}
-	inspector := &fakeStateInspector{services: []ServiceState{state}, users: []int{5101}, listeners: []int{5101}, alive: map[int]bool{5101: true}}
-	stopCalls := 0
-	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector, RunCommand: func(_ context.Context, name string, args, _ []string) ([]byte, error) {
-		stopCalls++
-		if name != "launchctl" || strings.Join(args, " ") != "bootout gui/501/"+legacyIdentity {
-			t.Fatalf("unexpected migration command: %s %s", name, strings.Join(args, " "))
+	manifest.SchemaVersion = 2
+	before := manifest
+	manager := Manager{RunCommand: func(_ context.Context, command string, commandArgs, _ []string) ([]byte, error) {
+		if out, ok := gatewayReadCommandFixture(command, commandArgs); ok {
+			return out, nil
 		}
-		inspector.services = nil
-		inspector.users = nil
-		inspector.alive[5101] = false
-		inspector.listeners = nil
+		t.Fatal("unsupported manifest must not trigger migration commands")
 		return nil, nil
 	}}
-	if err := manager.Prepare(context.Background(), &manifest); err != nil {
-		t.Fatal(err)
+	if err := manager.Prepare(t.Context(), &manifest); err == nil || !strings.Contains(err.Error(), "fresh gateway") {
+		t.Fatalf("Prepare() = %v", err)
 	}
-	if stopCalls != 1 || manifest.SchemaVersion != SchemaVersion || manifest.Lifecycle != LifecycleStopped {
-		t.Fatalf("migration result: calls=%d manifest=%+v", stopCalls, manifest)
-	}
-	if manifest.ServiceIdentity == legacyIdentity || manifest.ServiceIdentity != deterministicServiceIdentity("launchd", manifest.GatewayRootHash) {
-		t.Fatalf("migrated identity = %q", manifest.ServiceIdentity)
-	}
-	if manifest.DatabasePath != databasePath || !validHash(manifest.ServiceFileHash) {
-		t.Fatalf("migrated database/service hash = %q/%q", manifest.DatabasePath, manifest.ServiceFileHash)
-	}
-	if _, err := os.Lstat(legacyLink); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("legacy service link remains: %v", err)
+	if !reflect.DeepEqual(before, manifest) {
+		t.Fatal("rejected manifest was changed")
 	}
 }
 
-func TestFailedLegacyShutdownLeavesSchema1ManifestAndDatabaseIntact(t *testing.T) {
+func TestManifestSchemaOneStillRejectsOldOpenShellVersion(t *testing.T) {
 	manifest := testOwnedManifest(t, "darwin")
-	databasePath := filepath.Join(manifest.DataDir, "openshell.db")
-	if err := os.MkdirAll(manifest.DataDir, 0o700); err != nil {
-		t.Fatal(err)
+	data, err := marshalManifest(manifest)
+	if err != nil || !strings.HasPrefix(string(data), "schema_version: 1\n") {
+		t.Fatalf("manifest must serialize schema 1: %v", err)
 	}
-	if err := os.WriteFile(databasePath, []byte("sandbox-state"), 0o600); err != nil {
-		t.Fatal(err)
+	if !strings.Contains(renderTOML(manifest), "[openshell]\nversion = 2\n") {
+		t.Fatal("OpenShell TOML must retain its independent schema 2")
 	}
-	legacyIdentity := "com.nvidia.nemocua.openshell.legacyfailed"
-	manifest.SchemaVersion = LegacySchemaVersion
-	manifest.ServiceIdentity = legacyIdentity
-	manifest.ServiceFileHash = ""
-	manifest.DatabasePath = ""
-	manifest.GatewayRootHash = ""
-	manifest.Lifecycle = LifecycleRunning
-	state := serviceStateForManifest(manifest, 6101)
-	state.Identity = legacyIdentity
-	state.Environment = expectedServiceEnvironment(manifest, databasePath)
-	inspector := &fakeStateInspector{services: []ServiceState{state}, users: []int{6101}, listeners: []int{6101}, alive: map[int]bool{6101: true}}
-	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector, StopTimeout: 2 * time.Millisecond, PollInterval: time.Millisecond, RunCommand: func(context.Context, string, []string, []string) ([]byte, error) {
-		return nil, nil
-	}}
-	err := manager.Prepare(context.Background(), &manifest)
-	if err == nil || !strings.Contains(err.Error(), "did not release") {
-		t.Fatalf("Prepare() error = %v", err)
-	}
-	if manifest.SchemaVersion != LegacySchemaVersion || manifest.Lifecycle != LifecycleRunning {
-		t.Fatalf("failed migration changed manifest: %+v", manifest)
-	}
-	data, readErr := os.ReadFile(databasePath)
-	if readErr != nil || string(data) != "sandbox-state" {
-		t.Fatalf("database changed: %q, %v", data, readErr)
+	manifest.OpenShellVersion = "v0.0.106"
+	if err := manifest.Validate(); err == nil || !strings.Contains(err.Error(), "must use "+openshell.Version) {
+		t.Fatalf("old OpenShell version accepted under manifest schema 1: %v", err)
 	}
 }
 
@@ -823,7 +791,10 @@ func TestPrepareForeignDatabaseUserFailsBeforeServiceMutation(t *testing.T) {
 	nemoclaw.Identity = "com.nvidia.nemoclaw.openshell"
 	inspector := &fakeStateInspector{services: []ServiceState{nemoclaw}, users: []int{6201}, alive: map[int]bool{6201: true}}
 	mutated := false
-	manager := Manager{GOOS: "darwin", ServiceController: inspector, ProcessInspector: inspector, RunCommand: func(context.Context, string, []string, []string) ([]byte, error) {
+	manager := Manager{GOOS: "darwin", ServiceController: inspector, ProcessInspector: inspector, RunCommand: func(_ context.Context, command string, commandArgs, _ []string) ([]byte, error) {
+		if out, ok := gatewayReadCommandFixture(command, commandArgs); ok {
+			return out, nil
+		}
 		mutated = true
 		return nil, nil
 	}}
@@ -840,7 +811,10 @@ func TestPrepareForeignListenerFailsBeforeServiceMutation(t *testing.T) {
 	manifest := testOwnedManifest(t, "darwin")
 	inspector := &fakeStateInspector{listeners: []int{6301}, alive: map[int]bool{6301: true}}
 	mutated := false
-	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector, ensureCredentials: func(context.Context, Manifest) error { return nil }, RunCommand: func(context.Context, string, []string, []string) ([]byte, error) {
+	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector, ensureCredentials: func(context.Context, Manifest) error { return nil }, RunCommand: func(_ context.Context, command string, commandArgs, _ []string) ([]byte, error) {
+		if out, ok := gatewayReadCommandFixture(command, commandArgs); ok {
+			return out, nil
+		}
 		mutated = true
 		return nil, nil
 	}}
@@ -859,7 +833,10 @@ func TestPrepareRejectsServiceOwnedByDifferentUID(t *testing.T) {
 	state.UID = 777
 	inspector := &fakeStateInspector{services: []ServiceState{state}, users: []int{6351}, listeners: []int{6351}, alive: map[int]bool{6351: true}}
 	mutated := false
-	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector, ensureCredentials: func(context.Context, Manifest) error { return nil }, RunCommand: func(context.Context, string, []string, []string) ([]byte, error) {
+	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector, ensureCredentials: func(context.Context, Manifest) error { return nil }, RunCommand: func(_ context.Context, command string, commandArgs, _ []string) ([]byte, error) {
+		if out, ok := gatewayReadCommandFixture(command, commandArgs); ok {
+			return out, nil
+		}
 		mutated = true
 		return nil, nil
 	}}
@@ -872,36 +849,22 @@ func TestPrepareRejectsServiceOwnedByDifferentUID(t *testing.T) {
 	}
 }
 
-func TestPrepareStopsAllVerifiedLegacyServicesBeforeAllowingStart(t *testing.T) {
+func TestPrepareRejectsOldServiceIdentityWithoutStoppingIt(t *testing.T) {
 	manifest := testOwnedManifest(t, "darwin")
-	one := serviceStateForManifest(manifest, 6401)
-	one.Identity = "com.nvidia.nemocua.openshell.legacyone"
-	two := serviceStateForManifest(manifest, 6402)
-	two.Identity = "com.nvidia.nemocua.openshell.legacytwo"
-	inspector := &fakeStateInspector{services: []ServiceState{one, two}, users: []int{6401, 6402}, alive: map[int]bool{6401: true, 6402: true}}
-	var stopped []string
-	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector, RunCommand: func(_ context.Context, _ string, args, _ []string) ([]byte, error) {
-		identity := strings.TrimPrefix(args[len(args)-1], "gui/501/")
-		stopped = append(stopped, identity)
-		var remaining []ServiceState
-		var users []int
-		for _, service := range inspector.services {
-			if service.Identity == identity {
-				inspector.alive[service.PID] = false
-				continue
+	old := serviceStateForManifest(manifest, 6401)
+	old.Identity = "com.nvidia.nemocua.openshell.legacyone"
+	inspector := &fakeStateInspector{services: []ServiceState{old}, users: []int{6401}, alive: map[int]bool{6401: true}}
+	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector,
+		RunCommand: func(_ context.Context, command string, commandArgs, _ []string) ([]byte, error) {
+			if out, ok := gatewayReadCommandFixture(command, commandArgs); ok {
+				return out, nil
 			}
-			remaining = append(remaining, service)
-			users = append(users, service.PID)
-		}
-		inspector.services, inspector.users = remaining, users
-		return nil, nil
-	}}
-	if err := manager.Prepare(context.Background(), &manifest); err != nil {
-		t.Fatal(err)
+			t.Fatal("old service must not be adopted or stopped")
+			return nil, nil
+		},
 	}
-	want := []string{one.Identity, two.Identity}
-	if !reflect.DeepEqual(stopped, want) {
-		t.Fatalf("stopped services = %#v, want %#v", stopped, want)
+	if err := manager.Prepare(t.Context(), &manifest); err == nil {
+		t.Fatal("old service was accepted")
 	}
 }
 
@@ -910,7 +873,10 @@ func TestStopDoesNotPersistStoppedWhileProcessOrDatabaseLingers(t *testing.T) {
 	manifest.Lifecycle = LifecycleRunning
 	state := serviceStateForManifest(manifest, 7301)
 	inspector := &fakeStateInspector{services: []ServiceState{state}, users: []int{7301}, listeners: []int{7301}, alive: map[int]bool{7301: true}}
-	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector, StopTimeout: 2 * time.Millisecond, PollInterval: time.Millisecond, RunCommand: func(context.Context, string, []string, []string) ([]byte, error) {
+	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector, StopTimeout: 2 * time.Millisecond, PollInterval: time.Millisecond, RunCommand: func(_ context.Context, command string, commandArgs, _ []string) ([]byte, error) {
+		if out, ok := gatewayReadCommandFixture(command, commandArgs); ok {
+			return out, nil
+		}
 		return nil, nil
 	}}
 	err := manager.Stop(context.Background(), &manifest)
@@ -934,7 +900,10 @@ func TestStopDoesNotSucceedWhenForeignDatabaseUserAppearsAfterPreflight(t *testi
 		ProcessInspector:  inspector,
 		StopTimeout:       2 * time.Millisecond,
 		PollInterval:      time.Millisecond,
-		RunCommand: func(context.Context, string, []string, []string) ([]byte, error) {
+		RunCommand: func(_ context.Context, command string, commandArgs, _ []string) ([]byte, error) {
+			if out, ok := gatewayReadCommandFixture(command, commandArgs); ok {
+				return out, nil
+			}
 			// Ownership preflight has completed. Simulate the managed process
 			// releasing everything while an unrelated process opens the database.
 			inspector.services = nil
@@ -970,7 +939,10 @@ func TestStopObservedServiceWaitsForAllDatabaseUsersToRelease(t *testing.T) {
 		ProcessInspector:  inspector,
 		StopTimeout:       100 * time.Millisecond,
 		PollInterval:      time.Millisecond,
-		RunCommand: func(context.Context, string, []string, []string) ([]byte, error) {
+		RunCommand: func(_ context.Context, command string, commandArgs, _ []string) ([]byte, error) {
+			if out, ok := gatewayReadCommandFixture(command, commandArgs); ok {
+				return out, nil
+			}
 			inspector.services = nil
 			inspector.alive[state.PID] = false
 			inspector.listeners = nil
@@ -1011,7 +983,10 @@ func TestRemoveServiceAcceptsUnloadedInstalledDefinitionThenRemovesLink(t *testi
 		t.Fatal(err)
 	}
 	inspector := &fakeStateInspector{services: []ServiceState{state}, alive: map[int]bool{}, processes: map[int]ProcessState{}}
-	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector, RunCommand: func(context.Context, string, []string, []string) ([]byte, error) {
+	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector, RunCommand: func(_ context.Context, command string, commandArgs, _ []string) ([]byte, error) {
+		if out, ok := gatewayReadCommandFixture(command, commandArgs); ok {
+			return out, nil
+		}
 		t.Fatal("an unloaded launchd definition must not be stopped again")
 		return nil, nil
 	}}
@@ -1040,7 +1015,10 @@ func TestStartRunningDeterministicServiceIsIdempotent(t *testing.T) {
 	state := serviceStateForManifest(manifest, 7401)
 	inspector := &fakeStateInspector{services: []ServiceState{state}, users: []int{7401}, listeners: []int{7401}, alive: map[int]bool{7401: true}}
 	called := false
-	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector, ensureCredentials: func(context.Context, Manifest) error { return nil }, RunCommand: func(context.Context, string, []string, []string) ([]byte, error) {
+	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector, ensureCredentials: func(context.Context, Manifest) error { return nil }, RunCommand: func(_ context.Context, command string, commandArgs, _ []string) ([]byte, error) {
+		if out, ok := gatewayReadCommandFixture(command, commandArgs); ok {
+			return out, nil
+		}
 		called = true
 		return nil, nil
 	}}
@@ -1059,7 +1037,10 @@ func TestStartPersistsStartingBeforeServiceMutation(t *testing.T) {
 	}
 	wantErr := errors.New("simulated launch interruption")
 	inspector := &fakeStateInspector{alive: map[int]bool{}}
-	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector, ensureCredentials: func(context.Context, Manifest) error { return nil }, RunCommand: func(context.Context, string, []string, []string) ([]byte, error) {
+	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector, ensureCredentials: func(context.Context, Manifest) error { return nil }, RunCommand: func(_ context.Context, command string, commandArgs, _ []string) ([]byte, error) {
+		if out, ok := gatewayReadCommandFixture(command, commandArgs); ok {
+			return out, nil
+		}
 		persisted, err := Load()
 		if err != nil {
 			t.Fatal(err)
@@ -1090,7 +1071,10 @@ func TestStartResumesStartingWithRunningServiceWithoutDuplicateLaunch(t *testing
 	state := serviceStateForManifest(manifest, 7411)
 	inspector := &fakeStateInspector{services: []ServiceState{state}, users: []int{state.PID}, listeners: []int{state.PID}, alive: map[int]bool{state.PID: true}}
 	called := false
-	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector, ensureCredentials: func(context.Context, Manifest) error { return nil }, RunCommand: func(context.Context, string, []string, []string) ([]byte, error) {
+	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector, ensureCredentials: func(context.Context, Manifest) error { return nil }, RunCommand: func(_ context.Context, command string, commandArgs, _ []string) ([]byte, error) {
+		if out, ok := gatewayReadCommandFixture(command, commandArgs); ok {
+			return out, nil
+		}
 		called = true
 		return nil, nil
 	}}
@@ -1110,7 +1094,10 @@ func TestStartResumesStartingWithStoppedServiceUsingOneLaunch(t *testing.T) {
 	}
 	inspector := &fakeStateInspector{alive: map[int]bool{}}
 	launches := 0
-	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector, ensureCredentials: func(context.Context, Manifest) error { return nil }, RunCommand: func(context.Context, string, []string, []string) ([]byte, error) {
+	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector, ensureCredentials: func(context.Context, Manifest) error { return nil }, RunCommand: func(_ context.Context, command string, commandArgs, _ []string) ([]byte, error) {
+		if out, ok := gatewayReadCommandFixture(command, commandArgs); ok {
+			return out, nil
+		}
 		launches++
 		return nil, nil
 	}}
@@ -1131,7 +1118,10 @@ func TestStopPersistsStoppingBeforeServiceMutationAndResumes(t *testing.T) {
 	state := serviceStateForManifest(manifest, 7421)
 	inspector := &fakeStateInspector{services: []ServiceState{state}, users: []int{state.PID}, listeners: []int{state.PID}, alive: map[int]bool{state.PID: true}}
 	wantErr := errors.New("simulated stop interruption")
-	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector, RunCommand: func(context.Context, string, []string, []string) ([]byte, error) {
+	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector, RunCommand: func(_ context.Context, command string, commandArgs, _ []string) ([]byte, error) {
+		if out, ok := gatewayReadCommandFixture(command, commandArgs); ok {
+			return out, nil
+		}
 		persisted, err := Load()
 		if err != nil {
 			t.Fatal(err)
@@ -1154,7 +1144,10 @@ func TestStopPersistsStoppingBeforeServiceMutationAndResumes(t *testing.T) {
 		t.Fatalf("persisted lifecycle after interrupted stop = %q, want stopping", persisted.Lifecycle)
 	}
 
-	manager.RunCommand = func(context.Context, string, []string, []string) ([]byte, error) {
+	manager.RunCommand = func(_ context.Context, command string, commandArgs, _ []string) ([]byte, error) {
+		if out, ok := gatewayReadCommandFixture(command, commandArgs); ok {
+			return out, nil
+		}
 		t.Fatal("resuming an already stopped service must not terminate it again")
 		return nil, nil
 	}
@@ -1175,6 +1168,9 @@ func TestStartRunningManifestWithMissingServiceRestarts(t *testing.T) {
 	inspector := &fakeStateInspector{alive: map[int]bool{}}
 	var got []string
 	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector, ensureCredentials: func(context.Context, Manifest) error { return nil }, RunCommand: func(_ context.Context, name string, args, _ []string) ([]byte, error) {
+		if out, ok := gatewayReadCommandFixture(name, args); ok {
+			return out, nil
+		}
 		persisted, err := Load()
 		if err != nil {
 			t.Fatal(err)
@@ -1214,7 +1210,10 @@ func TestStartAndStopRejectOppositeInterruptedTransitions(t *testing.T) {
 				manifest.DestroyStage = DestroyStageSandboxes
 			}
 			mutated := false
-			manager := Manager{RunCommand: func(context.Context, string, []string, []string) ([]byte, error) {
+			manager := Manager{RunCommand: func(_ context.Context, command string, commandArgs, _ []string) ([]byte, error) {
+				if out, ok := gatewayReadCommandFixture(command, commandArgs); ok {
+					return out, nil
+				}
 				mutated = true
 				return nil, nil
 			}}
@@ -1246,6 +1245,13 @@ func TestInterruptedStandaloneStartAdoptsExactlyOneOwnedProcess(t *testing.T) {
 	process := ProcessState{PID: pid, UID: 501, Executable: manifest.GatewayBinary, Environment: expectedServiceEnvironment(manifest, manifest.DatabasePath)}
 	inspector := &fakeStateInspector{users: []int{pid}, listeners: []int{pid}, alive: map[int]bool{pid: true}, processes: map[int]ProcessState{pid: process}}
 	manager := Manager{
+		RunCommand: func(_ context.Context, name string, args, _ []string) ([]byte, error) {
+			if out, ok := gatewayReadCommandFixture(name, args); ok {
+				return out, nil
+			}
+			t.Fatalf("unexpected command %s %v", name, args)
+			return nil, nil
+		},
 		GOOS:              "linux",
 		UID:               501,
 		ServiceController: inspector,
@@ -1378,7 +1384,10 @@ func TestStandaloneFallbackPersistsIdentityBeforeLaunching(t *testing.T) {
 		ServiceController: inspector,
 		ProcessInspector:  inspector,
 		ensureCredentials: func(context.Context, Manifest) error { return nil },
-		RunCommand: func(context.Context, string, []string, []string) ([]byte, error) {
+		RunCommand: func(_ context.Context, command string, commandArgs, _ []string) ([]byte, error) {
+			if out, ok := gatewayReadCommandFixture(command, commandArgs); ok {
+				return out, nil
+			}
 			return nil, errors.New("user systemd unavailable")
 		},
 	}
@@ -1413,7 +1422,10 @@ func TestStandaloneFallbackSaveFailurePreservesLoadablePreviousIdentity(t *testi
 		ServiceController: inspector,
 		ProcessInspector:  inspector,
 		ensureCredentials: func(context.Context, Manifest) error { return nil },
-		RunCommand: func(context.Context, string, []string, []string) ([]byte, error) {
+		RunCommand: func(_ context.Context, command string, commandArgs, _ []string) ([]byte, error) {
+			if out, ok := gatewayReadCommandFixture(command, commandArgs); ok {
+				return out, nil
+			}
 			return nil, errors.New("user systemd unavailable")
 		},
 		launchStandaloneProcess: func(*Manifest) (int, error) {
@@ -1457,7 +1469,12 @@ func testStartFinalSaveFailure(t *testing.T) {
 		t.Fatal(err)
 	}
 	inspector := &fakeStateInspector{alive: map[int]bool{}}
-	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector, ensureCredentials: func(context.Context, Manifest) error { return nil }, RunCommand: func(context.Context, string, []string, []string) ([]byte, error) { return nil, nil }}
+	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector, ensureCredentials: func(context.Context, Manifest) error { return nil }, RunCommand: func(_ context.Context, command string, commandArgs, _ []string) ([]byte, error) {
+		if out, ok := gatewayReadCommandFixture(command, commandArgs); ok {
+			return out, nil
+		}
+		return nil, nil
+	}}
 	manager.saveManifest = func(value Manifest) error {
 		if value.Lifecycle == LifecycleRunning {
 			return errors.New("simulated final save failure")
@@ -1484,7 +1501,10 @@ func testStopFinalSaveFailure(t *testing.T) {
 	}
 	state := serviceStateForManifest(manifest, 7521)
 	inspector := &fakeStateInspector{services: []ServiceState{state}, users: []int{state.PID}, listeners: []int{state.PID}, alive: map[int]bool{state.PID: true}}
-	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector, RunCommand: func(context.Context, string, []string, []string) ([]byte, error) {
+	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector, RunCommand: func(_ context.Context, command string, commandArgs, _ []string) ([]byte, error) {
+		if out, ok := gatewayReadCommandFixture(command, commandArgs); ok {
+			return out, nil
+		}
 		inspector.services, inspector.users, inspector.listeners = nil, nil, nil
 		inspector.alive[state.PID] = false
 		return nil, nil
@@ -1562,7 +1582,10 @@ func TestStartRefusesProvisioningRendererDrift(t *testing.T) {
 		ServiceController: inspector,
 		ProcessInspector:  inspector,
 		ensureCredentials: func(context.Context, Manifest) error { return nil },
-		RunCommand:        func(context.Context, string, []string, []string) ([]byte, error) { return nil, nil },
+		RunCommand: func(_ context.Context, command string, commandArgs, _ []string) ([]byte, error) {
+			t.Fatal("renderer drift must fail before running gateway commands")
+			return nil, nil
+		},
 	}
 	err = manager.Start(context.Background(), &manifest)
 	if err == nil || !strings.Contains(err.Error(), "recorded provisioning service hash changed") {
@@ -1577,13 +1600,18 @@ func TestStartRefusesProvisioningRendererDrift(t *testing.T) {
 	}
 }
 
-func TestRenderTOMLUsesAuthenticatedV0106Contract(t *testing.T) {
+func TestRenderTOMLUsesAuthenticatedV014Contract(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "gateway")
 	v := Manifest{Name: "nemocua-test", Port: 8080, TLSDir: filepath.Join(root, "tls"), JWTDir: filepath.Join(root, "tls", "jwt"), SupervisorBinary: filepath.Join(root, "openshell-sandbox"), SupervisorImage: SupervisorImage}
 	got := renderTOML(v)
-	for _, want := range []string{"disable_tls = false", "require_client_auth = true", "allow_unauthenticated_users = false", "ttl_secs = 0", `grpc_endpoint = "https://host.openshell.internal:8080"`, SupervisorImage} {
+	for _, want := range []string{"disable_tls = false", "version = 2", `compute_driver = "docker"`, "allow_unauthenticated_users = false", `image_pull_policy = "if_not_present"`, `grpc_endpoint = "https://127.0.0.1:8080"`, SupervisorImage} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("gateway TOML missing %q:\n%s", want, got)
+		}
+	}
+	for _, removed := range []string{"require_client_auth", "guest_tls_cert", "guest_tls_key", "ttl_secs", "compute_drivers", "sandbox_namespace", "network_name"} {
+		if strings.Contains(got, removed) {
+			t.Fatalf("removed schema field %q remains", removed)
 		}
 	}
 	if strings.Contains(got, "PRIVATE KEY") {
@@ -1592,13 +1620,16 @@ func TestRenderTOMLUsesAuthenticatedV0106Contract(t *testing.T) {
 }
 
 func TestRenderEnvAllowsAuthenticatedSandboxCallbacks(t *testing.T) {
-	v := Manifest{DockerHost: "unix:///var/run/docker.sock", ConfigPath: "/tmp/gateway.toml", Port: 8080, DataDir: "/tmp/data"}
+	v := Manifest{Name: "nemocua-test", DockerHost: "unix:///var/run/docker.sock", ConfigPath: "/tmp/gateway.toml", Port: 8080, DataDir: "/tmp/data"}
 	got, err := renderEnv(v)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(got, "OPENSHELL_BIND_ADDRESS=\"0.0.0.0\"\n") || !strings.Contains(got, "DOCKER_HOST=\"unix:///var/run/docker.sock\"\n") {
 		t.Fatalf("gateway.env does not preserve callback/Docker contract:\n%s", got)
+	}
+	if !strings.Contains(got, "OPENSHELL_REPLICA_ID=\"nemocua-test\"\n") {
+		t.Fatal("gateway replica identity must remain stable across process restarts")
 	}
 }
 
@@ -1615,6 +1646,9 @@ func TestRenderLaunchdServiceEscapesXMLValues(t *testing.T) {
 	data, err := renderLaunchdService(v, "com.nvidia.nemocua.openshell.test")
 	if err != nil {
 		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), "<key>ExitTimeOut</key><integer>60</integer>") {
+		t.Fatal("launchd must allow the gateway to complete its sandbox shutdown sweep")
 	}
 	decoder := xml.NewDecoder(strings.NewReader(string(data)))
 	for {
@@ -1646,14 +1680,14 @@ func TestSystemdServiceValuesAreQuotedAndEscaped(t *testing.T) {
 		t.Fatalf("quoted ExecStart = %q, want %q", got, want)
 	}
 
-	envPath := `/home/A B%$/gateway.env`
-	got, err = quoteSystemdValue(envPath, false)
+	assignment := `OPENSHELL_GATEWAY_CONFIG=/home/A B%$/gateway.toml`
+	got, err = quoteSystemdValue(assignment, false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want = `"/home/A B%%$/gateway.env"`
+	want = `"OPENSHELL_GATEWAY_CONFIG=/home/A B%%$/gateway.toml"`
 	if got != want {
-		t.Fatalf("quoted EnvironmentFile = %q, want %q", got, want)
+		t.Fatalf("quoted Environment = %q, want %q", got, want)
 	}
 	if _, err := quoteSystemdValue("/tmp/bad\npath", true); err == nil {
 		t.Fatal("newline-containing systemd path was accepted")
@@ -1691,7 +1725,7 @@ func TestManifestRejectsUnknownFieldsAndEscapingOwnedPaths(t *testing.T) {
 		t.Fatalf("Load() error = %v, want unknown-field rejection", err)
 	}
 	now := time.Now().UTC()
-	v := Manifest{SchemaVersion: 1, Ownership: OwnershipOwned, Lifecycle: LifecycleRunning, OpenShellVersion: openshell.Version, Name: "nemocua-test", Endpoint: "https://127.0.0.1:8080", Port: 8080, CLIPath: "/tmp/openshell", CLIHash: strings.Repeat("a", 64), GatewayBinary: "/tmp/gateway", GatewayBinaryHash: strings.Repeat("b", 64), SupervisorBinary: filepath.Join(root, "openshell-sandbox"), SupervisorHash: strings.Repeat("e", 64), SupervisorImage: SupervisorImage, DockerHost: "unix:///var/run/docker.sock", DockerArchitecture: "amd64", ServiceManager: "launchd", ServiceIdentity: "com.nvidia.nemocua.openshell.test", ServiceFile: filepath.Join(root, "service", "gateway.plist"), ConfigPath: "/tmp/escape.toml", ConfigHash: strings.Repeat("c", 64), EnvPath: filepath.Join(root, "gateway.env"), EnvHash: strings.Repeat("d", 64), DataDir: filepath.Join(root, "data"), TLSDir: filepath.Join(root, "tls"), JWTDir: filepath.Join(root, "jwt"), CreatedAt: now, UpdatedAt: now}
+	v := Manifest{SchemaVersion: SchemaVersion, Ownership: OwnershipOwned, Lifecycle: LifecycleRunning, OpenShellVersion: openshell.Version, Name: "nemocua-test", Endpoint: "https://127.0.0.1:8080", Port: 8080, CLIPath: "/tmp/openshell", CLIHash: strings.Repeat("a", 64), GatewayBinary: "/tmp/gateway", GatewayBinaryHash: strings.Repeat("b", 64), SupervisorBinary: filepath.Join(root, "openshell-sandbox"), SupervisorHash: strings.Repeat("e", 64), SupervisorImage: SupervisorImage, DockerHost: "unix:///var/run/docker.sock", DockerArchitecture: "amd64", ServiceManager: "launchd", ServiceIdentity: "com.nvidia.nemocua.openshell.test", ServiceFile: filepath.Join(root, "service", "gateway.plist"), ConfigPath: "/tmp/escape.toml", ConfigHash: strings.Repeat("c", 64), EnvPath: filepath.Join(root, "gateway.env"), EnvHash: strings.Repeat("d", 64), DataDir: filepath.Join(root, "data"), TLSDir: filepath.Join(root, "tls"), JWTDir: filepath.Join(root, "jwt"), CreatedAt: now, UpdatedAt: now}
 	if err := v.ValidateCompatible(); err == nil || !strings.Contains(err.Error(), "escapes") {
 		t.Fatalf("Validate() error = %v, want containment failure", err)
 	}
@@ -1704,7 +1738,7 @@ func TestManifestRejectsReusedGatewayOwnership(t *testing.T) {
 	}
 }
 
-func TestSchema2ManifestRejectsIdentityDatabaseAndServiceHashDrift(t *testing.T) {
+func TestManifestRejectsIdentityDatabaseAndServiceHashDrift(t *testing.T) {
 	manifest := testOwnedManifest(t, "darwin")
 
 	identityDrift := manifest
@@ -1767,5 +1801,121 @@ func TestAllocatePortSkipsOccupied8080(t *testing.T) {
 	}
 	if port == 8080 {
 		t.Fatal("AllocatePort returned occupied port")
+	}
+}
+
+// Lifecycle tests stub read-only configuration checks separately from service mutations.
+func gatewayReadCommandFixture(command string, args []string) ([]byte, bool) {
+	if len(args) >= 2 && args[0] == "config" && args[1] == "preflight" {
+		return nil, true
+	}
+	if command == "docker" && len(args) > 0 && args[0] == "run" {
+		return []byte("Name: host.docker.internal\nAddress: 192.168.5.2\n"), true
+	}
+	return nil, false
+}
+
+func TestDockerHostLookupUsesAnswerNotDNSServer(t *testing.T) {
+	got, err := parseDockerHostLookup("Server: 192.168.5.1\nAddress: 192.168.5.1:53\nName: host.docker.internal\nAddress: 192.168.5.2\n")
+	if err != nil || got != "192.168.5.2" {
+		t.Fatalf("lookup = %q, %v", got, err)
+	}
+	for _, output := range []string{"", "Address: 192.168.5.1\n", "Name: host.docker.internal\nAddress: 127.0.0.1", "Name: host.docker.internal\nAddress: 192.168.5.2\nAddress: 192.168.5.3"} {
+		if _, err := parseDockerHostLookup(output); err == nil {
+			t.Fatalf("accepted ambiguous or invalid lookup %q", output)
+		}
+	}
+}
+
+func TestGatewayCallbackDiscoveryUsesSelectedDockerDaemon(t *testing.T) {
+	m := Manager{GOOS: "darwin", RunCommand: func(_ context.Context, name string, args, env []string) ([]byte, error) {
+		if name != "docker" || !reflect.DeepEqual(env, []string{"DOCKER_HOST=unix:///tmp/selected.sock"}) {
+			t.Fatalf("wrong Docker scope: %s %v", name, env)
+		}
+		joined := strings.Join(args, " ")
+		for _, want := range []string{"--network host", "--read-only", "--cap-drop ALL", dockerDNSProbeImage, "nslookup -type=A host.docker.internal"} {
+			if !strings.Contains(joined, want) {
+				t.Fatalf("missing %q in %s", want, joined)
+			}
+		}
+		return []byte("Name: host.docker.internal\nAddress: 192.168.5.2"), nil
+	}}
+	if got, err := m.gatewayCallbackHost(t.Context(), "unix:///tmp/selected.sock"); err != nil || got != "192.168.5.2" {
+		t.Fatalf("callback = %q, %v", got, err)
+	}
+	m.GOOS = "linux"
+	m.RunCommand = func(context.Context, string, []string, []string) ([]byte, error) {
+		t.Fatal("native Linux must not need DNS probe")
+		return nil, nil
+	}
+	if got, err := m.gatewayCallbackHost(t.Context(), "unix:///tmp/selected.sock"); err != nil || got != "127.0.0.1" {
+		t.Fatalf("Linux callback = %q, %v", got, err)
+	}
+}
+
+func TestConfigurationPreflightFailureDoesNotLaunchGateway(t *testing.T) {
+	manifest := testOwnedManifest(t, "darwin")
+	inspector := &fakeStateInspector{}
+	want := errors.New("schema rejected")
+	manager := Manager{GOOS: "darwin", UID: 501, ServiceController: inspector, ProcessInspector: inspector,
+		ensureCredentials: func(context.Context, Manifest) error { return nil },
+		RunCommand: func(_ context.Context, name string, args, _ []string) ([]byte, error) {
+			if name != manifest.GatewayBinary || !reflect.DeepEqual(args, []string{"config", "preflight", "--path", manifest.ConfigPath}) {
+				t.Fatalf("unexpected mutation: %s %v", name, args)
+			}
+			return nil, want
+		},
+	}
+	before := manifest.Lifecycle
+	if err := manager.Start(t.Context(), &manifest); !errors.Is(err, want) {
+		t.Fatalf("Start = %v", err)
+	}
+	if manifest.Lifecycle != before {
+		t.Fatal("preflight failure changed lifecycle")
+	}
+}
+
+func TestSystemdUnitEnvironmentSupportsInspectionAndSpecialPaths(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	root := config.OpenShellGatewayDir()
+	if err := os.MkdirAll(root, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	v := Manifest{
+		Name: "nemocua-linux", GatewayBinary: "/home/A B%$/openshell-gateway",
+		ConfigPath: "/home/A B%$/gateway.toml", DataDir: "/home/A B%$/data",
+		DockerHost: "unix:///var/run/docker.sock", Port: 8081,
+	}
+	_, data, err := (&Manager{GOOS: "linux"}).renderServiceDefinition(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	unit := string(data)
+	if strings.Contains(unit, "EnvironmentFile=") || !strings.Contains(unit, `Environment="OPENSHELL_GATEWAY_CONFIG=/home/A B%%$/gateway.toml"`) {
+		t.Fatalf("systemd must receive inspectable inline environment settings:\n%s", unit)
+	}
+	state := ServiceState{Environment: map[string]string{}}
+	parseInstalledSystemdDefinition(&state, unit)
+	if state.Program != v.GatewayBinary {
+		t.Fatalf("program = %q", state.Program)
+	}
+	for _, entry := range gatewayEnvironment(v) {
+		if state.Environment[entry[0]] != entry[1] {
+			t.Fatalf("%s = %q, want %q", entry[0], state.Environment[entry[0]], entry[1])
+		}
+	}
+	// The generated settings remain discoverable when only the installed unit
+	// exists, before startup or after the service has been stopped/unloaded.
+	identity := "nemocua-openshell-inspection.service"
+	dir := filepath.Join(os.Getenv("HOME"), ".config", "systemd", "user")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, identity), data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	installed := installedSystemdServices(nil)
+	if len(installed) != 1 || installed[0].Environment["OPENSHELL_REPLICA_ID"] != v.Name {
+		t.Fatalf("installed unit lost its managed identity: %+v", installed)
 	}
 }

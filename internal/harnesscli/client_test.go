@@ -4,510 +4,172 @@
 package harnesscli
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
+	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/NVIDIA/NemoCUA/internal/openshell"
+	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
 )
 
-type fakeRuntime struct {
-	argsHistory [][]string
-	results     []openshell.Result
-	errs        []error
-	err         error
-}
-
-func (f *fakeRuntime) Run(_ context.Context, args ...string) (openshell.Result, error) {
-	f.argsHistory = append(f.argsHistory, append([]string(nil), args...))
-	if len(f.errs) > 0 {
-		err := f.errs[0]
-		f.errs = f.errs[1:]
-		result := openshell.Result{}
-		if len(f.results) > 0 {
-			result = f.results[0]
-			f.results = f.results[1:]
-		}
-		return result, err
-	}
-	if len(f.results) > 0 {
-		result := f.results[0]
-		f.results = f.results[1:]
-		return result, f.err
-	}
-	return openshell.Result{}, f.err
-}
-
-func TestToolCatalogInvokesRunPyForFullSandbox(t *testing.T) {
-	runtime := &fakeRuntime{results: []openshell.Result{{Stdout: " {\"version\":1,\"tools\":[]}\n"}}}
-	client := &Client{Runtime: runtime}
-
-	raw, err := client.ToolCatalog(t.Context(), "sbx_full", false)
-	if err != nil {
-		t.Fatalf("ToolCatalog() error = %v", err)
-	}
-
-	wantArgs := []string{
-		"sandbox", "exec", "-n", "sbx_full", "--no-tty", "--timeout", "30", "--",
-		"python3", "/app/run.py", "--tools",
-	}
-	if len(runtime.argsHistory) != 1 {
-		t.Fatalf("runtime calls = %d, want 1", len(runtime.argsHistory))
-	}
-	if strings.Join(runtime.argsHistory[0], "\x00") != strings.Join(wantArgs, "\x00") {
-		t.Fatalf("args = %#v, want %#v", runtime.argsHistory[0], wantArgs)
-	}
-	if string(raw) != `{"version":1,"tools":[]}` {
-		t.Fatalf("raw = %q", string(raw))
+func TestUnsupportedRuntimeNeverDispatchesOldCommands(t *testing.T) {
+	for _, runtime := range []string{"", "legacy", "unknown"} {
+		t.Run(runtime, func(t *testing.T) {
+			client := &Client{AgentRuntime: runtime, Runtime: nativeTestRunner(func(args []string) (openshell.Result, error) {
+				t.Fatalf("unsupported runtime dispatched %v", args)
+				return openshell.Result{}, nil
+			})}
+			for name, call := range map[string]func() error{
+				"start": func() error { return client.Start(t.Context(), "sbx", "t1", "query", "") },
+				"stop":  func() error { return client.Stop(t.Context(), "sbx", "t1", "") },
+				"list":  func() error { _, err := client.List(t.Context(), "sbx", ""); return err },
+				"logs":  func() error { _, err := client.Logs(t.Context(), "sbx", "t1", "", runtime, 10); return err },
+				"tools": func() error { _, err := client.ToolCatalog(t.Context(), "sbx", false); return err },
+				"lite":  func() error { _, err := client.LiteView(t.Context(), "sbx"); return err },
+			} {
+				if err := call(); err == nil || !strings.Contains(err.Error(), "recreate") {
+					t.Fatalf("%s: %v", name, err)
+				}
+			}
+		})
 	}
 }
 
-func TestToolCatalogInvokesRunLiteToolsForLiteSandbox(t *testing.T) {
-	runtime := &fakeRuntime{results: []openshell.Result{{Stdout: " {\"version\":1,\"tools\":[]}\n"}}}
-	client := &Client{Runtime: runtime}
-
-	if _, err := client.ToolCatalog(t.Context(), "sbx_lite", true); err != nil {
-		t.Fatalf("ToolCatalog() error = %v", err)
-	}
-
-	wantArgs := []string{
-		"sandbox", "exec", "-n", "sbx_lite", "--no-tty", "--timeout", "30", "--",
-		"python3", "/app/run_lite.py", "tools",
-	}
-	if len(runtime.argsHistory) != 1 {
-		t.Fatalf("runtime calls = %d, want 1", len(runtime.argsHistory))
-	}
-	if strings.Join(runtime.argsHistory[0], "\x00") != strings.Join(wantArgs, "\x00") {
-		t.Fatalf("args = %#v, want %#v", runtime.argsHistory[0], wantArgs)
+func TestCurrentLiteCommandsPreserveArgumentsAndResults(t *testing.T) {
+	var got []string
+	client := &Client{AgentRuntime: sandboxpkg.RuntimeNative, Runtime: nativeTestRunner(func(args []string) (openshell.Result, error) {
+		command, rest := nativeTestCommand(args)
+		got = append([]string{command}, rest...)
+		return nativeResponse(`{"session_id":"s1"}`), nil
+	})}
+	for name, tc := range map[string]struct {
+		call func() (json.RawMessage, error)
+		want []string
+	}{
+		"request": {func() (json.RawMessage, error) {
+			return client.LiteRequest(t.Context(), "sbx", LiteRequest{Service: " browser ", Method: "post", Path: " /navigation/go_to_url ", JSON: `{"url":"https://example.com"}`, Params: []string{"wait=true"}})
+		}, []string{"lite-request", "--service", "browser", "--method", "POST", "--path", "/navigation/go_to_url", "--json", `{"url":"https://example.com"}`, "--param", "wait=true"}},
+		"start": {func() (json.RawMessage, error) {
+			return client.LiteSessionStart(t.Context(), "sbx", LiteSessionStartOptions{SessionID: " s1 ", Force: true})
+		}, []string{"lite-start", "--session-id", "s1", "--force"}},
+		"empty session": {func() (json.RawMessage, error) {
+			return client.LiteSessionStart(t.Context(), "sbx", LiteSessionStartOptions{SessionID: " "})
+		}, []string{"lite-start"}},
+		"terminate": {func() (json.RawMessage, error) {
+			return client.LiteSessionTerminate(t.Context(), "sbx", LiteSessionTerminateOptions{Status: "succeeded"})
+		}, []string{"lite-terminate", "--status", "succeeded"}},
+		"view":  {func() (json.RawMessage, error) { return client.LiteView(t.Context(), "sbx") }, []string{"lite-view"}},
+		"tools": {func() (json.RawMessage, error) { return client.ToolCatalog(t.Context(), "sbx", true) }, []string{"lite-tools"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			data, err := tc.call()
+			if err != nil || string(data) != `{"session_id":"s1"}` || !reflect.DeepEqual(got, tc.want) {
+				t.Fatalf("result=%s args=%v error=%v", data, got, err)
+			}
+		})
 	}
 }
 
-func TestStartLaunchesHarnessEntrypoint(t *testing.T) {
-	runtime := &fakeRuntime{
-		results: []openshell.Result{
-			{Stdout: `{"tasks":[]}`},
-			{},
-			{Stdout: `{"task_id":"task-1","state":"running"}`},
-		},
-	}
-
-	client := &Client{Runtime: runtime}
-	if err := client.Start(t.Context(), "sbx_123", "task-1", "open settings", ""); err != nil {
-		t.Fatalf("Start() error = %v", err)
-	}
-
-	if len(runtime.argsHistory) != 3 {
-		t.Fatalf("runtime calls = %d, want 3", len(runtime.argsHistory))
-	}
-	got := strings.Join(runtime.argsHistory[1], " ")
-	if !strings.Contains(got, "if [ -f /app/runtime.env ]; then . /app/runtime.env; fi") {
-		t.Fatalf("start args did not source runtime.env: %q", got)
-	}
-	if !strings.Contains(got, "nohup 'python3' '/app/run_with_harness.py' '--runs-dir' '/app/.nemocua_runs' 'start' '--task-id' 'task-1' '--query' 'open settings' >'/sandbox/logs/run_with_harness.log'") {
-		t.Fatalf("start args = %q", got)
+func TestCurrentLiteReturnsRuntimeErrors(t *testing.T) {
+	failure := errors.New("exec failed")
+	client := &Client{AgentRuntime: sandboxpkg.RuntimeNative, Runtime: nativeTestRunner(func([]string) (openshell.Result, error) { return openshell.Result{}, failure })}
+	if _, err := client.LiteView(t.Context(), "sbx"); !errors.Is(err, failure) {
+		t.Fatalf("error=%v", err)
 	}
 }
 
 func TestStartResumeMissingTaskReturnsHelpfulError(t *testing.T) {
-	runtime := &fakeRuntime{
-		results: []openshell.Result{
-			{Stdout: `{"tasks":[]}`},
-			{Stdout: `{"tasks":[]}`},
-		},
-	}
-	client := &Client{Runtime: runtime}
-
-	err := client.Start(t.Context(), "sbx_123", "task-missing", "", "")
-
-	if err == nil || !strings.Contains(err.Error(), `task task-missing does not exist; pass --query to create a new task`) {
-		t.Fatalf("Start() error = %v", err)
-	}
-	for _, args := range runtime.argsHistory {
-		if strings.Contains(strings.Join(args, " "), "nohup") {
-			t.Fatalf("Start() launched missing resume task, args = %#v", args)
+	client := &Client{AgentRuntime: sandboxpkg.RuntimeNative, Runtime: nativeTestRunner(func(args []string) (openshell.Result, error) {
+		command, _ := nativeTestCommand(args)
+		switch command {
+		case "list":
+			return nativeResponse(`{"tasks":[]}`), nil
+		case "status":
+			return openshell.Result{Stdout: `{"ok":false,"error":{"code":"task_not_found"}}`}, errors.New("exit 4")
+		default:
+			t.Fatalf("unexpected launch: %v", args)
+			return openshell.Result{}, nil
 		}
+	})}
+	if err := client.Start(t.Context(), "sbx", "missing", "", ""); err == nil || !strings.Contains(err.Error(), "does not exist; pass --query") {
+		t.Fatalf("error=%v", err)
 	}
 }
 
-func TestLiteRequestInvokesRunLiteWithDirectRequestFlags(t *testing.T) {
-	runtime := &fakeRuntime{results: []openshell.Result{{Stdout: " {\"ok\":true}\n"}}}
-	client := &Client{Runtime: runtime}
-
-	raw, err := client.LiteRequest(t.Context(), "sbx_lite", LiteRequest{
-		Service: " browser ",
-		Method:  "post",
-		Path:    " /navigation/go_to_url ",
-		JSON:    `{"session_id":"browser-1","url":"https://example.com"}`,
-		Params:  []string{"wait=true"},
-	})
+func TestListAndActiveTaskUseCurrentTaskStore(t *testing.T) {
+	client := &Client{AgentRuntime: sandboxpkg.RuntimeCodex, Runtime: nativeTestRunner(func(args []string) (openshell.Result, error) {
+		command, _ := nativeTestCommand(args)
+		if command != "list" {
+			t.Fatalf("unexpected metadata lookup: %v", args)
+		}
+		return nativeResponse(`{"tasks":[{"task_id":"done","status":"stopped"},{"task_id":"active","status":"running","query":"hello"}]}`), nil
+	})}
+	raw, err := client.List(t.Context(), "sbx", "")
+	var payload listResponse
 	if err != nil {
-		t.Fatalf("LiteRequest() error = %v", err)
+		t.Fatal(err)
 	}
-
-	wantArgs := []string{
-		"sandbox", "exec", "-n", "sbx_lite", "--no-tty", "--timeout", "30", "--",
-		"python3", "/app/run_lite.py", "request",
-		"--service", "browser",
-		"--method", "POST",
-		"--path", "/navigation/go_to_url",
-		"--json", `{"session_id":"browser-1","url":"https://example.com"}`,
-		"--param", "wait=true",
+	if err := json.Unmarshal(raw, &payload); err != nil || len(payload.Tasks) != 2 {
+		t.Fatalf("list=%s,error=%v", raw, err)
 	}
-	if len(runtime.argsHistory) != 1 {
-		t.Fatalf("runtime calls = %d, want 1", len(runtime.argsHistory))
-	}
-	if strings.Join(runtime.argsHistory[0], "\x00") != strings.Join(wantArgs, "\x00") {
-		t.Fatalf("args = %#v, want %#v", runtime.argsHistory[0], wantArgs)
-	}
-	if string(raw) != `{"ok":true}` {
-		t.Fatalf("raw = %q", string(raw))
+	active, err := client.ActiveTask(t.Context(), "sbx", "")
+	if err != nil || active == nil || active.TaskID != "active" || active.OriginalQuery != "hello" {
+		t.Fatalf("task=%+v,error=%v", active, err)
 	}
 }
 
-func TestLiteSessionStartInvokesRunLiteStartWithSessionID(t *testing.T) {
-	runtime := &fakeRuntime{results: []openshell.Result{{Stdout: " {\"session_id\":\"smoke-lite-1\"}\n"}}}
-	client := &Client{Runtime: runtime}
-
-	raw, err := client.LiteSessionStart(t.Context(), "sbx_lite", LiteSessionStartOptions{SessionID: " smoke-lite-1 "})
-	if err != nil {
-		t.Fatalf("LiteSessionStart() error = %v", err)
-	}
-
-	wantArgs := []string{
-		"sandbox", "exec", "-n", "sbx_lite", "--no-tty", "--timeout", "30", "--",
-		"python3", "/app/run_lite.py", "start",
-		"--session-id", "smoke-lite-1",
-	}
-	if len(runtime.argsHistory) != 1 {
-		t.Fatalf("runtime calls = %d, want 1", len(runtime.argsHistory))
-	}
-	if strings.Join(runtime.argsHistory[0], "\x00") != strings.Join(wantArgs, "\x00") {
-		t.Fatalf("args = %#v, want %#v", runtime.argsHistory[0], wantArgs)
-	}
-	if string(raw) != `{"session_id":"smoke-lite-1"}` {
-		t.Fatalf("raw = %q", string(raw))
+func TestLogsUsePersistedEventsAndLimit(t *testing.T) {
+	for _, runtime := range []string{sandboxpkg.RuntimeNative, sandboxpkg.RuntimeCodex} {
+		t.Run(runtime, func(t *testing.T) {
+			client := &Client{AgentRuntime: runtime, Runtime: nativeTestRunner(func(args []string) (openshell.Result, error) {
+				command, _ := nativeTestCommand(args)
+				if command != "events" {
+					t.Fatalf("unexpected file-log access: %v", args)
+				}
+				return nativeResponse(`{"events":[{"seq":1,"kind":"old"},{"seq":2,"kind":"new"},{"seq":3,"kind":"newest"}]}`), nil
+			})}
+			output, err := client.Logs(t.Context(), "sbx", "t1", "/runs", runtime, 2)
+			if err != nil || strings.Contains(output, `"old"`) || !strings.Contains(output, "newest") {
+				t.Fatalf("logs=%s,error=%v", output, err)
+			}
+		})
 	}
 }
 
-func TestLiteSessionStartOmitsEmptySessionID(t *testing.T) {
-	runtime := &fakeRuntime{results: []openshell.Result{{Stdout: `{"status":"running"}`}}}
-	client := &Client{Runtime: runtime}
-
-	if _, err := client.LiteSessionStart(t.Context(), "sbx_lite", LiteSessionStartOptions{SessionID: "   "}); err != nil {
-		t.Fatalf("LiteSessionStart() error = %v", err)
-	}
-
-	wantArgs := []string{
-		"sandbox", "exec", "-n", "sbx_lite", "--no-tty", "--timeout", "30", "--",
-		"python3", "/app/run_lite.py", "start",
-	}
-	if strings.Join(runtime.argsHistory[0], "\x00") != strings.Join(wantArgs, "\x00") {
-		t.Fatalf("args = %#v, want %#v", runtime.argsHistory[0], wantArgs)
-	}
-}
-
-func TestLiteSessionStartPassesForce(t *testing.T) {
-	runtime := &fakeRuntime{results: []openshell.Result{{Stdout: `{"session_id":"new","replaced_session":{"session_id":"old"}}`}}}
-	client := &Client{Runtime: runtime}
-
-	raw, err := client.LiteSessionStart(t.Context(), "sbx_lite", LiteSessionStartOptions{
-		SessionID: " new ",
-		Force:     true,
-	})
-	if err != nil {
-		t.Fatalf("LiteSessionStart() error = %v", err)
-	}
-
-	wantArgs := []string{
-		"sandbox", "exec", "-n", "sbx_lite", "--no-tty", "--timeout", "30", "--",
-		"python3", "/app/run_lite.py", "start",
-		"--session-id", "new",
-		"--force",
-	}
-	if strings.Join(runtime.argsHistory[0], "\x00") != strings.Join(wantArgs, "\x00") {
-		t.Fatalf("args = %#v, want %#v", runtime.argsHistory[0], wantArgs)
-	}
-	if string(raw) != `{"session_id":"new","replaced_session":{"session_id":"old"}}` {
-		t.Fatalf("raw = %q", string(raw))
-	}
-}
-
-func TestLiteSessionTerminateInvokesRunLiteTerminate(t *testing.T) {
-	runtime := &fakeRuntime{results: []openshell.Result{{Stdout: `{"status":"success","bundle":"bundle.zip"}`}}}
-	client := &Client{Runtime: runtime}
-
-	raw, err := client.LiteSessionTerminate(t.Context(), "sbx_lite", LiteSessionTerminateOptions{Status: "failed"})
-	if err != nil {
-		t.Fatalf("LiteSessionTerminate() error = %v", err)
-	}
-
-	wantArgs := []string{
-		"sandbox", "exec", "-n", "sbx_lite", "--no-tty", "--timeout", "30", "--",
-		"python3", "/app/run_lite.py", "terminate",
-		"--status", "failed",
-		"--cleanup-policy", "preserve",
-	}
-	if strings.Join(runtime.argsHistory[0], "\x00") != strings.Join(wantArgs, "\x00") {
-		t.Fatalf("args = %#v, want %#v", runtime.argsHistory[0], wantArgs)
-	}
-	if string(raw) != `{"status":"success","bundle":"bundle.zip"}` {
-		t.Fatalf("raw = %q", string(raw))
+func TestLogsAllowsEmptyEventHistory(t *testing.T) {
+	client := &Client{AgentRuntime: sandboxpkg.RuntimeCodex, Runtime: nativeTestRunner(func([]string) (openshell.Result, error) { return nativeResponse(`{"events":[]}`), nil })}
+	output, err := client.Logs(t.Context(), "sbx", "t1", "", "codex", 0)
+	if err != nil || !strings.Contains(output, `"events":[]`) {
+		t.Fatalf("logs=%s,error=%v", output, err)
 	}
 }
 
 func TestValidateLiteSessionTerminateRejectsBadInput(t *testing.T) {
-	tests := []struct {
-		name string
-		opts LiteSessionTerminateOptions
-		want string
-	}{
-		{
-			name: "status",
-			opts: LiteSessionTerminateOptions{Status: "done"},
-			want: "--status must be one of succeeded, failed, or interrupted",
-		},
-		{
-			name: "old success spelling",
-			opts: LiteSessionTerminateOptions{Status: "success"},
-			want: "--status must be one of succeeded, failed, or interrupted",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			err := ValidateLiteSessionTerminate(tt.opts)
-			if err == nil || !strings.Contains(err.Error(), tt.want) {
-				t.Fatalf("ValidateLiteSessionTerminate() error = %v, want %q", err, tt.want)
-			}
-		})
+	for _, status := range []string{"done", "success"} {
+		if err := ValidateLiteSessionTerminate(LiteSessionTerminateOptions{Status: status}); err == nil || !strings.Contains(err.Error(), "--status must be one of succeeded, failed, or interrupted") {
+			t.Fatalf("status %s: %v", status, err)
+		}
 	}
 }
 
 func TestValidateLiteRequestRejectsBadInput(t *testing.T) {
-	tests := []struct {
-		name string
+	for _, tc := range []struct {
 		req  LiteRequest
 		want string
 	}{
-		{
-			name: "service",
-			req:  LiteRequest{Service: "mail", Method: "GET", Path: "/debug/health"},
-			want: "--service",
-		},
-		{
-			name: "unsupported method",
-			req:  LiteRequest{Service: "terminal", Method: "PUT", Path: "/status"},
-			want: "--method must be GET, POST, or DELETE",
-		},
-		{
-			name: "method",
-			req:  LiteRequest{Service: "computer", Path: "/debug/health"},
-			want: "--method",
-		},
-		{
-			name: "path",
-			req:  LiteRequest{Service: "computer", Method: "GET", Path: "debug/health"},
-			want: "must start with /",
-		},
-		{
-			name: "json",
-			req:  LiteRequest{Service: "browser", Method: "POST", Path: "/navigation/go_to_url", JSON: `{"session_id":`},
-			want: "--json",
-		},
-		{
-			name: "param",
-			req:  LiteRequest{Service: "terminal", Method: "GET", Path: "/debug/health", Params: []string{"verbose"}},
-			want: "--param",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			err := ValidateLiteRequest(tt.req)
-			if err == nil || !strings.Contains(err.Error(), tt.want) {
-				t.Fatalf("ValidateLiteRequest() error = %v, want %q", err, tt.want)
-			}
-		})
-	}
-}
-
-func TestStopUsesHarnessCommand(t *testing.T) {
-	runtime := &fakeRuntime{results: []openshell.Result{{}}}
-	client := &Client{Runtime: runtime}
-
-	if err := client.Stop(t.Context(), "sbx_123", "task-1", "/tmp/runs"); err != nil {
-		t.Fatalf("Stop() error = %v", err)
-	}
-
-	got := strings.Join(runtime.argsHistory[0], " ")
-	if !strings.Contains(got, "python3 /app/run_with_harness.py --runs-dir /tmp/runs stop --task-id task-1") {
-		t.Fatalf("args = %q", got)
-	}
-}
-
-func TestLogsReadsHarnessLogForDefaultSandbox(t *testing.T) {
-	runtime := &fakeRuntime{results: []openshell.Result{{Stdout: "===== harness =====\nharness line\n"}}}
-	client := &Client{Runtime: runtime}
-
-	output, err := client.Logs(t.Context(), "sbx_123", "task-1", "", "", 0)
-	if err != nil {
-		t.Fatalf("Logs() error = %v", err)
-	}
-	if output != "===== harness =====\nharness line" {
-		t.Fatalf("output = %q", output)
-	}
-	got := strings.Join(runtime.argsHistory[0], " ")
-	if !strings.Contains(got, "cat \"$path\"") || !strings.Contains(got, DefaultLogPath) {
-		t.Fatalf("args = %q", got)
-	}
-	for _, arg := range runtime.argsHistory[0] {
-		if strings.ContainsAny(arg, "\n\r") {
-			t.Fatalf("args contain newline/carriage return: %#v", runtime.argsHistory[0])
-		}
-	}
-	if strings.Contains(got, "manifest.json") {
-		t.Fatalf("default logs should not read manifest: %q", got)
-	}
-}
-
-func TestLogsReadsCodexSQLiteEvents(t *testing.T) {
-	runtime := &fakeRuntime{results: []openshell.Result{{Stdout: `{"ok":true,"data":{"events":[{"seq":1,"kind":"audit","data":{"event":"model_response"}}]}}`}}}
-	client := &Client{Runtime: runtime, AgentRuntime: "codex"}
-	output, err := client.Logs(t.Context(), "sbx_123", "task-1", "/runs", "codex", 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(output, "model_response") {
-		t.Fatal(output)
-	}
-	got := strings.Join(runtime.argsHistory[0], " ")
-	if !strings.Contains(got, "events") || strings.Contains(got, "manifest.json") {
-		t.Fatal(got)
-	}
-}
-
-func TestLogsTailsCombinedOutput(t *testing.T) {
-	runtime := &fakeRuntime{results: []openshell.Result{{Stdout: "one\ntwo\nthree\n"}}}
-	client := &Client{Runtime: runtime}
-
-	output, err := client.Logs(t.Context(), "sbx_123", "task-1", "", "", 2)
-	if err != nil {
-		t.Fatalf("Logs() error = %v", err)
-	}
-	if output != "two\nthree" {
-		t.Fatalf("output = %q, want tail", output)
-	}
-}
-
-func TestLogsAllowsMissingFilesToProduceEmptyOutput(t *testing.T) {
-	runtime := &fakeRuntime{results: []openshell.Result{{Stdout: "\n"}}}
-	client := &Client{Runtime: runtime}
-
-	output, err := client.Logs(t.Context(), "sbx_123", "task-1", "/runs", "", 0)
-	if err != nil {
-		t.Fatalf("Logs() error = %v", err)
-	}
-	if output != "" {
-		t.Fatalf("output = %q, want empty", output)
-	}
-}
-
-func TestListFiltersByTargetMetadata(t *testing.T) {
-	listJSON := `{"tasks":[{"task_id":"task-1","state":"running"},{"task_id":"task-2","state":"completed"}]}`
-	runtime := &fakeRuntime{
-		results: []openshell.Result{
-			{Stdout: listJSON},
-			{Stdout: `{"target_id":"sbx_123"}`},
-			{Stdout: `{"target_id":"other"}`},
-		},
-	}
-	client := &Client{Runtime: runtime}
-
-	raw, err := client.List(t.Context(), "sbx_123", "")
-	if err != nil {
-		t.Fatalf("List() error = %v", err)
-	}
-
-	var payload struct {
-		Tasks []map[string]any `json:"tasks"`
-	}
-	if err := json.Unmarshal(raw, &payload); err != nil {
-		t.Fatalf("Unmarshal() error = %v", err)
-	}
-	if len(payload.Tasks) != 1 {
-		t.Fatalf("len(tasks) = %d, want 1", len(payload.Tasks))
-	}
-}
-
-func TestActiveTaskReturnsRunningTask(t *testing.T) {
-	listJSON := `{"tasks":[{"task_id":"task-1","state":"running","original_query":"hello"}]}`
-	runtime := &fakeRuntime{
-		results: []openshell.Result{
-			{Stdout: listJSON},
-			{Stdout: `{"target_id":"sbx_123"}`},
-		},
-	}
-	client := &Client{Runtime: runtime}
-
-	task, err := client.ActiveTask(t.Context(), "sbx_123", "")
-	if err != nil {
-		t.Fatalf("ActiveTask() error = %v", err)
-	}
-	if task == nil || task.TaskID != "task-1" {
-		t.Fatalf("task = %#v", task)
-	}
-}
-
-func TestActiveTaskIgnoresPausedTaskStoppedByOperator(t *testing.T) {
-	listJSON := `{"tasks":[{"task_id":"task-1","state":"paused","reason":"stopped","original_query":"hello"}]}`
-	runtime := &fakeRuntime{
-		results: []openshell.Result{
-			{Stdout: listJSON},
-			{Stdout: `{"target_id":"sbx_123"}`},
-		},
-	}
-	client := &Client{Runtime: runtime}
-
-	task, err := client.ActiveTask(t.Context(), "sbx_123", "")
-	if err != nil {
-		t.Fatalf("ActiveTask() error = %v", err)
-	}
-	if task != nil {
-		t.Fatalf("task = %#v, want nil", task)
-	}
-}
-
-func TestLegacyLiteViewAndTerminateUseRunLite(t *testing.T) {
-	runtime := &fakeRuntime{results: []openshell.Result{{Stdout: `{"body":{}}`}, {Stdout: `{"status":"success"}`}}}
-	client := &Client{Runtime: runtime}
-	if _, err := client.LiteView(t.Context(), "sbx_lite"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := client.LiteSessionTerminate(t.Context(), "sbx_lite", LiteSessionTerminateOptions{Status: "succeeded"}); err != nil {
-		t.Fatal(err)
-	}
-	if got := strings.Join(runtime.argsHistory[0], " "); !strings.HasSuffix(got, "/app/run_lite.py request --service computer --method GET --path /screenshot/") {
-		t.Fatalf("view args = %s", got)
-	}
-	if got := strings.Join(runtime.argsHistory[1], " "); !strings.HasSuffix(got, "terminate --status success --cleanup-policy preserve") {
-		t.Fatalf("terminate args = %s", got)
-	}
-}
-
-func TestLegacyLiteReturnsRuntimeErrors(t *testing.T) {
-	client := &Client{Runtime: &fakeRuntime{err: errors.New("exec failed")}}
-	if _, err := client.LiteView(t.Context(), "sbx_lite"); err == nil || !strings.Contains(err.Error(), "exec failed") {
-		t.Fatalf("error = %v", err)
-	}
-}
-
-func TestValidateLiteRequestRejectsTimeoutOutOfRange(t *testing.T) {
-	for _, timeout := range []int{-1, 601} {
-		err := ValidateLiteRequest(LiteRequest{Service: "terminal", Method: "GET", Path: "/status", Timeout: timeout})
-		if err == nil || !strings.Contains(err.Error(), "--timeout must be between 1 and 600") {
-			t.Fatalf("timeout %d: error = %v", timeout, err)
+		{LiteRequest{Service: "mail", Method: "GET", Path: "/health"}, "--service"},
+		{LiteRequest{Service: "terminal", Method: "PUT", Path: "/status"}, "--method"},
+		{LiteRequest{Service: "computer", Path: "/health"}, "--method"},
+		{LiteRequest{Service: "computer", Method: "GET", Path: "health"}, "must start with /"},
+		{LiteRequest{Service: "browser", Method: "POST", Path: "/go", JSON: `{"session_id":`}, "--json"},
+		{LiteRequest{Service: "terminal", Method: "GET", Path: "/health", Params: []string{"verbose"}}, "--param"},
+		{LiteRequest{Service: "terminal", Method: "GET", Path: "/status", Timeout: -1}, "--timeout"},
+		{LiteRequest{Service: "terminal", Method: "GET", Path: "/status", Timeout: 601}, "--timeout"},
+	} {
+		if err := ValidateLiteRequest(tc.req); err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Fatalf("request=%+v,error=%v", tc.req, err)
 		}
 	}
 }

@@ -5,6 +5,7 @@ package cmd
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"io"
 	"os"
@@ -22,6 +23,12 @@ import (
 
 func setTaskFlag(t *testing.T, cmd *cobra.Command, name, value string) {
 	t.Helper()
+	previous := cmd.Context()
+	if previous == nil {
+		previous = context.Background()
+	}
+	cmd.SetContext(t.Context())
+	t.Cleanup(func() { cmd.SetContext(previous) })
 	if err := cmd.Flags().Set(name, value); err != nil {
 		t.Fatalf("Set(%q, %q) error = %v", name, value, err)
 	}
@@ -30,7 +37,7 @@ func setTaskFlag(t *testing.T, cmd *cobra.Command, name, value string) {
 func installSuccessfulTaskLinker(t *testing.T, sandboxID string) *fakeSandboxLinker {
 	t.Helper()
 	oldLinkerFactory := newSandboxLinker
-	fake := &fakeSandboxLinker{ensureRecord: sandbox.Record{
+	fake := &fakeSandboxLinker{ensureRecord: sandbox.Record{AgentRuntime: sandboxpkg.RuntimeCodex,
 		ID:           sandboxID,
 		LinkedVM:     "vm-alpha",
 		LinkedVMHost: "10.0.0.10",
@@ -59,7 +66,7 @@ func TestCodexExplicitApprovalFlagRejectedBeforeLinkOrExecution(t *testing.T) {
 	stubManagedGatewayManifest(t)
 	oldResolver := resolveGatewayRuntime
 	t.Cleanup(func() { resolveGatewayRuntime = oldResolver })
-	runtime := &fakeGatewayRuntime{}
+	runtime := &fakeGatewayRuntime{currentAgent: true}
 	resolveGatewayRuntime = func(io.Writer) (gatewayCommandRunner, error) { return runtime, nil }
 	for _, value := range []string{"true", "false"} {
 		command := &cobra.Command{}
@@ -80,7 +87,7 @@ func TestCodexUnlinkedStartAndResumeDoNotExecute(t *testing.T) {
 	stubManagedGatewayManifest(t)
 	oldResolver, oldLinker := resolveGatewayRuntime, newSandboxLinker
 	t.Cleanup(func() { resolveGatewayRuntime = oldResolver; newSandboxLinker = oldLinker })
-	runtime := &fakeGatewayRuntime{}
+	runtime := &fakeGatewayRuntime{currentAgent: true}
 	resolveGatewayRuntime = func(io.Writer) (gatewayCommandRunner, error) { return runtime, nil }
 	newSandboxLinker = func() (sandboxLinker, error) {
 		return &fakeSandboxLinker{ensureErr: errors.New("sandbox is not linked to a VM")}, nil
@@ -114,22 +121,23 @@ func TestTaskStartLaunchesHarnessCommand(t *testing.T) {
 	defer func() { resolveGatewayRuntime = oldResolver }()
 	defer func() { newSandboxLinker = oldLinkerFactory }()
 
-	fakeRuntime := &fakeGatewayRuntime{
+	fakeRuntime := &fakeGatewayRuntime{currentAgent: true,
 		results: []openshell.Result{
 			{Stdout: `{"tasks":[]}`},
-			{},
-			{Stdout: `{"task_id":"task-1","state":"running"}`},
+			{Stdout: `{"ok":false,"error":{"code":"task_not_found","message":"missing"}}`},
+			{Stdout: "123"},
+			{Stdout: `{"events":[{"seq":1,"kind":"runner_acquired","data":{"pid":123}}]}`},
 		},
 	}
 	resolveGatewayRuntime = func(stdout io.Writer) (gatewayCommandRunner, error) {
 		return fakeRuntime, nil
 	}
 	newSandboxLinker = func() (sandboxLinker, error) {
-		return &fakeSandboxLinker{ensureRecord: sandbox.Record{ID: "sbx_123", LinkedVM: "vm-alpha"}}, nil
+		return &fakeSandboxLinker{ensureRecord: sandbox.Record{AgentRuntime: sandboxpkg.RuntimeCodex, ID: "sbx_123", LinkedVM: "vm-alpha"}}, nil
 	}
 
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_123", Mode: "managed", LinkedVM: "vm-alpha"}); err != nil {
+	if err := store.UpsertSandbox(sandbox.Record{AgentRuntime: sandboxpkg.RuntimeCodex, ID: "sbx_123", Mode: "managed", LinkedVM: "vm-alpha"}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 
@@ -141,7 +149,7 @@ func TestTaskStartLaunchesHarnessCommand(t *testing.T) {
 		t.Fatalf("RunE() error = %v", err)
 	}
 
-	got := strings.Join(fakeRuntime.argsHistory[1], " ")
+	got := strings.Join(fakeRuntime.argsHistory[2], " ")
 	if !strings.Contains(got, "run_with_harness.py") || !strings.Contains(got, "--task-id' 'task-1' '--query' 'open settings'") {
 		t.Fatalf("args = %q", got)
 	}
@@ -166,22 +174,23 @@ func TestTaskStartUsesCanonicalRunsDirOverStaleMetadata(t *testing.T) {
 	defer func() { resolveGatewayRuntime = oldResolver }()
 	defer func() { newSandboxLinker = oldLinkerFactory }()
 
-	fakeRuntime := &fakeGatewayRuntime{
+	fakeRuntime := &fakeGatewayRuntime{currentAgent: true,
 		results: []openshell.Result{
 			{Stdout: `{"tasks":[]}`},
-			{},
-			{Stdout: `{"task_id":"task-2","state":"running"}`},
+			{Stdout: `{"ok":false,"error":{"code":"task_not_found","message":"missing"}}`},
+			{Stdout: "123"},
+			{Stdout: `{"events":[{"seq":1,"kind":"runner_acquired","data":{"pid":123}}]}`},
 		},
 	}
 	resolveGatewayRuntime = func(stdout io.Writer) (gatewayCommandRunner, error) {
 		return fakeRuntime, nil
 	}
 	newSandboxLinker = func() (sandboxLinker, error) {
-		return &fakeSandboxLinker{ensureRecord: sandbox.Record{ID: "sbx_123", LinkedVM: "vm-alpha"}}, nil
+		return &fakeSandboxLinker{ensureRecord: sandbox.Record{AgentRuntime: sandboxpkg.RuntimeCodex, ID: "sbx_123", LinkedVM: "vm-alpha"}}, nil
 	}
 
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{
+	if err := store.UpsertSandbox(sandbox.Record{AgentRuntime: sandboxpkg.RuntimeCodex,
 		ID:                "sbx_123",
 		Mode:              "managed",
 		LinkedVM:          "vm-alpha",
@@ -198,8 +207,8 @@ func TestTaskStartUsesCanonicalRunsDirOverStaleMetadata(t *testing.T) {
 		t.Fatalf("RunE() error = %v", err)
 	}
 
-	got := strings.Join(fakeRuntime.argsHistory[1], " ")
-	if !strings.Contains(got, "'--runs-dir' '/app/.nemocua_runs'") {
+	got := strings.Join(fakeRuntime.argsHistory[2], " ")
+	if !strings.Contains(got, "'--state-dir' '/app/.nemocua_runs'") {
 		t.Fatalf("args = %q", got)
 	}
 	if strings.Contains(got, "/tmp/old-runs") {
@@ -238,7 +247,7 @@ func TestTaskLogsReadsCodexSQLiteEvents(t *testing.T) {
 		taskLogsCmd.Flags().Lookup("limit").Changed = false
 	})
 
-	fakeRuntime := &fakeGatewayRuntime{result: openshell.Result{Stdout: `{"command":"events","task_id":"task-1","ok":true,"data":{"events":[{"seq":1,"kind":"audit","data":{"message":"hello"}}]}}`}}
+	fakeRuntime := &fakeGatewayRuntime{currentAgent: true, result: openshell.Result{Stdout: `{"command":"events","task_id":"task-1","ok":true,"data":{"events":[{"seq":1,"kind":"audit","data":{"message":"hello"}}]}}`}}
 	resolveGatewayRuntime = func(stdout io.Writer) (gatewayCommandRunner, error) {
 		return fakeRuntime, nil
 	}
@@ -278,13 +287,13 @@ func TestTaskStopUsesHarnessCommand(t *testing.T) {
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
 
-	fakeRuntime := &fakeGatewayRuntime{result: openshell.Result{}}
+	fakeRuntime := &fakeGatewayRuntime{currentAgent: true, results: []openshell.Result{{Stdout: `{}`}, {Stdout: `{"status":"stopped"}`}}}
 	resolveGatewayRuntime = func(stdout io.Writer) (gatewayCommandRunner, error) {
 		return fakeRuntime, nil
 	}
 
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{
+	if err := store.UpsertSandbox(sandbox.Record{AgentRuntime: sandboxpkg.RuntimeCodex,
 		ID:                "sbx_123",
 		Mode:              "managed",
 		ActiveTaskID:      "task-1",
@@ -300,8 +309,8 @@ func TestTaskStopUsesHarnessCommand(t *testing.T) {
 		t.Fatalf("RunE() error = %v", err)
 	}
 
-	got := strings.Join(fakeRuntime.args, " ")
-	if !strings.Contains(got, "python3 /app/run_with_harness.py --runs-dir /tmp/old-runs stop --task-id task-1") {
+	got := strings.Join(fakeRuntime.argsHistory[0], " ")
+	if !strings.Contains(got, "python3 /app/run_with_harness.py --config /app/config/config.toml --state-dir /tmp/old-runs stop --task-id task-1") {
 		t.Fatalf("args = %q", got)
 	}
 	if got := stdout.String(); got != "Stopped\n" {
@@ -311,14 +320,14 @@ func TestTaskStopUsesHarnessCommand(t *testing.T) {
 
 func TestTaskPausePrintsUpdatedHarnessState(t *testing.T) {
 	stubManagedGatewayManifest(t)
-	installTaskSandboxRecord(t, sandbox.Record{ID: "sbx_123", Mode: "managed"})
+	installTaskSandboxRecord(t, sandbox.Record{AgentRuntime: sandboxpkg.RuntimeCodex, ID: "sbx_123", Mode: "managed"})
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
 
-	fakeRuntime := &fakeGatewayRuntime{
+	fakeRuntime := &fakeGatewayRuntime{currentAgent: true,
 		results: []openshell.Result{
-			{},
-			{Stdout: `{"task_id":"task-1","state":"paused"}`},
+			{Stdout: `{}`},
+			{Stdout: `{"task_id":"task-1","status":"paused"}`},
 		},
 	}
 	resolveGatewayRuntime = func(stdout io.Writer) (gatewayCommandRunner, error) {
@@ -342,11 +351,11 @@ func TestTaskPausePrintsUpdatedHarnessState(t *testing.T) {
 
 func TestTaskInjectPrintsInjected(t *testing.T) {
 	stubManagedGatewayManifest(t)
-	installTaskSandboxRecord(t, sandbox.Record{ID: "sbx_123", Mode: "managed"})
+	installTaskSandboxRecord(t, sandbox.Record{AgentRuntime: sandboxpkg.RuntimeCodex, ID: "sbx_123", Mode: "managed"})
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
 
-	fakeRuntime := &fakeGatewayRuntime{result: openshell.Result{}}
+	fakeRuntime := &fakeGatewayRuntime{currentAgent: true, result: openshell.Result{Stdout: `{}`}}
 	resolveGatewayRuntime = func(stdout io.Writer) (gatewayCommandRunner, error) {
 		return fakeRuntime, nil
 	}
@@ -360,7 +369,7 @@ func TestTaskInjectPrintsInjected(t *testing.T) {
 	}
 
 	got := strings.Join(fakeRuntime.args, " ")
-	if !strings.Contains(got, "python3 /app/run_with_harness.py --runs-dir /app/.nemocua_runs inject --task-id task-1 --message Use Browser 1 for docs") {
+	if !strings.Contains(got, "python3 /app/run_with_harness.py --config /app/config/config.toml --state-dir /app/.nemocua_runs replan --task-id task-1 --message Use Browser 1 for docs") {
 		t.Fatalf("args = %q", got)
 	}
 	if got := stdout.String(); got != "Injected\n" {
@@ -370,11 +379,11 @@ func TestTaskInjectPrintsInjected(t *testing.T) {
 
 func TestTaskRespondPrintsResponded(t *testing.T) {
 	stubManagedGatewayManifest(t)
-	installTaskSandboxRecord(t, sandbox.Record{ID: "sbx_123", Mode: "managed"})
+	installTaskSandboxRecord(t, sandbox.Record{AgentRuntime: sandboxpkg.RuntimeCodex, ID: "sbx_123", Mode: "managed"})
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
 
-	fakeRuntime := &fakeGatewayRuntime{result: openshell.Result{}}
+	fakeRuntime := &fakeGatewayRuntime{currentAgent: true, result: openshell.Result{Stdout: `{}`}}
 	resolveGatewayRuntime = func(stdout io.Writer) (gatewayCommandRunner, error) {
 		return fakeRuntime, nil
 	}
@@ -389,7 +398,7 @@ func TestTaskRespondPrintsResponded(t *testing.T) {
 	}
 
 	got := strings.Join(fakeRuntime.args, " ")
-	if !strings.Contains(got, "python3 /app/run_with_harness.py --runs-dir /app/.nemocua_runs respond --task-id task-1 --request-id req-1 --message Use the overview page") {
+	if !strings.Contains(got, "python3 /app/run_with_harness.py --config /app/config/config.toml --state-dir /app/.nemocua_runs respond --task-id task-1 --request-id req-1 --answer Use the overview page") {
 		t.Fatalf("args = %q", got)
 	}
 	if got := stdout.String(); got != "Responded\n" {
@@ -407,11 +416,11 @@ func TestWriteTaskStateRequiresStateField(t *testing.T) {
 
 func TestTaskStatusPrintsHarnessJSON(t *testing.T) {
 	stubManagedGatewayManifest(t)
-	installTaskSandboxRecord(t, sandbox.Record{ID: "sbx_123", Mode: "managed"})
+	installTaskSandboxRecord(t, sandbox.Record{AgentRuntime: sandboxpkg.RuntimeCodex, ID: "sbx_123", Mode: "managed"})
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
 
-	fakeRuntime := &fakeGatewayRuntime{result: openshell.Result{Stdout: `{"task_id":"task-1","state":"running"}`}}
+	fakeRuntime := &fakeGatewayRuntime{currentAgent: true, result: openshell.Result{Stdout: `{"task_id":"task-1","status":"running"}`}}
 	resolveGatewayRuntime = func(stdout io.Writer) (gatewayCommandRunner, error) {
 		return fakeRuntime, nil
 	}
@@ -440,7 +449,7 @@ func TestTaskStatusPrintsHarnessJSON(t *testing.T) {
 
 func TestTaskListUsesRecordedGatewayAndWorkspace(t *testing.T) {
 	stubManagedGatewayManifest(t)
-	installTaskSandboxRecord(t, sandbox.Record{
+	installTaskSandboxRecord(t, sandbox.Record{AgentRuntime: sandboxpkg.RuntimeCodex,
 		ID:              "sbx_scoped",
 		Mode:            "managed",
 		GatewayName:     "nemocua-test",
@@ -450,7 +459,7 @@ func TestTaskListUsesRecordedGatewayAndWorkspace(t *testing.T) {
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
 
-	fakeRuntime := &fakeGatewayRuntime{result: openshell.Result{Stdout: `{"tasks":[]}`}}
+	fakeRuntime := &fakeGatewayRuntime{currentAgent: true, result: openshell.Result{Stdout: `{"tasks":[]}`}}
 	resolveGatewayRuntime = func(stdout io.Writer) (gatewayCommandRunner, error) {
 		return fakeRuntime, nil
 	}
@@ -473,7 +482,7 @@ func TestTaskListUsesRecordedGatewayAndWorkspace(t *testing.T) {
 
 func TestTaskClientRejectsIncompleteGatewayBinding(t *testing.T) {
 	stubManagedGatewayManifest(t)
-	installTaskSandboxRecord(t, sandbox.Record{
+	installTaskSandboxRecord(t, sandbox.Record{AgentRuntime: sandboxpkg.RuntimeCodex,
 		ID:          "sbx_incomplete",
 		Mode:        "managed",
 		GatewayName: "nemocua-owned",
@@ -494,7 +503,7 @@ func TestTaskClientRejectsIncompleteGatewayBinding(t *testing.T) {
 func TestTaskViewRequiresLiteSandbox(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_123", Mode: "managed"}); err != nil {
+	if err := store.UpsertSandbox(sandbox.Record{AgentRuntime: sandboxpkg.RuntimeCodex, ID: "sbx_123", Mode: "managed"}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 
@@ -507,7 +516,7 @@ func TestTaskViewRequiresLiteSandbox(t *testing.T) {
 func TestTaskSendRequiresLiteSandbox(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_123", Mode: "managed"}); err != nil {
+	if err := store.UpsertSandbox(sandbox.Record{AgentRuntime: sandboxpkg.RuntimeCodex, ID: "sbx_123", Mode: "managed"}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 
@@ -517,19 +526,19 @@ func TestTaskSendRequiresLiteSandbox(t *testing.T) {
 	}
 }
 
-func TestTaskSendInvokesRunLiteRequestWithDirectServiceFlags(t *testing.T) {
+func TestTaskSendInvokesAgentLiteRequestWithDirectServiceFlags(t *testing.T) {
 	stubManagedGatewayManifest(t)
 	t.Setenv("HOME", t.TempDir())
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
 
-	fakeRuntime := &fakeGatewayRuntime{result: openshell.Result{Stdout: `{"status_code":200,"body":{"ok":true}}`}}
+	fakeRuntime := &fakeGatewayRuntime{currentAgent: true, result: openshell.Result{Stdout: `{"status_code":200,"body":{"ok":true}}`}}
 	resolveGatewayRuntime = func(stdout io.Writer) (gatewayCommandRunner, error) {
 		return fakeRuntime, nil
 	}
 	installSuccessfulTaskLinker(t, "sbx_lite")
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
+	if err := store.UpsertSandbox(sandbox.Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	resetTaskSendFlags(t)
@@ -545,8 +554,9 @@ func TestTaskSendInvokesRunLiteRequestWithDirectServiceFlags(t *testing.T) {
 	}
 
 	wantArgs := managedTaskArgs(
-		"sandbox", "exec", "-n", "sbx_lite", "--no-tty", "--timeout", "30", "--",
-		"python3", "/app/run_lite.py", "request",
+		"sandbox", "exec", "-n", "sbx_lite", "--no-tty", "--timeout", "90", "--",
+		"sh", "-c", "set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec \"$@\"", "nemocua-native",
+		"python3", "-m", "nemocua_agent", "--config", "/app/config/config.toml", "--mcp-registry", "/sandbox/.nemocua/mcp/servers.yaml", "--state-dir", "/app/.nemocua_runs", "lite-request",
 		"--service", "browser",
 		"--method", "POST",
 		"--path", "/navigation/go_to_url",
@@ -566,13 +576,13 @@ func TestTaskSendPassesLiteQueryParams(t *testing.T) {
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
 
-	fakeRuntime := &fakeGatewayRuntime{result: openshell.Result{Stdout: `{}`}}
+	fakeRuntime := &fakeGatewayRuntime{currentAgent: true, result: openshell.Result{Stdout: `{}`}}
 	resolveGatewayRuntime = func(stdout io.Writer) (gatewayCommandRunner, error) {
 		return fakeRuntime, nil
 	}
 	installSuccessfulTaskLinker(t, "sbx_lite")
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
+	if err := store.UpsertSandbox(sandbox.Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	resetTaskSendFlags(t)
@@ -602,7 +612,7 @@ func TestTaskSendRejectsInvalidJSONBodyBeforeExec(t *testing.T) {
 		return nil, nil
 	}
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
+	if err := store.UpsertSandbox(sandbox.Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	resetTaskSendFlags(t)
@@ -624,7 +634,7 @@ func TestTaskViewRequiresLinkedLiteSandbox(t *testing.T) {
 	defer func() { resolveGatewayRuntime = oldResolver }()
 	defer func() { newSandboxLinker = oldLinkerFactory }()
 
-	fakeRuntime := &fakeGatewayRuntime{result: openshell.Result{Stdout: `{}`}}
+	fakeRuntime := &fakeGatewayRuntime{currentAgent: true, result: openshell.Result{Stdout: `{}`}}
 	resolveGatewayRuntime = func(stdout io.Writer) (gatewayCommandRunner, error) {
 		return fakeRuntime, nil
 	}
@@ -632,7 +642,7 @@ func TestTaskViewRequiresLinkedLiteSandbox(t *testing.T) {
 		return &fakeSandboxLinker{ensureErr: errors.New("sandbox sbx_lite is not linked to a VM")}, nil
 	}
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
+	if err := store.UpsertSandbox(sandbox.Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 
@@ -652,7 +662,7 @@ func TestTaskSendRequiresLinkedLiteSandbox(t *testing.T) {
 	defer func() { resolveGatewayRuntime = oldResolver }()
 	defer func() { newSandboxLinker = oldLinkerFactory }()
 
-	fakeRuntime := &fakeGatewayRuntime{result: openshell.Result{Stdout: `{}`}}
+	fakeRuntime := &fakeGatewayRuntime{currentAgent: true, result: openshell.Result{Stdout: `{}`}}
 	resolveGatewayRuntime = func(stdout io.Writer) (gatewayCommandRunner, error) {
 		return fakeRuntime, nil
 	}
@@ -660,7 +670,7 @@ func TestTaskSendRequiresLinkedLiteSandbox(t *testing.T) {
 		return &fakeSandboxLinker{ensureErr: errors.New("sandbox sbx_lite is not linked to a VM")}, nil
 	}
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
+	if err := store.UpsertSandbox(sandbox.Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	resetTaskSendFlags(t)
@@ -677,19 +687,19 @@ func TestTaskSendRequiresLinkedLiteSandbox(t *testing.T) {
 	}
 }
 
-func TestTaskViewInvokesRunLiteScreenshotRequest(t *testing.T) {
+func TestTaskViewInvokesAgentLiteScreenshotRequest(t *testing.T) {
 	stubManagedGatewayManifest(t)
 	t.Setenv("HOME", t.TempDir())
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
 
-	fakeRuntime := &fakeGatewayRuntime{result: openshell.Result{Stdout: `{"status_code":200,"body":{"screenshot":"abc"}}`}}
+	fakeRuntime := &fakeGatewayRuntime{currentAgent: true, result: openshell.Result{Stdout: `{"status_code":200,"body":{"screenshot":"abc"}}`}}
 	resolveGatewayRuntime = func(stdout io.Writer) (gatewayCommandRunner, error) {
 		return fakeRuntime, nil
 	}
 	installSuccessfulTaskLinker(t, "sbx_lite")
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
+	if err := store.UpsertSandbox(sandbox.Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 
@@ -700,11 +710,9 @@ func TestTaskViewInvokesRunLiteScreenshotRequest(t *testing.T) {
 	}
 
 	wantArgs := managedTaskArgs(
-		"sandbox", "exec", "-n", "sbx_lite", "--no-tty", "--timeout", "30", "--",
-		"python3", "/app/run_lite.py", "request",
-		"--service", "computer",
-		"--method", "GET",
-		"--path", "/screenshot/",
+		"sandbox", "exec", "-n", "sbx_lite", "--no-tty", "--timeout", "90", "--",
+		"sh", "-c", "set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec \"$@\"", "nemocua-native",
+		"python3", "-m", "nemocua_agent", "--config", "/app/config/config.toml", "--mcp-registry", "/sandbox/.nemocua/mcp/servers.yaml", "--state-dir", "/app/.nemocua_runs", "lite-view",
 	)
 	if strings.Join(fakeRuntime.args, "\x00") != strings.Join(wantArgs, "\x00") {
 		t.Fatalf("args = %#v, want %#v", fakeRuntime.args, wantArgs)
@@ -717,7 +725,7 @@ func TestTaskViewInvokesRunLiteScreenshotRequest(t *testing.T) {
 func TestTaskSessionStartRequiresLiteSandbox(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_123", Mode: "managed"}); err != nil {
+	if err := store.UpsertSandbox(sandbox.Record{AgentRuntime: sandboxpkg.RuntimeCodex, ID: "sbx_123", Mode: "managed"}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 
@@ -730,7 +738,7 @@ func TestTaskSessionStartRequiresLiteSandbox(t *testing.T) {
 func TestTaskSessionTerminateRequiresLiteSandbox(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_123", Mode: "managed"}); err != nil {
+	if err := store.UpsertSandbox(sandbox.Record{AgentRuntime: sandboxpkg.RuntimeCodex, ID: "sbx_123", Mode: "managed"}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 
@@ -747,7 +755,7 @@ func TestTaskSessionStartRequiresLinkedLiteSandbox(t *testing.T) {
 	defer func() { resolveGatewayRuntime = oldResolver }()
 	defer func() { newSandboxLinker = oldLinkerFactory }()
 
-	fakeRuntime := &fakeGatewayRuntime{result: openshell.Result{Stdout: `{}`}}
+	fakeRuntime := &fakeGatewayRuntime{currentAgent: true, result: openshell.Result{Stdout: `{}`}}
 	resolveGatewayRuntime = func(stdout io.Writer) (gatewayCommandRunner, error) {
 		return fakeRuntime, nil
 	}
@@ -755,7 +763,7 @@ func TestTaskSessionStartRequiresLinkedLiteSandbox(t *testing.T) {
 		return &fakeSandboxLinker{ensureErr: errors.New("sandbox sbx_lite is not linked to a VM")}, nil
 	}
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
+	if err := store.UpsertSandbox(sandbox.Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	resetTaskSessionStartFlags(t)
@@ -776,7 +784,7 @@ func TestTaskSessionTerminateRequiresLinkedLiteSandbox(t *testing.T) {
 	defer func() { resolveGatewayRuntime = oldResolver }()
 	defer func() { newSandboxLinker = oldLinkerFactory }()
 
-	fakeRuntime := &fakeGatewayRuntime{result: openshell.Result{Stdout: `{}`}}
+	fakeRuntime := &fakeGatewayRuntime{currentAgent: true, result: openshell.Result{Stdout: `{}`}}
 	resolveGatewayRuntime = func(stdout io.Writer) (gatewayCommandRunner, error) {
 		return fakeRuntime, nil
 	}
@@ -784,7 +792,7 @@ func TestTaskSessionTerminateRequiresLinkedLiteSandbox(t *testing.T) {
 		return &fakeSandboxLinker{ensureErr: errors.New("sandbox sbx_lite is not linked to a VM")}, nil
 	}
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
+	if err := store.UpsertSandbox(sandbox.Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	resetTaskSessionTerminateFlags(t)
@@ -798,19 +806,19 @@ func TestTaskSessionTerminateRequiresLinkedLiteSandbox(t *testing.T) {
 	}
 }
 
-func TestTaskSessionStartInvokesRunLiteStart(t *testing.T) {
+func TestTaskSessionStartInvokesAgentLiteStart(t *testing.T) {
 	stubManagedGatewayManifest(t)
 	t.Setenv("HOME", t.TempDir())
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
 
-	fakeRuntime := &fakeGatewayRuntime{result: openshell.Result{Stdout: `{"session_id":"smoke-lite-1","status":"running"}`}}
+	fakeRuntime := &fakeGatewayRuntime{currentAgent: true, result: openshell.Result{Stdout: `{"session_id":"smoke-lite-1","status":"running"}`}}
 	resolveGatewayRuntime = func(stdout io.Writer) (gatewayCommandRunner, error) {
 		return fakeRuntime, nil
 	}
 	installSuccessfulTaskLinker(t, "sbx_lite")
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
+	if err := store.UpsertSandbox(sandbox.Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	resetTaskSessionStartFlags(t)
@@ -824,7 +832,8 @@ func TestTaskSessionStartInvokesRunLiteStart(t *testing.T) {
 
 	wantArgs := managedTaskArgs(
 		"sandbox", "exec", "-n", "sbx_lite", "--no-tty", "--timeout", "30", "--",
-		"python3", "/app/run_lite.py", "start",
+		"sh", "-c", "set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec \"$@\"", "nemocua-native",
+		"python3", "-m", "nemocua_agent", "--config", "/app/config/config.toml", "--mcp-registry", "/sandbox/.nemocua/mcp/servers.yaml", "--state-dir", "/app/.nemocua_runs", "lite-start",
 		"--session-id", "smoke-lite-1",
 	)
 	if strings.Join(fakeRuntime.args, "\x00") != strings.Join(wantArgs, "\x00") {
@@ -835,19 +844,19 @@ func TestTaskSessionStartInvokesRunLiteStart(t *testing.T) {
 	}
 }
 
-func TestTaskSessionStartPassesForceToRunLiteStart(t *testing.T) {
+func TestTaskSessionStartPassesForceToAgentLiteStart(t *testing.T) {
 	stubManagedGatewayManifest(t)
 	t.Setenv("HOME", t.TempDir())
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
 
-	fakeRuntime := &fakeGatewayRuntime{result: openshell.Result{Stdout: `{"session_id":"new","replaced_session":{"session_id":"old"}}`}}
+	fakeRuntime := &fakeGatewayRuntime{currentAgent: true, result: openshell.Result{Stdout: `{"session_id":"new","replaced_session":{"session_id":"old"}}`}}
 	resolveGatewayRuntime = func(stdout io.Writer) (gatewayCommandRunner, error) {
 		return fakeRuntime, nil
 	}
 	installSuccessfulTaskLinker(t, "sbx_lite")
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
+	if err := store.UpsertSandbox(sandbox.Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	resetTaskSessionStartFlags(t)
@@ -862,7 +871,8 @@ func TestTaskSessionStartPassesForceToRunLiteStart(t *testing.T) {
 
 	wantArgs := managedTaskArgs(
 		"sandbox", "exec", "-n", "sbx_lite", "--no-tty", "--timeout", "30", "--",
-		"python3", "/app/run_lite.py", "start",
+		"sh", "-c", "set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec \"$@\"", "nemocua-native",
+		"python3", "-m", "nemocua_agent", "--config", "/app/config/config.toml", "--mcp-registry", "/sandbox/.nemocua/mcp/servers.yaml", "--state-dir", "/app/.nemocua_runs", "lite-start",
 		"--session-id", "new",
 		"--force",
 	)
@@ -874,20 +884,19 @@ func TestTaskSessionStartPassesForceToRunLiteStart(t *testing.T) {
 	}
 }
 
-// Legacy run_lite.py sandboxes keep their "success" spelling and preserve policy.
-func TestTaskSessionTerminateInvokesRunLiteTerminateWithDefaults(t *testing.T) {
+func TestTaskSessionTerminateInvokesAgentLiteTerminateWithDefaults(t *testing.T) {
 	stubManagedGatewayManifest(t)
 	t.Setenv("HOME", t.TempDir())
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
 
-	fakeRuntime := &fakeGatewayRuntime{result: openshell.Result{Stdout: `{"status":"success","report":"report.html"}`}}
+	fakeRuntime := &fakeGatewayRuntime{currentAgent: true, result: openshell.Result{Stdout: `{"status":"succeeded","report":"report.html"}`}}
 	resolveGatewayRuntime = func(stdout io.Writer) (gatewayCommandRunner, error) {
 		return fakeRuntime, nil
 	}
 	installSuccessfulTaskLinker(t, "sbx_lite")
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
+	if err := store.UpsertSandbox(sandbox.Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	resetTaskSessionTerminateFlags(t)
@@ -900,9 +909,9 @@ func TestTaskSessionTerminateInvokesRunLiteTerminateWithDefaults(t *testing.T) {
 
 	wantArgs := managedTaskArgs(
 		"sandbox", "exec", "-n", "sbx_lite", "--no-tty", "--timeout", "30", "--",
-		"python3", "/app/run_lite.py", "terminate",
-		"--status", "success",
-		"--cleanup-policy", "preserve",
+		"sh", "-c", "set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec \"$@\"", "nemocua-native",
+		"python3", "-m", "nemocua_agent", "--config", "/app/config/config.toml", "--mcp-registry", "/sandbox/.nemocua/mcp/servers.yaml", "--state-dir", "/app/.nemocua_runs", "lite-terminate",
+		"--status", "succeeded",
 	)
 	if strings.Join(fakeRuntime.args, "\x00") != strings.Join(wantArgs, "\x00") {
 		t.Fatalf("args = %#v, want %#v", fakeRuntime.args, wantArgs)
@@ -921,7 +930,7 @@ func TestTaskSessionTerminateRejectsInvalidFlagsBeforeRuntime(t *testing.T) {
 		return nil, nil
 	}
 	store := sandbox.NewStore(config.SandboxesPath())
-	if err := store.UpsertSandbox(sandbox.Record{ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
+	if err := store.UpsertSandbox(sandbox.Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx_lite", Mode: "managed", Lite: true}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	resetTaskSessionTerminateFlags(t)
@@ -938,7 +947,7 @@ func TestNativeLiteSandboxUsesAgentLiteCommands(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
-	fakeRuntime := &fakeGatewayRuntime{result: openshell.Result{Stdout: `{"ok":true,"data":{"status_code":200}}`}}
+	fakeRuntime := &fakeGatewayRuntime{currentAgent: true, result: openshell.Result{Stdout: `{"ok":true,"data":{"status_code":200}}`}}
 	resolveGatewayRuntime = func(stdout io.Writer) (gatewayCommandRunner, error) {
 		return fakeRuntime, nil
 	}
@@ -1296,7 +1305,7 @@ func TestTaskSessionStatusUsesAgentLiteStatus(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
-	fakeRuntime := &fakeGatewayRuntime{result: openshell.Result{Stdout: `{"ok":true,"data":{"session_id":"s1","request_count":2}}`}}
+	fakeRuntime := &fakeGatewayRuntime{currentAgent: true, result: openshell.Result{Stdout: `{"ok":true,"data":{"session_id":"s1","request_count":2}}`}}
 	resolveGatewayRuntime = func(stdout io.Writer) (gatewayCommandRunner, error) {
 		return fakeRuntime, nil
 	}

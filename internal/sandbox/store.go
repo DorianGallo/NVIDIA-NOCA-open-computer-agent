@@ -27,35 +27,33 @@ import (
 )
 
 type Record struct {
-	ID                 string    `yaml:"id"`
-	Mode               string    `yaml:"mode"`
-	CreatedAt          time.Time `yaml:"created_at"`
-	UpdatedAt          time.Time `yaml:"updated_at"`
-	NeMoCUAVersion     string    `yaml:"nemocua_version"`
-	OpenShellVersion   string    `yaml:"openshell_version"`
-	SandboxPackage     string    `yaml:"sandbox_package"`
-	SandboxPackageHash string    `yaml:"sandbox_package_hash"`
-	SandboxBaseImage   string    `yaml:"sandbox_base_image,omitempty"`
-	HostPlatform       string    `yaml:"host_platform"`
-	State              string    `yaml:"state"`
-	LastRefreshAt      time.Time `yaml:"last_refresh_at"`
-	LinkedVM           string    `yaml:"linked_vm,omitempty"`
-	LinkedVMHost       string    `yaml:"linked_vm_host,omitempty"`
-	LinkedAt           time.Time `yaml:"linked_at,omitempty"`
-	AgentRuntime       string    `yaml:"agent_runtime,omitempty"`
-	ParserEnabled      bool      `yaml:"parser_enabled,omitempty"`
-	Lite               bool      `yaml:"lite,omitempty"`
-	// LegacyLite reads the pre-rename registry key; it is folded into Lite on load.
-	LegacyLite        bool                   `yaml:"lightweight,omitempty"`
-	ActiveTaskID      string                 `yaml:"active_task_id,omitempty"`
-	ActiveTaskRunsDir string                 `yaml:"active_task_runs_dir,omitempty"`
-	LastTaskStartAt   time.Time              `yaml:"last_task_start_at,omitempty"`
-	OpenShellObjectID string                 `yaml:"openshell_object_id,omitempty"`
-	Workspace         string                 `yaml:"workspace,omitempty"`
-	GatewayName       string                 `yaml:"gateway_name,omitempty"`
-	GatewayEndpoint   string                 `yaml:"gateway_endpoint,omitempty"`
-	InstallationID    string                 `yaml:"installation_id,omitempty"`
-	OwnershipLabels   OwnershipLabelSnapshot `yaml:"ownership_labels,omitempty"`
+	ID                 string                 `yaml:"id"`
+	Mode               string                 `yaml:"mode"`
+	CreatedAt          time.Time              `yaml:"created_at"`
+	UpdatedAt          time.Time              `yaml:"updated_at"`
+	NeMoCUAVersion     string                 `yaml:"nemocua_version"`
+	OpenShellVersion   string                 `yaml:"openshell_version"`
+	SandboxPackage     string                 `yaml:"sandbox_package"`
+	SandboxPackageHash string                 `yaml:"sandbox_package_hash"`
+	SandboxBaseImage   string                 `yaml:"sandbox_base_image,omitempty"`
+	HostPlatform       string                 `yaml:"host_platform"`
+	State              string                 `yaml:"state"`
+	LastRefreshAt      time.Time              `yaml:"last_refresh_at"`
+	LinkedVM           string                 `yaml:"linked_vm,omitempty"`
+	LinkedVMHost       string                 `yaml:"linked_vm_host,omitempty"`
+	LinkedAt           time.Time              `yaml:"linked_at,omitempty"`
+	AgentRuntime       string                 `yaml:"agent_runtime,omitempty"`
+	ParserEnabled      bool                   `yaml:"parser_enabled,omitempty"`
+	Lite               bool                   `yaml:"lite,omitempty"`
+	ActiveTaskID       string                 `yaml:"active_task_id,omitempty"`
+	ActiveTaskRunsDir  string                 `yaml:"active_task_runs_dir,omitempty"`
+	LastTaskStartAt    time.Time              `yaml:"last_task_start_at,omitempty"`
+	OpenShellObjectID  string                 `yaml:"openshell_object_id,omitempty"`
+	Workspace          string                 `yaml:"workspace,omitempty"`
+	GatewayName        string                 `yaml:"gateway_name,omitempty"`
+	GatewayEndpoint    string                 `yaml:"gateway_endpoint,omitempty"`
+	InstallationID     string                 `yaml:"installation_id,omitempty"`
+	OwnershipLabels    OwnershipLabelSnapshot `yaml:"ownership_labels,omitempty"`
 }
 
 func (r Record) ManagedGatewayWorkspace(name, endpoint string) (string, error) {
@@ -261,11 +259,6 @@ func (s *Store) LoadRegistry() ([]Record, error) {
 	if err := yaml.Unmarshal(bytes, &data); err != nil {
 		return nil, fmt.Errorf("decode sandbox registry: %w", err)
 	}
-	for i := range data.Sandboxes {
-		if data.Sandboxes[i].LegacyLite {
-			data.Sandboxes[i].Lite, data.Sandboxes[i].LegacyLite = true, false
-		}
-	}
 
 	return data.Sandboxes, nil
 }
@@ -295,6 +288,13 @@ func (s *Store) saveRegistryLocked(records []Record) error {
 
 func (s *Store) UpsertSandbox(record Record) error {
 	return s.updateRegistry(func(records []Record) ([]Record, error) {
+		// Check ownership under the registry lock: per-sandbox locks alone
+		// cannot stop two different sandboxes from claiming the same VM.
+		for _, current := range records {
+			if record.LinkedVM != "" && current.ID != record.ID && current.LinkedVM == record.LinkedVM {
+				return nil, fmt.Errorf("vm %s is already linked to sandbox %s; unlink it first", record.LinkedVM, current.ID)
+			}
+		}
 		found := false
 		for idx := range records {
 			if records[idx].ID == record.ID {
@@ -581,6 +581,9 @@ func (m *Manager) deleteRecoveredSandbox(ctx context.Context, expected Record) e
 	if err != nil && !isMissingSandbox(err, result) {
 		return fmt.Errorf("automatic cleanup failed to delete sandbox %q; creation recovery record retained: %w", expected.ID, err)
 	}
+	if err := openshell.WaitSandboxDeletion(ctx, m.Runtime, result, expected.ID, "--workspace", expected.Workspace); err != nil {
+		return err
+	}
 	if err := m.Store.deleteSandboxGeneration(expected); err != nil {
 		return fmt.Errorf("sandbox %q was removed but remove creation recovery record: %w", expected.ID, err)
 	}
@@ -743,6 +746,9 @@ func (m *Manager) Destroy(ctx context.Context, id string) error {
 		return &OpenShellError{Err: err, Output: combineOpenShellOutput(result)}
 	}
 
+	if err := openshell.WaitSandboxDeletion(ctx, runtime, result, id); err != nil {
+		return err
+	}
 	return m.Store.DeleteSandbox(id)
 }
 
@@ -917,7 +923,7 @@ func combineOpenShellOutput(result openshell.Result) string {
 }
 
 func (m *Manager) listLiveSandboxes(ctx context.Context) ([]liveSandbox, string, error) {
-	result, err := m.Runtime.Run(ctx, "sandbox", "list", "--all-workspaces", "--output", "json")
+	result, err := openshell.ListSandboxes(ctx, m.Runtime)
 	output := strings.TrimSpace(result.Stdout)
 	if err != nil {
 		return nil, output, &OpenShellError{Err: err, Output: combineOpenShellOutput(result)}

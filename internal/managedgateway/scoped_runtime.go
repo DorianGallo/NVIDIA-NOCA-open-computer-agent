@@ -44,7 +44,7 @@ func NewScopedRuntime(base ScopedCommandRunner, manifest Manifest, workspace str
 	if name == "" || endpoint == "" {
 		return nil, errors.New("managed gateway identity is incomplete")
 	}
-	return &ScopedRuntime{base: base, name: name, endpoint: endpoint, workspace: strings.TrimSpace(workspace)}, nil
+	return &ScopedRuntime{base: base, name: name, endpoint: endpoint, workspace: defaultWorkspace(workspace)}, nil
 }
 
 func (r *ScopedRuntime) ManagedGatewayIdentity() (string, string) {
@@ -114,6 +114,11 @@ func parseCommandScope(args []string) (commandScope, []string, error) {
 	remaining := make([]string, 0, len(args))
 	for idx := 0; idx < len(args); idx++ {
 		arg := args[idx]
+		// Everything after -- belongs to the workload command, not OpenShell.
+		if arg == "--" {
+			remaining = append(remaining, args[idx:]...)
+			break
+		}
 		if !isScopeFlag(arg) {
 			remaining = append(remaining, arg)
 			continue
@@ -227,5 +232,17 @@ func (r *BoundRuntime) CreateSandboxOwnedWithEnv(ctx context.Context, id, packag
 	if workspace == "" {
 		workspace = "default"
 	}
-	return r.base.CreateSandboxOwnedAtGatewayWithEnv(ctx, name, endpoint, workspace, id, packagePath, env, labels)
+	buildEnv := make(map[string]string, len(env)+1)
+	for key, value := range env {
+		buildEnv[key] = value
+	}
+	buildEnv["DOCKER_HOST"] = r.manifest.DockerHost
+	return r.base.CreateSandboxOwnedAtGatewayWithEnv(ctx, name, endpoint, workspace, id, packagePath, buildEnv, labels)
+}
+
+func defaultWorkspace(value string) string {
+	if strings.TrimSpace(value) == "" {
+		return "default"
+	}
+	return strings.TrimSpace(value)
 }

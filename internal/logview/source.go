@@ -26,7 +26,7 @@ type ManagedCommandRunner interface {
 	Run(context.Context, ...string) (openshell.Result, error)
 }
 
-// ManagedSandboxLogSource loads nohup output directly from a managed sandbox.
+// ManagedSandboxLogSource loads persisted task events from a managed sandbox.
 type ManagedSandboxLogSource struct {
 	target  string
 	runtime ManagedCommandRunner
@@ -49,14 +49,16 @@ func (s *ManagedSandboxLogSource) Load() (Dataset, error) {
 	if err != nil {
 		return Dataset{}, err
 	}
+	if err := sandboxpkg.ValidateRuntime(record.AgentRuntime); err != nil {
+		return Dataset{}, err
+	}
 
 	client := harnesscli.Client{Runtime: s.runtime, AgentRuntime: record.AgentRuntime}
 	ctx := context.Background()
-	sharedStore := record.AgentRuntime == sandboxpkg.RuntimeNative || record.AgentRuntime == sandboxpkg.RuntimeCodex
 	output := ""
 	// A stopped task clears the active pointer, but its SQLite events remain.
 	// Shared Store log queries require a task ID; load history below when idle.
-	if !sharedStore || strings.TrimSpace(record.ActiveTaskID) != "" {
+	if strings.TrimSpace(record.ActiveTaskID) != "" {
 		output, err = client.Logs(ctx, s.target, record.ActiveTaskID, record.ActiveTaskRunsDir, record.AgentRuntime, 0)
 		if err != nil {
 			return Dataset{}, fmt.Errorf("load managed sandbox %q logs: %w", s.target, err)
@@ -70,8 +72,8 @@ func (s *ManagedSandboxLogSource) Load() (Dataset, error) {
 
 	return Dataset{
 		Target:         s.target,
-		ContainerNote:  managedContainerNote(sharedStore, record.ActiveTaskID),
-		ContainerLines: managedContainerLines(output, executions, sharedStore && strings.TrimSpace(record.ActiveTaskID) == ""),
+		ContainerNote:  managedContainerNote(record.ActiveTaskID),
+		ContainerLines: managedContainerLines(output, executions, strings.TrimSpace(record.ActiveTaskID) == ""),
 		Executions:     executions,
 	}, nil
 }
@@ -99,10 +101,7 @@ func managedContainerLines(output string, executions []ExecutionRun, allTasks bo
 	return lines
 }
 
-func managedContainerNote(sharedStore bool, taskID string) string {
-	if !sharedStore {
-		return ""
-	}
+func managedContainerNote(taskID string) string {
 	if strings.TrimSpace(taskID) == "" {
 		return "No active task: showing events from all persisted tasks."
 	}

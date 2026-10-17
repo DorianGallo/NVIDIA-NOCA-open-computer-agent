@@ -71,7 +71,7 @@ The final release URLs and archive paths will be set after migration.
 - Linux amd64, Linux arm64, macOS Intel, macOS Apple Silicon, or Windows through WSL2 using the Linux CLI artifact.
 - `curl`, `tar`, and a POSIX shell for the installer.
 - Docker Desktop or Docker Engine for OpenShell-managed sandboxes.
-- OpenShell `v0.0.106`. NeMoCUA may use a compatible external binary or download verified fixed-release artifacts itself; it always owns the gateway lifecycle.
+- OpenShell `v0.1.4`. NeMoCUA may use a compatible external binary or download verified fixed-release artifacts itself; it always owns the gateway lifecycle.
 - Network access to release artifacts and container registries.
 - Multipass for `nemocua vm create`, or SSH access for BYOVM target machines.
 
@@ -100,6 +100,6 @@ nemocua gateway status
 nemocua gateway info
 ```
 
-NeMoCUA creates an isolated `nemocua-<suffix>` user service with full mTLS and file-backed gateway JWT signing keys, or starts the exact service recorded in its managed manifest when it is stopped. It does not attach to other OpenShell gateways.
+NeMoCUA creates an isolated `nemocua-<suffix>` user service with TLS, mTLS user RPC authorization, OpenShell-managed sandbox bearer tokens, and file-backed gateway JWT signing keys, or starts the exact service recorded in its managed manifest when it is stopped. It does not attach to other OpenShell gateways.
 
-Official CLI, gateway, and sandbox archives are downloaded only from the NVIDIA `v0.0.106` release and verified against their matching SHA-256 manifest. Exact local executables are reused through a NeMoCUA-owned cache symlink; the external executable is never changed.
+Official CLI, gateway, and sandbox archives are downloaded only from the NVIDIA `v0.1.4` release and verified against their matching SHA-256 manifest. Exact local executables are reused through a NeMoCUA-owned cache symlink; the external executable is never changed.

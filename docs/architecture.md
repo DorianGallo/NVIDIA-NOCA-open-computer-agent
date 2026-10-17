@@ -11,21 +11,21 @@ It has two distinct roles:
 
 In the current managed task-execution path, the CLI is not using a separate bridge session. The implemented path is `nemocua task start <target> --task-id <id> [--query "..."]`, which runs the harness inside the sandbox and stores task metadata in the local sandbox registry.
 
-![Implemented NeMoCUA architecture](architecture.png)
+![Implemented NeMoCUA architecture](architecture.svg)
 
-The detailed PNG and simplified `architecture.svg` vector view show the implemented command, sandbox, VM-service, and inference paths. A separate stdin-driven task bridge or SSH session API is not part of the current CLI task protocol.
+The `architecture.svg` diagram shows the implemented command, sandbox, VM-service, and inference paths. A separate stdin-driven task bridge or SSH session API is not part of the current CLI task protocol.
 
-### OpenShell v0.0.106 gateway boundary
+### OpenShell v0.1.4 gateway boundary
 
-NeMoCUA provisions and manages exactly one OpenShell `v0.0.106` gateway and uses the default workspace for sandbox creation. Its manifest accepts only `ownership: owned` and binds all gateway and sandbox operations to the recorded name and endpoint, independent of OpenShell's externally selected registration. The isolated launchd or systemd user service uses a persisted Unix `DOCKER_HOST`, full mTLS, required client authentication, file-backed gateway JWT signing keys, and the digest-pinned supervisor image.
+NeMoCUA provisions and manages exactly one OpenShell `v0.1.4` gateway and uses the default workspace for sandbox creation. Its manifest accepts only `ownership: owned` and binds all gateway and sandbox operations to the recorded name and endpoint, independent of OpenShell's externally selected registration. The isolated launchd or systemd user service uses a persisted Unix `DOCKER_HOST`, TLS and mTLS user RPC authorization and OpenShell-managed sandbox bearer tokens, file-backed gateway JWT signing keys, and the digest-pinned supervisor image.
 
-The service identity is deterministically derived from the canonical managed gateway directory. Manifest schema 2 records that directory's full hash, the canonical SQLite database path, and the exact service-definition hash. Lifecycle commands reconcile the real service, process, listener, and database holders under one mutation lock. They accept ownership only after exact executable, UID, configuration, database, port, and root checks; foreign or ambiguous processes fail closed. A stopped state is written only after the service, PID, listener, and database handle have all disappeared.
+The service identity is deterministically derived from the canonical managed gateway directory. Manifest schema 1 records that directory's full hash, the canonical SQLite database path, and the exact service-definition hash. Lifecycle commands reconcile the real service, process, listener, and database holders under one mutation lock. They accept ownership only after exact executable, UID, configuration, database, port, and root checks; foreign or ambiguous processes fail closed. A stopped state is written only after the service, PID, listener, and database handle have all disappeared.
 
 New gateway creation is manifest-first. NeMoCUA renders and hashes the config, environment, and platform service definition in memory, atomically publishes a create-only `provisioning` manifest, and only then materializes those files. A provisioning manifest permits a planned artifact to be absent so a crash can resume, but any artifact that exists must match its recorded hash; later lifecycle states require the complete recorded file set.
 
-Schema-1 manifests remain readable for diagnostics. A mutating lifecycle command migrates only fully verified older NeMoCUA services, preserving the existing database, sandbox identity, registration, namespace, port, TLS, and JWT material. NemoClaw and other external services are never migrated or stopped.
+Manifest schema 1 is specific to this NeMoCUA implementation and is independent of OpenShell’s gateway TOML schema 2. Validation requires the exact supported OpenShell version and complete ownership metadata. Old gateway state and external services are not adopted.
 
-The same binding covers harness tasks, managed log refreshes, router probes and OpenShell provider/settings configuration, and VM unlink cleanup. Legacy sandbox records with both gateway fields absent derive their scope from the manifest without being rewritten. One-sided or conflicting bindings are treated as drift and rejected before OpenShell runs. The router itself remains independently usable: if no valid managed gateway can be resolved, OpenShell configuration is skipped with a warning.
+The same binding covers harness tasks, managed log refreshes, router probes and OpenShell provider/settings configuration, and VM unlink cleanup. Sandbox records with both gateway fields absent derive their scope from the manifest without being rewritten. One-sided or conflicting bindings are treated as drift and rejected before OpenShell runs. The router itself remains independently usable: if no valid managed gateway can be resolved, OpenShell configuration is skipped with a warning.
 
 Sandbox ownership labels and the local installation ID remain recovery and drift-detection metadata. After confirmation, gateway destroy inventories every workspace, deletes every sandbox hosted by the managed gateway, clears the local registry, then removes the exact service, registration, and gateway state. The pinned binary cache remains.
 
@@ -47,7 +47,7 @@ The CLI product is broader than the currently implemented managed task surface. 
 - **Managed Task Launcher** — launches `/app/run_with_harness.py` inside a sandbox via `openshell sandbox exec`, waits for harness status, and records active task metadata locally.
 - **Single-Task Guard / Stop Flow** — rejects conflicting task starts on the same sandbox and can stop the tracked task with `nemocua task stop`.
 - **Sandbox Manager** — provisions, edits, destroys, and inspects managed sandbox targets through OpenShell.
-- **Inference Control Plane** — manages the NeMoCUA Model Router, provider credentials, route aliases, and optional NeMo Guardrails input checks for multi-model inference through `inference.local`.
+- **Inference Control Plane** — manages the NeMoCUA Model Router, provider credentials, route aliases, and optional NeMo Guardrails input checks for multi-model inference through the fixed HTTP router endpoint.
 - **Parser Enablement Control** — stores per-sandbox parser state and rewrites only `[parser].enabled` in the sandbox agent config.
 - **Service Proxy / Lite Interface** — exposes a direct operator path to computer/browser/terminal services for `task view` / `task send` workflows.
 - **Interactive UX** — Bubbletea/Lipgloss TUI for logs and operator-oriented inspection.
@@ -91,13 +91,13 @@ Before native sandbox creation, Cosign verifies the selected manifest digest wit
 
 VM service packages are GitHub Release assets in `NVIDIA/NemoCUA`. Release tags use `services-v<version>`, while assets use `nemocua-services-<platform>-v<version>.<extension>` plus `.manifest.json`. An unset or `latest` version selects the newest published service version containing both assets for the target platform, including prereleases. Drafts, unrelated tags, and releases without the required pair are skipped. An explicit version looks up its matching release tag after the cache is checked. Requests start anonymously; a GitHub `401`, `403`, or `404` permits one retry using `GH_TOKEN`, `GITHUB_TOKEN`, or the active GitHub CLI credential. Authenticated asset downloads use the asset API with `Accept: application/octet-stream`. Tokens are limited to HTTPS `api.github.com` and `github.com` on the default HTTPS port and stripped on redirects elsewhere. Advertised SHA-256 digests are checked before mandatory signed-manifest verification. `service_release_api_url` or `SERVICE_RELEASE_API_URL` can override the default release API.
 
-The VM service-package resolver also branches on `AWS_ENV=1`. Cache hits continue to use `~/.nemocua/cache/services`. On a cache miss, AWS mode builds the platform-specific archive name from the explicitly pinned version and downloads it and its `.manifest.json` sidecar with `aws s3 cp` from `service_package_s3_base_uri` (default `s3://nemocua-services-729428182847-us-east-2-an/services`). The AWS CLI obtains credentials from the EC2 instance profile. `NEMOCUA_SERVICE_PACKAGE_S3_BASE_URI` overrides the S3 base; the legacy environment and config settings remain supported. AWS mode does not contact the release API; it requires an explicit version because the S3 layout has no latest-version index.
+The VM service-package resolver also branches on `AWS_ENV=1`. Cache hits continue to use `~/.nemocua/cache/services`. On a cache miss, AWS mode builds the platform-specific archive name from the explicitly pinned version and downloads it and its `.manifest.json` sidecar with `aws s3 cp` from `service_package_s3_base_uri` (default `s3://nemocua-services-729428182847-us-east-2-an/services`). The AWS CLI obtains credentials from the EC2 instance profile. `NEMOCUA_SERVICE_PACKAGE_S3_BASE_URI` overrides the S3 base; the alternate environment and config settings remain supported. AWS mode does not contact the release API; it requires an explicit version because the S3 layout has no latest-version index.
 
 Both GitHub and S3 service-package flows require signed Ed25519 manifests. The CLI embeds `security/service-package-signing-public.pub` as the trust anchor, verifies the signature and the requested artifact identity, then checks the archive digest and size before publishing the pair to its private cache. Cache hits and the deployment boundary verify the pair again. Signed build fields provide provenance metadata, not an independent attestation of build safety; the build provider does not select a download source or trust key. Missing or invalid manifests prevent deployment. Existing installed services and cloned bases are not retroactively attested by this archive check.
 
 Managed Multipass VM creation is base-clone driven. The durable `nemocua-vm-base` instance remains stopped and is not stored in `vms.yaml`. Linux service packages are installed under `/opt/nemocua/services/<version>` so their launchers survive the cloned guest's boot-time cleanup of `/tmp`; after a verified installation, `/opt/nemocua/services/active-stage.json` records the exact version and path used by later refreshes. When the base exists, `vm create` clones and starts it, rotates the clone's SSH/VNC/service credentials, validates the clone, and registers only the generated clone name. When it is absent, the normal cloud-init, desktop, and service deployment sequence targets `nemocua-vm-base`; after successful deployment the CLI stops the base, clones it to the generated name, starts and validates the clone, restarts the cloned NeMoCUA service processes with the clone's auth token, and registers that clone. Failures before the base is complete remove the partial base; failures after the base is stopped preserve it and clean up only a partially created clone.
 
-Parser enablement is sandbox state, not VM-link state. `nemocua sandbox create --parser` and `nemocua sandbox edit <sandbox> --parser/--no-parser` rewrite only `[parser].enabled` in `/app/config/config.toml`. VM link/unlink rewrites `[tool_servers].base_host` and must preserve parser state. Parser endpoint, model, credentials, and timeout remain owned by the packaged NeMoCUA agent config.
+Parser enablement is sandbox state, not VM-link state. `nemocua sandbox create --parser` and `nemocua sandbox edit <sandbox> --parser/--no-parser` rewrite only `[parser].enabled` in `/app/config/config.toml`. VM link/unlink rewrites `[services].base_host` and must preserve parser state. Parser endpoint, model, credentials, and timeout remain owned by the packaged NeMoCUA agent config.
 
 **Flag validation:**
 - `--lite` cannot be combined with `--codex`. `--base-tag` and `--agent-image` work with `--lite`; `--agent-image` can override the Codex image when combined with `--codex`; `--base-tag` and `--parser` cannot be combined with `--codex`.
@@ -131,47 +131,14 @@ Managed VM creation applies an explicit SSH cipher/KEX/MAC baseline to a newly c
 
 #### Inference Routing (NeMoCUA Model Router)
 
-OpenShell's `inference.local` supports only a single provider/model configuration at a time. NeMoCUA agents often need multiple models for planning, vision, reasoning, and general execution. The **NeMoCUA Model Router** bridges that gap.
+Agents call `http://host.openshell.internal:8090/v1` directly. OpenShell authorizes the binary, host, port, and HTTP method/path through the generated `nemocua_router` policy block. It does not redirect inference or rewrite models. The NeMoCUA router owns model aliases, protocol translation, guardrails, and upstream credentials.
 
-```
-┌─────────────────────────────────┐
-│ Sandbox                                          │
-│                                                  │
-│ Agent calls inference.local                      │
-│ model: "nemocua/planning"                         │
-│ X-Model-Id: "nemocua/planning"  ← header      │
-└──────────────────┬───────────────────────────────┘
-                   │
-                   ▼
-┌──────────────────────────────────────────────────┐
-│ OpenShell Privacy Router                         │
-│ inference.local                                  │
-│ provider: "nemocua-router"                        │
-│ model: <default alias>                           │
-│                                                  │
-│ Rewrites body model → default alias              │
-│ X-Model-Id header passes through untouched   │
-└──────────────────┬───────────────────────────────┘
-                   │ forwards all requests
-                   ▼
-┌──────────────────────────────────────────────────┐
-│ NeMoCUA Model Router                              │
-│ (lite Go proxy on :8090)                  │
-│                                                  │
-│ Reads X-Model-Id header first (if present),  │
-│ falls back to body model field.                  │
-│                                                  │
-│  nemocua/planning  → claude-opus (NVIDIA)          │
-│  nemocua/vision    → gpt-4.1 (NVIDIA)             │
-│  nemocua/reasoning → o4-mini (NVIDIA)             │
-│  nemocua/general   → nemotron (NVIDIA)            │
-└──────────────────┬───────────────────────────────┘
-                   │
-                   ▼
-┌──────────────────────────────────────────────────┐
-│ Upstream providers                               │
-│ NVIDIA API Catalog · OpenAI · Anthropic · Local  │
-└──────────────────────────────────────────────────┘
+```text
+Agent: model alias in JSON or X-Model-Id
+  → OpenShell HTTP policy enforcement
+  → host.openshell.internal:8090 (native host HTTP router)
+  → alias lookup, optional guardrails, protocol translation and credentials
+  → configured upstream provider
 ```
 
 The Model Router is:
@@ -186,7 +153,7 @@ Parser execution still happens in the NeMoCUA agent: the computer-control screen
 
 #### NeMo Guardrails input preflight
 
-The Guardrails box in `architecture.png` is a separate, operator-managed Python 3.12 Docker service on host loopback, not part of OpenShell, the agent sandbox, or the router process. When enabled, the Go router sends user text from `/v1/chat/completions` and `/v1/responses` to its `/v1/checks` endpoint before forwarding to the selected inference provider. NeMo Guardrails calls a separately configured safety model at a **direct** API endpoint; sending that check back through `inference.local` or the NeMoCUA router would create a loop. The route's inference model and the Guardrails safety model are independent.
+Guardrails runs as a separate, operator-managed Python 3.12 Docker service on host loopback, not part of OpenShell, the agent sandbox, or the router process. When enabled, the Go router sends user text from `/v1/chat/completions` and `/v1/responses` to its `/v1/checks` endpoint before forwarding to the selected inference provider. NeMo Guardrails calls a separately configured safety model at a **direct** API endpoint; sending that check back through the NeMoCUA router would create a loop. The route's inference model and the Guardrails safety model are independent.
 
 A passed check allows the original request to continue to the upstream provider. A blocked check returns HTTP 403; a modified, unknown, failed, or unavailable check returns HTTP 503 instead of forwarding unchecked text. Non-text user content returns HTTP 400 while input checks are enabled; requests without a user message, such as tool continuations, are outside this input-check scope. This integration does not inspect model output, tool arguments, tool results, images, parser completions, or embeddings.
 
@@ -245,7 +212,7 @@ nemocua
 │   ├── provider update <name> [--type] [--base-url] [--api-key-env] [--api-key-stdin]
 │   ├── provider list
 │   ├── provider delete <name>
-│   └── probe <sandbox-id>                         Verify inference.local from sandbox
+│   └── probe <sandbox-id>                         Repair policy and probe the host-local router
 ├── guardrail
 │   ├── setup                                      Build the Guardrails image and install its policy
 │   ├── configure [--model] [--endpoint] [--api-key-env | --api-key-stdin] [--port] [--timeout-seconds]
@@ -298,7 +265,7 @@ In this branch, the implemented task-execution surface is `nemocua task ...`.
 | `nemocua sandbox list` | Operators / admin | Compact table of live sandboxes with reconciled local metadata and regular/Lite interface | OpenShell sandbox list + local registry reconciliation |
 | `nemocua sandbox status` | Operators / admin | Fast state, interface, and parser check | OpenShell refresh + NeMoCUA state parsing |
 | `nemocua sandbox info` | Operators / admin | Full single-sandbox detail dump including regular/Lite interface | OpenShell refresh + rendered metadata |
-| `nemocua sandbox tools` | Operators / harness authors | Discover the tool catalog reported by a specific sandbox image | `openshell sandbox exec` + `/app/run.py --tools` or, for Lite, `python3 -m nemocua_agent lite-tools` |
+| `nemocua sandbox tools` | Operators / harness authors | Discover the tool catalog reported by a specific sandbox image | `openshell sandbox exec` + the Codex wrapper's `tools` command or the native Lite agent's `lite-tools` command; unsupported for full native sandboxes |
 | `nemocua sandbox ...` | Operators / admin | Provisioning, editing, inspection, teardown | OpenShell lifecycle operations |
 | `nemocua router ...` | Operators / admin | Model-router and provider management | Local Go router + OpenShell inference config |
 | `nemocua guardrail ...` | Operators / admin | Manage the separate input-safety service and router check state | Local Docker container + router configuration |
@@ -334,15 +301,15 @@ In this branch, the implemented task-execution surface is `nemocua task ...`.
 <!-- | **Auth Manager** | Login/logout and credential handling for operator-facing CLI usage. | -->
 | Component | Responsibility |
 |---|---|
-| **Config Store** | Local config under `~/.nemocua/`, including `config.yaml` and `router.yaml`. `NEMOCUA_REGISTRY_USERNAME` and `NEMOCUA_REGISTRY_TOKEN` provide optional GHCR image credentials; custom and legacy registries use the operator's Docker login. `service_release_api_url` selects the GitHub API used for VM packages. Does not store task records. |
+| **Config Store** | Local config under `~/.nemocua/`, including `config.yaml` and `router.yaml`. `NEMOCUA_REGISTRY_USERNAME` and `NEMOCUA_REGISTRY_TOKEN` provide optional GHCR image credentials; custom registries use the operator's Docker login. `service_release_api_url` selects the GitHub API used for VM packages. Does not store task records. |
 | **Gateway Manager** | Wraps OpenShell gateway operations (`status`, `start`, `stop`, `destroy`, `info`, `select`) for operator/admin workflows. |
 | **Sandbox Manager** | Wraps OpenShell for sandbox lifecycle (`create`, `destroy`, `edit`, `model`, `list`, `status`, `info`) and sandbox metadata (stored in `~/.nemocua/sandboxes.yaml`). `create` resolves the image pull policy, prepares registry access only when a pull is required, then invokes OpenShell and exits after successful provisioning. Mutable `:latest` defaults to refresh; versioned tags and digests default to cache-on-hit. After provisioning, creation performs best-effort local MCP synchronization: failures are warnings and do not discard the sandbox. `list` treats `openshell sandbox list` as the source of truth for live sandbox inventory, then reconciles `~/.nemocua/sandboxes.yaml` by merging preserved local metadata for matching sandbox names, importing newly discovered live sandboxes, and pruning stale local-only records that no longer exist in OpenShell. `status` renders the parsed live state only, while `info` renders the full single-sandbox detail view. Model alias overrides and sandbox-to-VM link metadata are per-sandbox and persisted in sandbox metadata. In the managed NeMoCUA agent flow, the sandbox manager provisions the sandbox and launches the in-sandbox runtime, while the services VM lifecycle is handled separately. |
-| **Sandbox Linker** | Links or unlinks a managed sandbox to a registered VM, persists that relationship in the sandbox registry, rewrites `/app/config/config.toml` inside the sandbox so `[tool_servers]` points at the linked VM using HTTPS for Computer, Browser, and Terminal services, uploads the public VM CA, incrementally updates the OpenShell network policy for VM tool-service ports `8000-8002`, and restores the unlinked `services-vm` defaults on unlink. VM records without the required transport are rejected. VM ownership is exclusive at the CLI layer: one VM, one linked sandbox. VM occupancy is derived from sandbox records rather than persisted in both registries. |
+| **Sandbox Linker** | Links or unlinks a managed sandbox to a registered VM, persists that relationship in the sandbox registry, rewrites `/app/config/config.toml` inside the sandbox so `[services]` points at the linked VM using HTTPS for Computer, Browser, and Terminal services, uploads the public VM CA, incrementally updates the OpenShell network policy for VM tool-service ports `8000-8002`, and restores the unlinked `services-vm` defaults on unlink. VM records without the required transport are rejected. VM ownership is exclusive at the CLI layer: one VM, one linked sandbox. VM occupancy is derived from sandbox records rather than persisted in both registries. |
 | **Managed Task Launcher** | Runs `/app/run_with_harness.py` inside a managed sandbox via `openshell sandbox exec`, records active task metadata, rejects conflicting starts on the same sandbox, and supports cooperative cleanup. |
 | **Inference Manager** | Starts/stops the NeMoCUA Model Router, manages provider credentials, and edits alias-to-upstream model routes. |
 | **Guardrails Manager** | Builds and runs the separate NeMo Guardrails service, manages its policy and safety-model credentials, verifies checks, and enables or disables the router's input preflight. |
 | **MCP Registry and Discovery** | Registers HTTP/SSE endpoints or stdio commands in `~/.nemocua/mcp/servers.yaml` and reconciles sandbox access from that configuration. The native agent indexes full descriptions locally, exposes server summaries and searches with BM25 through Pydantic AI's deferred loading mechanism. Tool schemas, dispatch, approvals and observations follow the same path for every server. Existing host-side adapters use this registry like any other MCP server. |
-| **Lite Request Runner** | Executes Lite `session` / `view` / `send` commands and the Lite tool catalog by invoking the native agent's `lite-*` commands inside managed Lite sandboxes (`/app/run_lite.py` only for deprecated legacy Lite sandboxes). |
+| **Lite Request Runner** | Executes Lite `session` / `view` / `send` commands and the Lite tool catalog by invoking the native agent's `lite-*` commands inside managed Lite sandboxes. |
 | **Action Catalog** | Static description of Lite service actions and request shapes exposed by `nemocua actions` (e.g. `POST /mouse/click` with a `state_id` and target). |
 | **VM Manager** | Deploys and validates VM/BYOVM service endpoints over SSH. The separate noVNC tunnel forwards desktop traffic; sandbox-to-service calls do not use that tunnel. |
 | **TUI / Log Viewer** | Bubbletea/Lipgloss interface for container logs and persisted execution logs. |
@@ -399,7 +366,7 @@ Lite mode is the direct-service path for harnesses or operators that want to do 
 - `nemocua task session terminate <target> [--status succeeded|failed|interrupted]` runs `lite-terminate` (default `succeeded`)
 - Sessions and requests are stored in `<state_dir>/lite.sqlite3` inside the sandbox; request bodies are redacted and truncated, and response bodies are not stored
 - No bridge workflow or autonomous planning loop is involved
-- Legacy Lite sandboxes (`lite: true` without `agent_runtime`) still run `python3 /app/run_lite.py` for start, view, send, terminate, and tools, but are deprecated: `sandbox list/info` shows their agent as `nemocua (legacy Lite; recreate)`, and `task session status` is not supported
+- Lite sandboxes require `agent_runtime: native` and the current native agent commands; older runner schemas are rejected with recreate guidance
 - In the current managed NeMoCUA agent flow, `nemocua task start <target> --task-id <id> [--query "..."]` launches work inside the sandbox and writes nohup logs under `/sandbox/logs/run_with_harness.log`
 - Before a managed sandbox query launch, the CLI requires a linked VM and uses the sticky host written into `/app/config/config.toml` by the sandbox linker
 - The current CLI enforces the single-task-per-target rule by rejecting a new `--query` launch when the target already has a live autonomous task. This avoids orphaning the older background process until target-local queueing is implemented.
@@ -427,7 +394,7 @@ Lite mode is the direct-service path for harnesses or operators that want to do 
 
 ### The Problem
 
-OpenShell's `inference.local` supports exactly one provider and one model at a time. NeMoCUA agents need multiple models simultaneously. The default router setup used by this repo defines two primary aliases: `nemocua/planning` and `nemocua/general`.
+OpenShell network policy permits access to the router; the router selects the upstream model per request. The default router setup used by this repo defines two primary aliases: `nemocua/planning` and `nemocua/general`.
 
 ### The Solution: NeMoCUA Model Router
 
@@ -441,7 +408,7 @@ nemocua router provider create --name nvidia-prod --type nvidia --base-url https
 nemocua router route add --alias nemocua/planning --provider nvidia-prod --model '<available-vision-model-id>' --timeout 120
 nemocua router route add --alias nemocua/general --provider nvidia-prod --model '<available-vision-model-id>' --timeout 60
 
-# Start the router (auto-configures OpenShell inference.local)
+# Start the host-local HTTP router on fixed port 8090
 nemocua router start
 
 # Verify inference reachability from a sandbox
@@ -473,11 +440,13 @@ providers:
     api_key_env: OPENAI_API_KEY
 ```
 
+The managed router port is fixed at **8090** and the sandbox URL is fixed at **`http://host.openshell.internal:8090/v1`**. Conflicting settings fail validation. Occupied ports do not trigger fallback or unverified process termination. Model/backend changes remain router-only; they do not require policy changes while this endpoint stays fixed.
+
 ### How It Works
 
-1. `nemocua router start` starts the proxy and auto-configures OpenShell to point `inference.local` at the router (via `openshell provider create` + `openshell inference set`).
-2. Sandbox code calls `https://inference.local/v1` with a model alias and an `X-Model-Id` header.
-3. OpenShell's inference gateway rewrites the body `model` field to the configured default, but the `X-Model-Id` header passes through untouched.
+1. `nemocua router start` starts the HTTP proxy on fixed port `8090`, independently of gateway state.
+2. Sandbox creation supplies the router access rule through `--policy` and writes `http://host.openshell.internal:8090/v1` into workload configuration. No OpenShell provider/profile attachment is used.
+3. OpenShell enforces the originating binary, destination, and HTTP rules without changing the model alias.
 4. The router reads `X-Model-Id` first (falls back to body `model` if absent) and looks up the alias in `router.yaml`.
 5. For chat and Responses requests, if Guardrails is enabled, the router checks user text through the separate NeMo Guardrails service. That service calls its safety model directly. Only a passed check continues; blocked and failed checks never reach the inference provider.
 6. The router rewrites the `model` field to the upstream model ID, injects the correct credentials, and forwards the request.
@@ -511,12 +480,11 @@ By default, the sandbox package in this repo points its primary LLM calls at `ne
 
 ### Model Alias Ownership
 
-Model aliases are configured **per-sandbox** via `nemocua sandbox model`, not per-task. In the current managed flow, the sandbox's config and metadata determine which model aliases are available before `nemocua task start <target> --task-id <id> [--query "..."]` launches the task inside the sandbox. To change which models a sandbox uses:
+Model aliases are configured router-wide through `nemocua router route`. The sandbox config selects which aliases its models use. `nemocua sandbox model` is reserved and does not implement per-sandbox overrides.
 
 ```bash
-nemocua sandbox model sbx_abc --set nemocua/planning=openai-prod/gpt-5
-nemocua sandbox model sbx_abc --set nemocua/vision=nvidia-prod/gpt-4.1
-nemocua sandbox model sbx_abc --list
+nemocua router route add --alias nemocua/planning --provider openai-prod --model gpt-5
+nemocua router route list
 ```
 
 Inside a sandbox, agent code uses aliases with the `X-Model-Id` header for multi-model routing:
@@ -524,9 +492,9 @@ Inside a sandbox, agent code uses aliases with the `X-Model-Id` header for multi
 ```python
 from openai import OpenAI
 
-client = OpenAI(base_url="https://inference.local/v1", api_key="unused")
+client = OpenAI(base_url="http://host.openshell.internal:8090/v1", api_key="unused")
 
-# Multi-model: X-Model-Id header bypasses OpenShell's model rewrite
+# The optional X-Model-Id header takes precedence over the body model
 plan = client.chat.completions.create(
     model="nemocua/planning",
     messages=[...],
@@ -542,12 +510,12 @@ general = client.chat.completions.create(
 ### Design Properties
 
 - **No direct model selection in sandbox code** — agents see aliases only
-- **Multi-model via X-Model-Id header** — bypasses OpenShell's single-model limitation
+- **Multi-model routing** — selects aliases from `X-Model-Id` or the JSON `model` field
 - **Full protocol translation** — Anthropic requests/responses translated to/from OpenAI format automatically
 - **Low overhead** — simple HTTP rewrite and forward, no inference workload inside the router
 - **Hot-reloadable** — route and provider updates do not require recreating sandboxes
 - **Multi-provider** — different aliases can map to different upstream vendors
-- **Auto-configured** — `nemocua router start` automatically registers with OpenShell
+- **Policy-authorized** — sandbox creation automatically includes router access
 - **Operator-managed** — controlled through the `nemocua router ...` command group
 
 ### Router Command Tree
@@ -558,12 +526,11 @@ nemocua router
 ├── start [--foreground]           Start the Model Router proxy
 │                                  • Daemonized by default (spawns background process, writes PID file)
 │                                  • --foreground runs in the current terminal (Ctrl+C to stop)
-│                                  • Auto-configures OpenShell inference.local on startup:
-│                                    registers nemocua-router provider and sets inference route
+│                                  • Independent of gateway; sandbox policy grants access
 │                                  • Hot-reloads ~/.nemocua/router.yaml via fsnotify
 │
 ├── stop                           Stop the Model Router
-│                                  • Reads PID file; if missing, finds process by port via lsof
+│                                  • Verifies PID file, listener ownership, and router health
 │                                  • Sends SIGTERM, waits 5s, escalates to SIGKILL
 │
 ├── status                         Show router health and configuration
@@ -615,7 +582,7 @@ nemocua router
 │   └── delete <name>              Remove a provider
 │                                  Blocked if any route still references the provider
 │
-└── probe <sandbox-id>             Verify inference.local reachability from a sandbox
+└── probe <sandbox-id>             Repair policy and probe sandbox-to-router access
                                    • Ensures router is running (auto-starts if needed)
                                    • Execs curl inside the sandbox via openshell sandbox exec
                                    • Sends nemocua/_probe request with X-Model-Id header
@@ -625,9 +592,9 @@ nemocua router
 ### Configuration File (`~/.nemocua/router.yaml`)
 
 ```yaml
-listen: ":8090"                              # Proxy listen address
-public_url: http://host.openshell.internal:8090/v1  # URL OpenShell uses to reach router
-                                             # (auto-derived from listen if not set)
+listen: ":8090"                              # Mandatory port; no automatic fallback
+public_url: http://host.openshell.internal:8090/v1  # Fixed sandbox-facing API base
+                                             # (fixed default when omitted)
 routes:
   nemocua/planning:
     provider: nvidia-prod
@@ -649,41 +616,21 @@ providers:
 
 ### Inference Setup (one-time or infrequent)
 
-```
-User                    CLI                   Router Config       OpenShell
- │                       │                       │                  │
- │ router route add      │                       │                  │
- │──────────────────────▶│ write to router.yaml  │                  │
- │                       │──────────────────────▶│                  │
- │                       │                       │                  │
- │ router start          │                       │                  │
- │──────────────────────▶│ start proxy on :8090  │                  │
- │                       │ auto-configure:       │                  │
- │                       │ provider create +     │                  │
- │                       │ inference set         │                  │
- │                       │────────────────────────────────────────▶│
- │  router started       │                       │                  │
- │◀──────────────────────│                       │                  │
+```text
+router provider/route commands → router.yaml and host-side credentials
+router start                  → HTTP listener on fixed :8090
+sandbox create                → verified Docker build + --policy + fixed agent URL
+router probe <sandbox>        → repair owned router rule + wait + sandbox HTTP probe
 ```
 
 ### Inference Request from a Sandbox
 
-```
-Sandbox Code / Agent    OpenShell Gateway    NeMoCUA Model Router    Upstream Provider
- │                           │                      │                     │
- │ inference.local/v1        │                      │                     │
- │ model: "nemocua/planning"  │                      │                     │
- │ X-Model-Id:           │                      │                     │
- │   "nemocua/planning"       │                      │                     │
- │──────────────────────────▶│ rewrite body model   │                     │
- │                           │ pass header through  │                     │
- │                           │─────────────────────▶│ read X-Model-Id │
- │                           │                      │ lookup alias        │
- │                           │                      │ rewrite model       │
- │                           │                      │ inject credentials  │
- │                           │                      │────────────────────▶│
- │                           │                      │◀────────────────────│
- │◀──────────────────────────│◀─────────────────────│                     │
+```text
+Sandbox → HTTP host.openshell.internal:8090/v1/<supported-path>
+        → OpenShell binary/destination/HTTP-rule enforcement
+        → NeMoCUA router: X-Model-Id or body model → alias lookup
+        → optional guardrails → upstream adapter and credentials → provider
+        ← provider response (translated/streamed where supported)
 ```
 
 The sequence above shows the successful provider path. When input checks are enabled, the router performs this preflight before the request arrow to the upstream provider:
@@ -704,6 +651,7 @@ User                    CLI                   OpenShell
  │ --lite         │                       │
  │──────────────────────▶│ validate flags        │
  │                       │ verify image (Cosign) │
+ │                       │ docker build image    │
  │                       │ create sandbox        │
  │                       │──────────────────────▶│
  │                       │◀──────────────────────│
@@ -764,7 +712,7 @@ User / Harness             CLI                    Sandbox                Service
   │◀─────────────────────────│ task ID recorded      │──────────────────────▶│
 ```
 
-In the native managed flow, `sandbox create` provisions only the sandbox. A separate services VM may be created out-of-band, and the sandbox connects to it through the config in the image. `nemocua task start <target> --task-id <id> [--query "..."]` launches `python3 -m nemocua_agent` through scoped `openshell sandbox exec`, writes logs to `<runs-dir>/<task-id>/agent.log`, and stores active task metadata locally. Existing legacy sandboxes retain `/app/run_with_harness.py` and `/sandbox/logs/run_with_harness.log`.
+In the native managed flow, `sandbox create` provisions only the sandbox. A separate services VM may be created out-of-band, and the sandbox connects to it through the config in the image. `nemocua task start <target> --task-id <id> [--query "..."]` launches `python3 -m nemocua_agent` through scoped `openshell sandbox exec`, writes logs to `<runs-dir>/<task-id>/agent.log`, and stores active task metadata locally. Codex uses `/app/run_with_harness.py --config /app/config/config.toml --state-dir <runs-dir>` with the same task-store command contract.
 
 ### Task Control — Managed Query Flow
 
@@ -825,8 +773,8 @@ The current managed implementation stores task-related state in local sandbox me
 | Store | Contents | Lifetime |
 |---|---|---|
 | **Local Sandbox Registry (`~/.nemocua/sandboxes.yaml`)** | Sandbox IDs, state, linked VM metadata, model aliases, `active_task_id`, `active_task_runs_dir`, `last_task_start_at` | Persists across CLI invocations on the same machine |
-| **In-Sandbox Log File** | Native: `<runs-dir>/<task-id>/agent.log`; legacy: `/sandbox/logs/run_with_harness.log` | Persists until sandbox teardown or manual cleanup |
-| **OpenShell Sandbox Runtime** | The live agent or legacy harness process and current sandbox filesystem/config | Exists while the sandbox exists |
+| **In-Sandbox Log File** | Native/Codex: `<runs-dir>/<task-id>/agent.log` | Persists until sandbox teardown or manual cleanup |
+| **OpenShell Sandbox Runtime** | The live native agent or Codex wrapper process and current sandbox filesystem/config | Exists while the sandbox exists |
 
 Local CLI configuration remains under `~/.nemocua/`:
 
@@ -840,7 +788,7 @@ Local CLI configuration remains under `~/.nemocua/`:
 └── guardrails/          # Managed safety service config, editable policy, and optional private API key
 ```
 
-The VM store separates durable metadata from credentials. `vms.yaml` stores VM metadata as a `vms:` sequence, while the `vms` object in `credentials.json` is keyed by `Record.ID`. Loads join each metadata record with its credentials through `Record.ID`, producing the existing in-memory VM record so callers do not handle storage details. Saves stage credentials first, atomically replace the metadata, and then prune credentials for removed VMs; this ordering favors recoverability if a write is interrupted. Legacy secrets found in `vms.yaml` are migrated under the existing registry lock before the metadata file is rewritten without them.
+The VM store separates durable metadata from credentials. `vms.yaml` stores VM metadata as a `vms:` sequence, while the `vms` object in `credentials.json` is keyed by `Record.ID`. Loads join each metadata record with its credentials through `Record.ID`, producing the existing in-memory VM record so callers do not handle storage details. Saves stage credentials first, atomically replace the metadata, and then prune credentials for removed VMs; this ordering favors recoverability if a write is interrupted. Secrets found in `vms.yaml` are migrated under the existing registry lock before the metadata file is rewritten without them.
 
 ## Technology Stack
 

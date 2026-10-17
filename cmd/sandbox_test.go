@@ -325,13 +325,13 @@ func TestSandboxToolsRunsNemoCUAAgentCatalogForFullSandbox(t *testing.T) {
 	if err := os.WriteFile(registryPath, []byte("servers:\n  documents:\n    url: http://host.openshell.internal:8091/mcp\n"), 0o600); err != nil {
 		t.Fatalf("WriteFile() error = %v", err)
 	}
-	if err := sandbox.NewStore(config.SandboxesPath()).UpsertSandbox(sandbox.Record{ID: "sbx_full"}); err != nil {
+	if err := sandbox.NewStore(config.SandboxesPath()).UpsertSandbox(sandbox.Record{ID: "sbx_full", AgentRuntime: sandboxpkg.RuntimeCodex}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
-	runtime := &fakeGatewayRuntime{result: openshell.Result{Stdout: `{"version":1,"tools":[{"name":"computer.screenshot","service":"computer","method":"GET","path":"/screenshot/","available":true,"description":"Capture current desktop state"},{"name":"agent.computer_control","service":"agent","method":"tool_call","path":"computer_control","available":true,"description":"FULL AGENT PROMPT"}]}`}}
+	runtime := &fakeGatewayRuntime{currentAgent: true, result: openshell.Result{Stdout: `{"version":1,"tools":[{"name":"computer.screenshot","service":"computer","method":"GET","path":"/screenshot/","available":true,"description":"Capture current desktop state"},{"name":"agent.computer_control","service":"agent","method":"tool_call","path":"computer_control","available":true,"description":"FULL AGENT PROMPT"}]}`}}
 	resolveGatewayRuntime = func(stdout io.Writer) (gatewayCommandRunner, error) {
 		return runtime, nil
 	}
@@ -341,7 +341,7 @@ func TestSandboxToolsRunsNemoCUAAgentCatalogForFullSandbox(t *testing.T) {
 		t.Fatalf("runSandboxTools() error = %v", err)
 	}
 
-	wantArgs := []string{"--gateway", "nemocua-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "default", "sandbox", "exec", "-n", "sbx_full", "--no-tty", "--timeout", "30", "--", "python3", "/app/run.py", "--tools"}
+	wantArgs := []string{"--gateway", "nemocua-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "default", "sandbox", "exec", "-n", "sbx_full", "--no-tty", "--timeout", "60", "--", "sh", "-c", "set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec \"$@\"", "nemocua-native", "python3", "/app/run_with_harness.py", "--config", "/app/config/config.toml", "--state-dir", "/app/.nemocua_runs", "tools"}
 	if strings.Join(runtime.args, "\x00") != strings.Join(wantArgs, "\x00") {
 		t.Fatalf("last args = %#v, want %#v", runtime.args, wantArgs)
 	}
@@ -369,13 +369,13 @@ func TestSandboxToolsRunsNemoCUAAgentCatalogForLiteSandbox(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	stubManagedGatewayManifest(t)
-	if err := sandbox.NewStore(config.SandboxesPath()).UpsertSandbox(sandbox.Record{ID: "sbx_lite", Lite: true}); err != nil {
+	if err := sandbox.NewStore(config.SandboxesPath()).UpsertSandbox(sandbox.Record{ID: "sbx_lite", Lite: true, AgentRuntime: sandboxpkg.RuntimeNative}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 
 	oldResolver := resolveGatewayRuntime
 	defer func() { resolveGatewayRuntime = oldResolver }()
-	runtime := &fakeGatewayRuntime{result: openshell.Result{Stdout: `{"version":1,"tools":[]}`}}
+	runtime := &fakeGatewayRuntime{currentAgent: true, result: openshell.Result{Stdout: `{"version":1,"tools":[]}`}}
 	resolveGatewayRuntime = func(stdout io.Writer) (gatewayCommandRunner, error) {
 		return runtime, nil
 	}
@@ -384,7 +384,7 @@ func TestSandboxToolsRunsNemoCUAAgentCatalogForLiteSandbox(t *testing.T) {
 		t.Fatalf("runSandboxTools() error = %v", err)
 	}
 
-	wantArgs := []string{"--gateway", "nemocua-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "default", "sandbox", "exec", "-n", "sbx_lite", "--no-tty", "--timeout", "30", "--", "python3", "/app/run_lite.py", "tools"}
+	wantArgs := []string{"--gateway", "nemocua-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "default", "sandbox", "exec", "-n", "sbx_lite", "--no-tty", "--timeout", "30", "--", "sh", "-c", "set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec \"$@\"", "nemocua-native", "python3", "-m", "nemocua_agent", "--config", "/app/config/config.toml", "--mcp-registry", "/sandbox/.nemocua/mcp/servers.yaml", "--state-dir", "/app/.nemocua_runs", "lite-tools"}
 	if strings.Join(runtime.args, "\x00") != strings.Join(wantArgs, "\x00") {
 		t.Fatalf("args = %#v, want %#v", runtime.args, wantArgs)
 	}
@@ -1000,22 +1000,38 @@ func (f *fakeLifecycleManager) Info(context.Context, string) (sandbox.View, erro
 }
 
 type fakeGatewayRuntime struct {
-	args        []string
-	argsHistory [][]string
-	runFn       func([]string) (openshell.Result, error)
-	result      openshell.Result
-	results     []openshell.Result
-	err         error
-	errs        []error
+	currentAgent bool
+	args         []string
+	argsHistory  [][]string
+	runFn        func([]string) (openshell.Result, error)
+	result       openshell.Result
+	results      []openshell.Result
+	err          error
+	errs         []error
 }
 
-func (f *fakeGatewayRuntime) Run(_ context.Context, args ...string) (openshell.Result, error) {
+func (f *fakeGatewayRuntime) Run(_ context.Context, args ...string) (result openshell.Result, err error) {
+	// Array fixtures describe inventory items. Render the pinned CLI envelope
+	// only for sandbox list; gateway registration list still returns an array.
+	defer func() {
+		var payload map[string]json.RawMessage
+		if f.currentAgent && json.Unmarshal([]byte(result.Stdout), &payload) == nil && payload != nil && payload["ok"] == nil {
+			result.Stdout = `{"ok":true,"data":` + result.Stdout + `}`
+		}
+		if strings.Contains(strings.Join(args, " "), "sandbox list") && strings.HasPrefix(strings.TrimSpace(result.Stdout), "[") {
+			result.Stdout = `{"sandboxes":` + result.Stdout + `,"next_page_token":""}`
+		}
+	}()
+
 	f.args = append([]string(nil), args...)
 	f.argsHistory = append(f.argsHistory, append([]string(nil), args...))
+	if f.currentAgent && strings.HasSuffix(strings.Join(args, " "), "nemocua_agent --help") {
+		return openshell.Result{Stdout: "--mcp-registry PATH"}, nil
+	}
 	if f.runFn != nil {
 		return f.runFn(f.args)
 	}
-	err := f.err
+	err = f.err
 	if len(f.errs) > 0 {
 		err = f.errs[0]
 		f.errs = f.errs[1:]
@@ -1579,7 +1595,7 @@ func TestSandboxAgentLabelMarksLiteSandboxes(t *testing.T) {
 	}{
 		{sandbox.Record{AgentRuntime: sandboxpkg.RuntimeNative}, "nemocua-agent"},
 		{sandbox.Record{AgentRuntime: sandboxpkg.RuntimeNative, Lite: true}, "nemocua-agent"},
-		{sandbox.Record{Lite: true}, "nemocua (legacy Lite; recreate)"},
+		{sandbox.Record{Lite: true}, "nemocua (recreate required)"},
 		{sandbox.Record{AgentRuntime: "codex"}, "codex"},
 	} {
 		if got := sandboxAgentLabel(test.record); got != test.want {

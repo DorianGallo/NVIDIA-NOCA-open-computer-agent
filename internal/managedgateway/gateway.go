@@ -32,8 +32,8 @@ import (
 )
 
 const (
-	SchemaVersion         = 2
-	LegacySchemaVersion   = 1
+	// SchemaVersion versions NeMoCUA's manifest, independently of OpenShell's TOML schema.
+	SchemaVersion         = 1
 	OwnershipOwned        = "owned"
 	LifecycleProvisioning = "provisioning"
 	LifecycleStarting     = "starting"
@@ -46,7 +46,7 @@ const (
 	DestroyStageService      = "service"
 	DestroyStageRegistration = "registration"
 	DestroyStageState        = "state"
-	SupervisorImage          = "ghcr.io/nvidia/openshell/supervisor@sha256:722f44669722961b7f432b0b81de25b91a58f34a61d6403bef967acaf2b3af01"
+	SupervisorImage          = openshell.SupervisorImage
 	caCertificateFilename    = "ca.crt"
 	launchdPlistSuffix       = ".plist"
 	serverSANFlag            = "--server-san"
@@ -66,6 +66,7 @@ type Manifest struct {
 	Name                string    `yaml:"name"`
 	Endpoint            string    `yaml:"endpoint"`
 	Port                int       `yaml:"port"`
+	CallbackHost        string    `yaml:"callback_host,omitempty"`
 	CLIPath             string    `yaml:"cli_path"`
 	CLIHash             string    `yaml:"cli_sha256"`
 	GatewayBinary       string    `yaml:"gateway_binary,omitempty"`
@@ -151,7 +152,7 @@ func (m *Manager) defaults() {
 		m.ProcessInspector = inspector
 	}
 	if m.StopTimeout <= 0 {
-		m.StopTimeout = 30 * time.Second
+		m.StopTimeout = 90 * time.Second
 	}
 	if m.PollInterval <= 0 {
 		m.PollInterval = 250 * time.Millisecond
@@ -241,20 +242,14 @@ func marshalManifest(value Manifest) ([]byte, error) {
 
 func (m Manifest) Validate() error {
 	if m.SchemaVersion != SchemaVersion {
-		return errors.New("unsupported gateway manifest schema")
+		return errors.New("unsupported gateway manifest schema; remove the old gateway with its matching NeMoCUA executable and provision a fresh gateway")
 	}
 	return m.validate(true)
 }
 
-// ValidateCompatible accepts the current schema and the single schema-1
-// format produced by the pre-exclusivity v0.0.106 implementation. Callers
-// must migrate schema 1 under the gateway mutation lock before mutation.
-func (m Manifest) ValidateCompatible() error {
-	if m.SchemaVersion != SchemaVersion && m.SchemaVersion != LegacySchemaVersion {
-		return errors.New("unsupported gateway manifest schema")
-	}
-	return m.validate(m.SchemaVersion == SchemaVersion)
-}
+// ValidateCompatible rejects pre-cutover manifests; old gateways must be destroyed
+// using their original CLI before installing this version.
+func (m Manifest) ValidateCompatible() error { return m.Validate() }
 
 func (m Manifest) validate(requireExclusiveIdentity bool) error {
 	if err := m.validateCoreIdentity(); err != nil {
@@ -718,8 +713,12 @@ func (m *Manager) NewOwned(ctx context.Context, rt Runtime) (Manifest, error) {
 	if err != nil {
 		return Manifest{}, err
 	}
+	callbackHost, err := m.gatewayCallbackHost(ctx, dockerHost)
+	if err != nil {
+		return Manifest{}, err
+	}
 	now := m.Now().UTC()
-	value := Manifest{SchemaVersion: SchemaVersion, Ownership: OwnershipOwned, Lifecycle: LifecycleProvisioning, OpenShellVersion: openshell.Version, Name: "nemocua-" + suffix, Endpoint: fmt.Sprintf("https://127.0.0.1:%d", port), Port: port, CLIPath: cli, GatewayBinary: gateway, SupervisorBinary: supervisor, SupervisorImage: SupervisorImage, DockerHost: dockerHost, DockerArchitecture: arch, ConfigPath: filepath.Join(root, "gateway.toml"), EnvPath: filepath.Join(root, "gateway.env"), DataDir: filepath.Join(root, "data"), DatabasePath: filepath.Join(root, "data", gatewayDatabaseFilename), GatewayRootHash: hashString(root), TLSDir: filepath.Join(root, "tls"), JWTDir: filepath.Join(root, "jwt"), CreatedAt: now, UpdatedAt: now}
+	value := Manifest{CallbackHost: callbackHost, SchemaVersion: SchemaVersion, Ownership: OwnershipOwned, Lifecycle: LifecycleProvisioning, OpenShellVersion: openshell.Version, Name: "nemocua-" + suffix, Endpoint: fmt.Sprintf("https://127.0.0.1:%d", port), Port: port, CLIPath: cli, GatewayBinary: gateway, SupervisorBinary: supervisor, SupervisorImage: SupervisorImage, DockerHost: dockerHost, DockerArchitecture: arch, ConfigPath: filepath.Join(root, "gateway.toml"), EnvPath: filepath.Join(root, "gateway.env"), DataDir: filepath.Join(root, "data"), DatabasePath: filepath.Join(root, "data", gatewayDatabaseFilename), GatewayRootHash: hashString(root), TLSDir: filepath.Join(root, "tls"), JWTDir: filepath.Join(root, "jwt"), CreatedAt: now, UpdatedAt: now}
 	if err := hashOwnedGatewayBinaries(&value); err != nil {
 		return Manifest{}, err
 	}
@@ -766,7 +765,7 @@ func (m *Manager) generateCertificates(ctx context.Context, value Manifest) erro
 	if err := os.RemoveAll(bootstrap); err != nil {
 		return err
 	}
-	args := []string{"generate-certs", "--output-dir", bootstrap, serverSANFlag, "host.openshell.internal", serverSANFlag, "localhost", serverSANFlag, "127.0.0.1"}
+	args := []string{"generate-certs", "--output-dir", bootstrap, serverSANFlag, "host.openshell.internal", serverSANFlag, "localhost", serverSANFlag, "127.0.0.1", serverSANFlag, callbackHostForManifest(value)}
 	if _, err := m.RunCommand(ctx, value.GatewayBinary, args, nil); err != nil {
 		return fmt.Errorf("generate gateway mTLS/JWT credentials: %w", err)
 	}
@@ -1026,23 +1025,45 @@ func (m *Manager) materializeProvisioning(plan provisioningPlan) error {
 
 func renderTOML(v Manifest) string {
 	q := strconv.Quote
-	return strings.Join([]string{"[openshell]", "version = 1", "", "[openshell.gateway]", "compute_drivers = [\"docker\"]", "disable_tls = false", "", "[openshell.gateway.tls]", "cert_path = " + q(filepath.Join(v.TLSDir, "server", tlsCertificateFilename)), "key_path = " + q(filepath.Join(v.TLSDir, "server", tlsKeyFilename)), "client_ca_path = " + q(filepath.Join(v.TLSDir, caCertificateFilename)), "require_client_auth = true", "", "[openshell.gateway.mtls_auth]", "enabled = true", "", "[openshell.gateway.gateway_jwt]", "signing_key_path = " + q(filepath.Join(v.JWTDir, signingKeyFilename)), "public_key_path = " + q(filepath.Join(v.JWTDir, "public.pem")), "kid_path = " + q(filepath.Join(v.JWTDir, "kid")), "gateway_id = " + q(v.Name), "ttl_secs = 0", "", "[openshell.gateway.auth]", "allow_unauthenticated_users = false", "", "[openshell.drivers.docker]", "sandbox_namespace = " + q(v.Name), "grpc_endpoint = " + q(fmt.Sprintf("https://host.openshell.internal:%d", v.Port)), "network_name = " + q(v.Name), "supervisor_image = " + q(v.SupervisorImage), "supervisor_bin = " + q(v.SupervisorBinary), "guest_tls_ca = " + q(filepath.Join(v.TLSDir, caCertificateFilename)), "guest_tls_cert = " + q(filepath.Join(v.TLSDir, "client", tlsCertificateFilename)), "guest_tls_key = " + q(filepath.Join(v.TLSDir, "client", tlsKeyFilename)), ""}, "\n")
+	socket, _ := url.Parse(v.DockerHost)
+	return strings.Join([]string{
+		"[openshell]", "version = 2", "",
+		"[openshell.gateway]", "compute_driver = \"docker\"", "disable_tls = false",
+		"guest_tls_ca = " + q(filepath.Join(v.TLSDir, caCertificateFilename)), "",
+		"[openshell.gateway.tls]", "cert_path = " + q(filepath.Join(v.TLSDir, "server", tlsCertificateFilename)),
+		"key_path = " + q(filepath.Join(v.TLSDir, "server", tlsKeyFilename)),
+		"client_ca_path = " + q(filepath.Join(v.TLSDir, caCertificateFilename)), "",
+		"[openshell.gateway.mtls_auth]", "enabled = true", "",
+		"[openshell.gateway.gateway_jwt]", "signing_key_path = " + q(filepath.Join(v.JWTDir, signingKeyFilename)),
+		"public_key_path = " + q(filepath.Join(v.JWTDir, "public.pem")), "kid_path = " + q(filepath.Join(v.JWTDir, "kid")),
+		"gateway_id = " + q(v.Name), "",
+		"[openshell.gateway.auth]", "allow_unauthenticated_users = false", "",
+		"[openshell.gateway.credential_storage]", "key_encryption_key_path = " + q(filepath.Join(v.DataDir, "credential-key.bin")), "",
+		"[openshell.drivers.docker]", "socket_path = " + q(socket.Path),
+		"sandbox_label = " + q(v.Name), "grpc_endpoint = " + q(fmt.Sprintf("https://%s:%d", callbackHostForManifest(v), v.Port)),
+		"supervisor_image = " + q(v.SupervisorImage), "supervisor_bin = " + q(v.SupervisorBinary),
+		"image_pull_policy = \"if_not_present\"", "app_armor_profile = \"Unconfined\"", "",
+	}, "\n")
 }
 
-func renderEnv(v Manifest) (string, error) {
+func gatewayEnvironment(v Manifest) [][2]string {
 	databasePath := v.DatabasePath
 	if databasePath == "" {
 		databasePath = filepath.Join(v.DataDir, gatewayDatabaseFilename)
 	}
-	entries := [][2]string{
+	return [][2]string{
 		{"DOCKER_HOST", v.DockerHost},
 		{"OPENSHELL_GATEWAY_CONFIG", v.ConfigPath},
 		{"OPENSHELL_BIND_ADDRESS", wildcardIPv4Address},
 		{"OPENSHELL_SERVER_PORT", strconv.Itoa(v.Port)},
 		{"OPENSHELL_DB_URL", "sqlite:" + databasePath},
+		{"OPENSHELL_REPLICA_ID", v.Name},
 	}
+}
+
+func renderEnv(v Manifest) (string, error) {
 	var out strings.Builder
-	for _, entry := range entries {
+	for _, entry := range gatewayEnvironment(v) {
 		value, err := quoteSystemdEnvironmentValue(entry[1])
 		if err != nil {
 			return "", fmt.Errorf("encode %s for gateway environment: %w", entry[0], err)
@@ -1082,12 +1103,27 @@ func (m *Manager) renderServiceDefinition(value Manifest) (Manifest, []byte, err
 	if err != nil {
 		return Manifest{}, nil, fmt.Errorf("encode systemd gateway executable: %w", err)
 	}
-	envPath, err := quoteSystemdValue(value.EnvPath, false)
+	environment, err := renderSystemdEnvironment(value)
 	if err != nil {
-		return Manifest{}, nil, fmt.Errorf("encode systemd environment file: %w", err)
+		return Manifest{}, nil, err
 	}
-	data := fmt.Sprintf("[Unit]\nDescription=NeMoCUA OpenShell gateway\nAfter=docker.service\n\n[Service]\nExecStart=%s\nRestart=always\nEnvironmentFile=%s\n\n[Install]\nWantedBy=default.target\n", execPath, envPath)
+	data := fmt.Sprintf("[Unit]\nDescription=NeMoCUA OpenShell gateway\nAfter=docker.service\n\n[Service]\nExecStart=%s\nRestart=always\nKillMode=mixed\nTimeoutStopSec=60\n%s\n[Install]\nWantedBy=default.target\n", execPath, environment)
 	return value, []byte(data), nil
+}
+
+// Inline non-secret settings are visible to systemctl show, allowing ownership
+// checks to verify the same environment systemd will launch. EnvironmentFile
+// uses a different path grammar and its assignments are absent from that view.
+func renderSystemdEnvironment(v Manifest) (string, error) {
+	var out strings.Builder
+	for _, entry := range gatewayEnvironment(v) {
+		value, err := quoteSystemdValue(entry[0]+"="+entry[1], false)
+		if err != nil {
+			return "", fmt.Errorf("encode systemd environment %s: %w", entry[0], err)
+		}
+		fmt.Fprintf(&out, "Environment=%s\n", value)
+	}
+	return out.String(), nil
 }
 
 func (m *Manager) writeService(v *Manifest) error {
@@ -1226,6 +1262,7 @@ func (w *launchdPlistWriter) writeEnvironment(v Manifest, databasePath string) e
 		{"OPENSHELL_BIND_ADDRESS", wildcardIPv4Address},
 		{"OPENSHELL_SERVER_PORT", strconv.Itoa(v.Port)},
 		{"OPENSHELL_DB_URL", "sqlite:" + databasePath},
+		{"OPENSHELL_REPLICA_ID", v.Name},
 	} {
 		if err := w.keyString(entry[0], entry[1]); err != nil {
 			return err
@@ -1235,6 +1272,14 @@ func (w *launchdPlistWriter) writeEnvironment(v Manifest, databasePath string) e
 }
 
 func (w *launchdPlistWriter) writeRunSettings() error {
+	// OpenShell must finish stopping workloads before its driver subprocess
+	// exits. launchd's short default can kill the gateway during this sweep.
+	if err := w.textElement("key", "ExitTimeOut"); err != nil {
+		return err
+	}
+	if err := w.textElement("integer", "60"); err != nil {
+		return err
+	}
 	for _, key := range []string{"RunAtLoad", "KeepAlive"} {
 		if err := w.textElement("key", key); err != nil {
 			return err
@@ -1304,8 +1349,8 @@ func (m *Manager) Start(ctx context.Context, v *Manifest) error {
 	if err := m.resumeProvisioning(v); err != nil {
 		return err
 	}
-	if err := m.ensureCredentials(ctx, *v); err != nil {
-		return fmt.Errorf("validate managed gateway credentials: %w", err)
+	if err := m.validateStartCredentialsAndConfig(ctx, *v); err != nil {
+		return err
 	}
 	if v.Lifecycle != LifecycleRunning {
 		if err := m.recordStartTransition(v); err != nil {
@@ -1586,7 +1631,7 @@ func launchStandaloneProcess(v *Manifest) (int, error) {
 	}
 	defer func() { _ = log.Close() }()
 	cmd := exec.Command(v.GatewayBinary)
-	cmd.Env = append(os.Environ(), "DOCKER_HOST="+v.DockerHost, "OPENSHELL_GATEWAY_CONFIG="+v.ConfigPath, "OPENSHELL_BIND_ADDRESS=0.0.0.0", "OPENSHELL_SERVER_PORT="+strconv.Itoa(v.Port), "OPENSHELL_DB_URL=sqlite:"+databasePath)
+	cmd.Env = append(os.Environ(), "DOCKER_HOST="+v.DockerHost, "OPENSHELL_GATEWAY_CONFIG="+v.ConfigPath, "OPENSHELL_BIND_ADDRESS=0.0.0.0", "OPENSHELL_SERVER_PORT="+strconv.Itoa(v.Port), "OPENSHELL_DB_URL=sqlite:"+databasePath, "OPENSHELL_REPLICA_ID="+v.Name)
 	cmd.Stdout = log
 	cmd.Stderr = log
 	configureStandaloneProcess(cmd)
@@ -1722,6 +1767,77 @@ func (m *Manager) VerifyStopped(ctx context.Context, v Manifest) error {
 	}
 	if len(listeners) > 0 {
 		return fmt.Errorf("gateway port %d remains in use by PID(s) %s", v.Port, formatPIDs(listeners))
+	}
+	return nil
+}
+
+// Docker's v0.1 supervisor uses host networking. On macOS this is the Linux
+// VM's host, so loopback does not reach the native gateway. A numeric endpoint
+// also lets the driver supply host.openshell.internal to workload networking.
+// dockerDNSProbeImage is the official BusyBox 1.38.0-glibc multiarch index.
+// The disposable probe has no mounts, credentials, capabilities, or writable root.
+const dockerDNSProbeImage = "docker.io/library/busybox@sha256:99813cb178ace2cd9c6c53ee3bddef5d2f5708aa438335111d7a9e3c5e1aaebe"
+
+func (m *Manager) gatewayCallbackHost(ctx context.Context, dockerHost string) (string, error) {
+	if m.GOOS != "darwin" {
+		return "127.0.0.1", nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
+	defer cancel()
+	out, err := m.RunCommand(ctx, "docker", []string{
+		"run", "--rm", "--network", "host", "--read-only", "--cap-drop", "ALL",
+		"--security-opt", "no-new-privileges", "--user", "65534:65534",
+		dockerDNSProbeImage, "nslookup", "-type=A", "host.docker.internal",
+	}, []string{"DOCKER_HOST=" + dockerHost})
+	if err != nil {
+		return "", fmt.Errorf("resolve native host from Docker network: %w", err)
+	}
+	return parseDockerHostLookup(string(out))
+}
+
+func parseDockerHostLookup(output string) (string, error) {
+	answer := false
+	address := ""
+	for _, line := range strings.Split(output, "\n") {
+		fields := strings.Fields(line)
+		if len(fields) < 2 {
+			continue
+		}
+		if fields[0] == "Name:" {
+			answer = strings.EqualFold(strings.TrimSuffix(fields[1], "."), "host.docker.internal")
+			continue
+		}
+		if !answer || fields[0] != "Address:" {
+			continue
+		}
+		ip := net.ParseIP(fields[1])
+		if ip == nil || ip.To4() == nil || !ip.IsGlobalUnicast() || ip.IsLoopback() {
+			return "", errors.New("docker host lookup returned an invalid IPv4 address")
+		}
+		if address != "" && address != ip.String() {
+			return "", errors.New("docker host lookup returned multiple IPv4 addresses")
+		}
+		address = ip.String()
+	}
+	if address == "" {
+		return "", errors.New("docker network could not resolve host.docker.internal to a native host IPv4 address")
+	}
+	return address, nil
+}
+
+func callbackHostForManifest(v Manifest) string {
+	if v.CallbackHost != "" {
+		return v.CallbackHost
+	}
+	return "127.0.0.1"
+}
+
+func (m *Manager) validateStartCredentialsAndConfig(ctx context.Context, v Manifest) error {
+	if err := m.ensureCredentials(ctx, v); err != nil {
+		return fmt.Errorf("validate managed gateway credentials: %w", err)
+	}
+	if _, err := m.RunCommand(ctx, v.GatewayBinary, []string{"config", "preflight", "--path", v.ConfigPath}, nil); err != nil {
+		return fmt.Errorf("validate gateway configuration: %w", err)
 	}
 	return nil
 }

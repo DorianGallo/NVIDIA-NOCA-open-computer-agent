@@ -1,7 +1,7 @@
 # OpenAI Chat tool use requires reasoning disabled for gpt-6-luna.
 [models.default]
 model = "live-test/file-writer"
-base_url = "https://inference.local/v1"
+base_url = "http://host.openshell.internal:8090/v1"
 api_key = "dummy"
 max_output_tokens = 20000
 reasoning_effort = "none"

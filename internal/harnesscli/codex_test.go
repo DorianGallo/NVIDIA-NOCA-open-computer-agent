@@ -14,7 +14,7 @@ import (
 
 func TestCodexStartAcknowledgesLaunchedProcess(t *testing.T) {
 	for _, dead := range []bool{false, true} {
-		runner := &nativeStartupTestRunner{t: t, dead: dead, legacy: true}
+		runner := &nativeStartupTestRunner{t: t, dead: dead, codex: true}
 		client := &Client{AgentRuntime: sandboxpkg.RuntimeCodex, Runtime: runner}
 		err := client.Start(t.Context(), "sbx", "t1", "query", "")
 		if dead {

@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/NVIDIA/NemoCUA/internal/openshell"
 	"io"
 	"net"
 	"net/http"
@@ -321,7 +322,7 @@ func assertFinalEmptyCRUDConfig(t *testing.T, config Config) {
 // ─── Test 3: Probe End-to-End Flow ──────────────────────────────────────────
 
 // probeRuntime simulates openshell sandbox exec by calling the router directly.
-// When it sees "sandbox exec ... curl ... inference.local ...", it makes the
+// When it sees "sandbox exec ... curl ... host.openshell.internal ...", it makes the
 // same HTTP request to the real router proxy and returns the response as stdout.
 type probeRuntime struct {
 	mu         sync.Mutex
@@ -329,7 +330,7 @@ type probeRuntime struct {
 	routerAddr string // address of the test router (e.g. "127.0.0.1:12345")
 }
 
-func (r *probeRuntime) Run(_ context.Context, args ...string) (RuntimeResult, error) {
+func (r *probeRuntime) Run(_ context.Context, args ...string) (openshell.Result, error) {
 	r.mu.Lock()
 	r.commands = append(r.commands, args)
 	r.mu.Unlock()
@@ -339,15 +340,15 @@ func (r *probeRuntime) Run(_ context.Context, args ...string) (RuntimeResult, er
 		return r.runSandboxProbe(args)
 	}
 
-	// For provider create / inference set — just succeed.
-	return RuntimeResult{Stdout: "ok"}, nil
+	// Other mock commands are outside this probe test.
+	return openshell.Result{Stdout: "ok"}, nil
 }
 
-func (r *probeRuntime) runSandboxProbe(args []string) (RuntimeResult, error) {
+func (r *probeRuntime) runSandboxProbe(args []string) (openshell.Result, error) {
 	model, body := probeRequestArguments(args)
 	req, err := http.NewRequest("POST", "http://"+r.routerAddr+"/v1/chat/completions", strings.NewReader(body))
 	if err != nil {
-		return RuntimeResult{Stderr: err.Error()}, err
+		return openshell.Result{Stderr: err.Error()}, err
 	}
 	req.Header.Set("Content-Type", "application/json")
 	if model != "" {
@@ -355,11 +356,11 @@ func (r *probeRuntime) runSandboxProbe(args []string) (RuntimeResult, error) {
 	}
 	resp, err := (&http.Client{}).Do(req)
 	if err != nil {
-		return RuntimeResult{Stderr: err.Error()}, err
+		return openshell.Result{Stderr: err.Error()}, err
 	}
 	defer func() { _ = resp.Body.Close() }()
 	respBody, _ := io.ReadAll(resp.Body)
-	return RuntimeResult{Stdout: string(respBody)}, nil
+	return openshell.Result{Stdout: string(respBody)}, nil
 }
 
 func probeRequestArguments(args []string) (string, string) {
@@ -383,7 +384,7 @@ func probeRequestArguments(args []string) (string, string) {
 
 // TestIntegration_ProbeEndToEnd tests the full probe flow:
 // 1. Start a real router proxy on a random port
-// 2. Configure supervisor with a mock OpenShell runtime
+// 2. Configure a mock OpenShell exec runtime
 // 3. The mock runtime simulates sandbox exec by calling the router directly
 // 4. Verify the probe response comes back through the full chain
 func TestIntegration_ProbeEndToEnd(t *testing.T) {
@@ -429,7 +430,7 @@ func TestIntegration_ProbeEndToEnd(t *testing.T) {
 	upstreamCalled = false
 
 	// Simulate what cmd/inference.go probe command does:
-	// It calls openshell sandbox exec with curl to inference.local.
+	// It calls openshell sandbox exec with curl to the host-local router.
 	// Our mock runtime intercepts this and calls the router directly.
 	result, err := rt.Run(context.Background(),
 		"sandbox", "exec",
@@ -437,7 +438,7 @@ func TestIntegration_ProbeEndToEnd(t *testing.T) {
 		"--no-tty", "--timeout", "15",
 		"--",
 		"curl", "-s", "--max-time", "10",
-		"https://inference.local/v1/chat/completions",
+		"http://host.openshell.internal:8090/v1/chat/completions",
 		"-H", "Content-Type: application/json",
 		"-H", "X-Model-Id: nemocua/_probe",
 		"-d", `{"model":"nemocua/_probe","messages":[{"role":"user","content":"ping"}],"max_tokens":5}`,
@@ -469,10 +470,10 @@ func TestIntegration_ProbeEndToEnd(t *testing.T) {
 		"--no-tty", "--timeout", "15",
 		"--",
 		"curl", "-s", "--max-time", "10",
-		"https://inference.local/v1/chat/completions",
+		"http://host.openshell.internal:8090/v1/chat/completions",
 		"-H", "Content-Type: application/json",
 		"-H", "X-Model-Id: nemocua/planning",
-		"-d", `{"model":"whatever-openshell-sets","messages":[{"role":"user","content":"hi"}],"max_tokens":5}`,
+		"-d", `{"model":"body-alias","messages":[{"role":"user","content":"hi"}],"max_tokens":5}`,
 	)
 	if err != nil {
 		t.Fatalf("routing exec error: %v", err)
@@ -545,10 +546,10 @@ func TestIntegration_ProbeWithMultiModel(t *testing.T) {
 	// Request 1: planning alias → should rewrite to claude-opus.
 	_, err = rt.Run(context.Background(),
 		"sandbox", "exec", "--name", "sbx", "--no-tty", "--",
-		"curl", "-s", "https://inference.local/v1/chat/completions",
+		"curl", "-s", "http://host.openshell.internal:8090/v1/chat/completions",
 		"-H", "Content-Type: application/json",
 		"-H", "X-Model-Id: nemocua/planning",
-		"-d", `{"model":"openshell-default","messages":[{"role":"user","content":"hi"}],"max_tokens":5}`,
+		"-d", `{"model":"body-alias","messages":[{"role":"user","content":"hi"}],"max_tokens":5}`,
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -557,10 +558,10 @@ func TestIntegration_ProbeWithMultiModel(t *testing.T) {
 	// Request 2: general alias → should rewrite to nemotron.
 	_, err = rt.Run(context.Background(),
 		"sandbox", "exec", "--name", "sbx", "--no-tty", "--",
-		"curl", "-s", "https://inference.local/v1/chat/completions",
+		"curl", "-s", "http://host.openshell.internal:8090/v1/chat/completions",
 		"-H", "Content-Type: application/json",
 		"-H", "X-Model-Id: nemocua/general",
-		"-d", `{"model":"openshell-default","messages":[{"role":"user","content":"hi"}],"max_tokens":5}`,
+		"-d", `{"model":"body-alias","messages":[{"role":"user","content":"hi"}],"max_tokens":5}`,
 	)
 	if err != nil {
 		t.Fatal(err)

@@ -62,7 +62,7 @@ nemocua gateway start
 nemocua gateway status
 ```
 
-This resolves exactly OpenShell `v0.0.106` and creates the single NeMoCUA-managed authenticated user service or starts it when it is stopped. Other OpenShell registrations are ignored. Set an absolute Unix `DOCKER_HOST` before this step when Docker uses a nondefault socket such as Colima.
+This resolves exactly OpenShell `v0.1.4` and creates the single NeMoCUA-managed authenticated user service or starts it when it is stopped. Other OpenShell registrations are ignored. Set an absolute Unix `DOCKER_HOST` before this step when Docker uses a nondefault socket such as Colima.
 
 Expected status:
 

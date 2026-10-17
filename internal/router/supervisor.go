@@ -4,11 +4,10 @@
 package router
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
+	"net"
 	"net/http"
 	"os"
 	"os/exec"
@@ -22,36 +21,15 @@ import (
 	"github.com/NVIDIA/NemoCUA/internal/systemcmd"
 )
 
-// Runner is an optional interface for running openshell commands.
-// When set on the Supervisor, EnsureRunning will automatically configure
-// OpenShell's inference.local to point at the router.
-type Runner interface {
-	Run(ctx context.Context, args ...string) (RuntimeResult, error)
-}
-
-// RuntimeResult captures stdout/stderr from a Runtime.Run call.
-type RuntimeResult struct {
-	Stdout   string
-	Stderr   string
-	ExitCode int
-}
-
 // Supervisor manages the lifecycle of the router daemon process.
 type Supervisor struct {
 	ConfigPath   string
 	PIDPath      string
 	ListenAddr   string
-	PublicURL    string // URL OpenShell should use to reach the router (e.g. http://host.openshell.internal:8090/v1)
-	DefaultModel string // default model alias for OpenShell inference config (e.g. nemocua/reasoning)
-	LogPath      string // path for daemon stdout/stderr (e.g. ~/.nemocua/router.log)
-	Runtime      Runner // optional; when set, EnsureRunning configures OpenShell
-	// RuntimeUnavailable is a non-fatal managed-gateway resolution error.
-	// EnsureRunning reports it through WarningWriter and skips configuration.
-	RuntimeUnavailable error
-	WarningWriter      io.Writer
-	healthURL          string // override for testing
-	healthOnce         sync.Once
-	healthClient       *http.Client
+	LogPath      string
+	healthURL    string // override for testing
+	healthOnce   sync.Once
+	healthClient *http.Client
 }
 
 // StatusInfo holds the current state of the router daemon.
@@ -78,35 +56,43 @@ func (s *Supervisor) IsRunning() bool {
 	return resp.StatusCode == http.StatusOK
 }
 
-// Stop stops the router daemon. It tries the PID file first, then falls back
-// to finding the process by health-checking the listen port. This handles
-// processes started via go run, --foreground, or stale instances.
-func (s *Supervisor) Stop() error {
-	stopped := false
+// IsOwnedRunning verifies the recorded process owns this router's listener.
+func (s *Supervisor) IsOwnedRunning() bool {
+	pid, err := s.readPID()
+	if err != nil {
+		return false
+	}
+	listener, err := s.findListenerPID()
+	return err == nil && listener == pid && s.isNeMoCUARouter()
+}
 
-	// Try PID file first.
-	if pid, err := s.readPID(); err == nil {
-		_ = os.Remove(s.PIDPath)
-		// Three checks before killing:
-		// 1. PID still owns the LISTEN socket on our port (guards against PID reuse
-		//    where the OS gave the same PID to an unrelated process)
-		// 2. The listener responds to /health like the NeMoCUA router (guards against
-		//    a different service reusing both the PID and the port)
-		if listenerPID, findErr := s.findListenerPID(); findErr == nil && listenerPID == pid && s.isNeMoCUARouter() {
-			stopped = s.killPID(pid)
-		}
-	} else if !errors.Is(err, os.ErrNotExist) {
+// Stop signals only a process whose PID file, listener and health agree.
+func (s *Supervisor) Stop() error {
+	return s.withLifecycleLock(s.stop)
+}
+
+func (s *Supervisor) stop() error {
+	pid, err := s.readPID()
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
 		return fmt.Errorf("read pid: %w", err)
 	}
-
-	// Fallback: no PID file, or PID didn't match. Check if our router is
-	// listening on the port and kill it.
-	if !stopped && s.isNeMoCUARouter() {
-		if pid, err := s.findListenerPID(); err == nil && pid > 0 {
-			s.killPID(pid)
+	if !s.IsOwnedRunning() {
+		proc, findErr := os.FindProcess(pid)
+		if findErr == nil && proc.Signal(syscall.Signal(0)) == nil {
+			return fmt.Errorf("refusing to stop unverified router process %d", pid)
 		}
+		return os.Remove(s.PIDPath)
 	}
-
+	if !s.killPID(pid) {
+		return fmt.Errorf("could not stop router process %d", pid)
+	}
+	// The foreground process removes its own PID file on graceful exit.
+	if err := os.Remove(s.PIDPath); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
 	return nil
 }
 
@@ -183,10 +169,15 @@ func (s *Supervisor) findListenerPID() (int, error) {
 		return 0, fmt.Errorf("no LISTEN process found on port %s", port)
 	}
 
-	// lsof may return multiple PIDs if multiple processes listen on the same
-	// port (e.g. SO_REUSEPORT). Take the first.
-	first := strings.Split(pidStr, "\n")[0]
-	return strconv.Atoi(strings.TrimSpace(first))
+	// Multiple owners cannot establish one managed process identity.
+	pids := strings.Fields(pidStr)
+	first := pids[0]
+	for _, pid := range pids[1:] {
+		if pid != first {
+			return 0, fmt.Errorf("multiple listeners on port %s", port)
+		}
+	}
+	return strconv.Atoi(first)
 }
 
 // Status returns a StatusInfo describing the current state of the daemon.
@@ -268,17 +259,31 @@ func (s *Supervisor) metricsClient() *http.Client {
 	return s.healthClient
 }
 
-// EnsureRunning starts the daemon if it is not already running.
-// If the PID file exists but the process is not healthy, the stale PID file is
-// removed before spawning a new process. After the proxy is healthy, it makes
-// one best-effort attempt to point OpenShell's inference.local at the router.
-// OpenShell configuration failures are warnings: a healthy router remains
-// running and EnsureRunning still succeeds.
+// EnsureRunning starts the daemon or reuses an owned healthy listener.
+// A conflicting listener must never cause fallback to another port.
 func (s *Supervisor) EnsureRunning() error {
+	return s.withLifecycleLock(s.ensureRunning)
+}
+
+func (s *Supervisor) ensureRunning() error {
 	if s.IsRunning() {
-		s.ConfigureOpenShellBestEffort()
+		pid, err := s.readPID()
+		if err != nil {
+			return fmt.Errorf("router port %s is occupied by an unverified process (missing valid PID file)", s.ListenAddr)
+		}
+		listener, err := s.findListenerPID()
+		if err != nil || listener != pid || !s.isNeMoCUARouter() {
+			return fmt.Errorf("router port %s is occupied by an unverified process", s.ListenAddr)
+		}
 		return nil
 	}
+	// Check availability before creating a child. The child still binds the
+	// same port and fails if another process wins the race after this check.
+	ln, err := net.Listen("tcp", s.ListenAddr)
+	if err != nil {
+		return fmt.Errorf("router port %s is unavailable: %w", s.ListenAddr, err)
+	}
+	_ = ln.Close()
 
 	// Clean stale PID file if present.
 	if _, err := os.Stat(s.PIDPath); err == nil {
@@ -293,7 +298,7 @@ func (s *Supervisor) EnsureRunning() error {
 	deadline := time.Now().Add(3 * time.Second)
 	healthy := false
 	for time.Now().Before(deadline) {
-		if s.IsRunning() {
+		if s.IsOwnedRunning() {
 			healthy = true
 			break
 		}
@@ -303,89 +308,12 @@ func (s *Supervisor) EnsureRunning() error {
 		return fmt.Errorf("router did not become healthy within 3s")
 	}
 
-	// Configure OpenShell to route inference.local through the router.
-	s.ConfigureOpenShellBestEffort()
 	return nil
 }
 
-// ConfigureOpenShellBestEffort applies the optional OpenShell integration.
-// Failure is reported through WarningWriter and is deliberately non-fatal so
-// callers never receive a startup error after the router is already healthy.
-func (s *Supervisor) ConfigureOpenShellBestEffort() {
-	if s.PublicURL == "" {
-		return
-	}
-	if s.Runtime == nil {
-		if s.RuntimeUnavailable != nil {
-			s.warnf("warning: OpenShell configuration skipped: %v\n", s.RuntimeUnavailable)
-		}
-		return
-	}
-	if err := s.ConfigureOpenShell(); err != nil {
-		s.warnf("warning: OpenShell configuration failed; router remains running: %v\n", err)
-	}
-}
-
-func (s *Supervisor) warnf(format string, args ...any) {
-	if s.WarningWriter != nil {
-		_, _ = fmt.Fprintf(s.WarningWriter, format, args...)
-	}
-}
-
-// configureOpenShell registers the router as an OpenShell provider and sets
-// inference.local to route through it. Both operations are idempotent.
-func (s *Supervisor) ConfigureOpenShell() error {
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
-
-	// Step 1: Enable the provider-v2 inference path used by sandbox-local
-	// inference.local in OpenShell v0.0.106. This setting is idempotent.
-	_, err := s.Runtime.Run(ctx,
-		"settings", "set", "--global",
-		"--key", "providers_v2_enabled",
-		"--value", "true",
-		"--yes",
-	)
-	if err != nil {
-		return fmt.Errorf("enable OpenShell provider-v2 inference: %w", err)
-	}
-
-	// Step 2: Create the OpenShell provider (ignore AlreadyExists errors).
-	_, err = s.Runtime.Run(ctx,
-		"provider", "create",
-		"--name", "nemocua-router",
-		"--type", "openai",
-		"--credential", "OPENAI_API_KEY=unused",
-		"--config", "OPENAI_BASE_URL="+s.PublicURL,
-	)
-	if err != nil && !strings.Contains(err.Error(), "AlreadyExists") &&
-		!strings.Contains(err.Error(), "already exists") {
-		return fmt.Errorf("create OpenShell provider: %w", err)
-	}
-
-	// Step 3: Point inference.local at the router.
-	// OpenShell requires a model and will force it on all requests.
-	// Use the configured default alias so requests route correctly.
-	model := s.DefaultModel
-	if model == "" {
-		model = "unused"
-	}
-	_, err = s.Runtime.Run(ctx,
-		"inference", "set",
-		"--provider", "nemocua-router",
-		"--model", model,
-		"--no-verify",
-	)
-	if err != nil {
-		return fmt.Errorf("configure OpenShell inference: %w", err)
-	}
-
-	return nil
-}
-
-// spawn starts the router daemon as a detached child process and writes its
-// PID to the PID file. Daemon stdout/stderr are redirected to LogPath so
-// failures are diagnosable.
+// spawn starts the router daemon as a detached child process. Only the child
+// publishes its PID, after successfully binding the listener. A losing child
+// must never overwrite the PID of the process that owns the port.
 func (s *Supervisor) spawn() error {
 	exe, err := os.Executable()
 	if err != nil {
@@ -408,6 +336,8 @@ func (s *Supervisor) spawn() error {
 
 	attr := &os.ProcAttr{
 		Files: []*os.File{nil, logFile, logFile},
+		Env:   os.Environ(),
+		Sys:   routerProcessAttributes(),
 	}
 
 	proc, err := os.StartProcess(exe, args, attr)
@@ -416,10 +346,6 @@ func (s *Supervisor) spawn() error {
 	}
 	if err != nil {
 		return fmt.Errorf("start process: %w", err)
-	}
-
-	if err := os.WriteFile(s.PIDPath, []byte(strconv.Itoa(proc.Pid)), 0o644); err != nil {
-		return fmt.Errorf("write pid file: %w", err)
 	}
 
 	// Release so the child is fully detached.

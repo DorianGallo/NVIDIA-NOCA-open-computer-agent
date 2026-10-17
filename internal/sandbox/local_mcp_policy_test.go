@@ -149,7 +149,6 @@ network_policies:
     name: local-mcp
     endpoints:
       - host: host.openshell.internal
-        allowed_ips: [192.168.7.9]
         port: 8091
     binaries:
       - path: /usr/local/bin/codex*
@@ -479,7 +478,7 @@ func TestPatchLocalMCPPolicyRejectsInvalidIPOnlyForNonemptyEndpoints(t *testing.
 	input := []byte("version: 1\n")
 	endpoints := []localmcp.NetworkEndpoint{{
 		Name: "documents",
-		Host: "host.openshell.internal",
+		Host: "remote.example",
 		Port: 8091,
 	}}
 
@@ -535,7 +534,7 @@ func desiredLocalMCPPolicy(endpoints []localmcp.NetworkEndpoint, allowedIP strin
 	for _, endpoint := range endpoints {
 		wantEndpoints = append(wantEndpoints, networkEndpoint{
 			Host:       endpoint.Host,
-			AllowedIPs: []string{allowedIP},
+			AllowedIPs: nil,
 			Port:       endpoint.Port,
 		})
 	}

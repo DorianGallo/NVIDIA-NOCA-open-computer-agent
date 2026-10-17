@@ -1,6 +1,25 @@
 version: 1
 
 network_policies:
+  nemocua_router:
+    name: nemocua-router
+    endpoints:
+      - host: ROUTER_HOST
+        port: ROUTER_PORT
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow: {method: POST, path: /v1/chat/completions}
+          - allow: {method: POST, path: /v1/responses}
+          - allow: {method: POST, path: /v1/completions}
+          - allow: {method: POST, path: /v1/embeddings}
+          - allow: {method: GET, path: /health}
+    binaries:
+      - path: /usr/local/bin/python*
+      - path: /usr/bin/python3*
+      - path: /usr/local/bin/codex*
+      - path: /usr/local/lib/node_modules/@openai/codex/**
+      - path: /usr/bin/curl
   allow_nemocua_services_downloads:
     name: nemocua-services-downloads
     endpoints:

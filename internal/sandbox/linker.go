@@ -19,10 +19,7 @@ import (
 const defaultToolServerBaseHost = sandboxcfg.DefaultToolServerBaseHost
 
 var (
-	vmServicePorts   = []int{8000, 8001, 8002}
-	vmPolicyMethods  = []string{"GET", "POST", "DELETE"}
 	vmPolicyBinaries = []string{
-		"*",
 		"/usr/bin/bash*",
 		"/usr/bin/curl",
 		"/usr/bin/node*",
@@ -72,6 +69,9 @@ func NewLinker(sandboxes *Store, vms *vm.Store, runtime ConfigRuntime) *Linker {
 }
 
 func (l *Linker) runtimeForRecord(record Record) (ConfigRuntime, error) {
+	if err := sandboxpkg.ValidateRuntime(record.AgentRuntime); err != nil {
+		return nil, err
+	}
 	if l.RuntimeForRecord != nil {
 		return l.RuntimeForRecord(record)
 	}
@@ -110,6 +110,16 @@ func (l *Linker) SuggestVM() (Suggestion, error) {
 }
 
 func (l *Linker) EnsureLinkedForTask(sandboxID string) (Record, error) {
+	var record Record
+	err := withSandboxPolicyLock(context.Background(), sandboxID, func() error {
+		var err error
+		record, err = l.ensureLinkedForTaskUnlocked(sandboxID)
+		return err
+	})
+	return record, err
+}
+
+func (l *Linker) ensureLinkedForTaskUnlocked(sandboxID string) (Record, error) {
 	record, err := l.Sandboxes.GetSandbox(sandboxID)
 	if err != nil {
 		return Record{}, err
@@ -173,14 +183,10 @@ func (l *Linker) linkUnlocked(ctx context.Context, sandboxID, vmID string) (Link
 		return LinkResult{}, err
 	}
 	if err := l.setSandboxVMToolServers(ctx, op.runtime, sandboxID, op.targetVM); err != nil {
-		return LinkResult{}, joinLinkRollbackError(err, op.restoreRecord())
+		return LinkResult{}, joinLinkRollbackError(err, op.rollback(ctx))
 	}
 	if err := l.addSandboxVMPolicy(ctx, op.runtime, sandboxID, op.targetVM.Address); err != nil {
-		rollbackErr := errors.Join(op.restoreToolServers(ctx), op.restoreRecord())
-		return LinkResult{}, joinLinkRollbackError(err, rollbackErr)
-	}
-	if err := op.replaceOldPolicy(ctx); err != nil {
-		return LinkResult{}, err
+		return LinkResult{}, joinLinkRollbackError(err, op.rollback(ctx))
 	}
 	return LinkResult{Sandbox: sandboxRecord, VM: op.targetVM}, nil
 }
@@ -239,6 +245,21 @@ func (op linkOperation) restoreRecord() error {
 	return op.linker.Sandboxes.UpsertSandbox(op.oldSandbox)
 }
 
+func (op linkOperation) rollback(ctx context.Context) error {
+	recovery, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+	defer cancel()
+	// Re-upload the previous VM's CA as well as restoring its host and auth.
+	// Attempt both restorations even if one fails, and report every failure.
+	var failures []error
+	if err := op.restoreToolServers(recovery); err != nil {
+		failures = append(failures, fmt.Errorf("restore previous VM CA and service configuration: %w", err))
+	}
+	if err := op.restoreRecord(); err != nil {
+		failures = append(failures, fmt.Errorf("restore sandbox link record: %w", err))
+	}
+	return errors.Join(failures...)
+}
+
 func (op linkOperation) restoreToolServers(ctx context.Context) error {
 	for _, record := range op.vmRecords {
 		if record.ID == op.oldSandbox.LinkedVM {
@@ -247,34 +268,6 @@ func (op linkOperation) restoreToolServers(ctx context.Context) error {
 	}
 	host, authHeader, authToken := oldSandboxToolServers(op.oldSandbox, op.vmRecords)
 	return op.linker.setSandboxToolServers(ctx, op.runtime, op.sandboxID, host, authHeader, authToken)
-}
-
-func (op linkOperation) replaceOldPolicy(ctx context.Context) error {
-	oldHost := op.previousVMHost()
-	if oldHost == "" || oldHost == op.targetVM.Address {
-		return nil
-	}
-	if err := op.linker.removeSandboxVMPolicy(ctx, op.runtime, op.sandboxID, oldHost); err != nil {
-		rollbackErr := errors.Join(
-			op.linker.removeSandboxVMPolicy(ctx, op.runtime, op.sandboxID, op.targetVM.Address),
-			op.linker.addSandboxVMPolicy(ctx, op.runtime, op.sandboxID, oldHost),
-			op.restoreToolServers(ctx),
-			op.restoreRecord(),
-		)
-		return joinLinkRollbackError(err, rollbackErr)
-	}
-	return nil
-}
-
-func (op linkOperation) previousVMHost() string {
-	if host := strings.TrimSpace(op.oldSandbox.LinkedVMHost); host != "" {
-		return host
-	}
-	previousVM, found := findVMRecord(op.vmRecords, strings.TrimSpace(op.oldSandbox.LinkedVM))
-	if !found {
-		return ""
-	}
-	return strings.TrimSpace(previousVM.Address)
 }
 
 func joinLinkRollbackError(original, rollback error) error {
@@ -324,6 +317,7 @@ func (l *Linker) unlinkUnlocked(ctx context.Context, sandboxID string) (UnlinkRe
 
 	oldSandbox := sandboxRecord
 	previousVM := vmRecords[vmIndex]
+	op := linkOperation{linker: l, runtime: runtime, sandboxID: sandboxID, vmRecords: vmRecords, oldSandbox: oldSandbox}
 
 	sandboxRecord.LinkedVM = ""
 	sandboxRecord.LinkedVMHost = ""
@@ -334,13 +328,10 @@ func (l *Linker) unlinkUnlocked(ctx context.Context, sandboxID string) (UnlinkRe
 		return UnlinkResult{}, err
 	}
 	if err := l.setSandboxToolServers(ctx, runtime, sandboxID, defaultToolServerBaseHost, "", ""); err != nil {
-		_ = l.Sandboxes.UpsertSandbox(oldSandbox)
-		return UnlinkResult{}, err
+		return UnlinkResult{}, joinLinkRollbackError(err, op.rollback(ctx))
 	}
 	if err := l.removeSandboxVMPolicy(ctx, runtime, sandboxID, previousVM.Address); err != nil {
-		_ = l.setSandboxVMToolServers(ctx, runtime, sandboxID, previousVM)
-		_ = l.Sandboxes.UpsertSandbox(oldSandbox)
-		return UnlinkResult{}, err
+		return UnlinkResult{}, joinLinkRollbackError(err, op.rollback(ctx))
 	}
 
 	return UnlinkResult{
@@ -350,16 +341,11 @@ func (l *Linker) unlinkUnlocked(ctx context.Context, sandboxID string) (UnlinkRe
 }
 
 func (l *Linker) setSandboxToolServers(ctx context.Context, runtime ConfigRuntime, sandboxID, host, authHeader, authToken string) error {
-	if record, err := l.Sandboxes.GetSandbox(sandboxID); err != nil {
-		return err
-	} else if record.AgentRuntime == sandboxpkg.RuntimeNative || record.AgentRuntime == sandboxpkg.RuntimeCodex {
-		caFile := ""
-		if authToken != "" {
-			caFile = sandboxcfg.ServiceTLSCAPath
-		}
-		return sandboxcfg.SetSandboxToolServersWithTransport(ctx, runtime, sandboxID, host, authHeader, authToken, sandboxcfg.ToolServerTransport{NativeServices: true, TLSCAFile: caFile})
+	caFile := ""
+	if authToken != "" {
+		caFile = sandboxcfg.ServiceTLSCAPath
 	}
-	return sandboxcfg.SetSandboxToolServers(ctx, runtime, sandboxID, host, authHeader, authToken)
+	return sandboxcfg.SetSandboxServices(ctx, runtime, sandboxID, host, authHeader, authToken, caFile)
 }
 
 func (l *Linker) setSandboxVMToolServers(ctx context.Context, runtime ConfigRuntime, sandboxID string, record vm.Record) error {
@@ -367,60 +353,19 @@ func (l *Linker) setSandboxVMToolServers(ctx context.Context, runtime ConfigRunt
 		return fmt.Errorf("VM %s does not support the required HTTPS service transport; reinstall or re-add the VM", record.DisplayName)
 	}
 	authHeader, authToken := vmAuthConfig(record)
-	transport := sandboxcfg.ToolServerTransport{
-		ComputerUseScheme: "https",
-		BrowserUseScheme:  "https",
-		TerminalUseScheme: "https",
-		TLSCAFile:         sandboxcfg.ServiceTLSCAPath,
-	}
-	sandboxRecord, err := l.Sandboxes.GetSandbox(sandboxID)
-	if err != nil {
-		return err
-	}
-	transport.NativeServices = (sandboxRecord.AgentRuntime == sandboxpkg.RuntimeNative || sandboxRecord.AgentRuntime == sandboxpkg.RuntimeCodex)
 	localCAPath := vm.ServiceTLSCAPath(record.ID)
 	if _, err := runtime.Run(ctx, "sandbox", "upload", sandboxID, localCAPath, sandboxcfg.ServiceTLSCAPath); err != nil {
 		return fmt.Errorf("upload service TLS CA to sandbox %s: %w", sandboxID, err)
 	}
-	return sandboxcfg.SetSandboxToolServersWithTransport(ctx, runtime, sandboxID, record.Address, authHeader, authToken, transport)
+	return sandboxcfg.SetSandboxServices(ctx, runtime, sandboxID, record.Address, authHeader, authToken, sandboxcfg.ServiceTLSCAPath)
 }
 
 func (l *Linker) addSandboxVMPolicy(ctx context.Context, runtime ConfigRuntime, sandboxID, host string) error {
-	args := []string{"policy", "update", sandboxID}
-	for _, port := range vmServicePorts {
-		args = append(args, "--add-endpoint", fmt.Sprintf("%s:%d:read-write:rest", host, port))
-	}
-	for _, binary := range vmPolicyBinaries {
-		args = append(args, "--binary", binary)
-	}
-	for _, port := range vmServicePorts {
-		for _, method := range vmPolicyMethods {
-			args = append(args, "--add-allow", fmt.Sprintf("%s:%d:%s:/**", host, port, method))
-		}
-	}
-	args = append(args, "--wait")
-	if _, err := runtime.Run(ctx, args...); err != nil {
-		return fmt.Errorf("add VM network policy for sandbox %s: %w", sandboxID, err)
-	}
-	if err := l.reconcileSandboxVMTLSPolicy(ctx, runtime, sandboxID, host, true); err != nil {
-		if rollbackErr := l.removeSandboxVMPolicy(ctx, runtime, sandboxID, host); rollbackErr != nil {
-			return fmt.Errorf("configure VM TLS network policy for sandbox %s: %w (rollback VM network policy: %v)", sandboxID, err, rollbackErr)
-		}
-		return fmt.Errorf("configure VM TLS network policy for sandbox %s: %w", sandboxID, err)
-	}
-	return nil
+	return updateVMPolicy(ctx, runtime, sandboxID, host, true)
 }
 
 func (l *Linker) removeSandboxVMPolicy(ctx context.Context, runtime ConfigRuntime, sandboxID, host string) error {
-	args := []string{"policy", "update", sandboxID}
-	for _, port := range vmServicePorts {
-		args = append(args, "--remove-endpoint", fmt.Sprintf("%s:%d", host, port))
-	}
-	args = append(args, "--wait")
-	if _, err := runtime.Run(ctx, args...); err != nil {
-		return fmt.Errorf("remove VM network policy for sandbox %s: %w", sandboxID, err)
-	}
-	return nil
+	return updateVMPolicy(ctx, runtime, sandboxID, host, false)
 }
 
 func oldSandboxBaseHost(record Record) string {

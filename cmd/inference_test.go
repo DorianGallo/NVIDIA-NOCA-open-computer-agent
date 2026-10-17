@@ -4,10 +4,8 @@
 package cmd
 
 import (
-	"errors"
+	"context"
 	"io"
-	"net/http"
-	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -17,6 +15,7 @@ import (
 	"github.com/NVIDIA/NemoCUA/internal/openshell"
 	"github.com/NVIDIA/NemoCUA/internal/router"
 	"github.com/NVIDIA/NemoCUA/internal/sandbox"
+	"github.com/NVIDIA/NemoCUA/internal/sandboxcfg"
 )
 
 // seedRouterConfig points the config dir at a temp HOME and writes a router
@@ -26,12 +25,9 @@ func seedRouterConfig(t *testing.T, routes map[string]router.Route) string {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 
-	// Reserve an isolated non-router endpoint so tests cannot restart a real router.
-	endpoint := httptest.NewServer(http.NotFoundHandler())
-	t.Cleanup(endpoint.Close)
 	cfgPath := filepath.Join(home, ".nemocua", "router.yaml")
 	cfg := router.Config{
-		Listen: strings.TrimPrefix(endpoint.URL, "http://"),
+		Listen: ":8090",
 		Providers: map[string]router.Provider{
 			"nvidia": {Type: "nvidia", APIKeyEnv: "NVIDIA_API_KEY"},
 		},
@@ -165,35 +161,6 @@ func TestRouterRouteUpdateAliasCollisionIsRejected(t *testing.T) {
 	}
 }
 
-func TestRouterOpenShellConfigurationUsesManagedManifestScope(t *testing.T) {
-	stubManagedGatewayManifest(t)
-	originalResolve := resolveGatewayRuntime
-	t.Cleanup(func() { resolveGatewayRuntime = originalResolve })
-	fake := &fakeGatewayRuntime{}
-	resolveGatewayRuntime = func(io.Writer) (gatewayCommandRunner, error) { return fake, nil }
-	runtime, err := resolveManifestScopedCommandRuntime(io.Discard)
-	if err != nil {
-		t.Fatal(err)
-	}
-	sup := &router.Supervisor{
-		PublicURL:    "http://host.openshell.internal:8090/v1",
-		DefaultModel: "nemocua/planning",
-		Runtime:      &openshellAdapter{rt: runtime},
-	}
-	if err := sup.ConfigureOpenShell(); err != nil {
-		t.Fatal(err)
-	}
-	wantPrefix := []string{"--gateway", "nemocua-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "default"}
-	if len(fake.argsHistory) != 3 {
-		t.Fatalf("calls = %#v", fake.argsHistory)
-	}
-	for _, args := range fake.argsHistory {
-		if len(args) < len(wantPrefix) || strings.Join(args[:len(wantPrefix)], "\x00") != strings.Join(wantPrefix, "\x00") {
-			t.Fatalf("unscoped router configuration call = %#v", args)
-		}
-	}
-}
-
 func TestRouterProbeUsesManagedSandboxScope(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	stubManagedGatewayManifest(t)
@@ -205,77 +172,36 @@ func TestRouterProbeUsesManagedSandboxScope(t *testing.T) {
 	fake := &fakeGatewayRuntime{result: openshell.Result{Stdout: `{"pong":true}`}}
 	resolveGatewayRuntime = func(io.Writer) (gatewayCommandRunner, error) { return fake, nil }
 	ensured := false
+	originalReconcile := reconcileRouterPolicyForProbe
+	t.Cleanup(func() { reconcileRouterPolicyForProbe = originalReconcile })
+	originalURLs := reconcileRouterURLsForProbe
+	t.Cleanup(func() { reconcileRouterURLsForProbe = originalURLs })
+	urlsRepaired := false
+	reconcileRouterURLsForProbe = func(_ context.Context, _ sandboxcfg.CommandRunner, target string, codex bool) error {
+		if target != "probe" || codex {
+			t.Fatalf("URL repair target = %q, codex = %t", target, codex)
+		}
+		urlsRepaired = true
+		return nil
+	}
+	repaired := false
+	reconcileRouterPolicyForProbe = func(_ context.Context, _ sandbox.ConfigRuntime, target string) error {
+		if target != "probe" {
+			t.Fatalf("repair target = %q", target)
+		}
+		repaired = true
+		return nil
+	}
 	ensureRouterRunningForProbe = func(string) error { ensured = true; return nil }
 	if err := routerProbeCmd.RunE(routerProbeCmd, []string{"probe"}); err != nil {
 		t.Fatal(err)
 	}
-	if !ensured {
-		t.Fatal("router was not ensured")
+	if !ensured || !repaired || !urlsRepaired {
+		t.Fatal("router startup, sandbox policy repair, or client URL repair was skipped")
 	}
 	wantPrefix := []string{"--gateway", "nemocua-test", "--gateway-endpoint", "https://127.0.0.1:8080", "--workspace", "other", "sandbox", "exec"}
 	if len(fake.args) < len(wantPrefix) || strings.Join(fake.args[:len(wantPrefix)], "\x00") != strings.Join(wantPrefix, "\x00") {
 		t.Fatalf("probe args = %#v, want prefix %#v", fake.args, wantPrefix)
-	}
-}
-
-func TestRouterProbeWaitsForSandboxInferenceBundleRefresh(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
-	stubManagedGatewayManifest(t)
-	if err := sandbox.NewStore(config.SandboxesPath()).UpsertSandbox(sandbox.Record{ID: "probe", Mode: "managed", Workspace: "default"}); err != nil {
-		t.Fatal(err)
-	}
-	originalResolve, originalEnsure, originalDelay := resolveGatewayRuntime, ensureRouterRunningForProbe, routerProbeRetryDelay
-	t.Cleanup(func() {
-		resolveGatewayRuntime, ensureRouterRunningForProbe, routerProbeRetryDelay = originalResolve, originalEnsure, originalDelay
-	})
-	fake := &fakeGatewayRuntime{results: []openshell.Result{
-		{Stdout: `{"error":"cluster inference is not configured"}`},
-		{Stdout: `{"pong":true}`},
-	}}
-	resolveGatewayRuntime = func(io.Writer) (gatewayCommandRunner, error) { return fake, nil }
-	ensureRouterRunningForProbe = func(string) error { return nil }
-	routerProbeRetryDelay = 0
-
-	if err := routerProbeCmd.RunE(routerProbeCmd, []string{"probe"}); err != nil {
-		t.Fatal(err)
-	}
-	if len(fake.argsHistory) != 2 {
-		t.Fatalf("probe attempts = %d, want 2", len(fake.argsHistory))
-	}
-}
-
-func TestRouterProbeWaitsWhenInferenceBundlePendingIsReportedOnStderr(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
-	stubManagedGatewayManifest(t)
-	if err := sandbox.NewStore(config.SandboxesPath()).UpsertSandbox(sandbox.Record{ID: "probe", Mode: "managed", Workspace: "default"}); err != nil {
-		t.Fatal(err)
-	}
-	originalResolve, originalEnsure, originalDelay := resolveGatewayRuntime, ensureRouterRunningForProbe, routerProbeRetryDelay
-	t.Cleanup(func() {
-		resolveGatewayRuntime, ensureRouterRunningForProbe, routerProbeRetryDelay = originalResolve, originalEnsure, originalDelay
-	})
-	fake := &fakeGatewayRuntime{
-		results: []openshell.Result{
-			{Stderr: "cluster inference is not configured"},
-			{Stdout: `{"pong":true}`},
-		},
-		errs: []error{errors.New("sandbox exec failed"), nil},
-	}
-	resolveGatewayRuntime = func(io.Writer) (gatewayCommandRunner, error) { return fake, nil }
-	ensureRouterRunningForProbe = func(string) error { return nil }
-	routerProbeRetryDelay = 0
-
-	if err := routerProbeCmd.RunE(routerProbeCmd, []string{"probe"}); err != nil {
-		t.Fatal(err)
-	}
-	if len(fake.argsHistory) != 2 {
-		t.Fatalf("probe attempts = %d, want 2", len(fake.argsHistory))
-	}
-}
-
-func TestInferenceProbePendingIncludesReturnedError(t *testing.T) {
-	if !inferenceProbePending(openshell.Result{}, errors.New("inference route bundle is empty")) {
-		t.Fatal("pending inference error text was not classified as retryable")
 	}
 }
 
@@ -317,7 +243,8 @@ func TestNewSupervisorKeepsRouterAvailableWhenManagedGatewayIsMissing(t *testing
 	originalResolve, originalLoad := resolveGatewayRuntime, loadGatewayManifest
 	t.Cleanup(func() { resolveGatewayRuntime, loadGatewayManifest = originalResolve, originalLoad })
 	loadGatewayManifest = func() (managedgateway.Manifest, error) {
-		return managedgateway.Manifest{}, errors.New("invalid managed gateway manifest")
+		t.Fatal("router startup must not load a gateway manifest")
+		return managedgateway.Manifest{}, nil
 	}
 	resolveGatewayRuntime = func(io.Writer) (gatewayCommandRunner, error) {
 		t.Fatal("invalid manifest must fail before OpenShell resolution")
@@ -327,7 +254,7 @@ func TestNewSupervisorKeepsRouterAvailableWhenManagedGatewayIsMissing(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	if sup.Runtime != nil || sup.RuntimeUnavailable == nil || !strings.Contains(sup.RuntimeUnavailable.Error(), "invalid managed gateway manifest") || sup.WarningWriter == nil {
-		t.Fatalf("supervisor runtime state = runtime:%T unavailable:%v writer:%T", sup.Runtime, sup.RuntimeUnavailable, sup.WarningWriter)
+	if sup.ListenAddr != ":8090" || sup.ConfigPath != cfgPath {
+		t.Fatalf("unexpected supervisor: %+v", sup)
 	}
 }

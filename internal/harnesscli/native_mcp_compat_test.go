@@ -74,11 +74,11 @@ func assertNativeCompatibilityArgv(t *testing.T, args []string, supported bool) 
 	}
 }
 
-func TestNativeMCPRegistryMatchesDeployedAgentAndCachesPerTarget(t *testing.T) {
+func TestNativeCommandsIncludeMCPRegistryAndCacheSupportPerTarget(t *testing.T) {
 	client, runner := nativeCompatibilityClient(map[string]string{
-		"legacy": nativeAgentHelp(false), "modern": nativeAgentHelp(true),
+		"first": nativeAgentHelp(true), "second": nativeAgentHelp(true),
 	})
-	for _, target := range []string{"legacy", "modern", "legacy", "modern"} {
+	for _, target := range []string{"first", "second", "first", "second"} {
 		if _, err := client.Status(t.Context(), target, "t1", "/custom/runs"); err != nil {
 			t.Fatal(err)
 		}
@@ -86,18 +86,24 @@ func TestNativeMCPRegistryMatchesDeployedAgentAndCachesPerTarget(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if !reflect.DeepEqual(runner.probes, map[string]int{"legacy": 1, "modern": 1}) {
+	if !reflect.DeepEqual(runner.probes, map[string]int{"first": 1, "second": 1}) {
 		t.Fatalf("capability probes=%v", runner.probes)
 	}
 	for _, args := range runner.commands {
-		assertNativeCompatibilityArgv(t, args, args[3] == "modern")
+		assertNativeCompatibilityArgv(t, args, true)
 	}
 }
 
-func TestNativeResumeUsesDeployedAgentCapabilities(t *testing.T) {
+func TestNativeResumeRequiresMCPRegistrySupport(t *testing.T) {
 	for _, supported := range []bool{false, true} {
 		client, runner := nativeCompatibilityClient(map[string]string{"sandbox": nativeAgentHelp(supported)})
 		argv, after, err := client.nativeStartArgs(t.Context(), "sandbox", "t1", "", "/custom/runs")
+		if !supported {
+			if err == nil || len(runner.commands) != 0 {
+				t.Fatalf("expected rejection before dispatch when --mcp-registry is unsupported: %v", err)
+			}
+			continue
+		}
 		if err != nil || after != 0 {
 			t.Fatalf("resume cursor=%d, error=%v", after, err)
 		}
@@ -111,10 +117,10 @@ func TestNativeResumeUsesDeployedAgentCapabilities(t *testing.T) {
 	}
 }
 
-func TestNativeMCPCheckRejectsOlderAgentBeforeDispatch(t *testing.T) {
+func TestNativeMCPCheckRejectsMissingRegistryOptionBeforeDispatch(t *testing.T) {
 	client, runner := nativeCompatibilityClient(map[string]string{"sandbox": nativeAgentHelp(false)})
 	_, err := client.CheckMCP(t.Context(), "sandbox", "math", 60)
-	if err == nil || !strings.Contains(err.Error(), "update the sandbox agent image") {
+	if err == nil || !strings.Contains(err.Error(), "recreate the sandbox") {
 		t.Fatalf("error=%v", err)
 	}
 	if len(runner.commands) != 0 {
@@ -130,7 +136,7 @@ func TestNativeCapabilityProbeFailureDoesNotDispatchOrCache(t *testing.T) {
 	}
 	runner.probeError, runner.probeExit = nil, 1
 	if _, err := client.Status(t.Context(), "sandbox", "t1", "/custom/runs"); err == nil {
-		t.Fatal("failed help probe accepted as an older agent")
+		t.Fatal("expected an error for a nonzero help probe exit code")
 	}
 	if len(runner.commands) != 0 {
 		t.Fatalf("command dispatched after failed probes: %v", runner.commands)
@@ -144,10 +150,12 @@ func TestNativeCapabilityProbeFailureDoesNotDispatchOrCache(t *testing.T) {
 	}
 }
 
-func TestNativeMCPRegistryProbeRequiresExactOptionName(t *testing.T) {
+func TestNativeMCPRegistryProbeRejectsOptionWithFileSuffix(t *testing.T) {
 	client, runner := nativeCompatibilityClient(map[string]string{"sandbox": "options:\n  --mcp-registry-file MCP_REGISTRY_FILE\n"})
-	if _, err := client.Status(t.Context(), "sandbox", "t1", "/custom/runs"); err != nil {
-		t.Fatal(err)
+	if _, err := client.Status(t.Context(), "sandbox", "t1", "/custom/runs"); err == nil {
+		t.Fatal("--mcp-registry-file incorrectly accepted as --mcp-registry")
 	}
-	assertNativeCompatibilityArgv(t, runner.commands[0], false)
+	if len(runner.commands) != 0 {
+		t.Fatal("command dispatched without required --mcp-registry support")
+	}
 }

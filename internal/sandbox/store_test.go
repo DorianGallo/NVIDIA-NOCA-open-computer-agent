@@ -70,6 +70,32 @@ func TestStoreRoundTrip(t *testing.T) {
 	}
 }
 
+func TestConcurrentSandboxClaimsEnforceOneSandboxPerVM(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "sandboxes.yaml")
+	start := make(chan struct{})
+	results := make(chan error, 2)
+	for _, id := range []string{"sandbox-a", "sandbox-b"} {
+		go func() {
+			<-start
+			results <- NewStore(path).UpsertSandbox(Record{ID: id, LinkedVM: "shared-vm"})
+		}()
+	}
+	close(start)
+	successes := 0
+	for range 2 {
+		err := <-results
+		if err == nil {
+			successes++
+		} else if !strings.Contains(err.Error(), "already linked") {
+			t.Fatal(err)
+		}
+	}
+	records, err := NewStore(path).ListSandboxes()
+	if err != nil || successes != 1 || len(records) != 1 {
+		t.Fatalf("claims: successes=%d, records=%v, error=%v", successes, records, err)
+	}
+}
+
 func TestStoreConcurrentUpsertsPreserveEveryRecord(t *testing.T) {
 	store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	const count = 64
@@ -827,7 +853,7 @@ func TestManagerCreateManagedSynchronizesLocalMCPPolicyAndDiscovery(t *testing.T
 		t.Fatalf("CreateManaged() error = %v", err)
 	}
 
-	wantStages := []string{"policy read", "host resolution", "policy apply", "registry mkdir", "registry upload"}
+	wantStages := []string{"policy read", "policy apply", "registry mkdir", "registry upload"}
 	if !reflect.DeepEqual(syncStages, wantStages) {
 		t.Fatalf("local MCP sync stages = %#v, want %#v", syncStages, wantStages)
 	}
@@ -836,8 +862,6 @@ func TestManagerCreateManagedSynchronizesLocalMCPPolicyAndDiscovery(t *testing.T
 	}
 	policy := runtime.policySetContents[0]
 	for _, want := range []string{
-		"allowed_ips:",
-		"192.168.7.9",
 		"/usr/local/bin/python3",
 		"/usr/local/bin/python3.12",
 	} {
@@ -1787,7 +1811,7 @@ func TestManagerListUsesOpenShellInventoryAndUpdatesRegistry(t *testing.T) {
 	if len(views) != 1 {
 		t.Fatalf("len(views) = %d, want 1", len(views))
 	}
-	if got := runtime.runArgs[0]; !reflect.DeepEqual(got, []string{"sandbox", "list", "--all-workspaces", "--output", "json"}) {
+	if got := runtime.runArgs[0]; !reflect.DeepEqual(got, []string{"sandbox", "list", "--all-workspaces", "--page-size", "100", "--output", "json"}) {
 		t.Fatalf("run args = %#v, want structured sandbox list", got)
 	}
 	if views[0].Record.ID != "sbx_live" || views[0].Record.State != "ready" {
@@ -2301,7 +2325,13 @@ func (f *fakeRuntime) CreateSandboxOwnedWithEnv(ctx context.Context, id, package
 	)
 }
 
-func (f *fakeRuntime) Run(ctx context.Context, args ...string) (openshell.Result, error) {
+func (f *fakeRuntime) Run(ctx context.Context, args ...string) (out openshell.Result, runErr error) {
+	defer func() {
+		if strings.Contains(strings.Join(args, " "), "sandbox list") && strings.HasPrefix(strings.TrimSpace(out.Stdout), "[") {
+			out.Stdout = `{"sandboxes":` + out.Stdout + `,"next_page_token":""}`
+		}
+	}()
+
 	f.runArgs = append(f.runArgs, append([]string(nil), args...))
 	if f.runContextFunc != nil {
 		return f.runContextFunc(ctx, args...)
@@ -2351,25 +2381,10 @@ func (f *fakeRuntime) executeRun(args []string) (openshell.Result, error) {
 }
 
 func (f *fakeRuntime) defaultPolicyResult() openshell.Result {
-	host := ""
-	for callIndex := len(f.runArgs) - 2; callIndex >= 0 && host == ""; callIndex-- {
-		call := f.runArgs[callIndex]
-		for i := 0; i+1 < len(call); i++ {
-			if call[i] == "--add-endpoint" && strings.Contains(call[i+1], ":8000:") {
-				host = strings.SplitN(call[i+1], ":8000:", 2)[0]
-				break
-			}
-		}
+	if len(f.policySetContents) > 0 {
+		return policyCommandOutput(f.policySetContents[len(f.policySetContents)-1])
 	}
-	return policyCommandOutput(fmt.Sprintf(`version: 1
-network_policies:
-  computer:
-    endpoints: [{host: %s, port: 8000, protocol: rest}]
-  browser:
-    endpoints: [{host: %s, port: 8001, protocol: rest}]
-  terminal:
-    endpoints: [{host: %s, port: 8002, protocol: rest}]
-`, host, host, host))
+	return policyCommandOutput("version: 1\nnetwork_policies: {}\n")
 }
 
 func (f *fakeRuntime) indexedRunResult(callIndex int) (openshell.Result, error) {
@@ -2563,39 +2578,35 @@ func cloneStringMap(input map[string]string) map[string]string {
 	return out
 }
 
-func TestStoreReadsPreRenameLiteKey(t *testing.T) {
+func TestStoreDoesNotMigrateObsoleteLiteSchema(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "sandboxes.yaml")
 	if err := os.WriteFile(path, []byte("sandboxes:\n    - id: old-lite\n      lightweight: true\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	store := NewStore(path)
 	record, err := store.GetSandbox("old-lite")
-	if err != nil || !record.Lite || record.LegacyLite {
+	if err != nil || record.Lite {
 		t.Fatalf("record = %+v, err = %v", record, err)
 	}
-	if err := store.UpsertSandbox(record); err != nil {
-		t.Fatal(err)
-	}
-	data, err := os.ReadFile(path)
-	if err != nil || strings.Contains(string(data), "lightweight") || !strings.Contains(string(data), "lite: true") {
-		t.Fatalf("rewritten registry = %s, err = %v", data, err)
+	if err := sandboxpkg.ValidateRuntime(record.AgentRuntime); err == nil {
+		t.Fatal("obsolete registry record accepted for runtime operations")
 	}
 }
 
-func TestManagerCreateManagedAllowsAgentImageWithCodex(t *testing.T) {
+func TestManagerCreateManagedUsesExplicitCodexImage(t *testing.T) {
+	store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
+	runtime := &fakeReadyRuntime{fakeRuntime: fakeRuntime{compat: openshell.Compatibility{SandboxPackage: "nemocua-ubuntu-24.04"}}}
 	var configs []sandboxpkg.PackageConfig
-	manager := NewManager(NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml")), &fakeRuntime{}, fakePackages{configs: &configs}, io.Discard)
-	view, err := manager.CreateManaged(t.Context(), CreateOptions{Codex: true, AgentImage: "registry.example/agent:v1"})
+	packages := fakePackages{pkg: sandboxpkg.ExtractedPackage{Name: "nemocua-ubuntu-24.04", Hash: "hash", Path: "/tmp/package"}, configs: &configs}
+	manager := NewManager(store, runtime, packages, io.Discard)
+	manager.RegistryPreparer = fakeRegistryPreparer{}
+	manager.IDGenerator = func() string { return "codex-image" }
+	const image = "registry.example/codex@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	view, err := manager.CreateManaged(t.Context(), CreateOptions{Codex: true, AgentImage: image})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(configs) != 1 {
-		t.Fatalf("package configs = %+v", configs)
-	}
-	if configs[0].BaseImage != "registry.example/agent:v1" || configs[0].AgentRuntime != sandboxpkg.RuntimeCodex {
-		t.Fatalf("custom Codex package config = %+v", configs[0])
-	}
-	if view.Record.AgentRuntime != sandboxpkg.RuntimeCodex {
-		t.Fatalf("runtime = %q", view.Record.AgentRuntime)
+	if len(configs) != 1 || configs[0].BaseImage != image || configs[0].AgentRuntime != sandboxpkg.RuntimeCodex || view.Record.SandboxBaseImage != image || view.Record.AgentRuntime != sandboxpkg.RuntimeCodex {
+		t.Fatalf("Codex image/runtime not retained: configs=%+v record=%+v", configs, view.Record)
 	}
 }

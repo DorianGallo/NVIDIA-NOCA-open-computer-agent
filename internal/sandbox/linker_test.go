@@ -19,6 +19,25 @@ import (
 	"github.com/NVIDIA/NemoCUA/internal/vm"
 )
 
+func TestLinkRejectsObsoleteRuntimeBeforeMutation(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	for _, agentRuntime := range []string{"", "legacy"} {
+		store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
+		if err := store.UpsertSandbox(Record{ID: "sandbox", AgentRuntime: agentRuntime}); err != nil {
+			t.Fatal(err)
+		}
+		runtime := &fakeRuntime{}
+		linker := NewLinker(store, vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml")), runtime)
+		if _, err := linker.Link(t.Context(), "sandbox", "vm"); err == nil || !strings.Contains(err.Error(), "recreate") {
+			t.Fatalf("runtime %q: %v", agentRuntime, err)
+		}
+		record, err := store.GetSandbox("sandbox")
+		if err != nil || record.LinkedVM != "" || len(runtime.runArgs) != 0 {
+			t.Fatalf("unsupported runtime mutated link: %+v, calls=%v, error=%v", record, runtime.runArgs, err)
+		}
+	}
+}
+
 func TestCodexLinkAndUnlinkUseSharedServicesConfig(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	store := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
@@ -53,7 +72,7 @@ func TestLinkerLinkUpdatesRegistriesAndRewritesConfig(t *testing.T) {
 		runResult: openshell.Result{Stdout: `base_host = "10.0.0.10"`},
 	}
 
-	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-1"}); err != nil {
+	if err := sandboxStore.UpsertSandbox(Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx-1"}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	if err := vmStore.Upsert(vm.Record{ServiceTransport: vm.ServiceTransportHTTPS, ID: "vm-alpha", DisplayName: "vm-alpha", Address: "10.0.0.10", ServiceAuthToken: "token-alpha"}); err != nil {
@@ -81,39 +100,13 @@ func TestLinkerLinkUpdatesRegistriesAndRewritesConfig(t *testing.T) {
 	if updatedSandbox.LastRefreshAt.IsZero() {
 		t.Fatalf("updatedSandbox.LastRefreshAt = %v, want non-zero", updatedSandbox.LastRefreshAt)
 	}
-	if got := strings.Join(runtime.runArgs[1], " "); !strings.Contains(got, "/app/config/config.toml") || !strings.Contains(got, "10.0.0.10") || !strings.Contains(got, "[tool_servers]") {
+	if got := strings.Join(runtime.runArgs[1], " "); !strings.Contains(got, "/app/config/config.toml") || !strings.Contains(got, "10.0.0.10") || !strings.Contains(got, "[services]") {
 		t.Fatalf("runtime args = %q", got)
 	}
 	if got := strings.Join(runtime.runArgs[1], " "); !strings.Contains(got, "auth_header") || !strings.Contains(got, "auth_token") || !strings.Contains(got, "token-alpha") {
 		t.Fatalf("runtime args = %q, want auth config rewrite", got)
 	}
-	assertPolicyUpdateArgs(t, runtime.runArgs[2], []string{
-		"policy", "update", "sbx-1",
-		"--add-endpoint", "10.0.0.10:8000:read-write:rest",
-		"--add-endpoint", "10.0.0.10:8001:read-write:rest",
-		"--add-endpoint", "10.0.0.10:8002:read-write:rest",
-		"--binary", "*",
-		"--binary", "/usr/bin/bash*",
-		"--binary", "/usr/bin/curl",
-		"--binary", "/usr/bin/node*",
-		"--binary", "/usr/bin/python*",
-		"--binary", "/usr/local/bin/codex*",
-		"--binary", "/usr/local/bin/nemocua-*",
-		"--binary", "/usr/local/bin/node*",
-		"--binary", "/usr/local/bin/python*",
-		"--binary", "/usr/local/bin/uvicorn*",
-		"--binary", "/usr/local/lib/node_modules/@openai/codex/bin/codex.js",
-		"--add-allow", "10.0.0.10:8000:GET:/**",
-		"--add-allow", "10.0.0.10:8000:POST:/**",
-		"--add-allow", "10.0.0.10:8000:DELETE:/**",
-		"--add-allow", "10.0.0.10:8001:GET:/**",
-		"--add-allow", "10.0.0.10:8001:POST:/**",
-		"--add-allow", "10.0.0.10:8001:DELETE:/**",
-		"--add-allow", "10.0.0.10:8002:GET:/**",
-		"--add-allow", "10.0.0.10:8002:POST:/**",
-		"--add-allow", "10.0.0.10:8002:DELETE:/**",
-		"--wait",
-	})
+	assertVMPolicyHost(t, runtime, "10.0.0.10")
 }
 
 func TestLinkerLinkUploadsCAAndConfiguresHTTPSForTLSVM(t *testing.T) {
@@ -145,7 +138,7 @@ network_policies:
 		}
 		return openshell.Result{Stdout: `base_host = "10.0.0.20"`}, nil
 	}
-	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-1"}); err != nil {
+	if err := sandboxStore.UpsertSandbox(Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx-1"}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	caPath := vm.ServiceTLSCAPath("vm-tls")
@@ -170,7 +163,7 @@ func assertTLSVMLinkConfiguration(t *testing.T, runtime *fakeRuntime, caPath str
 		t.Fatalf("upload args = %q", got)
 	}
 	configArgs := strings.Join(runtime.runArgs[1], " ")
-	for _, want := range []string{"browser_scheme", "https", "terminal_scheme", "nemocua-service-ca.pem"} {
+	for _, want := range []string{"[services]", "ca_file", "nemocua-service-ca.pem", "auth_header", "auth_token"} {
 		if !strings.Contains(configArgs, want) {
 			t.Fatalf("config args missing %q: %s", want, configArgs)
 		}
@@ -187,7 +180,7 @@ func assertTLSVMLinkConfiguration(t *testing.T, runtime *fakeRuntime, caPath str
 	}
 }
 
-func TestAddSandboxVMPolicyRollsBackEndpointsWhenTLSReconciliationFails(t *testing.T) {
+func TestAddSandboxVMPolicyReadFailureDoesNotMutate(t *testing.T) {
 	runtime := &fakeRuntime{}
 	runtime.runFunc = func(args ...string) (openshell.Result, error) {
 		if len(args) >= 2 && args[0] == "policy" && args[1] == "get" {
@@ -200,16 +193,9 @@ func TestAddSandboxVMPolicyRollsBackEndpointsWhenTLSReconciliationFails(t *testi
 	if err == nil || !strings.Contains(err.Error(), "policy read failed") {
 		t.Fatalf("addSandboxVMPolicy() error = %v, want TLS policy read failure", err)
 	}
-	if len(runtime.runArgs) != 3 {
-		t.Fatalf("runtime calls = %#v, want add, reconcile, and rollback", runtime.runArgs)
+	if len(runtime.runArgs) != 1 {
+		t.Fatalf("policy read failure caused mutation: %v", runtime.runArgs)
 	}
-	assertPolicyUpdateArgs(t, runtime.runArgs[2], []string{
-		"policy", "update", "sbx-1",
-		"--remove-endpoint", "10.0.0.20:8000",
-		"--remove-endpoint", "10.0.0.20:8001",
-		"--remove-endpoint", "10.0.0.20:8002",
-		"--wait",
-	})
 }
 
 func TestLinkerLinkPreservesOrBackfillsLinkedAtForExistingLink(t *testing.T) {
@@ -230,7 +216,7 @@ func testExistingLinkTimestamp(t *testing.T, existingAt time.Time, wantSame bool
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	runtime := &fakeRuntime{runResult: openshell.Result{Stdout: `base_host = "10.0.0.10"`}}
-	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-1", LinkedVM: "vm-alpha", LinkedVMHost: "10.0.0.10", LinkedAt: existingAt}); err != nil {
+	if err := sandboxStore.UpsertSandbox(Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx-1", LinkedVM: "vm-alpha", LinkedVMHost: "10.0.0.10", LinkedAt: existingAt}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	if err := vmStore.Upsert(vm.Record{ServiceTransport: vm.ServiceTransportHTTPS, ID: "vm-alpha", DisplayName: "vm-alpha", Address: "10.0.0.10"}); err != nil {
@@ -258,7 +244,7 @@ func TestEnsureLinkedForTaskRepairsSandboxToolServersWithAuth(t *testing.T) {
 		runResult: openshell.Result{Stdout: `base_host = "10.0.0.10"`},
 	}
 
-	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-1", LinkedVM: "vm-alpha", LinkedVMHost: "10.0.0.10"}); err != nil {
+	if err := sandboxStore.UpsertSandbox(Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx-1", LinkedVM: "vm-alpha", LinkedVMHost: "10.0.0.10"}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	if err := vmStore.Upsert(vm.Record{ServiceTransport: vm.ServiceTransportHTTPS, ID: "vm-alpha", DisplayName: "vm-alpha", Address: "10.0.0.10", ServiceAuthToken: "token-alpha"}); err != nil {
@@ -274,7 +260,7 @@ func TestEnsureLinkedForTaskRepairsSandboxToolServersWithAuth(t *testing.T) {
 		t.Fatalf("runtime calls = %d, want CA upload and base_host repair", len(runtime.runArgs))
 	}
 	got := strings.Join(runtime.runArgs[1], " ")
-	if !strings.Contains(got, "/app/config/config.toml") || !strings.Contains(got, "10.0.0.10") || !strings.Contains(got, "[tool_servers]") {
+	if !strings.Contains(got, "/app/config/config.toml") || !strings.Contains(got, "10.0.0.10") || !strings.Contains(got, "[services]") {
 		t.Fatalf("runtime args = %q, want base_host rewrite to linked VM", got)
 	}
 	if !strings.Contains(got, "auth_header") || !strings.Contains(got, "auth_token") || !strings.Contains(got, "token-alpha") {
@@ -286,7 +272,7 @@ func TestEnsureLinkedForTaskRejectsMissingVMRecord(t *testing.T) {
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	runtime := &fakeRuntime{}
-	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-1", LinkedVM: "vm-missing", LinkedVMHost: "10.0.0.20"}); err != nil {
+	if err := sandboxStore.UpsertSandbox(Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx-1", LinkedVM: "vm-missing", LinkedVMHost: "10.0.0.20"}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 
@@ -306,7 +292,7 @@ func TestLinkerLinkUpdatesLastRefreshAt(t *testing.T) {
 		runResult: openshell.Result{Stdout: `base_host = "10.0.0.10"`},
 	}
 	before := time.Date(2026, 4, 22, 19, 0, 0, 0, time.UTC)
-	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-1", LastRefreshAt: before}); err != nil {
+	if err := sandboxStore.UpsertSandbox(Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx-1", LastRefreshAt: before}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	if err := vmStore.Upsert(vm.Record{ServiceTransport: vm.ServiceTransportHTTPS, ID: "vm-alpha", DisplayName: "vm-alpha", Address: "10.0.0.10", ServiceAuthToken: "token-alpha"}); err != nil {
@@ -326,7 +312,7 @@ func TestLinkerLinkUpdatesLastRefreshAt(t *testing.T) {
 func TestLinkerSuggestVMReturnsFirstUnlinkedOnly(t *testing.T) {
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
-	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-2", LinkedVM: "vm-b", LinkedVMHost: "10.0.0.20"}); err != nil {
+	if err := sandboxStore.UpsertSandbox(Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx-2", LinkedVM: "vm-b", LinkedVMHost: "10.0.0.20"}); err != nil {
 		t.Fatalf("sandbox UpsertSandbox() error = %v", err)
 	}
 	if err := vmStore.Upsert(vm.Record{ServiceTransport: vm.ServiceTransportHTTPS, ID: "vm-b", DisplayName: "vm-b", Address: "10.0.0.20"}); err != nil {
@@ -349,7 +335,7 @@ func TestLinkerSuggestVMReturnsFirstUnlinkedOnly(t *testing.T) {
 func TestLinkerSuggestVMReturnsErrorWhenAllVMsOccupied(t *testing.T) {
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
-	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-1", LinkedVM: "vm-a", LinkedVMHost: "10.0.0.10"}); err != nil {
+	if err := sandboxStore.UpsertSandbox(Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx-1", LinkedVM: "vm-a", LinkedVMHost: "10.0.0.10"}); err != nil {
 		t.Fatalf("sandbox UpsertSandbox() error = %v", err)
 	}
 	if err := vmStore.Upsert(vm.Record{ServiceTransport: vm.ServiceTransportHTTPS, ID: "vm-a", DisplayName: "vm-a", Address: "10.0.0.10"}); err != nil {
@@ -467,10 +453,10 @@ func TestLinkerLinkRejectsVMAlreadyLinkedToAnotherSandbox(t *testing.T) {
 		runResult: openshell.Result{Stdout: `base_host = "10.0.0.10"`},
 	}
 
-	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-1"}); err != nil {
+	if err := sandboxStore.UpsertSandbox(Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx-1"}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
-	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-other", LinkedVM: "vm-alpha", LinkedVMHost: "10.0.0.10"}); err != nil {
+	if err := sandboxStore.UpsertSandbox(Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx-other", LinkedVM: "vm-alpha", LinkedVMHost: "10.0.0.10"}); err != nil {
 		t.Fatalf("sandbox UpsertSandbox() error = %v", err)
 	}
 	if err := vmStore.Upsert(vm.Record{ServiceTransport: vm.ServiceTransportHTTPS, ID: "vm-alpha", DisplayName: "vm-alpha", Address: "10.0.0.10", ServiceAuthToken: "token-alpha"}); err != nil {
@@ -500,7 +486,7 @@ func TestLinkerLinkRejectsUnknownVMWithoutRuntimeCalls(t *testing.T) {
 	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	runtime := &fakeRuntime{}
 
-	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-1"}); err != nil {
+	if err := sandboxStore.UpsertSandbox(Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx-1"}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 
@@ -521,7 +507,7 @@ func TestLinkerLinkSameSandboxToSameVMIsIdempotent(t *testing.T) {
 		runResult: openshell.Result{Stdout: `base_host = "10.0.0.10"`},
 	}
 
-	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-1", LinkedVM: "vm-alpha", LinkedVMHost: "10.0.0.10"}); err != nil {
+	if err := sandboxStore.UpsertSandbox(Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx-1", LinkedVM: "vm-alpha", LinkedVMHost: "10.0.0.10"}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	if err := vmStore.Upsert(vm.Record{ServiceTransport: vm.ServiceTransportHTTPS, ID: "vm-alpha", DisplayName: "vm-alpha", Address: "10.0.0.10"}); err != nil {
@@ -536,36 +522,10 @@ func TestLinkerLinkSameSandboxToSameVMIsIdempotent(t *testing.T) {
 	if result.Sandbox.LinkedVM != "vm-alpha" || result.Sandbox.LinkedVMHost != "10.0.0.10" {
 		t.Fatalf("result.Sandbox = %#v", result.Sandbox)
 	}
-	if len(runtime.runArgs) != 5 {
-		t.Fatalf("runtime.runArgs len = %d, want CA upload, rewrite, policy add, policy read, and TLS update", len(runtime.runArgs))
+	if len(runtime.runArgs) != 4 {
+		t.Fatalf("runtime.runArgs len = %d, want CA upload, rewrite, policy read, and atomic update", len(runtime.runArgs))
 	}
-	assertPolicyUpdateArgs(t, runtime.runArgs[2], []string{
-		"policy", "update", "sbx-1",
-		"--add-endpoint", "10.0.0.10:8000:read-write:rest",
-		"--add-endpoint", "10.0.0.10:8001:read-write:rest",
-		"--add-endpoint", "10.0.0.10:8002:read-write:rest",
-		"--binary", "*",
-		"--binary", "/usr/bin/bash*",
-		"--binary", "/usr/bin/curl",
-		"--binary", "/usr/bin/node*",
-		"--binary", "/usr/bin/python*",
-		"--binary", "/usr/local/bin/codex*",
-		"--binary", "/usr/local/bin/nemocua-*",
-		"--binary", "/usr/local/bin/node*",
-		"--binary", "/usr/local/bin/python*",
-		"--binary", "/usr/local/bin/uvicorn*",
-		"--binary", "/usr/local/lib/node_modules/@openai/codex/bin/codex.js",
-		"--add-allow", "10.0.0.10:8000:GET:/**",
-		"--add-allow", "10.0.0.10:8000:POST:/**",
-		"--add-allow", "10.0.0.10:8000:DELETE:/**",
-		"--add-allow", "10.0.0.10:8001:GET:/**",
-		"--add-allow", "10.0.0.10:8001:POST:/**",
-		"--add-allow", "10.0.0.10:8001:DELETE:/**",
-		"--add-allow", "10.0.0.10:8002:GET:/**",
-		"--add-allow", "10.0.0.10:8002:POST:/**",
-		"--add-allow", "10.0.0.10:8002:DELETE:/**",
-		"--wait",
-	})
+	assertVMPolicyHost(t, runtime, "10.0.0.10")
 }
 
 func TestLinkerLinkRelinksSandboxToDifferentFreeVM(t *testing.T) {
@@ -575,7 +535,7 @@ func TestLinkerLinkRelinksSandboxToDifferentFreeVM(t *testing.T) {
 		runResult: openshell.Result{Stdout: `base_host = "10.0.0.20"`},
 	}
 
-	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-1", LinkedVM: "vm-alpha", LinkedVMHost: "10.0.0.10"}); err != nil {
+	if err := sandboxStore.UpsertSandbox(Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx-1", LinkedVM: "vm-alpha", LinkedVMHost: "10.0.0.10"}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	if err := vmStore.Upsert(vm.Record{ServiceTransport: vm.ServiceTransportHTTPS, ID: "vm-alpha", DisplayName: "vm-alpha", Address: "10.0.0.10", ServiceAuthToken: "token-alpha"}); err != nil {
@@ -593,47 +553,15 @@ func TestLinkerLinkRelinksSandboxToDifferentFreeVM(t *testing.T) {
 	if result.Sandbox.LinkedVM != "vm-beta" || result.Sandbox.LinkedVMHost != "10.0.0.20" {
 		t.Fatalf("result.Sandbox = %#v", result.Sandbox)
 	}
-	assertPolicyUpdateArgs(t, runtime.runArgs[2], []string{
-		"policy", "update", "sbx-1",
-		"--add-endpoint", "10.0.0.20:8000:read-write:rest",
-		"--add-endpoint", "10.0.0.20:8001:read-write:rest",
-		"--add-endpoint", "10.0.0.20:8002:read-write:rest",
-		"--binary", "*",
-		"--binary", "/usr/bin/bash*",
-		"--binary", "/usr/bin/curl",
-		"--binary", "/usr/bin/node*",
-		"--binary", "/usr/bin/python*",
-		"--binary", "/usr/local/bin/codex*",
-		"--binary", "/usr/local/bin/nemocua-*",
-		"--binary", "/usr/local/bin/node*",
-		"--binary", "/usr/local/bin/python*",
-		"--binary", "/usr/local/bin/uvicorn*",
-		"--binary", "/usr/local/lib/node_modules/@openai/codex/bin/codex.js",
-		"--add-allow", "10.0.0.20:8000:GET:/**",
-		"--add-allow", "10.0.0.20:8000:POST:/**",
-		"--add-allow", "10.0.0.20:8000:DELETE:/**",
-		"--add-allow", "10.0.0.20:8001:GET:/**",
-		"--add-allow", "10.0.0.20:8001:POST:/**",
-		"--add-allow", "10.0.0.20:8001:DELETE:/**",
-		"--add-allow", "10.0.0.20:8002:GET:/**",
-		"--add-allow", "10.0.0.20:8002:POST:/**",
-		"--add-allow", "10.0.0.20:8002:DELETE:/**",
-		"--wait",
-	})
-	assertPolicyUpdateArgs(t, runtime.runArgs[5], []string{
-		"policy", "update", "sbx-1",
-		"--remove-endpoint", "10.0.0.10:8000",
-		"--remove-endpoint", "10.0.0.10:8001",
-		"--remove-endpoint", "10.0.0.10:8002",
-		"--wait",
-	})
+	assertVMPolicyHost(t, runtime, "10.0.0.20")
+
 }
 
 func TestLinkerLinkRelinksLegacySandboxUsingPreviousVMAddress(t *testing.T) {
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	runtime := &fakeRuntime{runResult: openshell.Result{Stdout: `base_host = "10.0.0.20"`}}
-	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-1", LinkedVM: "vm-alpha"}); err != nil {
+	if err := sandboxStore.UpsertSandbox(Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx-1", LinkedVM: "vm-alpha"}); err != nil {
 		t.Fatal(err)
 	}
 	for _, record := range []vm.Record{
@@ -647,12 +575,7 @@ func TestLinkerLinkRelinksLegacySandboxUsingPreviousVMAddress(t *testing.T) {
 	if _, err := NewLinker(sandboxStore, vmStore, runtime).Link(t.Context(), "sbx-1", "vm-beta"); err != nil {
 		t.Fatalf("Link() error = %v", err)
 	}
-	for _, args := range runtime.runArgs {
-		if strings.Contains(strings.Join(args, " "), "--remove-endpoint 10.0.0.10:8000") {
-			return
-		}
-	}
-	t.Fatalf("runtime calls = %#v, want old VM policy removal", runtime.runArgs)
+	assertVMPolicyHost(t, runtime, "10.0.0.20")
 }
 
 func TestLinkerLinkRollsBackOnRewriteFailure(t *testing.T) {
@@ -660,7 +583,7 @@ func TestLinkerLinkRollsBackOnRewriteFailure(t *testing.T) {
 	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	runtime := &fakeRuntime{runErr: context.DeadlineExceeded}
 
-	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-1"}); err != nil {
+	if err := sandboxStore.UpsertSandbox(Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx-1"}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	if err := vmStore.Upsert(vm.Record{ServiceTransport: vm.ServiceTransportHTTPS, ID: "vm-alpha", DisplayName: "vm-alpha", Address: "10.0.0.10"}); err != nil {
@@ -696,7 +619,7 @@ func TestLinkerLinkReportsRegistryRollbackFailure(t *testing.T) {
 		}
 		return openshell.Result{}, primaryErr
 	}}
-	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-1"}); err != nil {
+	if err := sandboxStore.UpsertSandbox(Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx-1"}); err != nil {
 		t.Fatal(err)
 	}
 	if err := vmStore.Upsert(vm.Record{ServiceTransport: vm.ServiceTransportHTTPS, ID: "vm-alpha", DisplayName: "vm-alpha", Address: "10.0.0.10"}); err != nil {
@@ -728,7 +651,7 @@ func TestLinkerLinkRollsBackOnPolicyUpdateFailure(t *testing.T) {
 		},
 	}
 
-	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-1"}); err != nil {
+	if err := sandboxStore.UpsertSandbox(Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx-1"}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	if err := vmStore.Upsert(vm.Record{ServiceTransport: vm.ServiceTransportHTTPS, ID: "vm-alpha", DisplayName: "vm-alpha", Address: "10.0.0.10"}); err != nil {
@@ -753,97 +676,50 @@ func TestLinkerLinkRollsBackOnPolicyUpdateFailure(t *testing.T) {
 	}
 }
 
-func TestLinkerRelinkRollsBackWhenOldPolicyRemovalFails(t *testing.T) {
+func TestLinkerRelinkRollsBackWhenPolicyActivationFails(t *testing.T) {
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	before := time.Date(2026, 4, 22, 19, 0, 0, 0, time.UTC)
-	runtime := &fakeRuntime{}
-	runtime.runFunc = func(args ...string) (openshell.Result, error) {
-		joined := strings.Join(args, " ")
-		if len(args) == 4 && args[0] == "policy" && args[1] == "get" && args[3] == "--base" {
-			return policyCommandOutput(`version: 1
-network_policies:
-  new-browser:
-    endpoints: [{host: 10.0.0.20, port: 8000, protocol: rest}, {host: 10.0.0.20, port: 8001, protocol: rest}, {host: 10.0.0.20, port: 8002, protocol: rest}]
-  old-browser:
-    endpoints: [{host: 10.0.0.10, port: 8000, protocol: rest}, {host: 10.0.0.10, port: 8001, protocol: rest}, {host: 10.0.0.10, port: 8002, protocol: rest}]
-`), nil
+	memory := &policyMemoryRuntime{policy: "version: 1\nnetwork_policies: {}\n"}
+	if err := updateVMPolicy(t.Context(), memory, "sbx-1", "10.0.0.10", true); err != nil {
+		t.Fatal(err)
+	}
+	oldPolicy := memory.policy
+	memory.failNext = true
+	runtime := &fakeRuntime{runFunc: func(args ...string) (openshell.Result, error) {
+		if args[0] == "policy" {
+			return memory.Run(t.Context(), args...)
 		}
-		if strings.Contains(joined, "--remove-endpoint 10.0.0.10:8000") {
-			return openshell.Result{}, context.DeadlineExceeded
-		}
-		if strings.Contains(joined, "10.0.0.10") {
+		if strings.Contains(strings.Join(args, " "), "10.0.0.10") {
 			return openshell.Result{Stdout: `base_host = "10.0.0.10"`}, nil
 		}
 		return openshell.Result{Stdout: `base_host = "10.0.0.20"`}, nil
+	}}
+	if err := sandboxStore.UpsertSandbox(Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx-1", LinkedVM: "vm-alpha", LinkedVMHost: "10.0.0.10", LastRefreshAt: before}); err != nil {
+		t.Fatal(err)
 	}
-
-	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-1", LinkedVM: "vm-alpha", LinkedVMHost: "10.0.0.10", LastRefreshAt: before}); err != nil {
-		t.Fatalf("UpsertSandbox() error = %v", err)
+	for _, record := range []vm.Record{
+		{ServiceTransport: vm.ServiceTransportHTTPS, ID: "vm-alpha", DisplayName: "vm-alpha", Address: "10.0.0.10", ServiceAuthToken: "token-alpha"},
+		{ServiceTransport: vm.ServiceTransportHTTPS, ID: "vm-beta", DisplayName: "vm-beta", Address: "10.0.0.20", ServiceAuthToken: "token-beta"},
+	} {
+		if err := vmStore.Upsert(record); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if err := vmStore.Upsert(vm.Record{ServiceTransport: vm.ServiceTransportHTTPS, ID: "vm-alpha", DisplayName: "vm-alpha", Address: "10.0.0.10", ServiceAuthToken: "token-alpha"}); err != nil {
-		t.Fatalf("vm alpha Upsert() error = %v", err)
+	if _, err := NewLinker(sandboxStore, vmStore, runtime).Link(t.Context(), "sbx-1", "vm-beta"); err == nil {
+		t.Fatal("activation failure reported success")
 	}
-	if err := vmStore.Upsert(vm.Record{ServiceTransport: vm.ServiceTransportHTTPS, ID: "vm-beta", DisplayName: "vm-beta", Address: "10.0.0.20", ServiceAuthToken: "token-beta"}); err != nil {
-		t.Fatalf("vm beta Upsert() error = %v", err)
-	}
-
-	linker := NewLinker(sandboxStore, vmStore, runtime)
-	if _, err := linker.Link(context.Background(), "sbx-1", "vm-beta"); err == nil {
-		t.Fatal("Link() error = nil, want old policy removal failure")
-	}
-	assertRelinkRollback(t, sandboxStore, runtime, before)
-}
-
-func assertRelinkRollback(t *testing.T, sandboxStore *Store, runtime *fakeRuntime, before time.Time) {
-	t.Helper()
-	updatedSandbox, err := sandboxStore.GetSandbox("sbx-1")
+	restored, err := sandboxStore.GetSandbox("sbx-1")
 	if err != nil {
-		t.Fatalf("GetSandbox() error = %v", err)
+		t.Fatal(err)
 	}
-	if updatedSandbox.LinkedVM != "vm-alpha" || updatedSandbox.LinkedVMHost != "10.0.0.10" {
-		t.Fatalf("updatedSandbox = %#v, want rollback to old VM", updatedSandbox)
+	if restored.LinkedVM != "vm-alpha" || !restored.LastRefreshAt.Equal(before) || memory.policy != oldPolicy {
+		t.Fatal("relink did not restore registry and policy")
 	}
-	if !updatedSandbox.LastRefreshAt.Equal(before) {
-		t.Fatalf("LastRefreshAt = %v, want %v", updatedSandbox.LastRefreshAt, before)
+	last := strings.Join(runtime.runArgs[len(runtime.runArgs)-1], " ")
+	if !strings.Contains(last, "10.0.0.10") || !strings.Contains(last, "token-alpha") {
+		t.Fatalf("old VM configuration was not restored: %s", last)
 	}
-	if got := strings.Join(runtime.runArgs[11], " "); !strings.Contains(got, "10.0.0.10") || !strings.Contains(got, "token-alpha") {
-		t.Fatalf("rollback runtime args = %q, want old VM host and auth token restore", got)
-	}
-	assertPolicyUpdateArgs(t, runtime.runArgs[6], []string{
-		"policy", "update", "sbx-1",
-		"--remove-endpoint", "10.0.0.20:8000",
-		"--remove-endpoint", "10.0.0.20:8001",
-		"--remove-endpoint", "10.0.0.20:8002",
-		"--wait",
-	})
-	assertPolicyUpdateArgs(t, runtime.runArgs[7], []string{
-		"policy", "update", "sbx-1",
-		"--add-endpoint", "10.0.0.10:8000:read-write:rest",
-		"--add-endpoint", "10.0.0.10:8001:read-write:rest",
-		"--add-endpoint", "10.0.0.10:8002:read-write:rest",
-		"--binary", "*",
-		"--binary", "/usr/bin/bash*",
-		"--binary", "/usr/bin/curl",
-		"--binary", "/usr/bin/node*",
-		"--binary", "/usr/bin/python*",
-		"--binary", "/usr/local/bin/codex*",
-		"--binary", "/usr/local/bin/nemocua-*",
-		"--binary", "/usr/local/bin/node*",
-		"--binary", "/usr/local/bin/python*",
-		"--binary", "/usr/local/bin/uvicorn*",
-		"--binary", "/usr/local/lib/node_modules/@openai/codex/bin/codex.js",
-		"--add-allow", "10.0.0.10:8000:GET:/**",
-		"--add-allow", "10.0.0.10:8000:POST:/**",
-		"--add-allow", "10.0.0.10:8000:DELETE:/**",
-		"--add-allow", "10.0.0.10:8001:GET:/**",
-		"--add-allow", "10.0.0.10:8001:POST:/**",
-		"--add-allow", "10.0.0.10:8001:DELETE:/**",
-		"--add-allow", "10.0.0.10:8002:GET:/**",
-		"--add-allow", "10.0.0.10:8002:POST:/**",
-		"--add-allow", "10.0.0.10:8002:DELETE:/**",
-		"--wait",
-	})
 }
 
 func TestLinkerUnlinkRejectsAlreadyUnlinkedWithoutRuntimeCalls(t *testing.T) {
@@ -851,7 +727,7 @@ func TestLinkerUnlinkRejectsAlreadyUnlinkedWithoutRuntimeCalls(t *testing.T) {
 	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	runtime := &fakeRuntime{}
 
-	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-1"}); err != nil {
+	if err := sandboxStore.UpsertSandbox(Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx-1"}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 
@@ -870,7 +746,7 @@ func TestLinkerUnlinkRejectsMissingLinkedVMWithoutRuntimeCalls(t *testing.T) {
 	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
 	runtime := &fakeRuntime{}
 
-	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-1", LinkedVM: "vm-missing", LinkedVMHost: "10.0.0.10"}); err != nil {
+	if err := sandboxStore.UpsertSandbox(Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx-1", LinkedVM: "vm-missing", LinkedVMHost: "10.0.0.10"}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 
@@ -891,7 +767,7 @@ func TestLinkerUnlinkRestoresDefaultBaseHost(t *testing.T) {
 		runResult: openshell.Result{Stdout: `base_host = "services-vm"`},
 	}
 
-	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-1", LinkedVM: "vm-alpha", LinkedVMHost: "10.0.0.10"}); err != nil {
+	if err := sandboxStore.UpsertSandbox(Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx-1", LinkedVM: "vm-alpha", LinkedVMHost: "10.0.0.10"}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	if err := vmStore.Upsert(vm.Record{ServiceTransport: vm.ServiceTransportHTTPS, ID: "vm-alpha", DisplayName: "vm-alpha", Address: "10.0.0.10", ServiceAuthToken: "token-alpha"}); err != nil {
@@ -916,16 +792,12 @@ func TestLinkerUnlinkRestoresDefaultBaseHost(t *testing.T) {
 	if updatedSandbox.LastRefreshAt.IsZero() {
 		t.Fatalf("updatedSandbox.LastRefreshAt = %v, want non-zero", updatedSandbox.LastRefreshAt)
 	}
-	if got := strings.Join(runtime.runArgs[0], " "); !strings.Contains(got, "services-vm") || !strings.Contains(got, "[tool_servers]") {
+	if got := strings.Join(runtime.runArgs[0], " "); !strings.Contains(got, "services-vm") || !strings.Contains(got, "[services]") {
 		t.Fatalf("runtime args = %q", got)
 	}
-	assertPolicyUpdateArgs(t, runtime.runArgs[1], []string{
-		"policy", "update", "sbx-1",
-		"--remove-endpoint", "10.0.0.10:8000",
-		"--remove-endpoint", "10.0.0.10:8001",
-		"--remove-endpoint", "10.0.0.10:8002",
-		"--wait",
-	})
+	if got := strings.Join(runtime.runArgs[1], " "); got != "policy get sbx-1 --base" {
+		t.Fatalf("unlink policy read = %q", got)
+	}
 }
 
 func TestLinkerUnlinkUpdatesLastRefreshAt(t *testing.T) {
@@ -935,7 +807,7 @@ func TestLinkerUnlinkUpdatesLastRefreshAt(t *testing.T) {
 		runResult: openshell.Result{Stdout: `base_host = "services-vm"`},
 	}
 	before := time.Date(2026, 4, 22, 19, 0, 0, 0, time.UTC)
-	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-1", LinkedVM: "vm-alpha", LinkedVMHost: "10.0.0.10", LastRefreshAt: before}); err != nil {
+	if err := sandboxStore.UpsertSandbox(Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx-1", LinkedVM: "vm-alpha", LinkedVMHost: "10.0.0.10", LastRefreshAt: before}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	if err := vmStore.Upsert(vm.Record{ServiceTransport: vm.ServiceTransportHTTPS, ID: "vm-alpha", DisplayName: "vm-alpha", Address: "10.0.0.10"}); err != nil {
@@ -958,7 +830,7 @@ func TestLinkerLinkRollbackRestoresLastRefreshAtOnRewriteFailure(t *testing.T) {
 	runtime := &fakeRuntime{runErr: context.DeadlineExceeded}
 	before := time.Date(2026, 4, 22, 19, 0, 0, 0, time.UTC)
 
-	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-1", LastRefreshAt: before}); err != nil {
+	if err := sandboxStore.UpsertSandbox(Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx-1", LastRefreshAt: before}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	if err := vmStore.Upsert(vm.Record{ServiceTransport: vm.ServiceTransportHTTPS, ID: "vm-alpha", DisplayName: "vm-alpha", Address: "10.0.0.10"}); err != nil {
@@ -985,7 +857,7 @@ func TestLinkerUnlinkRollbackRestoresLastRefreshAtOnRewriteFailure(t *testing.T)
 	runtime := &fakeRuntime{runErr: context.DeadlineExceeded}
 	before := time.Date(2026, 4, 22, 19, 0, 0, 0, time.UTC)
 
-	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-1", LinkedVM: "vm-alpha", LinkedVMHost: "10.0.0.10", LastRefreshAt: before}); err != nil {
+	if err := sandboxStore.UpsertSandbox(Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx-1", LinkedVM: "vm-alpha", LinkedVMHost: "10.0.0.10", LastRefreshAt: before}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	if err := vmStore.Upsert(vm.Record{ServiceTransport: vm.ServiceTransportHTTPS, ID: "vm-alpha", DisplayName: "vm-alpha", Address: "10.0.0.10", ServiceAuthToken: "token-alpha"}); err != nil {
@@ -1025,7 +897,7 @@ func TestLinkerUnlinkRollsBackOnPolicyUpdateFailure(t *testing.T) {
 		},
 	}
 
-	if err := sandboxStore.UpsertSandbox(Record{ID: "sbx-1", LinkedVM: "vm-alpha", LinkedVMHost: "10.0.0.10", LastRefreshAt: before}); err != nil {
+	if err := sandboxStore.UpsertSandbox(Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx-1", LinkedVM: "vm-alpha", LinkedVMHost: "10.0.0.10", LastRefreshAt: before}); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
 	if err := vmStore.Upsert(vm.Record{ServiceTransport: vm.ServiceTransportHTTPS, ID: "vm-alpha", DisplayName: "vm-alpha", Address: "10.0.0.10", ServiceAuthToken: "token-alpha"}); err != nil {
@@ -1056,7 +928,7 @@ func TestLinkerLinkDoesNotUpdatePolicyWhileLocalMCPSyncHoldsLock(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
-	original := Record{ID: "sbx-serial-link"}
+	original := Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx-serial-link"}
 	if err := sandboxStore.UpsertSandbox(original); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
@@ -1112,7 +984,7 @@ func TestLinkerUnlinkDoesNotUpdatePolicyWhileLocalMCPSyncHoldsLock(t *testing.T)
 	t.Setenv("HOME", t.TempDir())
 	sandboxStore := NewStore(filepath.Join(t.TempDir(), "sandboxes.yaml"))
 	vmStore := vm.NewStore(filepath.Join(t.TempDir(), "vms.yaml"))
-	original := Record{ID: "sbx-serial-unlink", LinkedVM: "vm-alpha", LinkedVMHost: "10.0.0.10"}
+	original := Record{AgentRuntime: sandboxpkg.RuntimeNative, ID: "sbx-serial-unlink", LinkedVM: "vm-alpha", LinkedVMHost: "10.0.0.10"}
 	if err := sandboxStore.UpsertSandbox(original); err != nil {
 		t.Fatalf("UpsertSandbox() error = %v", err)
 	}
@@ -1161,13 +1033,6 @@ func TestLinkerUnlinkDoesNotUpdatePolicyWhileLocalMCPSyncHoldsLock(t *testing.T)
 		}
 	case <-holderCtx.Done():
 		t.Fatalf("SyncLocalMCP() did not finish: %v", holderCtx.Err())
-	}
-}
-
-func assertPolicyUpdateArgs(t *testing.T, got []string, want []string) {
-	t.Helper()
-	if strings.Join(got, "\x00") != strings.Join(want, "\x00") {
-		t.Fatalf("policy update args = %#v, want %#v", got, want)
 	}
 }
 
@@ -1237,4 +1102,21 @@ func (r *countingLinkRuntime) Run(_ context.Context, args ...string) (openshell.
 		return openshell.Result{Stdout: `base_host = "services-vm"`}, nil
 	}
 	return openshell.Result{Stdout: `base_host = "10.0.0.10"`}, nil
+}
+
+func assertVMPolicyHost(t *testing.T, runtime *fakeRuntime, host string) {
+	t.Helper()
+	if len(runtime.policySetContents) == 0 {
+		t.Fatal("no policy applied")
+	}
+	policy := decodeSandboxPolicy(t, []byte(runtime.policySetContents[len(runtime.policySetContents)-1]))
+	block := policy.NetworkPolicies["nemocua_vm_services"]
+	if len(block.Endpoints) != 3 {
+		t.Fatalf("VM block = %+v", block)
+	}
+	for _, endpoint := range block.Endpoints {
+		if endpoint.Host != host || endpoint.TLS != "skip" || endpoint.Protocol != "" {
+			t.Fatalf("VM endpoint = %+v", endpoint)
+		}
+	}
 }

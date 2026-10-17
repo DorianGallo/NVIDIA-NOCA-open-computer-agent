@@ -18,6 +18,14 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
+func TestEmbeddedFilesRejectsObsoleteRuntime(t *testing.T) {
+	for _, runtime := range []string{"legacy", "unknown"} {
+		if _, err := EmbeddedFiles(PackageConfig{AgentRuntime: runtime}); err == nil || !strings.Contains(err.Error(), "recreate") {
+			t.Fatalf("runtime %q: %v", runtime, err)
+		}
+	}
+}
+
 func TestEnsureExtractedWritesEmbeddedPackage(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 
@@ -64,7 +72,7 @@ func TestRegistryWithoutCredentialsUsesExistingDockerCredentials(t *testing.T) {
 }
 
 func TestPackageRuntimeChoosesCorrectConfiguration(t *testing.T) {
-	for _, runtime := range []string{RuntimeNative, RuntimeLegacy, RuntimeCodex} {
+	for _, runtime := range []string{RuntimeNative, RuntimeCodex} {
 		testPackageRuntimeConfiguration(t, runtime)
 	}
 }
@@ -98,7 +106,7 @@ func testPackageRuntimeConfiguration(t *testing.T, runtime string) {
 		t.Fatal(err)
 	}
 	if runtime == RuntimeCodex {
-		asset, err := embeddedAssets.ReadFile("assets/native-config.toml")
+		asset, err := embeddedAssets.ReadFile("assets/config.toml")
 		if err != nil || strings.TrimSpace(files["config.toml"]) != strings.TrimSpace(string(asset)) {
 			t.Fatalf("Codex harness configuration differs from asset: %v", err)
 		}
@@ -118,6 +126,25 @@ func testPackageRuntimeConfiguration(t *testing.T, runtime string) {
 	}
 	if runtime == RuntimeNative && registryInit > strings.Index(files["Dockerfile"], "config --check") {
 		t.Fatal("MCP registry must exist before the native configuration check")
+	}
+}
+
+func TestExplicitCodexDigestRetainsProviderConfiguration(t *testing.T) {
+	files, err := EmbeddedFiles(PackageConfig{AgentRuntime: RuntimeCodex, BaseImage: "ghcr.io/nvidia/nemocua@sha256:57c657a372d39b8a456b0b92140f3e1b7a9c272a1103132479f5bc24615b717f"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(files["config.toml"], "http://host.openshell.internal:8090/v1") || !strings.Contains(files["config.toml"], `api_key = "dummy"`) {
+		t.Fatal("explicit Codex image lost its inference configuration")
+	}
+	if !strings.Contains(files["config.toml"], "[models.default]") || !strings.Contains(files["Dockerfile"], "mkdir -p /app/.codex-home") {
+		t.Fatal("Codex needs the shared model/service config and a writable home")
+	}
+	if !strings.Contains(files["Dockerfile"], "RUN python3 /tmp/prepare_codex_runtime.py") || !strings.Contains(files["Dockerfile"], "--help | grep -q -- --state-dir") {
+		t.Fatal("Codex needs the OpenShell signal adapter and shared-store compatibility check")
+	}
+	if strings.Contains(files["Dockerfile"], "nemocua_agent list --help") {
+		t.Fatal("explicit Codex image was treated as native")
 	}
 }
 
@@ -341,7 +368,7 @@ func TestEmbeddedConfigDefaultsParserThroughRouter(t *testing.T) {
 		"[parser]",
 		"enabled = false",
 		`model = "nemocua/parser"`,
-		`base_url = "https://inference.local/v1/completions"`,
+		`base_url = "http://host.openshell.internal:8090/v1/completions"`,
 		`api_key = "dummy"`,
 	} {
 		if !strings.Contains(configToml, want) {

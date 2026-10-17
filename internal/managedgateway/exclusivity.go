@@ -67,9 +67,7 @@ func (m *Manager) observeRecordedService(ctx context.Context, v Manifest, databa
 func (m *Manager) observeStandaloneService(ctx context.Context, v Manifest, databasePath string) (observedService, string) {
 	observed := observedService{actual: LifecycleStopped}
 	pid := v.ProcessID
-	if v.SchemaVersion == LegacySchemaVersion {
-		pid, _ = strconv.Atoi(v.ServiceIdentity)
-	} else if pid < 1 && (v.Lifecycle == LifecycleStarting || v.Lifecycle == LifecycleDestroying) {
+	if pid < 1 && (v.Lifecycle == LifecycleStarting || v.Lifecycle == LifecycleDestroying) {
 		candidate, found, err := m.standaloneAdoptionCandidate(ctx, v)
 		if err != nil {
 			return observed, err.Error()
@@ -163,7 +161,7 @@ func lifecycleObservationIssue(v Manifest, actual string) string {
 	return ""
 }
 
-// Prepare reconciles schema-1 services and verifies that every process using
+// Prepare verifies that every process using
 // the managed database belongs to the one recorded NeMoCUA gateway. It may be
 // called repeatedly under the caller's gateway mutation lock.
 func (m *Manager) Prepare(ctx context.Context, v *Manifest) error {
@@ -174,10 +172,7 @@ func (m *Manager) Prepare(ctx context.Context, v *Manifest) error {
 	if err := v.ValidateCompatible(); err != nil {
 		return err
 	}
-	if v.SchemaVersion == LegacySchemaVersion {
-		return m.migrateLegacy(ctx, v)
-	}
-	return m.reconcileExclusive(ctx, v, true)
+	return m.reconcileExclusive(ctx, v)
 }
 
 // PreflightNew fails before provisioning files when stale or foreign service
@@ -236,80 +231,13 @@ func (m *Manager) platformServiceManager() string {
 	return systemdUserManager
 }
 
-func (m *Manager) migrateLegacy(ctx context.Context, v *Manifest) error {
-	root, err := canonicalGatewayRoot(true)
-	if err != nil {
-		return err
-	}
-	databasePath := filepath.Join(v.DataDir, gatewayDatabaseFilename)
-	legacyServiceFile := v.ServiceFile
-	services, err := m.ServiceController.Services(ctx, v.ServiceManager, m.UID)
-	if err != nil {
-		return err
-	}
-	verified, err := m.verifyDatabaseOwnership(ctx, *v, services, databasePath, true)
-	if err != nil {
-		return err
-	}
-	// Inventory and validation above complete before the first mutation.
-	allowedDatabaseUsers := verifiedDatabaseUserPIDs(verified)
-	for _, service := range verified {
-		delete(allowedDatabaseUsers, service.PID)
-		if err := m.stopObservedService(ctx, service, databasePath, v.Port, allowedDatabaseUsers); err != nil {
-			return fmt.Errorf("stop legacy managed gateway service %s: %w", service.Identity, err)
-		}
-	}
-	if containedPath(root, legacyServiceFile) {
-		if err := os.Remove(legacyServiceFile); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return err
-		}
-	}
-	for _, service := range verified {
-		if err := m.removeObservedServiceFiles(service, root); err != nil {
-			return err
-		}
-	}
-	v.SchemaVersion = SchemaVersion
-	v.GatewayRootHash = hashString(root)
-	v.DatabasePath = databasePath
-	v.ProcessID = 0
-	v.Lifecycle = LifecycleStopped
-	if err := m.writeService(v); err != nil {
-		return fmt.Errorf("write deterministic gateway service: %w", err)
-	}
-	if err := m.saveManifest(*v); err != nil {
-		return fmt.Errorf("save migrated gateway manifest: %w", err)
-	}
-	return nil
-}
-
-func (m *Manager) reconcileExclusive(ctx context.Context, v *Manifest, stopLegacy bool) error {
+func (m *Manager) reconcileExclusive(ctx context.Context, v *Manifest) error {
 	services, err := m.ServiceController.Services(ctx, serviceInspectionManager(*v), m.UID)
 	if err != nil {
 		return err
 	}
-	verified, err := m.verifyDatabaseOwnership(ctx, *v, services, v.DatabasePath, false)
-	if err != nil {
-		return err
-	}
-	allowedDatabaseUsers := verifiedDatabaseUserPIDs(verified)
-	for _, service := range verified {
-		if service.Identity == v.ServiceIdentity || !stopLegacy {
-			continue
-		}
-		delete(allowedDatabaseUsers, service.PID)
-		if err := m.stopObservedService(ctx, service, v.DatabasePath, 0, allowedDatabaseUsers); err != nil {
-			return err
-		}
-		root, err := canonicalGatewayRoot(false)
-		if err != nil {
-			return err
-		}
-		if err := m.removeObservedServiceFiles(service, root); err != nil {
-			return err
-		}
-	}
-	return nil
+	_, err = m.verifyDatabaseOwnership(ctx, *v, services, v.DatabasePath)
+	return err
 }
 
 func serviceInspectionManager(v Manifest) string {
@@ -348,17 +276,17 @@ func (m *Manager) observedCurrentService(ctx context.Context, v Manifest) (Servi
 	return ServiceState{}, false, nil
 }
 
-func (m *Manager) verifyDatabaseOwnership(ctx context.Context, v Manifest, services []ServiceState, databasePath string, legacy bool) ([]ServiceState, error) {
+func (m *Manager) verifyDatabaseOwnership(ctx context.Context, v Manifest, services []ServiceState, databasePath string) ([]ServiceState, error) {
 	users, err := m.ProcessInspector.DatabaseUsers(ctx, databasePath)
 	if err != nil {
 		return nil, err
 	}
 	userSet := pidSet(users)
-	verified, verifiedByPID, err := m.verifiedDatabaseServices(v, services, databasePath, legacy)
+	verified, verifiedByPID, err := m.verifiedDatabaseServices(v, services, databasePath)
 	if err != nil {
 		return nil, err
 	}
-	verified, verifiedByPID = m.addVerifiedStandalone(v, databasePath, legacy, verified, verifiedByPID)
+	verified, verifiedByPID = m.addVerifiedStandalone(v, databasePath, verified, verifiedByPID)
 	if err := verifyOwnedPIDSet(userSet, verifiedByPID, func(pid int) error {
 		return fmt.Errorf("gateway database %s is used by unverifiable PID %d; no managed service was changed", databasePath, pid)
 	}); err != nil {
@@ -376,7 +304,7 @@ func (m *Manager) verifyDatabaseOwnership(ctx context.Context, v Manifest, servi
 	return verified, nil
 }
 
-func (m *Manager) verifiedDatabaseServices(v Manifest, services []ServiceState, databasePath string, legacy bool) ([]ServiceState, map[int]ServiceState, error) {
+func (m *Manager) verifiedDatabaseServices(v Manifest, services []ServiceState, databasePath string) ([]ServiceState, map[int]ServiceState, error) {
 	verifiedByPID := map[int]ServiceState{}
 	var verified []ServiceState
 	for _, service := range services {
@@ -388,7 +316,7 @@ func (m *Manager) verifiedDatabaseServices(v Manifest, services []ServiceState, 
 		if !serviceUsesManifest(service, v, databasePath, m.UID) {
 			continue
 		}
-		if !legacy && service.Identity != v.ServiceIdentity && !isLegacyDynamicIdentity(service) {
+		if service.Identity != v.ServiceIdentity {
 			continue
 		}
 		verified = append(verified, service)
@@ -399,20 +327,15 @@ func (m *Manager) verifiedDatabaseServices(v Manifest, services []ServiceState, 
 	return verified, verifiedByPID, nil
 }
 
-func (m *Manager) addVerifiedStandalone(v Manifest, databasePath string, legacy bool, verified []ServiceState, verifiedByPID map[int]ServiceState) ([]ServiceState, map[int]ServiceState) {
+func (m *Manager) addVerifiedStandalone(v Manifest, databasePath string, verified []ServiceState, verifiedByPID map[int]ServiceState) ([]ServiceState, map[int]ServiceState) {
 	if v.ServiceManager == "standalone" && v.ProcessID > 0 {
 		if err := m.validateStandaloneProcess(v.ProcessID, v, databasePath); err == nil {
 			state := ServiceState{Manager: "standalone", Identity: v.ServiceIdentity, UID: m.UID, Loaded: true, Running: true, PID: v.ProcessID, Program: v.GatewayBinary, Environment: expectedServiceEnvironment(v, databasePath)}
 			verified = append(verified, state)
 			verifiedByPID[v.ProcessID] = state
 		}
-	} else if legacy && v.ServiceManager == "standalone" {
-		if pid, err := strconv.Atoi(v.ServiceIdentity); err == nil && pid > 0 && m.validateStandaloneProcess(pid, v, databasePath) == nil {
-			state := ServiceState{Manager: "standalone", Identity: v.ServiceIdentity, UID: m.UID, Loaded: true, Running: true, PID: pid, Program: v.GatewayBinary, Environment: expectedServiceEnvironment(v, databasePath)}
-			verified = append(verified, state)
-			verifiedByPID[pid] = state
-		}
 	}
+
 	return verified, verifiedByPID
 }
 
@@ -465,7 +388,7 @@ func serviceUsesManifest(service ServiceState, v Manifest, databasePath string, 
 	if service.UID != uid {
 		return false
 	}
-	if service.Identity != v.ServiceIdentity && !isLegacyDynamicIdentity(service) {
+	if service.Identity != v.ServiceIdentity {
 		return false
 	}
 	if !sameExecutable(service.Program, v.GatewayBinary) {
@@ -539,17 +462,6 @@ func sameExecutable(observed, expected string) bool {
 	return filepath.Clean(observed) == filepath.Clean(expected)
 }
 
-func isLegacyDynamicIdentity(service ServiceState) bool {
-	switch service.Manager {
-	case "launchd":
-		return strings.HasPrefix(service.Identity, managedServicePrefix)
-	case systemdUserManager:
-		return strings.HasPrefix(service.Identity, "nemocua-openshell-") && strings.HasSuffix(service.Identity, ".service")
-	default:
-		return false
-	}
-}
-
 func (m *Manager) stopObservedService(ctx context.Context, service ServiceState, databasePath string, port int, allowedDatabaseUsers map[int]struct{}) error {
 	if err := m.stopObservedServiceProcess(ctx, service); err != nil {
 		return err
@@ -608,19 +520,9 @@ func (m *Manager) observedServiceReleased(ctx context.Context, service ServiceSt
 	loaded := m.serviceLoaded(ctx, service.Manager, service.Identity)
 	// The ownership preflight occurs before service mutation. Require the
 	// stopped PID to release the database and reject every user that was not
-	// explicitly verified before mutation. Legacy reconciliation may stop
+	// explicitly verified before mutation. Lifecycle reconciliation may stop
 	// several verified services sequentially, so those peers remain allowed.
 	return !alive && databaseReleasedByService(users, service.PID, allowedDatabaseUsers) && !loaded && len(listeners) == 0, nil
-}
-
-func verifiedDatabaseUserPIDs(services []ServiceState) map[int]struct{} {
-	result := make(map[int]struct{}, len(services))
-	for _, service := range services {
-		if service.PID > 0 {
-			result[service.PID] = struct{}{}
-		}
-	}
-	return result
 }
 
 func databaseReleasedByService(users []int, stoppedPID int, allowed map[int]struct{}) bool {
@@ -650,40 +552,6 @@ func (m *Manager) serviceLoaded(ctx context.Context, manager, identity string) b
 		}
 	}
 	return false
-}
-
-func (m *Manager) removeObservedServiceFiles(service ServiceState, root string) error {
-	var userLink string
-	switch service.Manager {
-	case "launchd":
-		userLink = filepath.Join(os.Getenv("HOME"), "Library", "LaunchAgents", service.Identity+launchdPlistSuffix)
-	case systemdUserManager:
-		userLink = filepath.Join(os.Getenv("HOME"), userConfigDirName, "systemd", "user", service.Identity)
-	case "standalone":
-		return nil
-	default:
-		return fmt.Errorf("unknown service manager %q", service.Manager)
-	}
-	definition := service.ServiceFile
-	if target, err := os.Readlink(userLink); err == nil {
-		if !filepath.IsAbs(target) {
-			target = filepath.Join(filepath.Dir(userLink), target)
-		}
-		definition = filepath.Clean(target)
-	}
-	if err := removeManagedLink(userLink, root); err != nil {
-		return err
-	}
-	wantBase := service.Identity
-	if service.Manager == "launchd" {
-		wantBase += launchdPlistSuffix
-	}
-	if filepath.Base(definition) == wantBase && containedPath(root, definition) {
-		if err := os.Remove(definition); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return err
-		}
-	}
-	return nil
 }
 
 func removeManagedLink(path, root string) error {

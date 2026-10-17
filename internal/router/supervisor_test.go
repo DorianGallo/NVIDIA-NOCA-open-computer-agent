@@ -4,19 +4,17 @@
 package router
 
 import (
-	"bytes"
-	"context"
 	"encoding/json"
-	"errors"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
-	"sync"
 	"testing"
+	"time"
+
+	"github.com/gofrs/flock"
 )
 
 // newTestSupervisor creates a Supervisor with a temp PID file path.
@@ -28,6 +26,39 @@ func newTestSupervisor(t *testing.T) (*Supervisor, string) {
 		PIDPath:    pidPath,
 		ListenAddr: ":19999",
 	}, pidPath
+}
+
+func TestSupervisorStopWaitsForLifecycleLock(t *testing.T) {
+	s, pidPath := newTestSupervisor(t)
+	if err := os.WriteFile(pidPath, []byte("99999999"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	lock := flock.New(pidPath+".lock", flock.SetPermissions(0o600))
+	if err := lock.Lock(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = lock.Unlock() }()
+	done := make(chan error, 1)
+	go func() { done <- s.Stop() }()
+	select {
+	case err := <-done:
+		t.Fatalf("Stop bypassed lifecycle lock: %v", err)
+	case <-time.After(100 * time.Millisecond):
+	}
+	if _, err := os.Stat(pidPath); err != nil {
+		t.Fatalf("PID file changed while lock held: %v", err)
+	}
+	if err := lock.Unlock(); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("Stop did not resume after lock release")
+	}
 }
 
 func TestSupervisor_IsRunning_NoProxy(t *testing.T) {
@@ -194,172 +225,29 @@ func TestSupervisor_ReadPID_Missing(t *testing.T) {
 	}
 }
 
-// mockRuntime records openshell commands for verification.
-type mockRuntime struct {
-	mu       sync.Mutex
-	commands [][]string
-	failOn   string // if non-empty, return error when command contains this
-}
-
-func (m *mockRuntime) Run(_ context.Context, args ...string) (RuntimeResult, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	m.commands = append(m.commands, args)
-	joined := strings.Join(args, " ")
-	if m.failOn != "" && strings.Contains(joined, m.failOn) {
-		return RuntimeResult{Stderr: "error: " + m.failOn}, fmt.Errorf("command failed: %s", m.failOn)
-	}
-	return RuntimeResult{Stdout: "ok"}, nil
-}
-
-func TestSupervisor_ConfigureOpenShell(t *testing.T) {
-	rt := &mockRuntime{}
-	s := &Supervisor{
-		PublicURL: "http://host.openshell.internal:8090/v1",
-		Runtime:   rt,
-	}
-
-	err := s.ConfigureOpenShell()
-	if err != nil {
-		t.Fatalf("configureOpenShell() error: %v", err)
-	}
-
-	rt.mu.Lock()
-	defer rt.mu.Unlock()
-
-	if len(rt.commands) != 3 {
-		t.Fatalf("expected 3 commands, got %d: %v", len(rt.commands), rt.commands)
-	}
-
-	cmd0 := strings.Join(rt.commands[0], " ")
-	if !strings.Contains(cmd0, "settings set --global") || !strings.Contains(cmd0, "providers_v2_enabled --value true --yes") {
-		t.Errorf("first command should enable provider-v2 inference, got: %s", cmd0)
-	}
-
-	// Second command: provider create
-	cmd1 := strings.Join(rt.commands[1], " ")
-	if !strings.Contains(cmd1, "provider create") {
-		t.Errorf("first command should be provider create, got: %s", cmd1)
-	}
-	if !strings.Contains(cmd1, "nemocua-router") {
-		t.Errorf("first command should mention nemocua-router, got: %s", cmd1)
-	}
-	if !strings.Contains(cmd1, "OPENAI_BASE_URL=http://host.openshell.internal:8090/v1") {
-		t.Errorf("first command should set OPENAI_BASE_URL, got: %s", cmd1)
-	}
-
-	// Third command: inference set
-	cmd2 := strings.Join(rt.commands[2], " ")
-	if !strings.Contains(cmd2, "inference set") {
-		t.Errorf("second command should be inference set, got: %s", cmd2)
-	}
-	if !strings.Contains(cmd2, "nemocua-router") {
-		t.Errorf("second command should mention nemocua-router, got: %s", cmd2)
-	}
-}
-
-func TestSupervisor_EnsureRunningReconfiguresOpenShellWhenAlreadyHealthy(t *testing.T) {
-	health := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
+func TestEnsureRunningRejectsForeignHealthyListener(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{"status":"ok","routes":1}`))
 	}))
-	defer health.Close()
-
-	rt := &mockRuntime{}
-	s := &Supervisor{
-		Runtime:   rt,
-		PublicURL: "http://host.openshell.internal:8090/v1",
-		healthURL: health.URL,
+	defer server.Close()
+	s, _ := newTestSupervisor(t)
+	s.ListenAddr = strings.TrimPrefix(server.URL, "http://")
+	s.healthURL = server.URL + "/health"
+	if err := s.EnsureRunning(); err == nil || !strings.Contains(err.Error(), "unverified") {
+		t.Fatalf("EnsureRunning() = %v, want ownership failure", err)
 	}
-	if err := s.EnsureRunning(); err != nil {
-		t.Fatalf("EnsureRunning() error = %v", err)
-	}
-	rt.mu.Lock()
-	defer rt.mu.Unlock()
-	if len(rt.commands) != 3 {
-		t.Fatalf("commands = %#v, want provider and inference configuration", rt.commands)
+	if !s.IsRunning() {
+		t.Fatal("foreign listener was stopped")
 	}
 }
 
-func TestSupervisor_ConfigureOpenShell_ProviderAlreadyExists(t *testing.T) {
-	rt := &mockRuntime{failOn: "already exists"}
-	s := &Supervisor{
-		PublicURL: "http://host.openshell.internal:8090/v1",
-		Runtime:   rt,
-	}
-
-	// Should not fail — AlreadyExists is expected and tolerated.
-	err := s.ConfigureOpenShell()
-	if err != nil {
-		t.Fatalf("configureOpenShell() should tolerate AlreadyExists, got: %v", err)
-	}
-
-	rt.mu.Lock()
-	defer rt.mu.Unlock()
-
-	// All commands should still have been attempted.
-	if len(rt.commands) != 3 {
-		t.Fatalf("expected 3 commands, got %d", len(rt.commands))
-	}
-}
-
-func TestSupervisor_ConfigureOpenShell_InferenceSetFails(t *testing.T) {
-	rt := &mockRuntime{failOn: "inference set"}
-	s := &Supervisor{
-		PublicURL: "http://host.openshell.internal:8090/v1",
-		Runtime:   rt,
-	}
-
-	err := s.ConfigureOpenShell()
-	if err == nil {
-		t.Fatal("expected error when inference set fails")
-	}
-	if !strings.Contains(err.Error(), "configure OpenShell inference") {
-		t.Errorf("error should mention inference config, got: %v", err)
-	}
-}
-
-func TestSupervisor_EnsureRunningWarnsAndContinuesWithoutManagedRuntime(t *testing.T) {
-	health := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"status":"ok","routes":1}`))
-	}))
-	defer health.Close()
-	var warnings bytes.Buffer
-	s := &Supervisor{
-		PublicURL:          "http://host.openshell.internal:8090/v1",
-		RuntimeUnavailable: errors.New("no NeMoCUA-managed gateway is configured"),
-		WarningWriter:      &warnings,
-		healthURL:          health.URL,
-	}
-	if err := s.EnsureRunning(); err != nil {
-		t.Fatal(err)
-	}
-	want := "warning: OpenShell configuration skipped: no NeMoCUA-managed gateway is configured\n"
-	if warnings.String() != want {
-		t.Fatalf("warning = %q, want %q", warnings.String(), want)
-	}
-}
-
-func TestSupervisor_EnsureRunningWarnsAndContinuesWhenOpenShellConfigurationFails(t *testing.T) {
-	health := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"status":"ok","routes":1}`))
-	}))
-	defer health.Close()
-
-	var warnings bytes.Buffer
-	s := &Supervisor{
-		PublicURL:     "http://host.openshell.internal:8090/v1",
-		Runtime:       &mockRuntime{failOn: "inference set"},
-		WarningWriter: &warnings,
-		healthURL:     health.URL,
-	}
-	if err := s.EnsureRunning(); err != nil {
-		t.Fatalf("EnsureRunning() returned an error after the router was healthy: %v", err)
-	}
-	if got := warnings.String(); !strings.Contains(got, "OpenShell configuration failed; router remains running") ||
-		!strings.Contains(got, "configure OpenShell inference") {
-		t.Fatalf("warning = %q, want partial-success warning", got)
+func TestEnsureRunningRejectsOccupiedPort(t *testing.T) {
+	server := httptest.NewServer(http.NotFoundHandler())
+	defer server.Close()
+	s, _ := newTestSupervisor(t)
+	s.ListenAddr = strings.TrimPrefix(server.URL, "http://")
+	s.healthURL = server.URL + "/health"
+	if err := s.EnsureRunning(); err == nil || !strings.Contains(err.Error(), "unavailable") {
+		t.Fatalf("EnsureRunning() = %v, want occupied-port failure", err)
 	}
 }

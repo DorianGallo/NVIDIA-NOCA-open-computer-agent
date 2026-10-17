@@ -526,7 +526,7 @@ func (m *Model) prepareViewChrome() {
 	m.header.Context = ui.HeaderContext{
 		Version:     orDefault(m.snap.Build, buildinfo.Version),
 		Router:      m.headerRouterStatus(),
-		Gateway:     orDefault(m.headerGatewayLabel(), "inference.local"),
+		Gateway:     orDefault(m.headerGatewayLabel(), "local gateway"),
 		Sandbox:     orDefault(m.snap.DefaultSbx, "-"),
 		Target:      m.headerTargetLabel(),
 		VMLink:      defaultSandboxVMLinkStatus(m.snap),

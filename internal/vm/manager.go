@@ -63,7 +63,6 @@ type SandboxLinkRecord struct {
 
 type SandboxLinkStore interface {
 	LoadSandboxLinks() ([]SandboxLinkRecord, error)
-	SaveSandboxLinks([]SandboxLinkRecord) error
 }
 
 type ServicePackageEnsurer interface {
@@ -97,7 +96,7 @@ type Manager struct {
 	Store                   *Store
 	Multipass               Multipass
 	SandboxLinkStore        SandboxLinkStore
-	ResetSandboxBaseHost    func(context.Context, string) error
+	UnlinkSandbox           func(context.Context, string) error
 	Validator               Validator
 	DesktopProvisioner      DesktopProvisioner
 	PlatformDetector        PlatformDetector
@@ -252,32 +251,23 @@ func (m *Manager) cleanupLinkedSandboxes(ctx context.Context, vmID string) error
 	if m.SandboxLinkStore == nil {
 		return nil
 	}
-	if m.ResetSandboxBaseHost == nil {
-		return fmt.Errorf("sandbox base host resetter is required")
+	if m.UnlinkSandbox == nil {
+		return fmt.Errorf("sandbox unlinker is required")
 	}
 
 	sandboxRecords, err := m.SandboxLinkStore.LoadSandboxLinks()
 	if err != nil {
 		return err
 	}
-	updatedRecords := append([]SandboxLinkRecord(nil), sandboxRecords...)
-	updated := false
-	for i := range updatedRecords {
-		if updatedRecords[i].LinkedVM != vmID {
+	for _, record := range sandboxRecords {
+		if record.LinkedVM != vmID {
 			continue
 		}
-		if err := m.ResetSandboxBaseHost(ctx, updatedRecords[i].ID); err != nil {
-			return err
+		// The callback owns config, policy and registry cleanup as one unlink
+		// operation. Never write a stale registry snapshot after it returns.
+		if err := m.UnlinkSandbox(ctx, record.ID); err != nil {
+			return fmt.Errorf("unlink sandbox %s before removing VM %s: %w", record.ID, vmID, err)
 		}
-		updatedRecords[i].LinkedVM = ""
-		updatedRecords[i].LinkedVMHost = ""
-		updated = true
-	}
-	if !updated {
-		return nil
-	}
-	if err := m.SandboxLinkStore.SaveSandboxLinks(updatedRecords); err != nil {
-		return err
 	}
 	return nil
 }

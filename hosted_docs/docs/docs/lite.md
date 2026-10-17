@@ -35,7 +35,7 @@ nemocua task session terminate <sandbox-name> [--status succeeded|failed|interru
 
 ## Current boundary
 
-Lite sandboxes created before Lite moved to the native agent appear as `nemocua (legacy Lite; recreate)` in `sandbox list`. They still run the older in-sandbox runner but are deprecated and do not support `task session status`; recreate them with `nemocua sandbox create --lite`. For autonomous execution, use the `task start` pattern:
+Lite sandboxes created before Lite moved to the native agent appear as `nemocua (recreate required)` in `sandbox list`. Their older runner schema is unsupported; recreate them with `nemocua sandbox create --lite`. For autonomous execution, use the `task start` pattern:
 
 ```bash
 nemocua task start <sandbox-name> --task-id demo-task --query "open settings"

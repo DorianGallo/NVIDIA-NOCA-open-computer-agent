@@ -19,7 +19,7 @@ description: Local NeMoCUA state files and what each file stores.
 ├── installation-id
 ├── openshell/
 │   ├── .mutation.lock
-│   ├── v0.0.106/
+│   ├── v0.1.4/
 │   │   ├── <host-platform>/{openshell,openshell-gateway}
 │   │   └── supervisor/<docker-linux-arch>/openshell-sandbox
 │   └── gateway/
@@ -47,7 +47,7 @@ The CLI stores active-task metadata in `sandboxes.yaml`. Persisted task state an
 - `guardrails/`: managed NeMo Guardrails configuration, editable policy, Docker build context, and the optional private API-key file.
 - `known_hosts`: SSH host fingerprints trusted by NeMoCUA when connecting to registered VM or physical-machine targets.
 - `installation-id`: private local identity used in NeMoCUA sandbox ownership labels.
-- `openshell/v0.0.106/`: verified fixed-release binaries. Compatible external binaries may appear here as symlinks; NeMoCUA never modifies their targets.
+- `openshell/v0.1.4/`: verified fixed-release binaries. Compatible external binaries may appear here as symlinks; NeMoCUA never modifies their targets.
 - `openshell/gateway/manifest.yaml`: strict `ownership: owned` identity and lifecycle record for the one NeMoCUA-managed service. Schema 2 includes the canonical database path, full gateway-root hash, deterministic service identity, and service-definition hash. Secrets are not embedded.
 - `openshell/gateway/data/openshell.db`: the single SQLite database for the managed gateway. Lifecycle mutations fail closed unless every process holding this file is verified as the exact NeMoCUA service.
 - `openshell/gateway/tls/` and `jwt/`: owner-only mTLS and gateway JWT files for the managed gateway.
@@ -56,7 +56,7 @@ The CLI stores active-task metadata in `sandboxes.yaml`. Persisted task state an
 - `router.yaml`: provider records, route aliases, listen address, and optional router settings, including Guardrails input-check state.
 - `sandboxes.yaml`: tracked OpenShell sandboxes, live object/workspace/gateway identity, ownership-label snapshot, linked target-machine metadata, parser state, model aliases, and active task metadata.
 
-Legacy sandbox records with both gateway fields absent are scoped at runtime through `openshell/gateway/manifest.yaml` and are not rewritten merely by use. One-sided or conflicting gateway bindings are rejected as drift.
+Sandbox records with both gateway fields absent are scoped at runtime through `openshell/gateway/manifest.yaml` and are not rewritten merely by use. One-sided or conflicting gateway bindings are rejected as drift.
 
 After confirmation, `gateway destroy` deletes every sandbox hosted by the managed gateway, clears `sandboxes.yaml`, and removes `openshell/gateway/`. The versioned binary cache remains.
 - `vms.yaml`: non-secret metadata for registered VM or physical-machine targets, including desktop metadata, service package version, and noVNC URLs. Credentials are joined from `credentials.json` when records are loaded.

@@ -19,13 +19,13 @@ test account; credentials load from the root `.env` or `providers/.env`.
 
 - building and optionally testing the current checkout;
 - creation, idempotent start, status, info, stop, and restart of the single managed gateway;
-- the pinned OpenShell `v0.0.106` version and manifest-recorded CLI hash;
+- the pinned OpenShell `v0.1.4` version and manifest-recorded CLI hash;
 - rejection of an external name by `nemocua gateway select`;
 - manifest scoping while an unreachable decoy registration is active and hostile `OPENSHELL_GATEWAY`, `OPENSHELL_GATEWAY_ENDPOINT`, and `OPENSHELL_WORKSPACE` values are set;
 - sandbox creation with structured identity readback and both installation ownership labels;
 - discovery of the generated sandbox name from `sandbox list`;
 - sandbox list, status, info, parser editing, MCP synchronization, and task-list scoped runtime paths;
-- router provider/route configuration, startup, health, OpenShell configuration, and the sandbox-to-`inference.local` probe;
+- router provider/route configuration, startup, health, generated sandbox policy, and the sandbox-to-HTTP-router probe;
 - individual record-scoped destruction of a second sandbox;
 - destruction of a stopped gateway, including restart, deletion of the remaining sandbox, local registry clearing, exact registration removal, and pinned-cache retention.
 
@@ -35,7 +35,7 @@ The test deliberately does **not** link a VM. Consequently it does not run VM li
 
 [`cmd/gateway_persistence_live_test.go`](../cmd/gateway_persistence_live_test.go) is a separate, opt-in canary for the restart behavior that `managed_gateway_e2e.sh` does not cover. It creates a sandbox, stops and restarts its gateway, waits beyond OpenShell's 300-second orphan grace period, and confirms that the same OpenShell object and Docker container remain ready. It also verifies that exactly one process holds the gateway database.
 
-The canary requires `lsof`, Cosign, a running Docker daemon exposed through an absolute Unix `DOCKER_HOST`, and a signed native agent image mirrored to ECR with its signatures. AWS mode requires an ECR repository digest; simply tagging a GHCR image with a local name is not sufficient. See [Signed agent setup](../docs/signed-agent.md#aws) for the mirror and registry login requirements. The current live test checks the legacy `nemocua/agent:latest` alias, while native AWS creation uses `nemocua-agent:latest`; prepare both aliases. Replace the repository placeholder below with your signed ECR mirror. For example, with Colima:
+The canary requires `lsof`, Cosign, a running Docker daemon exposed through an absolute Unix `DOCKER_HOST`, and a signed native agent image mirrored to ECR with its signatures. AWS mode requires an ECR repository digest; simply tagging a GHCR image with a local name is not sufficient. See [Signed agent setup](../docs/signed-agent.md#aws) for the mirror and registry login requirements. The current live test checks the `nemocua/agent:latest` alias, while native AWS creation uses `nemocua-agent:latest`; prepare both aliases. Replace the repository placeholder below with your signed ECR mirror. For example, with Colima:
 
 ```bash
 export DOCKER_HOST="unix://$HOME/.colima/default/docker.sock"
@@ -127,7 +127,7 @@ An exit trap stops the test router, destroys the gateway and its sandboxes, remo
 
 The following caches intentionally remain:
 
-- `~/.nemocua/openshell/v0.0.106/`, because gateway destroy promises to retain the pinned binary cache;
+- `~/.nemocua/openshell/v0.1.4/`, because gateway destroy promises to retain the pinned binary cache;
 - pulled Docker image layers;
 - extracted sandbox package caches.
 

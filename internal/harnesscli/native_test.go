@@ -183,25 +183,23 @@ func TestNativeStartRejectsExistingTaskBeforeLaunching(t *testing.T) {
 }
 
 func TestNativeStartRequiresAcknowledgmentFromLaunchedProcess(t *testing.T) {
-	for _, legacy := range []bool{false, true} {
-		for _, dead := range []bool{false, true} {
-			t.Run(fmt.Sprintf("legacy=%t/dead=%t", legacy, dead), func(t *testing.T) {
-				testNativeStartAcknowledgment(t, dead, legacy)
-			})
-		}
+	for _, dead := range []bool{false, true} {
+		t.Run(fmt.Sprintf("dead=%t", dead), func(t *testing.T) {
+			testNativeStartAcknowledgment(t, dead)
+		})
 	}
 }
 
 type nativeStartupTestRunner struct {
 	t          *testing.T
 	dead       bool
-	legacy     bool
+	codex      bool
 	eventReads int
 }
 
 func (r *nativeStartupTestRunner) Run(_ context.Context, args ...string) (openshell.Result, error) {
 	if nativeHelpProbe(args) {
-		return openshell.Result{Stdout: nativeAgentHelp(!r.legacy)}, nil
+		return openshell.Result{Stdout: nativeAgentHelp(true)}, nil
 	}
 	command, rest := nativeTestCommand(args)
 	switch command {
@@ -211,7 +209,7 @@ func (r *nativeStartupTestRunner) Run(_ context.Context, args ...string) (opensh
 		return openshell.Result{Stdout: `{"ok":false,"error":{"code":"task_not_found"}}`}, errors.New("exit 4")
 	case "shell":
 		if strings.Contains(rest[0], "nohup") {
-			if strings.Contains(rest[0], "'--mcp-registry'") == r.legacy {
+			if strings.Contains(rest[0], "'--mcp-registry'") == r.codex {
 				r.t.Fatal("launcher arguments do not match deployed agent support")
 			}
 			if !strings.Contains(rest[0], "'run' '--task-id' 't1' '--query' 'query' '--mode' 'sequential'") {
@@ -235,9 +233,9 @@ func (r *nativeStartupTestRunner) Run(_ context.Context, args ...string) (opensh
 	return openshell.Result{}, nil
 }
 
-func testNativeStartAcknowledgment(t *testing.T, dead, legacy bool) {
+func testNativeStartAcknowledgment(t *testing.T, dead bool) {
 	t.Helper()
-	runner := &nativeStartupTestRunner{t: t, dead: dead, legacy: legacy}
+	runner := &nativeStartupTestRunner{t: t, dead: dead}
 	client := &Client{AgentRuntime: sandboxpkg.RuntimeNative, Runtime: runner}
 	err := client.Start(t.Context(), "sbx", "t1", "query", "")
 	if dead {
@@ -476,7 +474,7 @@ func (f *profileSyncFixture) run(args []string) (openshell.Result, error) {
 		if f.failSync == "read" {
 			return openshell.Result{}, errors.New("read denied")
 		}
-		config := "[models.default]\nmodel='route'\nbase_url='https://inference.local/v1'\n"
+		config := "[models.default]\nmodel='route'\nbase_url='http://host.openshell.internal:8090/v1'\n"
 		if f.failSync == "api" {
 			f.client.ModelProfiles["route"] = "anthropic:claude-sonnet-5-5"
 			config += "api='responses'\n"

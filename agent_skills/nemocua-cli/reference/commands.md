@@ -9,7 +9,7 @@
 
 ## Gateway
 
-- `nemocua gateway start` creates or restarts the one NeMoCUA-managed OpenShell `v0.0.106` user service.
+- `nemocua gateway start` creates or restarts the one NeMoCUA-managed OpenShell `v0.1.4` user service.
 - `nemocua gateway status` shows gateway status and connection information.
 - `nemocua gateway info` shows managed gateway details.
 - `nemocua gateway select <gateway>` accepts only the exact gateway recorded in the managed manifest and restores/selects its registration.
@@ -76,7 +76,7 @@
 
 Lite sandboxes talk to the linked VM services through the policy allowlist for ports 8000, 8001, and 8002. Start the session first with `nemocua task session start <sandbox>`. `nemocua sandbox tools <sandbox>` is the authoritative list of allowed routes; any other path fails with `unknown_route`. Path parameters such as `<operation_id>` accept 1–128 letters, digits, `_`, `.`, `:`, or `-`. Put query parameters in `--param`; paths containing `?`, `#`, `%`, `\`, `//`, or `.`/`..` segments fail with `invalid_path`. Use `nemocua actions` for request shapes.
 
-Errors appear as `nemocua-agent: <code>: <message>`. If the CLI reports `nemocua-agent: no_running_session`, run `nemocua task session start <sandbox>`. If it reports that the sandbox's nemocua-agent image does not support Lite mode, or the sandbox is listed with agent `nemocua (legacy Lite; recreate)`, recreate the sandbox with `nemocua sandbox create --lite`.
+Errors appear as `nemocua-agent: <code>: <message>`. If the CLI reports `nemocua-agent: no_running_session`, run `nemocua task session start <sandbox>`. If it reports that the sandbox's nemocua-agent image does not support Lite mode, or the sandbox is listed with agent `nemocua (recreate required)`, recreate the sandbox with `nemocua sandbox create --lite`.
 
 ### Computer service
 
@@ -129,4 +129,4 @@ Most browser endpoints require the `session_id` returned by `/session/initiate`.
 - `nemocua router provider list` lists configured providers.
 - `nemocua router provider update <name> [--type <type>] [--base-url <url>] [--api-key-env <env>] [--api-key-stdin]` updates a provider. Stdin keys are process-local, not persisted; a running router restarted by this command inherits the key.
 - `nemocua router provider delete <name>` removes a provider.
-- `nemocua router probe <sandbox>` verifies `inference.local` reachability from a sandbox.
+- `nemocua router probe <sandbox>` repairs the owned router policy block and verifies sandbox access to `http://host.openshell.internal:8090/v1`. Port 8090 is fixed; model credentials remain in the router.

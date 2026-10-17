@@ -251,7 +251,7 @@ func validateSkillEntry(p string, d os.DirEntry, err error) error {
 	return nil
 }
 
-// Match OpenShell v0.0.106 upload placement, including its top-level directory heuristic.
+// Match OpenShell upload placement, including its top-level directory heuristic.
 // Reject the entire directory bundle rather than partially merging its contents.
 const uploadDestinationProbe = `import os
 import sys

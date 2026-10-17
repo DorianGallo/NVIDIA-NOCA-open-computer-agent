@@ -27,13 +27,15 @@ import (
 
 	"github.com/NVIDIA/NemoCUA/internal/buildinfo"
 	"github.com/NVIDIA/NemoCUA/internal/config"
+	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
 )
 
 //go:embed compatibility.json
 var compatibilityJSON []byte
 
 const (
-	Version                          = "v0.0.106"
+	Version                          = "v0.1.4"
+	SupervisorImage                  = "ghcr.io/nvidia/openshell/supervisor@sha256:aa681d8264af6ee860e38349ed3c76609a51778eb6d0f02743df03787b80a290"
 	defaultBinaryVersionProbeTimeout = 10 * time.Second
 	linuxAMD64Platform               = "linux-amd64"
 	linuxARM64Platform               = "linux-arm64"
@@ -48,7 +50,6 @@ type manifest struct {
 	GatewayChecksumsURL string           `json:"gateway_checksums_url"`
 	SandboxChecksumsURL string           `json:"sandbox_checksums_url"`
 	SandboxPackage      string           `json:"sandbox_package"`
-	InferenceHeader     string           `json:"inference_header"`
 	HostAlias           string           `json:"host_alias"`
 	PolicyReadMode      string           `json:"policy_read_mode"`
 	SupervisorImage     string           `json:"supervisor_image"`
@@ -67,7 +68,6 @@ type Compatibility struct {
 	SandboxChecksumsURL string           `json:"sandbox_checksums_url,omitempty"`
 	GatewayAssets       map[string]Asset `json:"gateway_assets,omitempty"`
 	SandboxAssets       map[string]Asset `json:"sandbox_assets,omitempty"`
-	InferenceHeader     string           `json:"inference_header,omitempty"`
 	HostAlias           string           `json:"host_alias,omitempty"`
 	PolicyReadMode      string           `json:"policy_read_mode,omitempty"`
 	SupervisorImage     string           `json:"supervisor_image,omitempty"`
@@ -592,6 +592,10 @@ func (r *Runtime) CreateSandboxOwnedAtGatewayWithEnv(ctx context.Context, gatewa
 	if err != nil {
 		return Result{}, err
 	}
+	image, err := r.buildSandboxImage(ctx, packagePath, env)
+	if err != nil {
+		return Result{}, err
+	}
 	args := make([]string, 0, 16+2*len(labels))
 	if gatewayName != "" && gatewayEndpoint != "" {
 		args = append(args, "--gateway", gatewayName, "--gateway-endpoint", gatewayEndpoint)
@@ -599,7 +603,7 @@ func (r *Runtime) CreateSandboxOwnedAtGatewayWithEnv(ctx context.Context, gatewa
 	if workspace != "" {
 		args = append(args, "--workspace", workspace)
 	}
-	args = append(args, "sandbox", "create", "--name", id, "--from", filepath.Join(packagePath, "Dockerfile"), "--policy", filepath.Join(packagePath, "policy.yaml"), "--no-tty", "--no-auto-providers")
+	args = append(args, "sandbox", "create", "--name", id, "--from", image, "--policy", filepath.Join(packagePath, "policy.yaml"), "--no-tty", "--no-auto-providers")
 	// The supervisor replaces the image HOME with its writable workspace before
 	// starting the SSH login shell. Configure HOME in the workload environment so
 	// startup files remain immutable; env below belongs to the host CLI process.
@@ -644,8 +648,8 @@ func loadCompatibility() (Compatibility, error) {
 	if err := decoder.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
 		return Compatibility{}, errors.New("decode OpenShell release manifest: trailing data")
 	}
-	if data.SchemaVersion != 1 || data.OpenShellVersion != Version || data.InferenceHeader != "X-Model-Id" || data.HostAlias != "host.openshell.internal" || data.PolicyReadMode != "base" {
-		return Compatibility{}, errors.New("invalid embedded OpenShell v0.0.106 release manifest")
+	if data.SchemaVersion != 1 || data.OpenShellVersion != Version || data.HostAlias != "host.openshell.internal" || data.PolicyReadMode != "base" {
+		return Compatibility{}, errors.New("invalid embedded OpenShell v0.1.4 release manifest")
 	}
 	if !strings.Contains(data.SupervisorImage, "@sha256:") {
 		return Compatibility{}, errors.New("OpenShell supervisor image must be digest-pinned")
@@ -664,7 +668,7 @@ func loadCompatibility() (Compatibility, error) {
 		ChecksumsURL: data.ChecksumsURL, SandboxPackage: data.SandboxPackage, Assets: data.Assets,
 		GatewayChecksumsURL: data.GatewayChecksumsURL, SandboxChecksumsURL: data.SandboxChecksumsURL,
 		GatewayAssets: data.GatewayAssets, SandboxAssets: data.SandboxAssets,
-		InferenceHeader: data.InferenceHeader, HostAlias: data.HostAlias,
+		HostAlias:      data.HostAlias,
 		PolicyReadMode: data.PolicyReadMode, SupervisorImage: data.SupervisorImage,
 	}, nil
 }
@@ -675,7 +679,7 @@ func validateAssetSet(assets map[string]Asset, platforms []string) error {
 	}
 	for _, platform := range platforms {
 		asset, ok := assets[platform]
-		if !ok || asset.Platform != platform || asset.Filename == "" || !strings.HasPrefix(asset.URL, "https://github.com/NVIDIA/OpenShell/releases/download/v0.0.106/") {
+		if !ok || asset.Platform != platform || asset.Filename == "" || !strings.HasPrefix(asset.URL, "https://github.com/NVIDIA/OpenShell/releases/download/v0.1.4/") {
 			return fmt.Errorf("invalid asset for %s", platform)
 		}
 	}
@@ -885,7 +889,10 @@ func (r *Runtime) runCommandWithIO(ctx context.Context, binary string, stdoutWri
 }
 
 func (r *Runtime) createSandboxUntilReady(ctx context.Context, binary, id, packagePath string, env map[string]string) (Result, error) {
-	fromPath := filepath.Join(packagePath, "Dockerfile")
+	fromPath, err := r.buildSandboxImage(ctx, packagePath, env)
+	if err != nil {
+		return Result{}, err
+	}
 	policyPath := filepath.Join(packagePath, "policy.yaml")
 	args := []string{"sandbox", "create", "--name", id, "--from", fromPath, "--policy", policyPath, "--no-tty", "--no-auto-providers", outputFlag, "json"}
 	args = append(args, sandboxEnvArgs(packagePath)...)
@@ -899,7 +906,7 @@ func (r *Runtime) createSandboxUntilReady(ctx context.Context, binary, id, packa
 	cmd.Stdout = io.MultiWriter(&stdout, writerOrDiscard(r.stdout))
 	cmd.Stderr = io.MultiWriter(&stderr, writerOrDiscard(r.stderr))
 
-	err := cmd.Run()
+	err = cmd.Run()
 	result := Result{Stdout: stdout.String(), Stderr: stderr.String()}
 	if cmd.ProcessState != nil {
 		result.ExitCode = cmd.ProcessState.ExitCode()
@@ -911,7 +918,7 @@ func (r *Runtime) createSandboxUntilReady(ctx context.Context, binary, id, packa
 }
 
 // isSandboxReady is retained as a read-only verifier for callers and tests. It
-// is not used to race or terminate `sandbox create`; v0.0.106 waits for Ready.
+// is not used to race or terminate `sandbox create`; v0.1.4 waits for Ready.
 func (r *Runtime) isSandboxReady(ctx context.Context, binary, id string) (bool, error) {
 	result, err := r.runCommandWithIO(ctx, binary, io.Discard, io.Discard, "sandbox", "get", id, outputFlag, "json")
 	if err != nil {
@@ -954,4 +961,44 @@ func sandboxEnvArgs(packagePath string) []string {
 		args = append(args, "--env", line)
 	}
 	return args
+}
+
+// buildSandboxImage leaves registry credentials in the host environment only.
+// Docker's cache keys include the immutable verified FROM and generated context.
+func (r *Runtime) buildSandboxImage(ctx context.Context, packagePath string, env map[string]string) (string, error) {
+	hash, err := sandboxpkg.DirectoryHash(packagePath)
+	if err != nil {
+		return "", fmt.Errorf("hash sandbox build context: %w", err)
+	}
+	image := "localhost/nemocua/agent:" + hash
+	cmd := exec.CommandContext(ctx, "docker", "build", "--tag", image, "--file", filepath.Join(packagePath, "Dockerfile"), packagePath)
+	cmd.Env = os.Environ()
+	for key, value := range env {
+		cmd.Env = append(cmd.Env, key+"="+value)
+	}
+	cmd.Stdout = writerOrDiscard(r.stdout)
+	cmd.Stderr = writerOrDiscard(r.stderr)
+	if err := cmd.Run(); err != nil {
+		return "", fmt.Errorf("build sandbox image: %w", err)
+	}
+	inspect := exec.CommandContext(ctx, "docker", "image", "inspect", "--format", `{"id":"{{.Id}}","os":"{{.Os}}","architecture":"{{.Architecture}}"}`, image)
+	inspect.Env = cmd.Env
+	data, err := inspect.Output()
+	if err != nil {
+		return "", fmt.Errorf("inspect built sandbox image: %w", err)
+	}
+	var built struct {
+		ID           string `json:"id"`
+		OS           string `json:"os"`
+		Architecture string `json:"architecture"`
+	}
+	if err := json.Unmarshal(data, &built); err != nil {
+		return "", fmt.Errorf("decode built sandbox image: %w", err)
+	}
+	digest := strings.TrimPrefix(built.ID, "sha256:")
+	if decoded, err := hex.DecodeString(digest); err != nil || len(decoded) != sha256.Size || digest == built.ID || built.OS != "linux" || (built.Architecture != "amd64" && built.Architecture != "arm64") {
+		return "", errors.New("docker build did not produce a supported Linux image with an immutable SHA-256 ID")
+	}
+	// Address the exact inspected image, even if its cache tag is moved later.
+	return built.ID, nil
 }

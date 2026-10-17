@@ -41,7 +41,7 @@ func TestManagerSyncLocalMCPReconcilesChangedPolicyBeforeUploadingRegistry(t *te
 		t.Fatalf("SyncLocalMCP() error = %v", err)
 	}
 
-	wantStages := []string{"policy read", "host resolution", "policy apply", "registry mkdir", "registry upload"}
+	wantStages := []string{"policy read", "policy apply", "registry mkdir", "registry upload"}
 	if got := runtime.callStages(); !reflect.DeepEqual(got, wantStages) {
 		t.Fatalf("runtime stages = %#v, want %#v", got, wantStages)
 	}
@@ -214,7 +214,7 @@ func TestManagerSyncLocalMCPExactPolicySkipsApplyAndStillUploadsRegistry(t *test
 		t.Fatalf("SyncLocalMCP() error = %v", err)
 	}
 
-	wantStages := []string{"policy read", "host resolution", "registry mkdir", "registry upload"}
+	wantStages := []string{"policy read", "registry mkdir", "registry upload"}
 	if got := runtime.callStages(); !reflect.DeepEqual(got, wantStages) {
 		t.Fatalf("runtime stages = %#v, want %#v", got, wantStages)
 	}
@@ -260,10 +260,9 @@ type localMCPSyncErrorCase struct {
 func TestManagerSyncLocalMCPWrapsRuntimeErrorsByStage(t *testing.T) {
 	tests := []localMCPSyncErrorCase{
 		{name: "policy read", hasServers: true, failStage: "policy read", wantErr: "read local MCP policy", wantStages: []string{"policy read"}},
-		{name: "host resolution", hasServers: true, policyOutput: "version: 1\nnetwork_policies: {}\n", failStage: "host resolution", wantErr: "resolve local MCP host", wantStages: []string{"policy read", "host resolution"}},
-		{name: "policy apply", hasServers: true, policyOutput: "version: 1\nnetwork_policies: {}\n", failStage: "policy apply", wantErr: "apply local MCP policy", wantStages: []string{"policy read", "host resolution", "policy apply"}},
-		{name: "registry mkdir", hasServers: true, policyOutput: exactLocalMCPPolicyYAML(), failStage: "registry mkdir", wantErr: "create sandbox local MCP registry directory", wantStages: []string{"policy read", "host resolution", "registry mkdir"}},
-		{name: "registry upload", hasServers: true, policyOutput: exactLocalMCPPolicyYAML(), failStage: "registry upload", wantErr: "upload local MCP registry", wantStages: []string{"policy read", "host resolution", "registry mkdir", "registry upload"}},
+		{name: "policy apply", hasServers: true, policyOutput: "version: 1\nnetwork_policies: {}\n", failStage: "policy apply", wantErr: "apply local MCP policy", wantStages: []string{"policy read", "policy apply", "policy apply"}},
+		{name: "registry mkdir", hasServers: true, policyOutput: exactLocalMCPPolicyYAML(), failStage: "registry mkdir", wantErr: "create sandbox local MCP registry directory", wantStages: []string{"policy read", "registry mkdir"}},
+		{name: "registry upload", hasServers: true, policyOutput: exactLocalMCPPolicyYAML(), failStage: "registry upload", wantErr: "upload local MCP registry", wantStages: []string{"policy read", "registry mkdir", "registry upload"}},
 		{name: "empty registry mkdir", failStage: "registry mkdir", wantErr: "create sandbox local MCP registry directory", wantStages: []string{"registry mkdir"}},
 		{name: "empty registry upload", failStage: "registry upload", wantErr: "upload local MCP registry", wantStages: []string{"registry mkdir", "registry upload"}},
 	}
@@ -322,14 +321,7 @@ func TestManagerSyncLocalMCPRejectsInvalidRuntimeOutputWithoutLaterCalls(t *test
 			name:         "malformed policy output",
 			policyOutput: policyCommandOutput("version: [\n"),
 			wantErr:      "reconcile local MCP policy",
-			wantStages:   []string{"policy read", "host resolution"},
-		},
-		{
-			name:         "invalid DNS output",
-			policyOutput: policyCommandOutput("version: 1\nnetwork_policies: {}\n"),
-			resolvedIP:   "not-an-ip\n",
-			wantErr:      "resolve local MCP host",
-			wantStages:   []string{"policy read", "host resolution"},
+			wantStages:   []string{"policy read"},
 		},
 	}
 	for _, test := range tests {
@@ -385,95 +377,6 @@ func TestManagerSyncLocalMCPRejectsNilEntryBeforeRegistryLoad(t *testing.T) {
 	}
 }
 
-func TestResolveLocalMCPHostIPRejectsMixedHostsBeforeRuntimeCall(t *testing.T) {
-	runtime := newLocalMCPSyncRuntime(t, "sbx_mixed", "")
-	manager := &Manager{Runtime: runtime}
-	endpoints := []localmcp.NetworkEndpoint{
-		{Name: "first", Host: "host.openshell.internal", Port: 8091},
-		{Name: "second", Host: "other.internal", Port: 8092},
-	}
-
-	_, err := manager.resolveLocalMCPHostIPs(context.Background(), "sbx_mixed", endpoints)
-	if err == nil || !strings.Contains(err.Error(), "same host") {
-		t.Fatalf("resolveLocalMCPHostIPs() error = %v, want mixed-host rejection", err)
-	}
-	if len(runtime.calls) != 0 {
-		t.Fatalf("runtime calls = %#v, want none", runtime.calls)
-	}
-}
-
-func TestResolveLocalMCPHostIPRequiresEndpointsBeforeRuntimeCall(t *testing.T) {
-	runtime := newLocalMCPSyncRuntime(t, "sbx_empty_endpoints", "")
-	manager := &Manager{Runtime: runtime}
-
-	_, err := manager.resolveLocalMCPHostIPs(context.Background(), "sbx_empty_endpoints", nil)
-	if err == nil || !strings.Contains(err.Error(), "at least one validated endpoint") {
-		t.Fatalf("resolveLocalMCPHostIPs() error = %v, want empty-endpoint rejection", err)
-	}
-	if len(runtime.calls) != 0 {
-		t.Fatalf("runtime calls = %#v, want none", runtime.calls)
-	}
-}
-
-func TestResolveLocalMCPHostIPUsesCanonicalHostAndFirstEndpointPort(t *testing.T) {
-	runtime := newLocalMCPSyncRuntime(t, "sbx_canonical", "")
-	runtime.resolveScript = "import socket; infos=socket.getaddrinfo(\"mcp.internal\", 9001, type=socket.SOCK_STREAM); print('\\n'.join(sorted({info[4][0] for info in infos})))"
-	manager := &Manager{Runtime: runtime}
-	endpoints := []localmcp.NetworkEndpoint{
-		{Name: "first", Host: "mcp.internal", Port: 9001},
-		{Name: "second", Host: "mcp.internal", Port: 9002},
-	}
-
-	got, err := manager.resolveLocalMCPHostIPs(context.Background(), "sbx_canonical", endpoints)
-	if err != nil {
-		t.Fatalf("resolveLocalMCPHostIPs() error = %v", err)
-	}
-	if !reflect.DeepEqual(got, []string{"192.168.7.9"}) {
-		t.Fatalf("resolveLocalMCPHostIPs() = %q, want 192.168.7.9", got)
-	}
-	if stages := runtime.callStages(); !reflect.DeepEqual(stages, []string{"host resolution"}) {
-		t.Fatalf("runtime stages = %#v, want host resolution", stages)
-	}
-}
-
-func TestResolveLocalMCPHostIPQuotesHostForPython(t *testing.T) {
-	host := "mcp'quoted\n.internal"
-	runtime := newLocalMCPSyncRuntime(t, "sbx_quoted", "")
-	runtime.resolveScript = "import socket; infos=socket.getaddrinfo(" + strconv.Quote(host) + ", 9001, type=socket.SOCK_STREAM); print('\\n'.join(sorted({info[4][0] for info in infos})))"
-	manager := &Manager{Runtime: runtime}
-
-	if _, err := manager.resolveLocalMCPHostIPs(context.Background(), "sbx_quoted", []localmcp.NetworkEndpoint{{Name: "quoted", Host: host, Port: 9001}}); err != nil {
-		t.Fatalf("resolveLocalMCPHostIPs() error = %v", err)
-	}
-	if got := runtime.callStages(); !reflect.DeepEqual(got, []string{"host resolution"}) {
-		t.Fatalf("runtime stages = %#v, want host resolution", got)
-	}
-}
-
-func TestResolveLocalMCPHostIPRejectsInvalidPortsBeforeRuntimeCall(t *testing.T) {
-	tests := []struct {
-		name      string
-		endpoints []localmcp.NetworkEndpoint
-	}{
-		{name: "zero first port", endpoints: []localmcp.NetworkEndpoint{{Name: "first", Host: "mcp.internal", Port: 0}}},
-		{name: "oversized later port", endpoints: []localmcp.NetworkEndpoint{{Name: "first", Host: "mcp.internal", Port: 9001}, {Name: "second", Host: "mcp.internal", Port: 65536}}},
-	}
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			runtime := newLocalMCPSyncRuntime(t, "sbx_port", "")
-			manager := &Manager{Runtime: runtime}
-
-			_, err := manager.resolveLocalMCPHostIPs(context.Background(), "sbx_port", test.endpoints)
-			if err == nil || !strings.Contains(err.Error(), "port") {
-				t.Fatalf("resolveLocalMCPHostIPs() error = %v, want invalid-port rejection", err)
-			}
-			if len(runtime.calls) != 0 {
-				t.Fatalf("runtime calls = %#v, want none", runtime.calls)
-			}
-		})
-	}
-}
-
 func TestManagerSyncLocalMCPRetryConvergesAfterUploadFailure(t *testing.T) {
 	tempRoot := t.TempDir()
 	t.Setenv("TMPDIR", tempRoot)
@@ -497,8 +400,8 @@ func TestManagerSyncLocalMCPRetryConvergesAfterUploadFailure(t *testing.T) {
 	}
 
 	wantStages := []string{
-		"policy read", "host resolution", "policy apply", "registry mkdir", "registry upload",
-		"policy read", "host resolution", "registry mkdir", "registry upload",
+		"policy read", "policy apply", "registry mkdir", "registry upload",
+		"policy read", "registry mkdir", "registry upload",
 	}
 	if got := runtime.callStages(); !reflect.DeepEqual(got, wantStages) {
 		t.Fatalf("runtime stages = %#v, want %#v", got, wantStages)
@@ -531,14 +434,14 @@ func TestManagerSyncLocalMCPRetryConvergesAfterEmptyPolicyApplyFailure(t *testin
 	}
 
 	wantStages := []string{
-		"registry mkdir", "registry upload", "policy read", "policy apply",
+		"registry mkdir", "registry upload", "policy read", "policy apply", "policy apply",
 		"registry mkdir", "registry upload", "policy read", "policy apply",
 	}
 	if got := runtime.callStages(); !reflect.DeepEqual(got, wantStages) {
 		t.Fatalf("runtime stages = %#v, want %#v", got, wantStages)
 	}
-	if len(runtime.policySetContents) != 2 {
-		t.Fatalf("policy apply calls = %d, want 2", len(runtime.policySetContents))
+	if len(runtime.policySetContents) != 3 {
+		t.Fatalf("policy apply calls = %d, want 3 including rollback", len(runtime.policySetContents))
 	}
 }
 
@@ -924,8 +827,6 @@ network_policies:
     name: local-mcp
     endpoints:
       - host: host.openshell.internal
-        allowed_ips:
-          - 192.168.7.9
         port: 8091
     binaries:
       - path: /usr/local/bin/codex*

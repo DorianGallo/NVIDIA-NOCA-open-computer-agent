@@ -51,3 +51,7 @@ Codex rejects `--parser` at creation and parser edits after creation. It also re
 Codex uses the shared SQLite task store for start/resume, pause, stop, status, list, events, result, context injection, and feedback. Startup waits for the launched process to acknowledge ownership; stop waits for confirmed stopped state. Plan inspection, task destruction, and Lite commands are unsupported. Use `nemocua sandbox tools <sandbox-name>` to inspect the Codex tool catalog.
 
 Upload skills with `nemocua sandbox skill upload <sandbox-name> <skill-directory>`. They are installed under `/app/.codex-home/skills/<name>`; start a new task to load changes. Directory uploads append the source basename to the destination parent.
+
+## OpenShell v0.1.4
+
+The shared model config points at `http://host.openshell.internal:8090/v1`. The host router owns upstream credentials; sandbox policy grants access without an OpenShell provider attachment. The validated default image is Linux ARM64. The derived image adapts the selected runner’s cleanup to positive-PID signals because OpenShell rejects process-group signals; unexpected runner source fails the build.

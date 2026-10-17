@@ -20,11 +20,11 @@ In the current managed task-execution path, the CLI starts work with `nemocua ta
 
 ### OpenShell managed gateway
 
-The runtime is fixed to OpenShell `v0.0.106` and uses the default workspace for creation. NeMoCUA provisions exactly one managed user service with full mTLS, file-backed gateway JWT keys, a persisted Docker Unix endpoint, and a digest-pinned supervisor. All operations use the name and endpoint in its manifest, even if OpenShell's active registration changes externally.
+The runtime is fixed to OpenShell `v0.1.4` and uses the default workspace for creation. NeMoCUA provisions exactly one managed user service with TLS and mTLS user RPC authorization and OpenShell-managed sandbox bearer tokens, file-backed gateway JWT keys, a persisted Docker Unix endpoint, and a digest-pinned supervisor. All operations use the name and endpoint in its manifest, even if OpenShell's active registration changes externally.
 
 The launchd/systemd identity is deterministically derived from the canonical gateway-state directory. Lifecycle commands verify the real service, PID, listener, and every SQLite database holder before mutation, and record `stopped` only after all four are inactive. Unknown database users fail closed and are never terminated automatically. Verified older NeMoCUA service identities migrate without replacing the database or sandbox records; external and NemoClaw services are not migrated.
 
-This scope applies to tasks, managed logs, router probes and OpenShell configuration, and VM unlink cleanup. Legacy sandbox records with no gateway fields use the manifest without being rewritten; incomplete or conflicting bindings fail before OpenShell runs. The router remains usable without a managed gateway and warns when its OpenShell configuration is skipped.
+This scope applies to tasks, managed logs, router probes and OpenShell configuration, and VM unlink cleanup. Sandbox records with no gateway fields use the manifest without being rewritten; incomplete or conflicting bindings fail before OpenShell runs. The router remains usable without a managed gateway and warns when its OpenShell configuration is skipped.
 
 Destroy requires confirmation, deletes every sandbox hosted by the managed gateway across all workspaces, clears the local registry, and removes the exact service, registration, and gateway state. The fixed-version binary cache remains.
 
@@ -56,7 +56,7 @@ The CLI's responsibilities are:
 - **Managed Task Launcher** — starts and manages sandbox tasks, waits for task status, and records active task metadata locally.
 - **Single-Task Guard / Stop Flow** — rejects conflicting task starts on the same sandbox and can stop the tracked task with `nemocua task stop`. **Ensures a target only receives a single task at a time.**
 - **Sandbox + Target Manager** — provisions, edits, destroys, and inspects agent sandboxes plus registered target machines.
-- **Inference Control Plane** — manages provider credentials, and route aliases for multi-model inference through `inference.local`.
+- **Inference Control Plane** — manages provider credentials, and route aliases for multi-model inference through the fixed HTTP router.
 - **Interactive UX** — Bubbletea/Lipgloss TUI for logs and operator-oriented inspection.
 
 The CLI does **not** own the in-sandbox workflow itself, but it does own the local record of linked target-machine metadata and active task metadata in `~/.nemocua/sandboxes.yaml`.
@@ -133,12 +133,12 @@ The target machine is where the controlled desktop services run:
 
 #### Inference
 
-OpenShell's `inference.local` supports only a single provider/model configuration at a time. NeMoCUA agents often need multiple models for planning, vision, reasoning, and general execution. The **inference router** bridges that gap.
+Agents call `http://host.openshell.internal:8090/v1` through OpenShell binary, destination, and HTTP-rule enforcement. The router owns aliases, upstream credentials, and per-request model selection.
 
 ```mermaid
 flowchart TB
   agent["Sandbox agent<br>model alias: nemocua/planning<br>header: X-Model-Id"]
-  openshell["OpenShell inference.local<br>passes X-Model-Id through"]
+  openshell["OpenShell network policy<br>binary, destination, HTTP rules"]
   router["Inference router<br>Go proxy on :8090<br>alias lookup in router.yaml"]
   upstream["Upstream providers<br>NVIDIA Inference Hub, NVCF, OpenAI-compatible, local"]
 
@@ -204,7 +204,7 @@ In this branch, the implemented task-execution surface is `nemocua task ...`.
 | **Config Store** | Local state under `~/.nemocua/`, including `router.yaml`, `sandboxes.yaml`, `vms.yaml`, logs, OpenShell assets, and service caches. Does not store task records. |
 | **Gateway Manager** | Wraps OpenShell gateway operations (`status`, `start`, `stop`, `destroy`, `info`, `select`) for operator/admin workflows. |
 | **Sandbox Manager** | Wraps OpenShell for sandbox lifecycle (`create`, `destroy`, `edit`, `list`, `status`, `info`) and sandbox metadata stored in `~/.nemocua/sandboxes.yaml`. `create` prepares temporary Docker registry credentials for the selected sandbox image, invokes OpenShell, and exits after successful provisioning. `list` treats OpenShell sandbox inventory as the source of truth, then reconciles local metadata. `status` renders the parsed live state only, while `info` renders the full single-sandbox detail view. Sandbox-to-target-machine link metadata is persisted per sandbox. |
-| **Sandbox Linker** | Links or unlinks a managed sandbox to a registered target machine, persists that relationship in the sandbox registry, rewrites `/app/config/config.toml` inside the sandbox so `[tool_servers].base_host` points at the linked target IP, incrementally updates the OpenShell network policy for target service ports `8000-8002`, and restores `services-vm` plus removes those endpoints on unlink. Target ownership is exclusive at the CLI layer: one target machine, one linked sandbox. Target occupancy is derived from sandbox records rather than persisted in both registries. |
+| **Sandbox Linker** | Links or unlinks a managed sandbox to a registered target machine, persists that relationship in the sandbox registry, rewrites `/app/config/config.toml` inside the sandbox so `[services].base_host` points at the linked target IP, incrementally updates the OpenShell network policy for target service ports `8000-8002`, and restores `services-vm` plus removes those endpoints on unlink. Target ownership is exclusive at the CLI layer: one target machine, one linked sandbox. Target occupancy is derived from sandbox records rather than persisted in both registries. |
 | **VM Manager** | Creates or registers target machines, deploys and validates VM/BYOVM service endpoints over SSH, stores credentials, and manages the noVNC tunnel. Sandbox-to-service API traffic is not tunneled through SSH. |
 | **Managed Task Launcher** | Starts tasks inside managed sandboxes, records active task metadata, rejects conflicting starts on the same sandbox, and supports cooperative cleanup. |
 | **Inference Router** | Starts/stops the inference router, manages provider credentials, and edits alias-to-upstream model routes. |
@@ -242,7 +242,7 @@ Lite mode is the direct-service path for local IDE harnesses or operators that w
 
 ### The Problem
 
-OpenShell's `inference.local` supports exactly one provider and one model at a time. NeMoCUA agents need multiple models simultaneously. The default router setup used by this repo defines two primary aliases: `nemocua/planning` and `nemocua/general`.
+OpenShell grants network access; the router selects an upstream per request. The default router setup used by this repo defines two primary aliases: `nemocua/planning` and `nemocua/general`.
 
 ### The Solution: Inference Router
 
@@ -258,7 +258,7 @@ nemocua router provider create --name nvidia-prod --type nvidia --base-url https
 nemocua router route add --alias nemocua/planning --provider nvidia-prod --model '<available-vision-model-id>' --timeout 60
 nemocua router route add --alias nemocua/general --provider nvidia-prod --model '<available-vision-model-id>' --timeout 60
 
-# Start the router (auto-configures OpenShell inference.local)
+# Start the host-local HTTP router on fixed port 8090
 nemocua router start
 
 # Verify inference reachability from a sandbox
@@ -289,9 +289,9 @@ providers:
 
 ### How It Works
 
-1. `nemocua router start` starts the proxy and configures `inference.local` on the exact managed gateway (via scoped `openshell provider create` + `openshell inference set`). Without a valid managed manifest, the proxy remains running and reports that OpenShell configuration was skipped.
-2. Sandbox code calls `https://inference.local/v1` with a model alias and an `X-Model-Id` header.
-3. OpenShell's inference gateway rewrites the body `model` field to the configured default, but the `X-Model-Id` header passes through untouched.
+1. `nemocua router start` starts the HTTP proxy on fixed port `8090`, independently of gateway state.
+2. Sandbox creation includes the router block in the existing policy and writes the fixed API base `http://host.openshell.internal:8090/v1` into agent configuration.
+3. OpenShell enforces the binary, destination, and HTTP rules without rewriting model aliases.
 4. The router reads `X-Model-Id` first (falls back to body `model` if absent) and looks up the alias in `router.yaml`.
 5. The router rewrites the `model` field to the upstream model ID, injects the correct credentials, and forwards the request.
 6. For Anthropic providers, the router performs full protocol translation (OpenAI format ↔ Anthropic format, including streaming).
@@ -314,9 +314,9 @@ Aliases are configured through `nemocua router route ...`. Inside a sandbox, age
 ```python
 from openai import OpenAI
 
-client = OpenAI(base_url="https://inference.local/v1", api_key="unused")
+client = OpenAI(base_url="http://host.openshell.internal:8090/v1", api_key="unused")
 
-# Multi-model: X-Model-Id header bypasses OpenShell's model rewrite
+# The optional X-Model-Id header takes precedence over the body model
 plan = client.chat.completions.create(
     model="nemocua/planning",
     messages=[...],
@@ -332,19 +332,19 @@ general = client.chat.completions.create(
 ### Design Properties
 
 - **No direct model selection in sandbox code** — agents see aliases only
-- **Multi-model via X-Model-Id header** — bypasses OpenShell's single-model limitation
+- **Multi-model routing** — selects aliases from `X-Model-Id` or the JSON `model` field
 - **Full protocol translation** — Anthropic requests/responses translated to/from OpenAI format automatically
 - **Low overhead** — simple HTTP rewrite and forward, no inference workload inside the router
 - **Hot-reloadable** — route and provider updates do not require recreating sandboxes
 - **Multi-provider** — different aliases can map to different upstream vendors
-- **Auto-configured** — `nemocua router start` automatically registers with OpenShell
+- **Policy-authorized** — sandbox creation supplies router access; router startup does not register an OpenShell provider
 - **Operator-managed** — controlled through the `nemocua router ...` command group
 
 ### Router Command Tree
 
 | Command | Purpose | Notes |
 |---|---|---|
-| `nemocua router start [--foreground]` | Start the inference router. | Daemonizes by default, writes a PID file, auto-configures OpenShell `inference.local`, and hot-reloads `~/.nemocua/router.yaml`. |
+| `nemocua router start [--foreground]` | Start the inference router. | Daemonizes by default, writes a PID file, uses fixed port 8090 independently of gateway state, and hot-reloads `~/.nemocua/router.yaml`. |
 | `nemocua router stop` | Stop the inference router. | Reads the PID file, falls back to port lookup when needed, then stops the process. |
 | `nemocua router status` | Show router health and configuration. | Reports running state, PID, listen address, uptime, route table, provider list, and supports `--output json`. |
 | `nemocua router route add` | Add an alias route. | Requires `--alias`, `--provider`, and `--model`; supports `--capability chat\|parser` and `--timeout`. |
@@ -354,7 +354,7 @@ general = client.chat.completions.create(
 | `nemocua router provider update <name>` | Update provider configuration. | Applies only non-empty values; errors if the provider does not exist. |
 | `nemocua router provider list` | List providers. | Shows provider name, type, key environment variable, and credential status. |
 | `nemocua router provider delete <name>` | Remove a provider. | Blocked while any route still references the provider. |
-| `nemocua router probe <sandbox-id>` | Verify `inference.local` from a sandbox. | Ensures the router is running, sends a probe request with `X-Model-Id`, and reports success when the router responds. |
+| `nemocua router probe <sandbox-id>` | Repair policy and verify sandbox-to-router access. | Repairs the owned router block and waits for activation, ensures the router is running, sends a probe request with `X-Model-Id`, and reports success when the router responds. |
 
 Provider defaults:
 
@@ -404,7 +404,8 @@ sequenceDiagram
   CLI->>Config: persist provider and alias route
   User->>CLI: nemocua router start
   CLI->>CLI: start proxy on :8090
-  CLI->>OpenShell: configure inference.local provider
+  User->>CLI: nemocua sandbox create
+  CLI->>OpenShell: create with image and router access policy
   CLI-->>User: router started
 ```
 
@@ -413,12 +414,12 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
   participant Agent as Sandbox agent
-  participant OpenShell as inference.local
+  participant OpenShell as Network policy enforcement
   participant Router as Inference router
   participant Upstream as Upstream provider
 
-  Agent->>OpenShell: POST /v1 with model alias and X-Model-Id
-  OpenShell->>Router: forward request, preserving header
+  Agent->>OpenShell: HTTP host.openshell.internal:8090/v1 with model alias
+  OpenShell->>Router: authorize binary, destination and HTTP path
   Router->>Router: resolve alias and inject credentials
   Router->>Upstream: forward with upstream model ID
   Upstream-->>Router: model response

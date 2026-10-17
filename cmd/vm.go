@@ -29,7 +29,6 @@ import (
 
 	"github.com/NVIDIA/NemoCUA/internal/config"
 	"github.com/NVIDIA/NemoCUA/internal/sandbox"
-	"github.com/NVIDIA/NemoCUA/internal/sandboxcfg"
 	"github.com/NVIDIA/NemoCUA/internal/strutil"
 	"github.com/NVIDIA/NemoCUA/internal/vm"
 	"github.com/NVIDIA/NemoCUA/internal/vmdashboard"
@@ -481,16 +480,13 @@ var newVMManager = func() vmManager {
 	manager.ServiceStatusChecker = serviceInstaller
 	manager.ServiceController = serviceInstaller
 	manager.SandboxLinkStore = sandboxLinkStoreAdapter{store: sandbox.NewStore(config.SandboxesPath())}
-	manager.ResetSandboxBaseHost = func(ctx context.Context, sandboxID string) error {
-		record, err := sandbox.NewStore(config.SandboxesPath()).GetSandbox(sandboxID)
-		if err != nil {
-			return err
+	manager.UnlinkSandbox = func(ctx context.Context, sandboxID string) error {
+		linker := sandbox.NewLinker(sandbox.NewStore(config.SandboxesPath()), manager.Store, nil)
+		linker.RuntimeForRecord = func(record sandbox.Record) (sandbox.ConfigRuntime, error) {
+			return resolveRuntimeForSandboxRecord(record, io.Discard)
 		}
-		runtime, err := resolveRuntimeForSandboxRecord(record, io.Discard)
-		if err != nil {
-			return err
-		}
-		return sandboxcfg.SetSandboxToolServers(ctx, runtime, sandboxID, sandboxcfg.DefaultToolServerBaseHost, "", "")
+		_, err := linker.Unlink(ctx, sandboxID)
+		return err
 	}
 	return manager
 }
@@ -562,34 +558,6 @@ func (a sandboxLinkStoreAdapter) LoadSandboxLinks() ([]vm.SandboxLinkRecord, err
 		})
 	}
 	return links, nil
-}
-
-func (a sandboxLinkStoreAdapter) SaveSandboxLinks(records []vm.SandboxLinkRecord) error {
-	current, err := a.store.ListSandboxes()
-	if err != nil {
-		return err
-	}
-	currentByID := make(map[string]sandbox.Record, len(current))
-	for _, record := range current {
-		currentByID[record.ID] = record
-	}
-	updated := make([]sandbox.Record, 0, len(current))
-	for _, record := range records {
-		currentRecord, ok := currentByID[record.ID]
-		if !ok {
-			continue
-		}
-		currentRecord.LinkedVM = record.LinkedVM
-		currentRecord.LinkedVMHost = record.LinkedVMHost
-		updated = append(updated, currentRecord)
-		delete(currentByID, record.ID)
-	}
-	for _, record := range current {
-		if _, ok := currentByID[record.ID]; ok {
-			updated = append(updated, record)
-		}
-	}
-	return a.store.SaveRegistry(updated)
 }
 
 var newVMPrompter = func(in io.Reader, out io.Writer) vmPrompter {

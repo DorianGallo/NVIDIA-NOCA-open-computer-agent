@@ -22,7 +22,7 @@ For a private GHCR package, authenticate Docker with a GitHub token that can rea
 
 With `AWS_ENV=1`, default native creation uses the pre-pulled `nemocua-agent:latest` alias. Its image and mirrored signatures must still pass verification. The optional Codex runtime uses `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1` with the same GHCR authentication flow.
 
-The target-machine link is required before `nemocua task start`. Linking rewrites `[tool_servers].base_host` in the sandbox config from `services-vm` to the linked target IP.
+The target-machine link is required before `nemocua task start`. Linking rewrites `[services].base_host` in the sandbox config from `services-vm` to the linked target IP.
 
 ## Run a task
 

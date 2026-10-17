@@ -401,6 +401,10 @@ func parseInstalledSystemdDefinition(state *ServiceState, raw string) {
 			continue
 		}
 		value = strings.TrimSpace(value)
+		if key == "Environment" {
+			applySystemctlEnvironment(state.Environment, strings.ReplaceAll(value, "%%", "%"))
+			continue
+		}
 		if unquoted, err := strconv.Unquote(value); err == nil {
 			value = unquoted
 		}
@@ -414,7 +418,11 @@ func parseInstalledSystemdDefinition(state *ServiceState, raw string) {
 	if envPath == "" {
 		return
 	}
-	data, err := os.ReadFile(envPath)
+	readInstalledSystemdEnvironment(state.Environment, envPath)
+}
+
+func readInstalledSystemdEnvironment(environment map[string]string, path string) {
+	data, err := os.ReadFile(path)
 	if err != nil {
 		return
 	}
@@ -426,7 +434,7 @@ func parseInstalledSystemdDefinition(state *ServiceState, raw string) {
 		if unquoted, err := strconv.Unquote(value); err == nil {
 			value = unquoted
 		}
-		state.Environment[key] = value
+		environment[key] = value
 	}
 }
 

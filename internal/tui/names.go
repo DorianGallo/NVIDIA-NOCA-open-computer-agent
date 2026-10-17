@@ -65,7 +65,7 @@ func seededIndex(seed int64, counter uint64, limit int) int {
 func (g *NameGenerator) SandboxName() string {
 	adjective := sandboxAdjectives[g.pick(len(sandboxAdjectives))]
 	noun := sandboxNouns[g.pick(len(sandboxNouns))]
-	// OpenShell v0.0.106 limits sandbox names to 19 characters. The curated
+	// OpenShell v0.1.4 limits sandbox names to 19 characters. The curated
 	// words are at most five characters, so they remain whole and readable.
 	// Seven Crockford-base32 characters add 35 independent random bits while
 	// avoiding ambiguous letters in names copied from a terminal.

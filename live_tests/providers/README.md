@@ -27,11 +27,7 @@ OpenShell registration are restored after successful teardown. The local MCP
 registry is disabled during the test. Cleanup failure fails the run, stops subsequent providers, and retains
 state and an on-disk backup for recovery.
 
-The local-test backend intentionally uses `http://host.openshell.internal:<port>/v1`,
-following [OpenShell's local-endpoint setup](https://github.com/NVIDIA/OpenShell/blob/v0.0.106/docs/sandboxes/inference-routing.mdx).
-Agents use `https://inference.local/v1`; the separate sandbox-to-host backend hop
-remains plaintext and is intended for a trusted local test environment. The
-inline `NOSONAR` documents this intentional HTTP exception.
+The managed test router uses fixed `http://host.openshell.internal:8090/v1`. OpenShell authorizes this destination and the supported HTTP paths through the sandbox policy; agents use that URL directly. Port 8090 must be free before the test starts. Upstream URLs remain provider configuration. The inline `NOSONAR` documents the approved host-local HTTP transport.
 
 ## Host state backup and recovery
 
@@ -48,11 +44,10 @@ recovery attempt.
 Unrelated files, VM registrations, credentials, and caches are not copied or
 replaced. Existing directory permissions are left unchanged.
 
-After the test router stops and gateway cleanup succeeds, the runner removes
-that gateway's Docker network only if it has no attached containers. It never
-prunes unrelated networks. A missing network is already clean; an attached
-network or removal error fails cleanup and retains the host backup. This prevents
-repeated test runs from exhausting Docker network address pools.
+The runner stops its router and uses managed gateway destruction to wait for owned
+sandbox cleanup. OpenShell v0.1.4 owns its Docker networking; this runner does not
+remove or prune Docker networks. Upload fixtures and the scorer use the writable
+`/sandbox/workspace` directory.
 
 The runner then restores
 the previous gateway selection and original files, removes test-created files
@@ -152,7 +147,7 @@ that requires running the E2E against real providers.
 
 ## Provider translation and E2E results
 
-All three tests use `api = "chat"` through `https://inference.local/v1`.
+All three tests use `api = "chat"` through `http://host.openshell.internal:8090/v1`.
 The CLI sets `profile_model` from the router route; PydanticAI uses that profile
 to map the TOML `max_output_tokens = 20000` budget to the wire parameter below.
 

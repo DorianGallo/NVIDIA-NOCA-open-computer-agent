@@ -6,6 +6,8 @@ package router
 import (
 	"errors"
 	"fmt"
+	"github.com/NVIDIA/NemoCUA/internal/inferenceendpoint"
+	"net"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -53,7 +55,7 @@ type Provider struct {
 // ─── Defaults ─────────────────────────────────────────────────────────────────
 
 const (
-	defaultListen  = ":8090"
+	defaultListen  = inferenceendpoint.Listen
 	defaultTimeout = 60
 )
 
@@ -64,14 +66,8 @@ const (
 
 // defaultPublicURL derives the public URL that OpenShell should use to reach
 // the router. Sandboxes running in Docker/Colima reach the host machine via
-// host.openshell.internal. The port is extracted from the listen address.
-func defaultPublicURL(listen string) string {
-	port := listen
-	if idx := strings.LastIndex(listen, ":"); idx >= 0 {
-		port = listen[idx+1:]
-	}
-	return "http://host.openshell.internal:" + port + "/v1"
-}
+// host.openshell.internal on the fixed port 8090.
+func defaultPublicURL(_ string) string { return inferenceendpoint.BaseURL }
 
 // defaultConfig returns a Config populated with default values.
 func defaultConfig() Config {
@@ -132,12 +128,19 @@ func LoadConfig(path string) (Config, error) {
 	}
 
 	cfg.applyDefaults()
+	if err := cfg.validateEndpoint(); err != nil {
+		return Config{}, err
+	}
 	return cfg, nil
 }
 
 // SaveConfig marshals cfg to YAML and writes it to path, creating any
 // intermediate directories as needed.
 func SaveConfig(path string, cfg Config) error {
+	cfg.applyDefaults()
+	if err := cfg.validateEndpoint(); err != nil {
+		return err
+	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return fmt.Errorf("create router config directory: %w", err)
 	}
@@ -167,20 +170,11 @@ func (c *Config) FirstRouteAlias() string {
 
 // Validate checks the internal consistency of the Config.
 func (c *Config) Validate() error {
-	for alias, r := range c.Routes {
-		if _, ok := c.Providers[r.Provider]; !ok {
-			return fmt.Errorf("route %q references unknown provider %q", alias, r.Provider)
-		}
-		capability := r.Capability
-		if capability == "" {
-			capability = CapabilityChat
-		}
-		if !validRouteCapabilities[capability] {
-			return fmt.Errorf("route %q has unknown capability %q: must be one of %s", alias, r.Capability, validRouteCapabilitiesString())
-		}
-		if r.Timeout < 0 {
-			return fmt.Errorf("route %q has negative timeout %d", alias, r.Timeout)
-		}
+	if err := c.validateEndpoint(); err != nil {
+		return err
+	}
+	if err := c.validateRoutes(); err != nil {
+		return err
 	}
 
 	for name, p := range c.Providers {
@@ -334,5 +328,38 @@ func (c *Config) RemoveProvider(name string) error {
 		}
 	}
 	delete(c.Providers, name)
+	return nil
+}
+
+func (c *Config) validateEndpoint() error {
+	if c.Listen != "" {
+		_, port, err := net.SplitHostPort(c.Listen)
+		if err != nil || port != inferenceendpoint.Port {
+			return fmt.Errorf("router listen must use fixed port %s; correct router.yaml listen", inferenceendpoint.Port)
+		}
+	}
+	if c.PublicURL != "" && c.PublicURL != inferenceendpoint.BaseURL {
+		return fmt.Errorf("router public_url must be %s", inferenceendpoint.BaseURL)
+	}
+	return nil
+}
+
+func (c *Config) validateRoutes() error {
+	for alias, r := range c.Routes {
+		if _, ok := c.Providers[r.Provider]; !ok {
+			return fmt.Errorf("route %q references unknown provider %q", alias, r.Provider)
+		}
+		capability := r.Capability
+		if capability == "" {
+			capability = CapabilityChat
+		}
+		if !validRouteCapabilities[capability] {
+			return fmt.Errorf("route %q has unknown capability %q: must be one of %s", alias, r.Capability, validRouteCapabilitiesString())
+		}
+		if r.Timeout < 0 {
+			return fmt.Errorf("route %q has negative timeout %d", alias, r.Timeout)
+		}
+	}
+
 	return nil
 }
