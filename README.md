@@ -935,6 +935,35 @@ Publishing a GitHub Release with a stable `vX.Y.Z` or development `vX.Y.Z-dev-vN
 
 The workflow also publishes `install.sh`, `install-agent-skill.sh`, and `nemocua-cli.tar.gz`, with checksums for every asset. The installers use GitHub release downloads. `NEMOCUA_INSTALL_VERSION` and `NEMOCUA_AGENT_SKILL_VERSION` accept a CLI version with or without a leading `v`; pin these when the repository's latest release is a service or agent release. `NEMOCUA_INSTALL_BASE_URL` and `NEMOCUA_AGENT_SKILL_BASE_URL` select a repository-style base URL whose release paths match GitHub. Private releases require an authenticated download outside these public installer scripts. Hosted-site URLs remain placeholders; this branch does not deploy the documentation site.
 
+#### Local release qualification
+
+The release workflow and the local qualification command share the build and packaging implementation in `internal/releasecheck`. From a source checkout, run:
+
+```sh
+export GOTOOLCHAIN=go1.26.9
+export GOPATH="$PWD/.cache/go"
+export GOMODCACHE="$PWD/.cache/go-mod"
+export GOCACHE="$PWD/.cache/go-build"
+go run ./tools/releasecheck -mode all -tag v0.0.0-dev-v0
+```
+
+This creates four cross-compiled CLI archives, the skill archive, both installer scripts, and `checksums.txt` in `dist/releasecheck/`. The candidate version is local metadata; the command does not create a Git tag or publish assets. The build date defaults to the source commit's timestamp; use `-date <RFC3339-time>` to supply a release timestamp.
+
+Each CLI archive includes `BUILD_PROVENANCE.json`, recording its build-time source fingerprint, candidate metadata, target, and binary checksum. Qualification requires that receipt to match the current checkout and archived binary, so reusing archives after source edits requires rebuilding. Builds also reject source changes detected during compilation or packaging. Skill and third-party payload trees include Git-tracked regular files only; ignored and untracked local files are excluded.
+
+Qualification checks exact archive payloads against the source, binary format and architecture, toolchain and source revision, embedded metadata strings, executable mode, archive paths, and checksums. It also checks that toolchain notices and the dependency inventory match the configured Go version. With `-trimpath`, Go does not record linker flags in build information; actual version, commit, and date values are checked by executing the installed CLI.
+
+Both installers run against the real built assets served on localhost. Each uses a temporary home and installation directory. Checks cover pinned versions with and without `v`, `latest`, corrupted downloads, missing or duplicate checksum entries, missing manifests, and a `latest` release containing only service assets. Rejections must report the expected integrity or selection error and preserve the existing installation. Successful CLI installs must match the packaged binary and pass `version` and `--help`; skill installs are checked for Codex, Claude, and generic agents.
+
+`validation.json` records source commit, working-tree state and source fingerprint, asset hashes, stages, and installer outcomes. A successful `all` run establishes archive validation for all four targets and installer execution for the current platform only. Runtime checks on other platforms must be recorded separately; use `-runtime-label` to identify native, translated, or emulated execution. To repeat inspection or validate the assets and execute the current platform's installers without rebuilding:
+
+```sh
+go run ./tools/releasecheck -mode validate -tag v0.0.0-dev-v0 -report dist/archive-validation.json
+go run ./tools/releasecheck -mode smoke -tag v0.0.0-dev-v0 -report dist/installer-validation.json
+```
+
+The release jobs use `-mode build -target <os>/<arch>` and `-mode assemble`. Assembly validates the complete asset set before publication; the publishing job also runs Linux amd64 installer checks. To qualify the hosted runners without publishing, push a CLI tag and run the Release workflow manually with that tag (`gh workflow run release.yml -f tag=<tag>`); the upload step runs only for published releases. This command qualifies GitHub Actions packaging. The separate GoReleaser template is an alternative packaging path and needs its own artifact validation if used.
+
 ## Local machine services
 
 Register the current machine without SSH on macOS, Linux, or Windows:

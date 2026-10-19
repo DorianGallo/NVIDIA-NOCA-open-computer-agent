@@ -7,12 +7,18 @@ on:
   release:
     types:
       - published
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing CLI tag to build and qualify; assets are not uploaded
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.event.release.tag_name }}
+  group: release-${{ github.event.release.tag_name || inputs.tag }}
   cancel-in-progress: false
 
 env:
@@ -20,7 +26,7 @@ env:
 
 jobs:
   build:
-    if: startsWith(github.event.release.tag_name, 'v')
+    if: startsWith(github.event.release.tag_name || inputs.tag, 'v')
     name: Build ${{ matrix.goos }}/${{ matrix.goarch }}
     strategy:
       fail-fast: false
@@ -43,7 +49,7 @@ jobs:
       - name: Check out release tag
         uses: actions/checkout@v5
         with:
-          ref: ${{ github.event.release.tag_name }}
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
           fetch-depth: 0
 
       - name: Set up Go
@@ -56,38 +62,21 @@ jobs:
         id: package
         shell: bash
         env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
           RELEASE_CREATED_AT: ${{ github.event.release.created_at }}
           TARGET_GOOS: ${{ matrix.goos }}
           TARGET_GOARCH: ${{ matrix.goarch }}
+          # -buildvcs=true fails if git rejects the self-hosted workspace owner.
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: safe.directory
+          GIT_CONFIG_VALUE_0: ${{ github.workspace }}
         run: |
           set -euo pipefail
 
-          if [[ ! "${RELEASE_TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-dev-v[0-9]+)?$ ]]; then
-            echo "Unsupported CLI release tag: ${RELEASE_TAG}" >&2
-            exit 1
-          fi
-
-          version="${RELEASE_TAG#v}"
-          commit="$(git rev-parse HEAD)"
-          build_date="${RELEASE_CREATED_AT:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
-          archive="nemocua_${version}_${TARGET_GOOS}_${TARGET_GOARCH}.tar.gz"
-          ldflags="-s -w -X github.com/NVIDIA/NemoCUA/internal/buildinfo.Version=${version} -X github.com/NVIDIA/NemoCUA/internal/buildinfo.Commit=${commit} -X github.com/NVIDIA/NemoCUA/internal/buildinfo.Date=${build_date}"
-
-          mkdir -p dist package
-          CGO_ENABLED=0 GOOS="${TARGET_GOOS}" GOARCH="${TARGET_GOARCH}" \
-            go build -trimpath -ldflags "${ldflags}" -o package/nemocua .
-          chmod 0755 package/nemocua
-          cp LICENSE NOTICE THIRD_PARTY_NOTICES.md THIRD_PARTY_DEPENDENCIES.csv \
-            THIRD_PARTY_DEPENDENCIES.csv.license THIRD_PARTY_NPM_DEPENDENCIES.csv \
-            THIRD_PARTY_NPM_DEPENDENCIES.csv.license package/
-          cp -R third_party package/
-          tar -C package -czf "dist/${archive}" \
-            nemocua LICENSE NOTICE THIRD_PARTY_NOTICES.md THIRD_PARTY_DEPENDENCIES.csv \
-            THIRD_PARTY_DEPENDENCIES.csv.license THIRD_PARTY_NPM_DEPENDENCIES.csv \
-            THIRD_PARTY_NPM_DEPENDENCIES.csv.license third_party
-
-          echo "archive=${archive}" >> "${GITHUB_OUTPUT}"
+          go run ./tools/releasecheck -mode build \
+            -target "${TARGET_GOOS}/${TARGET_GOARCH}" \
+            -tag "${RELEASE_TAG}" -date "${RELEASE_CREATED_AT}" -out dist
+          echo "archive=nemocua_${RELEASE_TAG#v}_${TARGET_GOOS}_${TARGET_GOARCH}.tar.gz" >> "${GITHUB_OUTPUT}"
 
       - name: Upload packaged binary
         uses: actions/upload-artifact@v4
@@ -97,8 +86,17 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Retain build evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qualification-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: dist/validation.json
+          if-no-files-found: ignore
+          retention-days: 7
+
   publish:
-    if: startsWith(github.event.release.tag_name, 'v')
+    if: startsWith(github.event.release.tag_name || inputs.tag, 'v')
     name: Publish release assets
     needs:
       - build
@@ -109,7 +107,7 @@ jobs:
       - name: Check out release sources
         uses: actions/checkout@v5
         with:
-          ref: ${{ github.event.release.tag_name }}
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
 
       - name: Download packaged binaries
         uses: actions/download-artifact@v5
@@ -118,16 +116,34 @@ jobs:
           path: dist
           merge-multiple: true
 
-      - name: Package skill and installers
-        run: |
-          tar -czf dist/nemocua-cli.tar.gz -C agent_skills/nemocua-cli . -C "${GITHUB_WORKSPACE}" LICENSE NOTICE
-          cp scripts/install.sh scripts/install-agent-skill.sh dist/
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
 
-      - name: Generate checksums
-        working-directory: dist
-        run: sha256sum nemocua_*.tar.gz nemocua-cli.tar.gz install.sh install-agent-skill.sh > checksums.txt
+      - name: Package supplementary assets and validate release
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          RELEASE_CREATED_AT: ${{ github.event.release.created_at }}
+        run: |
+          go run ./tools/releasecheck -mode assemble \
+            -tag "${RELEASE_TAG}" -date "${RELEASE_CREATED_AT}" -out dist
+          go run ./tools/releasecheck -mode smoke \
+            -tag "${RELEASE_TAG}" -date "${RELEASE_CREATED_AT}" -out dist \
+            -report dist/linux-amd64-installer.json
+
+      - name: Retain qualification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-validation
+          path: dist/*.json
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload assets to GitHub Release
+        if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}

@@ -50,3 +50,5 @@ This checklist applies to the current GitHub migration branch. Completed items d
 ## Validation
 
 Run the current Go tests, vet, build, lint, complexity checks, documentation audit, dependency regression checks, and documentation build before publication. Exercise the public signed-image and service-package paths separately. Importing these templates does not establish release readiness or complete a security assessment.
+
+For local CLI archive and installer qualification, run `go run ./tools/releasecheck -mode all` with the release workflow's Go toolchain. See [Local release qualification](README.md#local-release-qualification) for coverage and JSON evidence. Hosted-runner and published-download validation remain separate checks.

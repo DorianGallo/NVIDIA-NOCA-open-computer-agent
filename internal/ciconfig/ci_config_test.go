@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"regexp"
 	"strings"
 	"testing"
 
@@ -36,6 +35,7 @@ type actionsJob struct {
 
 type actionsStep struct {
 	Name string `yaml:"name"`
+	If   string `yaml:"if"`
 	Uses string `yaml:"uses"`
 	Run  string `yaml:"run"`
 }
@@ -94,10 +94,8 @@ func TestGitHubReleaseBuildsAllCLIArchitectures(t *testing.T) {
 		t.Fatalf("release targets = %#v, want %#v", targets, expected)
 	}
 	assertWorkflowFragments(t, actionsJobScript(t, workflow, "build"), []string{
-		"go build -trimpath -ldflags", "CGO_ENABLED=0", "TARGET_GOOS", "TARGET_GOARCH",
-		"buildinfo.Version", "buildinfo.Commit", "buildinfo.Date", "nemocua_",
-		"LICENSE NOTICE THIRD_PARTY_NOTICES.md", "THIRD_PARTY_DEPENDENCIES.csv",
-		"THIRD_PARTY_NPM_DEPENDENCIES.csv", "cp -R third_party", "tar -C package -czf",
+		"go run ./tools/releasecheck -mode build", "TARGET_GOOS", "TARGET_GOARCH",
+		"-tag", "RELEASE_TAG", "-date", "RELEASE_CREATED_AT", "-out dist",
 	})
 }
 
@@ -115,35 +113,19 @@ func TestGitHubReleasePublishesAssetsAfterAllBuilds(t *testing.T) {
 		t.Fatal("only the publishing job should have contents write permission")
 	}
 	assertWorkflowFragments(t, actionsJobScript(t, workflow, "publish"), []string{
-		"sha256sum nemocua_*.tar.gz nemocua-cli.tar.gz install.sh install-agent-skill.sh > checksums.txt",
-		"tar -czf dist/nemocua-cli.tar.gz", "LICENSE NOTICE", "cp scripts/install.sh scripts/install-agent-skill.sh dist/",
+		"go run ./tools/releasecheck -mode assemble", "go run ./tools/releasecheck -mode smoke",
 		"gh release upload", "dist/checksums.txt", "dist/install.sh", "dist/install-agent-skill.sh",
 	})
 }
 
-func TestGitHubCLIReleaseTagRuleAcceptsStableAndDevBuildTags(t *testing.T) {
+func TestGitHubReleaseDryRunNeverUploads(t *testing.T) {
 	workflow := readActionsWorkflow(t, "release.yml")
-	script := actionsJobScript(t, workflow, "build")
-	_, expression, ok := strings.Cut(script, " =~ ")
-	if !ok {
-		t.Fatal("release build must validate tag syntax")
+	if _, ok := workflow.On["workflow_dispatch"]; !ok {
+		t.Fatal("release workflow needs a manual dry-run trigger")
 	}
-	expression, _, ok = strings.Cut(expression, " ]]; then")
-	if !ok {
-		t.Fatal("release tag validation expression is incomplete")
-	}
-	pattern, err := regexp.Compile(expression)
-	if err != nil {
-		t.Fatalf("compile release tag rule: %v", err)
-	}
-	for _, tag := range []string{"v0.0.20", "v0.0.20-dev-v0", "v0.0.20-dev-v20", "v0.0.20-dev-v21", "v12.34.56-dev-v999"} {
-		if !pattern.MatchString(tag) {
-			t.Errorf("release tag rule does not match %q", tag)
-		}
-	}
-	for _, tag := range []string{"0.0.20-dev-v0", "v0.0.20-dev", "v0.0.20-dev-v", "v0.0.20-rc1", "v0.0.20-dev-v1-extra", "services-v0.0.20"} {
-		if pattern.MatchString(tag) {
-			t.Errorf("release tag rule unexpectedly matches %q", tag)
+	for _, step := range workflow.Jobs["publish"].Steps {
+		if strings.Contains(step.Run, "gh release upload") && step.If != "github.event_name == 'release'" {
+			t.Fatalf("upload step condition = %q; manual runs must not publish", step.If)
 		}
 	}
 }
