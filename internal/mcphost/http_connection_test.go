@@ -75,10 +75,10 @@ func TestNotificationReconnectPreservesSessionAndDoesNotReplay(t *testing.T) {
 		n := gets.Add(1)
 		w.Header().Set("Content-Type", "text/event-stream")
 		if n == 1 {
-			io.WriteString(w, "event: keepalive\ndata: alive\n\nid: checkpoint\nretry: 100\ndata:\n\n")
+			_, _ = io.WriteString(w, "event: keepalive\ndata: alive\n\nid: checkpoint\nretry: 100\ndata:\n\n")
 			return
 		}
-		io.WriteString(w, "event: message\ndata: {\"jsonrpc\":\"2.0\",\"method\":\"notifications/tools/list_changed\"}\nid: next\n\n")
+		_, _ = io.WriteString(w, "event: message\ndata: {\"jsonrpc\":\"2.0\",\"method\":\"notifications/tools/list_changed\"}\nid: next\n\n")
 		w.(http.Flusher).Flush()
 		<-r.Context().Done()
 	}))
@@ -87,7 +87,7 @@ func TestNotificationReconnectPreservesSessionAndDoesNotReplay(t *testing.T) {
 	defer cancel()
 	base := &notificationBase{}
 	c := &observedHTTPConnection{Connection: base, transport: &observedHTTPTransport{endpoint: server.URL, client: server.Client()}, ctx: ctx, cancel: cancel, events: make(chan connectionEvent, 16)}
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	done := make(chan struct{})
 	go func() { defer close(done); c.notifications("2025-11-25") }()
 	request := &jsonrpc.Request{Method: "tools/call"}
