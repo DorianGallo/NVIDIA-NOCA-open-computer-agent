@@ -7,16 +7,14 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"sort"
 	"strings"
 	"syscall"
-	"time"
 
 	"github.com/NVIDIA/NemoCUA/internal/localmcp"
-	"github.com/NVIDIA/NemoCUA/internal/mcpbroker"
+	"github.com/NVIDIA/NemoCUA/internal/mcphost"
 	"github.com/NVIDIA/NemoCUA/internal/sandbox"
 	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
 	"github.com/spf13/cobra"
@@ -24,12 +22,11 @@ import (
 
 // Relay lifetime is explicit: keep this command running while sandbox tasks use
 // host MCP servers. SSH carries the protocol; no credential is exported.
-type mcpRelayOptions struct{ agentCommand string }
+type mcpRelayOptions struct{}
 
 func newMCPRelayCommand() *cobra.Command {
 	var options mcpRelayOptions
 	command := &cobra.Command{Use: "relay <sandbox>", Short: "Serve host MCP connections over the sandbox's managed SSH channel", Args: cobra.ExactArgs(1), RunE: options.run}
-	command.Flags().StringVar(&options.agentCommand, "agent-command", "nemocua-agent", "Installed host agent executable (must support mcp-relay)")
 	return command
 }
 
@@ -71,38 +68,17 @@ func (options *mcpRelayOptions) run(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	if err := mcpbroker.SaveCommand(registryPath, options.agentCommand); err != nil {
-		return err
-	}
-	agentArgs := []string{"--mcp-registry", registryPath, "mcp-relay", "--ssh-config", sshConfig, "--ssh-host", host, "--socket", localmcp.SandboxRelaySocket, "--sandbox", args[0], "--instance", record.OpenShellObjectID}
-	for _, name := range names {
-		agentArgs = append(agentArgs, "--server", name)
-	}
-	return runMCPRelayProcess(cmd, options.agentCommand, agentArgs)
-}
-
-func runMCPRelayProcess(cmd *cobra.Command, agentCommand string, args []string) error {
 	ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	process := exec.CommandContext(ctx, agentCommand, args...)
-	process.Stdout, process.Stderr = cmd.OutOrStdout(), cmd.ErrOrStderr()
-	// Let Python close upstream sessions and its managed SSH child before the
-	// fallback kill. Signal cancellation also lets Go's temporary-file defers run.
-	process.Cancel = func() error {
-		err := process.Process.Signal(os.Interrupt)
-		if err != nil && !errors.Is(err, os.ErrProcessDone) {
-			return process.Process.Kill() // Windows has no process Interrupt signal.
-		}
-		return err
+	err = mcphost.Relay(ctx, mcphost.RelayOptions{
+		Registry: registryPath, Target: args[0], Instance: record.OpenShellObjectID,
+		SSHConfig: sshConfig, SSHHost: host, Socket: localmcp.SandboxRelaySocket,
+		Servers: names, Output: cmd.OutOrStdout(),
+	})
+	if ctx.Err() != nil && cmd.Context().Err() == nil {
+		return nil
 	}
-	process.WaitDelay = 10 * time.Second
-	if err := process.Run(); err != nil {
-		if ctx.Err() != nil && cmd.Context().Err() == nil {
-			return nil // The user stopped the foreground relay.
-		}
-		return fmt.Errorf("MCP host relay stopped; verify updated host/sandbox agents and SSH availability: %w", err)
-	}
-	return nil
+	return err
 }
 
 func mcpRelayNames(registry localmcp.Registry) ([]string, error) {

@@ -60,8 +60,44 @@ func TestManagedCreateVerifiesAndRecordsPinnedAgentImage(t *testing.T) {
 	if len(configs) != 2 || configs[1].BaseImage != ref || configs[1].AgentRuntime != sandboxpkg.RuntimeNative || runtime.createID == "" {
 		t.Fatalf("pinned extraction/create = %v, %q", configs, runtime.createID)
 	}
-	if view.Record.SandboxBaseImage != ref || view.Record.AgentRuntime != sandboxpkg.RuntimeNative {
+	if view.Record.SandboxBaseImage != ref || view.Record.AgentRuntime != sandboxpkg.RuntimeNative || view.Record.ImageVerificationSkipped {
 		t.Fatalf("record = %+v", view.Record)
+	}
+}
+
+func TestManagedCreateCanExplicitlySkipVerificationForLocalImages(t *testing.T) {
+	for name, lite := range map[string]bool{"native": false, "lite": true} {
+		t.Run(name, func(t *testing.T) { testUnsignedLocalImageCreation(t, lite) })
+	}
+}
+
+func testUnsignedLocalImageCreation(t *testing.T, lite bool) {
+	t.Helper()
+	var configs []sandboxpkg.PackageConfig
+	p := &verifiedPackages{err: errors.New("local image has no registry digest or signature"), fakePackages: fakePackages{configs: &configs}}
+	manager, runtime, _ := verificationManager(t, p)
+	var progress strings.Builder
+	manager.Stdout = &progress
+	image := "nemocua-agent:relay-fix"
+	view, err := manager.CreateManaged(t.Context(), CreateOptions{
+		AgentImage: image, PullPolicy: sandboxpkg.PullPolicyNever,
+		SkipImageVerification: true, Lite: lite,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.calls != 0 || runtime.createID == "" || len(configs) != 1 || configs[0].BaseImage != image {
+		t.Fatalf("local creation verified or replaced the image: calls=%d, create=%q, configs=%+v", p.calls, runtime.createID, configs)
+	}
+	if !view.Record.ImageVerificationSkipped || view.Record.SandboxBaseImage != image || view.Record.Lite != lite {
+		t.Fatalf("skip metadata: %+v", view.Record)
+	}
+	stored, err := manager.Store.GetSandbox(view.Record.ID)
+	if err != nil || !stored.ImageVerificationSkipped {
+		t.Fatalf("skip metadata not persisted: %+v, %v", stored, err)
+	}
+	if !strings.Contains(progress.String(), "skipping agent image signature verification") {
+		t.Fatal("creation did not report skipped verification")
 	}
 }
 

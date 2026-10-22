@@ -811,7 +811,7 @@ The VM store separates durable metadata from credentials. `vms.yaml` stores VM m
 
 The GitHub Actions release workflow builds Linux and macOS CLI archives for x86-64 and ARM64 when a stable or development GitHub Release is published. It uploads `nemocua_<version>_<os>_<arch>.tar.gz` archives and `checksums.txt`, with legal notices and third-party licenses in each archive. Go builds inject the version, source commit, and build date.
 
-CLI and signed service packages use [NVIDIA/NemoCUA GitHub Releases](https://github.com/NVIDIA/NemoCUA/releases), under separate CLI and `services-v<version>` tags. Native and Lite agent images use `ghcr.io/nvidia/nemocua` with required signature verification; the optional Codex image uses the pinned `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1` tag.
+CLI and signed service packages use [NVIDIA/NemoCUA GitHub Releases](https://github.com/NVIDIA/NemoCUA/releases), under separate CLI and `services-v<version>` tags. Native and Lite agent images use `ghcr.io/nvidia/nemocua` with signature verification enabled by default (`--skip-image-verification` permits unsigned development images); the optional Codex image uses the pinned `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1` tag.
 
 The release workflow also publishes checksummed installer scripts and a `nemocua-cli.tar.gz` skill archive. The installers use GitHub release paths and versioned CLI archive names. Pin a CLI release with `NEMOCUA_INSTALL_VERSION` or `NEMOCUA_AGENT_SKILL_VERSION` when the repository's latest release is not a CLI release. Hosted site links remain placeholders; no site deployment is configured. Repository access, image access, and model-provider credentials are separate.
 

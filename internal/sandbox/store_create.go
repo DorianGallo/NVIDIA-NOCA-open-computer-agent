@@ -112,6 +112,10 @@ func (c *managedSandboxCreation) verifyAgentBaseImage(ctx context.Context) error
 	if agentRuntimeForCreateOptions(c.opts) != sandboxpkg.RuntimeNative {
 		return nil
 	}
+	if c.opts.SkipImageVerification {
+		c.manager.printf("  [progress] skipping agent image signature verification (--skip-image-verification)\n")
+		return nil
+	}
 	verifier, ok := c.manager.Packages.(interface {
 		VerifyBaseImage(context.Context, string, map[string]string) (string, error)
 	})
@@ -239,6 +243,8 @@ func (c *managedSandboxCreation) creationIntentRecord(installationID, gatewayNam
 		GatewayEndpoint:    gatewayEndpoint,
 		InstallationID:     installationID,
 		OwnershipLabels:    OwnershipLabelSnapshot{ManagedBy: ManagedByValue, InstallationID: installationID},
+
+		ImageVerificationSkipped: c.opts.SkipImageVerification && agentRuntimeForCreateOptions(c.opts) == sandboxpkg.RuntimeNative,
 	}
 }
 

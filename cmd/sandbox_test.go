@@ -514,10 +514,11 @@ func TestSandboxCreateJSONKeepsOperationalOutputOnStderr(t *testing.T) {
 		_, _ = io.WriteString(operationalOutput, "progress and OpenShell build output\n")
 		return &fakeLifecycleManager{
 			createView: sandbox.View{Record: sandbox.Record{
-				ID:               "sbx_json",
-				State:            "created",
-				OpenShellVersion: "v0.0.106",
-				SandboxPackage:   "nemocua-ubuntu-24.04",
+				ID:                       "sbx_json",
+				ImageVerificationSkipped: true,
+				State:                    "created",
+				OpenShellVersion:         "v0.0.106",
+				SandboxPackage:           "nemocua-ubuntu-24.04",
 			}},
 		}, nil
 	}
@@ -533,7 +534,8 @@ func TestSandboxCreateJSONKeepsOperationalOutputOnStderr(t *testing.T) {
 
 	var payload struct {
 		Sandbox struct {
-			ID string `json:"id"`
+			ID                       string `json:"id"`
+			ImageVerificationSkipped bool   `json:"image_verification_skipped"`
 		} `json:"sandbox"`
 	}
 	if err := json.Unmarshal(stdout.Bytes(), &payload); err != nil {
@@ -541,6 +543,9 @@ func TestSandboxCreateJSONKeepsOperationalOutputOnStderr(t *testing.T) {
 	}
 	if payload.Sandbox.ID != "sbx_json" {
 		t.Fatalf("sandbox id = %q, want sbx_json", payload.Sandbox.ID)
+	}
+	if !payload.Sandbox.ImageVerificationSkipped {
+		t.Fatal("JSON output omitted skipped image verification")
 	}
 	if got := stderr.String(); !strings.Contains(got, "progress and OpenShell build output") {
 		t.Fatalf("stderr = %q, want operational output", got)
@@ -760,6 +765,37 @@ func TestSandboxCreatePassesPullPolicyToLifecycleManager(t *testing.T) {
 	}
 	if fake.createOpts.PullPolicy != sandboxpkg.PullPolicyAlways {
 		t.Fatalf("CreateManaged PullPolicy = %q, want always", fake.createOpts.PullPolicy)
+	}
+}
+
+func TestSandboxCreateSkipVerificationFlagReachesLifecycleManager(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("AWS_ENV", "")
+	oldFactory, oldPostCreateLink := newSandboxLifecycleManager, postCreateSandboxVMLink
+	t.Cleanup(func() {
+		newSandboxLifecycleManager, postCreateSandboxVMLink = oldFactory, oldPostCreateLink
+	})
+	fake := &fakeLifecycleManager{createView: sandbox.View{Record: sandbox.Record{ID: "local-agent"}}}
+	newSandboxLifecycleManager = func(io.Writer) (sandboxLifecycleManager, error) { return fake, nil }
+	postCreateSandboxVMLink = func(context.Context, io.Writer, string) error { return nil }
+	command := &cobra.Command{Use: "create", RunE: sandboxCreateCmd.RunE}
+	command.Flags().AddFlagSet(sandboxCreateCmd.Flags())
+	for _, name := range []string{"agent-image", "pull-policy", "skip-image-verification"} {
+		flag := command.Flags().Lookup(name)
+		previous, changed := flag.Value.String(), flag.Changed
+		t.Cleanup(func() { _ = flag.Value.Set(previous); flag.Changed = changed })
+	}
+	command.SetOut(io.Discard)
+	command.SetErr(io.Discard)
+	command.SetArgs([]string{"--agent-image", "nemocua-agent:relay-fix", "--pull-policy", "never", "--skip-image-verification"})
+	if err := command.ExecuteContext(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if !fake.createOpts.SkipImageVerification || fake.createOpts.AgentImage != "nemocua-agent:relay-fix" || fake.createOpts.PullPolicy != sandboxpkg.PullPolicyNever {
+		t.Fatalf("local image options: %+v", fake.createOpts)
+	}
+	if flag := sandboxCreateCmd.Flags().Lookup("skip-image-verification"); flag.DefValue != "false" {
+		t.Fatalf("verification skip is enabled by default: %s", flag.DefValue)
 	}
 }
 

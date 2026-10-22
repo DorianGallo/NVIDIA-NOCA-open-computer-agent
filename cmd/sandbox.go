@@ -103,6 +103,8 @@ var sandboxCreateCmd = &cobra.Command{
 			pullPolicy: mustGetString(cmd, "pull-policy"),
 			lite:       mustGetBool(cmd, "lite"),
 			parser:     mustGetBool(cmd, "parser"),
+
+			skipImageVerification: mustGetBool(cmd, "skip-image-verification"),
 		})
 	},
 }
@@ -565,6 +567,8 @@ type sandboxCreateFlags struct {
 	pullPolicy string
 	lite       bool
 	parser     bool
+
+	skipImageVerification bool
 }
 
 func init() {
@@ -575,6 +579,7 @@ func init() {
 	sandboxCreateCmd.Flags().String("base-tag", "", "Agent image tag; defaults to latest")
 	sandboxCreateCmd.Flags().String("agent-image", "", "NemoCUA agent image repository or full tag/digest reference")
 	sandboxCreateCmd.Flags().String("pull-policy", "", "Sandbox image pull policy: always, missing, or never (default: always for latest, missing for versioned tags)")
+	sandboxCreateCmd.Flags().Bool("skip-image-verification", false, "Skip agent image signature verification for this creation (allows unsigned development images)")
 	sandboxCreateCmd.Flags().Bool("lite", false, "Create a Lite sandbox for direct service requests (task view, send and session)")
 	sandboxCreateCmd.Flags().Bool("parser", false, "Enable screenshot parser for the sandbox agent")
 
@@ -664,6 +669,8 @@ func createManagedSandbox(ctx context.Context, output io.Writer, flags sandboxCr
 			AgentImage: strings.TrimSpace(flags.agentImage),
 			Codex:      flags.codex, BaseTag: strings.TrimSpace(flags.baseTag), PullPolicy: pullPolicy,
 			AWS: aws, Lite: flags.lite, Parser: flags.parser,
+
+			SkipImageVerification: flags.skipImageVerification,
 		})
 		if err != nil {
 			writeOpenShellErrorOutput(output, err)
@@ -1063,6 +1070,8 @@ type sandboxRecordJSON struct {
 	UpdatedAt         time.Time `json:"updated_at"`
 	StateEntered      time.Time `json:"state_entered"`
 	LastRefreshAt     time.Time `json:"last_refresh_at"`
+
+	ImageVerificationSkipped bool `json:"image_verification_skipped,omitempty"`
 }
 
 type bindingRecordJSON struct {
@@ -1158,6 +1167,8 @@ func sandboxRecordToJSON(r sandbox.Record) sandboxRecordJSON {
 		UpdatedAt:         r.UpdatedAt,
 		StateEntered:      sandboxStateEntered(r),
 		LastRefreshAt:     r.LastRefreshAt,
+
+		ImageVerificationSkipped: r.ImageVerificationSkipped,
 	}
 }
 

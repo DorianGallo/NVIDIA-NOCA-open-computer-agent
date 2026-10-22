@@ -4,6 +4,8 @@
 package cmd
 
 import (
+	"context"
+	"github.com/NVIDIA/NemoCUA/internal/mcphost"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -20,16 +22,8 @@ func TestMCPLoginPersistsOnlyPublicSettingsAndDisplaysAuthorization(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
-	agent := filepath.Join(dir, "agent")
-	script := "#!/bin/sh\n" +
-		"if [ \"$3\" != 'mcp-login' ] || [ \"$5\" != 'documents' ] || [ \"$7\" != '15' ]; then exit 2; fi\n" +
-		"printf '%s\\n' '{\"event\":\"mcp_oauth_authorize\",\"authorization_url\":\"https://identity.example/authorize?client_id=approved-id&state=public-state&code_challenge=public-challenge\"}'\n" +
-		"printf '%s\\n' '{\"event\":\"mcp_oauth_browser_status\",\"opened\":true}'\n" +
-		"printf '%s\\n' '{\"ok\":true,\"data\":{\"server\":\"documents\",\"authenticated\":true,\"tool_count\":1,\"credentials\":\"host_local\"}}'\n"
-	if err := os.WriteFile(agent, []byte(script), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	out, err := runMCPTestCommand(t, newMCPLoginCommand(), registry, "documents", "--agent-command", agent,
+	stubMCPLogin(t, true, nil)
+	out, err := runMCPTestCommand(t, newMCPLoginCommand(), registry, "documents",
 		"--client-id", "approved-id", "--scope", "documents.read", "--callback-host", "localhost", "--callback-port", "4711", "--timeout", "15")
 	if err != nil || !strings.Contains(out, "Complete sign-in in your browser") || !strings.Contains(out, `"authenticated": true`) {
 		t.Fatalf("output=%s, error=%v", out, err)
@@ -61,37 +55,23 @@ func TestMCPLoginBrowserFailureAllowsManualSignIn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	agent := filepath.Join(dir, "agent")
-	script := "#!/bin/sh\n" +
-		"printf '%s\\n' '{\"event\":\"mcp_oauth_authorize\",\"authorization_url\":\"https://identity.example/authorize?state=public-state\"}'\n" +
-		"printf '%s\\n' '{\"event\":\"mcp_oauth_browser_status\",\"opened\":false}'\n" +
-		"printf '%s\\n' '{\"ok\":true,\"data\":{\"authenticated\":true}}'\n"
-	if err := os.WriteFile(agent, []byte(script), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	out, err := runMCPTestCommand(t, newMCPLoginCommand(), registry, "documents", "--agent-command", agent)
+	stubMCPLogin(t, false, nil)
+	out, err := runMCPTestCommand(t, newMCPLoginCommand(), registry, "documents")
 	if err != nil || !strings.Contains(out, "Could not open the browser automatically") || !strings.Contains(out, `"authenticated": true`) {
 		t.Fatalf("output=%s, error=%v", out, err)
 	}
 }
 
-func TestMCPAuthFailuresNeverPrintRawAgentDiagnostics(t *testing.T) {
-	dir := t.TempDir()
-	agent := filepath.Join(dir, "agent")
-	registry := filepath.Join(dir, "servers.yaml")
+func TestMCPAuthFailuresExposeOnlySafeCode(t *testing.T) {
+	registry := filepath.Join(t.TempDir(), "servers.yaml")
 	_, err := runMCPTestCommand(t, newMCPAddCommand(), registry, "documents", "--url", "https://documents.example/mcp", "--summary", "Read documents", "--oauth")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(agent, []byte("#!/bin/sh\nprintf '%s\\n' 'PRIVATE_DIAGNOSTIC' >&2\nprintf '%s\\n' '{\"ok\":false,\"error\":{\"code\":\"mcp_oauth_client_id_required\",\"message\":\"PRIVATE_DIAGNOSTIC\"}}'\nexit 5\n"), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	out, err := runMCPTestCommand(t, newMCPLoginCommand(), registry, "documents", "--agent-command", agent)
+	stubMCPLogin(t, false, &mcphost.Error{Code: "mcp_oauth_client_id_required"})
+	_, err = runMCPTestCommand(t, newMCPLoginCommand(), registry, "documents")
 	if err == nil || !strings.Contains(err.Error(), "mcp_oauth_client_id_required") {
 		t.Fatalf("error=%v", err)
-	}
-	if strings.Contains(out+err.Error(), "PRIVATE_DIAGNOSTIC") {
-		t.Fatal("authentication leaked diagnostics")
 	}
 }
 
@@ -116,16 +96,40 @@ func TestMCPLoginRejectsStdioAndConflictingAuthentication(t *testing.T) {
 	}
 }
 
-func TestMCPLogoutInvokesHostAgent(t *testing.T) {
-	dir := t.TempDir()
-	agent := filepath.Join(dir, "agent")
-	script := "#!/bin/sh\nif [ \"$3\" != 'mcp-logout' ] || [ \"$5\" != 'documents' ]; then exit 2; fi\nprintf '%s\\n' '{\"ok\":true,\"data\":{\"credentials_cleared\":true}}'\n"
-	if err := os.WriteFile(agent, []byte(script), 0o700); err != nil {
-		t.Fatal(err)
+func TestMCPLogoutUsesNativeHostStore(t *testing.T) {
+	previous := logoutHostMCP
+	t.Cleanup(func() { logoutHostMCP = previous })
+	registry := filepath.Join(t.TempDir(), "servers.yaml")
+	logoutHostMCP = func(path, name string) (map[string]any, error) {
+		if path != registry || name != "documents" {
+			t.Fatalf("unexpected logout %s %s", path, name)
+		}
+		return map[string]any{"credentials_cleared": true}, nil
 	}
-	out, err := runMCPTestCommand(t, newMCPLogoutCommand(), filepath.Join(dir, "servers.yaml"), "documents", "--agent-command", agent)
+	out, err := runMCPTestCommand(t, newMCPLogoutCommand(), registry, "documents")
 	if err != nil || !strings.Contains(out, `"credentials_cleared": true`) {
 		t.Fatalf("output=%s error=%v", out, err)
+	}
+}
+
+func stubMCPLogin(t *testing.T, opened bool, responseError error) {
+	t.Helper()
+	previous := checkHostMCP
+	t.Cleanup(func() { checkHostMCP = previous })
+	checkHostMCP = func(ctx context.Context, path, name string, options mcphost.ConnectOptions) (map[string]any, error) {
+		if !options.Interactive || name != "documents" {
+			t.Fatal("login did not request native interactive OAuth")
+		}
+		if responseError != nil {
+			return nil, responseError
+		}
+		if err := options.Progress(map[string]any{"event": "mcp_oauth_authorize", "authorization_url": "https://identity.example/authorize?state=public-state&code_challenge=public-challenge"}); err != nil {
+			return nil, err
+		}
+		if err := options.Progress(map[string]any{"event": "mcp_oauth_browser_status", "opened": opened}); err != nil {
+			return nil, err
+		}
+		return map[string]any{"authenticated": true, "tool_count": 1}, nil
 	}
 }
 

@@ -5,19 +5,20 @@ package cmd
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
 	"fmt"
-	"os/exec"
+	"github.com/NVIDIA/NemoCUA/internal/mcphost"
 	"time"
 
 	"github.com/NVIDIA/NemoCUA/internal/config"
 	"github.com/spf13/cobra"
 )
 
+var checkHostMCP = mcphost.Check
+var logoutHostMCP = mcphost.Logout
+
 type mcpCheckOptions struct {
-	target, agentCommand string
-	timeout              int
+	target  string
+	timeout int
 }
 
 func newMCPCheckCommand() *cobra.Command {
@@ -27,7 +28,6 @@ func newMCPCheckCommand() *cobra.Command {
 		RunE: options.run,
 	}
 	command.Flags().StringVar(&options.target, "sandbox", "", "Check on a native-agent sandbox using its synced registry")
-	command.Flags().StringVar(&options.agentCommand, "agent-command", "nemocua-agent", "Installed host agent executable for a local check")
 	command.Flags().IntVar(&options.timeout, "timeout", 60, "Connection-check timeout in seconds, 1..300")
 	return command
 }
@@ -45,36 +45,16 @@ func (options *mcpCheckOptions) run(cmd *cobra.Command, args []string) error {
 	}
 	ctx, cancel := context.WithTimeout(cmd.Context(), time.Duration(options.timeout)*time.Second)
 	defer cancel()
-	process := exec.CommandContext(ctx, options.agentCommand, "--mcp-registry", registry, "mcp-check", "--server", args[0])
-	data, runErr := process.Output()
-	if ctx.Err() != nil {
-		return fmt.Errorf("MCP connection check interrupted or timed out")
+	data, err := checkHostMCP(ctx, registry, args[0], mcphost.ConnectOptions{})
+	if err != nil {
+		return err
 	}
-	var envelope struct {
-		OK    bool            `json:"ok"`
-		Data  json.RawMessage `json:"data"`
-		Error *struct {
-			Code string `json:"code"`
-		} `json:"error"`
-	}
-	if err := json.Unmarshal(data, &envelope); err != nil {
-		if errors.Is(runErr, exec.ErrNotFound) {
-			return fmt.Errorf("install nemocua-agent on this host or select it with --agent-command")
-		}
-		return fmt.Errorf("MCP connection check failed without a valid agent response")
-	}
-	if !envelope.OK && envelope.Error != nil {
-		return fmt.Errorf("MCP server %q: %s", args[0], envelope.Error.Code)
-	}
-	if runErr != nil || !envelope.OK || len(envelope.Data) == 0 {
-		return fmt.Errorf("MCP connection check failed")
-	}
-	return writeJSONPayload(cmd.OutOrStdout(), envelope.Data)
+	return writeJSON(cmd.OutOrStdout(), data)
 }
 
 func (options *mcpCheckOptions) checkSandbox(cmd *cobra.Command, server string) error {
-	if cmd.Flags().Changed("registry") || cmd.Flags().Changed("agent-command") {
-		return fmt.Errorf("--sandbox uses the synced registry and installed agent; omit --registry and --agent-command")
+	if cmd.Flags().Changed("registry") {
+		return fmt.Errorf("--sandbox uses the synced registry and installed agent; omit --registry")
 	}
 	client, err := newHarnessClient(options.target)
 	if err != nil {

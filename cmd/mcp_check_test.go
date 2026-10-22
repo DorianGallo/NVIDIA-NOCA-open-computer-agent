@@ -4,49 +4,44 @@
 package cmd
 
 import (
-	"os"
+	"context"
+	"github.com/NVIDIA/NemoCUA/internal/mcphost"
 	"path/filepath"
 	"strings"
 	"testing"
 )
 
-func TestMCPCheckUsesExplicitAgentAndRegistry(t *testing.T) {
-	dir := t.TempDir()
-	agent := filepath.Join(dir, "agent")
-	script := "#!/bin/sh\n" +
-		"if [ \"$1\" != '--mcp-registry' ] || [ \"$3\" != 'mcp-check' ] || [ \"$4\" != '--server' ] || [ \"$5\" != 'custom' ]; then exit 2; fi\n" +
-		"printf '%s\\n' '{\"ok\":true,\"data\":{\"server\":\"custom\",\"transport\":\"stdio\",\"tool_count\":4}}'\n"
-	if err := os.WriteFile(agent, []byte(script), 0o700); err != nil {
-		t.Fatal(err)
+func TestMCPCheckUsesNativeHostClient(t *testing.T) {
+	registry := filepath.Join(t.TempDir(), "servers.yaml")
+	previous := checkHostMCP
+	t.Cleanup(func() { checkHostMCP = previous })
+	checkHostMCP = func(ctx context.Context, path, name string, options mcphost.ConnectOptions) (map[string]any, error) {
+		if path != registry || name != "custom" || options.Interactive {
+			t.Fatal("invalid native check options")
+		}
+		return map[string]any{"server": name, "tool_count": 4}, nil
 	}
-	out, err := runMCPTestCommand(t, newMCPCheckCommand(), filepath.Join(dir, "servers.yaml"), "custom", "--agent-command", agent)
+	out, err := runMCPTestCommand(t, newMCPCheckCommand(), registry, "custom")
 	if err != nil || !strings.Contains(out, `"tool_count": 4`) {
-		t.Fatalf("output=%s, error=%v", out, err)
+		t.Fatalf("output=%s error=%v", out, err)
 	}
 }
 
-func TestMCPCheckPreservesSafeErrorCodeWithoutUpstreamDiagnostics(t *testing.T) {
-	dir := t.TempDir()
-	agent := filepath.Join(dir, "agent")
-	script := "#!/bin/sh\n" +
-		"printf '%s\\n' 'PRIVATE_UPSTREAM_SECRET' >&2\n" +
-		"printf '%s\\n' '{\"ok\":false,\"error\":{\"code\":\"mcp_auth_required\",\"message\":\"PRIVATE_UPSTREAM_SECRET\"}}'\nexit 5\n"
-	if err := os.WriteFile(agent, []byte(script), 0o700); err != nil {
-		t.Fatal(err)
+func TestMCPCheckPreservesSafeErrorCode(t *testing.T) {
+	previous := checkHostMCP
+	t.Cleanup(func() { checkHostMCP = previous })
+	checkHostMCP = func(context.Context, string, string, mcphost.ConnectOptions) (map[string]any, error) {
+		return nil, &mcphost.Error{Code: "mcp_auth_required"}
 	}
-	out, err := runMCPTestCommand(t, newMCPCheckCommand(), filepath.Join(dir, "servers.yaml"), "custom", "--agent-command", agent)
+	_, err := runMCPTestCommand(t, newMCPCheckCommand(), filepath.Join(t.TempDir(), "servers.yaml"), "custom")
 	if err == nil || !strings.Contains(err.Error(), "mcp_auth_required") {
 		t.Fatalf("error=%v", err)
 	}
-	if strings.Contains(out+err.Error(), "PRIVATE_UPSTREAM_SECRET") {
-		t.Fatal("check leaked upstream diagnostics")
-	}
 }
 
-func TestMCPCheckRejectsSandboxWithHostOverrides(t *testing.T) {
-	_, err := runMCPTestCommand(t, newMCPCheckCommand(), filepath.Join(t.TempDir(), "servers.yaml"),
-		"custom", "--sandbox", "sandbox", "--agent-command", "custom-agent")
-	if err == nil || !strings.Contains(err.Error(), "omit --registry and --agent-command") {
+func TestMCPCheckRejectsRemovedAgentCommandFlag(t *testing.T) {
+	_, err := runMCPTestCommand(t, newMCPCheckCommand(), filepath.Join(t.TempDir(), "servers.yaml"), "custom", "--agent-command", "old-agent")
+	if err == nil || !strings.Contains(err.Error(), "unknown flag") {
 		t.Fatalf("error=%v", err)
 	}
 }

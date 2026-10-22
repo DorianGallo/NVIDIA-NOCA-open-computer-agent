@@ -285,7 +285,9 @@ openshell sandbox exec -n <sandbox-name> --no-tty --timeout 60 -- \
 ## MCP servers
 
 Use `nemocua mcp add`, `login`, `logout`, `check`, `list`, and `remove` to register and authenticate MCP servers
-with a short capability summary. The native agent searches a local catalog and
+with a short capability summary. Host login, connection checks, approvals and
+`nemocua mcp relay <sandbox>` run directly in the Go CLI. No host installation of
+`nemocua-agent` is required. The native sandbox agent searches a local catalog and
 loads matching tools through Pydantic AI's deferred loading mechanism. See
 [MCP setup and discovery](docs/mcp-support.md) for registration, authentication,
 sandbox sync and deployment instructions.
@@ -345,7 +347,7 @@ See [docs/cli-protocol-spec.md](docs/cli-protocol-spec.md) for the implemented t
 | `nemocua task view <target>` | Capture a screenshot and its `state_id` through Lite mode |
 | `nemocua task send <target> --service <svc> --method <method> --path <path> [--json '<body>'] [--param key=value]... [--timeout <seconds>]` | Execute one Lite service request |
 | **Sandbox** | |
-| `nemocua sandbox create [--name <name>] [--agent-image <repository-or-reference>] [--codex] [--parser] [--lite] [--base-tag <tag>] [--pull-policy always\|missing\|never]` | Create a managed sandbox, optionally selecting its name, runtime, image and refresh policy |
+| `nemocua sandbox create [--name <name>] [--agent-image <repository-or-reference>] [--codex] [--parser] [--lite] [--base-tag <tag>] [--pull-policy always\|missing\|never] [--skip-image-verification]` | Create a managed sandbox, optionally selecting its name, runtime, image and refresh policy |
 | `nemocua sandbox destroy <target>` | Tear down a sandbox pair |
 | `nemocua sandbox edit <target> --parser` | Enable parser in the sandbox agent config |
 | `nemocua sandbox edit <target> --no-parser` | Disable parser in the sandbox agent config without removing parser endpoint settings |
@@ -595,7 +597,7 @@ These commands appear in `--help`, and this is their current implementation stat
 
 ### Sandbox Modes
 
-Native agent images must pass Cosign verification with the CLI's embedded public key before sandbox creation. The build uses the verified manifest digest, even for cached images. Install Cosign first; see [Signed agent setup](docs/signed-agent.md) for registry access, AWS mirrors, and the private-signature transparency-log limitation.
+By default, native agent images must pass Cosign verification with the CLI's embedded public key before sandbox creation. The build uses the verified manifest digest, even for cached images. Install Cosign first; see [Signed agent setup](docs/signed-agent.md) for registry access, AWS mirrors, and the private-signature transparency-log limitation. For an unsigned local development image, use `--agent-image nemocua-agent:relay-fix --pull-policy never --skip-image-verification`. This records `image_verification_skipped: true` in sandbox metadata.
 
 **Managed (default):** The NeMoCUA Agent runs in an OpenShell-managed sandbox with policy-enforced isolation and uses the desktop services on its linked VM. Open the target desktop with `nemocua vm dashboard <vm>`.
 

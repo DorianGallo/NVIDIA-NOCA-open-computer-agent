@@ -13,7 +13,7 @@ copied from the agent's `cosign-container` worktree. No private key is included.
 The CLI does not load a verification key from the current directory or registry.
 Changing the trust key requires a reviewed CLI update.
 
-Before the CLI builds an image and asks OpenShell to start a new native-agent sandbox, the CLI:
+By default, before the CLI builds an image and asks OpenShell to start a new native-agent sandbox, the CLI:
 
 1. Applies the existing image pull policy and prepares registry credentials when needed.
 2. Reads the selected image's repository manifest digest from Docker. A Docker image ID is not a manifest digest.
@@ -23,7 +23,8 @@ Before the CLI builds an image and asks OpenShell to start a new native-agent sa
 
 A missing signature, unavailable verifier, bad signature, bad claims, or missing
 repository digest stops creation before OpenShell creates the sandbox. The check
-runs even with a cached image or `--pull-policy never`. There is no skip flag.
+runs even with a cached image or `--pull-policy never`, unless
+`--skip-image-verification` is explicitly set for that creation.
 Registry credentials use the existing temporary `DOCKER_CONFIG`; verification
 does not put a token in command arguments or progress output. The temporary
 configuration is removed on success and failure.
@@ -34,6 +35,34 @@ agent signing job.
 The agent release job signs the GHCR copy with this same key and stores its
 signatures in the GHCR `signatures` repository. `NEMOCUA_AGENT_SIGNATURE_REPOSITORY` can select another private
 signature repository. It does not change the trusted key or disable verification.
+
+## Local development images
+
+Use `--skip-image-verification` to create a native or Lite sandbox from an
+unsigned development image. The flag applies only to that creation. Verification
+remains enabled by default for later commands.
+
+Build or load the image into the same Docker daemon used by the managed gateway,
+then select its local tag:
+
+```sh
+nemocua sandbox create \
+  --agent-image nemocua-agent:relay-fix \
+  --pull-policy never \
+  --skip-image-verification
+```
+
+This skips Cosign, signature claims, and the requirement for a registry manifest
+digest. The build uses the selected image reference, so a locally built image
+with no `RepoDigests` is supported. `--pull-policy never` requires a local image
+and prevents a registry pull from replacing it. Other pull policies keep their
+normal behavior.
+
+Creation prints that verification was skipped and records
+`image_verification_skipped: true` in `sandboxes.yaml` and sandbox JSON output.
+The image publisher is not authenticated in this mode. Package compatibility,
+OpenShell ownership checks, and protected MCP runtime checks still apply.
+This option does not skip signed VM service-package verification.
 
 ## Cosign setup
 
@@ -56,7 +85,7 @@ changes must update the publisher and verifier together.
 The `latest` tag must refer to an image signed with this key. Publishing a signed
 `dev-*` tag does not itself promote `latest`; that remains a release-job action.
 
-Cached images still need access to their signature repository. If the cache path
+With verification enabled, cached images still need access to their signature repository. If the cache path
 does not create a temporary login, Cosign uses the operator's existing Docker
 registry credentials. Use `--pull-policy always` to obtain the temporary login
 from `NEMOCUA_REGISTRY_USERNAME`/`NEMOCUA_REGISTRY_TOKEN` when they are set. `never` is not a fully offline verification mode.
@@ -94,9 +123,10 @@ sandboxes record `agent_runtime: native` and use scoped `openshell sandbox exec`
 to run `python3 -m nemocua_agent`. See [Sandbox Modes](../README.md#sandbox-modes)
 for task and configuration behavior.
 
-Verification also applies to custom native images selected with `--agent-image`
-and to version tags selected with `--base-tag`. They must be signed with the
-embedded key. The pinned package retains `AgentRuntime: native`, so main's
+By default, verification also applies to custom native images selected with
+`--agent-image` and to version tags selected with `--base-tag`. They must be
+signed with the embedded key unless `--skip-image-verification` is explicitly
+set. The pinned package retains `AgentRuntime: native`, so main's
 native configuration and CLI compatibility checks still run. The image must
 support the native `list` command and pass the packaged config check.
 

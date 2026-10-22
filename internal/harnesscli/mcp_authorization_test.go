@@ -6,25 +6,16 @@ package harnesscli
 import (
 	"context"
 	"encoding/json"
-	"os"
-	"path/filepath"
-	"runtime"
 	"slices"
 	"testing"
 
 	"github.com/NVIDIA/NemoCUA/internal/localmcp"
 	"github.com/NVIDIA/NemoCUA/internal/mcpbroker"
 	"github.com/NVIDIA/NemoCUA/internal/openshell"
+	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
 )
 
 func TestProtectedDiscoveryLogsDoNotPopulateTaskStore(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("POSIX fake executable")
-	}
-	program := filepath.Join(t.TempDir(), "host-agent")
-	if err := os.WriteFile(program, []byte("#!/bin/sh\ncat >/dev/null\nprintf '%s' '{\"ok\":true,\"data\":{\"scope\":\"scope\",\"broker_key\":\"public\"}}'\n"), 0o700); err != nil {
-		t.Fatal(err)
-	}
 	for _, tc := range []struct {
 		operation string
 		logPath   string
@@ -33,12 +24,15 @@ func TestProtectedDiscoveryLogsDoNotPopulateTaskStore(t *testing.T) {
 		{operation: "run", logPath: nativeLogPath("task", "/custom/task-store")},
 	} {
 		t.Run(tc.operation, func(t *testing.T) {
-			client := &Client{MCPBroker: &mcpbroker.Client{Registry: "registry", AgentCommand: program,
+			client := &Client{MCPBroker: &mcpbroker.Client{Registry: "registry", Control: func(_ context.Context, _ string, request map[string]any) (map[string]any, error) {
+				assertNativeIdentityNumbers(t, request)
+				return map[string]any{"scope": "scope", "broker_key": "public"}, nil
+			},
 				VerifyRuntime: func(context.Context) error { return nil }}}
 			var launchArgs []string
 			client.Runtime = nativeTestRunner(func(args []string) (openshell.Result, error) {
 				launchArgs = args
-				return nativeResponse(`{"pid":123,"identity":{"scope":"scope"}}`), nil
+				return nativeResponse(`{"pid":123,"identity":{"scope":"scope","pid":123,"uid":10002}}`), nil
 			})
 			if _, _, err := client.protectedLaunch(t.Context(), "sandbox", "task", "/custom/task-store", tc.operation, "query", "math"); err != nil {
 				t.Fatal(err)
@@ -54,20 +48,54 @@ func TestProtectedDiscoveryLogsDoNotPopulateTaskStore(t *testing.T) {
 	}
 }
 
+func assertNativeIdentityNumbers(t *testing.T, request map[string]any) {
+	t.Helper()
+	if request["op"] != "bind" {
+		return
+	}
+	identity := request["identity"].(map[string]any)
+	if identity["pid"] != json.Number("123") || identity["uid"] != json.Number("10002") {
+		t.Fatal("runtime identity lost integer types")
+	}
+}
+
+func TestMCPApprovalPreservesSignedNumbers(t *testing.T) {
+	decided := false
+	client := &Client{AgentRuntime: sandboxpkg.RuntimeNative, MCPBroker: &mcpbroker.Client{
+		Registry: "registry", Servers: map[string]localmcp.RegistryServer{"math": {}},
+		Control: func(_ context.Context, _ string, request map[string]any) (map[string]any, error) {
+			if request["op"] == "decide" {
+				decided = true
+				calls := request["calls"].([]any)
+				args := calls[0].(map[string]any)["args"].(map[string]any)
+				for k, want := range map[string]json.Number{"integer": "1", "float": "1.0", "large": "9007199254740993"} {
+					if args[k] != want {
+						t.Errorf("%s = %v (%T), want %s", k, args[k], args[k], want)
+					}
+				}
+			}
+			return map[string]any{}, nil
+		},
+	}}
+	client.Runtime = nativeTestRunner(func(args []string) (openshell.Result, error) {
+		if nativeHelpProbe(args) {
+			return openshell.Result{Stdout: nativeAgentHelp(true)}, nil
+		}
+		return nativeResponse(`{"requests":[{"id":"request","payload":{"approvals":[{"tool":"mcp_math_add","args":{"integer":1,"float":1.0,"large":9007199254740993}}]}}]}`), nil
+	})
+	if err := client.approveMCP(t.Context(), "sandbox", "task", "request", "approve", ""); err != nil {
+		t.Fatal(err)
+	}
+	if !decided {
+		t.Fatal("approval did not reach the native broker")
+	}
+}
+
 func TestMCPApprovalDisplayComesFromHostEvenWhenSandboxEditsOrOmitsCalls(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("POSIX fake executable")
-	}
 	canonical := map[string]any{"call_id": "logical-call", "tool": "mcp_math_add", "args": map[string]any{"a": float64(19), "b": float64(23)}, "step_id": "step", "profile": "terminal_use"}
-	batch, err := json.Marshal(map[string]any{"ok": true, "data": map[string]any{"batch": map[string]any{"calls": []any{canonical}}}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	program := filepath.Join(t.TempDir(), "host-agent")
-	if err := os.WriteFile(program, []byte("#!/bin/sh\nprintf '%s' '"+string(batch)+"'\n"), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	client := &Client{MCPBroker: &mcpbroker.Client{Registry: "registry", AgentCommand: program, Servers: map[string]localmcp.RegistryServer{"math": {}}}}
+	client := &Client{MCPBroker: &mcpbroker.Client{Registry: "registry", Servers: map[string]localmcp.RegistryServer{"math": {}}, Control: func(context.Context, string, map[string]any) (map[string]any, error) {
+		return map[string]any{"batch": map[string]any{"calls": []any{canonical}}}, nil
+	}}}
 	for _, approvals := range []any{
 		[]any{map[string]any{"call_id": "logical-call", "tool": "mcp_math_add", "args": map[string]any{"a": 1, "b": 99}, "step_id": "step", "profile": "terminal_use"}},
 		[]any{},

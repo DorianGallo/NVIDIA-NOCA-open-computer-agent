@@ -6,23 +6,21 @@ package cmd
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"io"
 	"net/url"
-	"os/exec"
 	"strings"
 	"time"
 
 	"github.com/NVIDIA/NemoCUA/internal/localmcp"
+	"github.com/NVIDIA/NemoCUA/internal/mcphost"
 	"github.com/spf13/cobra"
 )
 
 type mcpLoginOptions struct {
-	clientID, agentCommand, callbackHost string
-	scopes                               []string
-	callbackPort, timeout                int
-	force                                bool
+	clientID, callbackHost string
+	scopes                 []string
+	callbackPort, timeout  int
+	force                  bool
 }
 
 func newMCPLoginCommand() *cobra.Command {
@@ -38,7 +36,6 @@ func newMCPLoginCommand() *cobra.Command {
 	command.Flags().StringVar(&options.callbackHost, "callback-host", "127.0.0.1", "Loopback callback host: localhost, 127.0.0.1 or ::1")
 	command.Flags().IntVar(&options.timeout, "timeout", 300, "Seconds to complete browser sign-in, 1..1000")
 	command.Flags().BoolVar(&options.force, "force", false, "Clear this registration's saved credentials before sign-in")
-	command.Flags().StringVar(&options.agentCommand, "agent-command", "nemocua-agent", "Installed host agent executable")
 	return command
 }
 
@@ -76,41 +73,57 @@ func (options *mcpLoginOptions) run(cmd *cobra.Command, args []string) error {
 	if err := localmcp.SaveRegistry(path, registry); err != nil {
 		return err
 	}
-	agentArgs := []string{"--mcp-registry", path, "mcp-login", "--server", args[0], "--timeout", fmt.Sprint(options.timeout)}
-	if options.force {
-		agentArgs = append(agentArgs, "--force")
-	}
-	ctx, cancel := context.WithTimeout(cmd.Context(), time.Duration(options.timeout+5)*time.Second)
+	ctx, cancel := context.WithTimeout(cmd.Context(), time.Duration(options.timeout)*time.Second)
 	defer cancel()
-	return runMCPAuthAgent(ctx, cmd, options.agentCommand, agentArgs)
+	data, err := checkHostMCP(ctx, path, args[0], mcphost.ConnectOptions{
+		Interactive: true, Force: options.force,
+		Progress: func(v map[string]any) error { return writeMCPAuthProgress(cmd, v) },
+	})
+	if err != nil {
+		return err
+	}
+	return writeJSON(cmd.OutOrStdout(), data)
+}
+
+func writeMCPAuthProgress(cmd *cobra.Command, v map[string]any) error {
+	encoded, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	var message mcpAuthMessage
+	if err = json.Unmarshal(encoded, &message); err != nil {
+		return err
+	}
+	switch message.Event {
+	case "mcp_oauth_authorize":
+		return writeMCPAuthorization(cmd, message)
+	case "mcp_oauth_browser_status":
+		return writeMCPBrowserStatus(cmd, message)
+	default:
+		return fmt.Errorf("unexpected authentication progress")
+	}
 }
 
 func newMCPLogoutCommand() *cobra.Command {
-	var agentCommand string
-	command := &cobra.Command{Use: "logout <name>", Short: "Clear this host's saved MCP OAuth credentials", Args: cobra.ExactArgs(1),
+	return &cobra.Command{Use: "logout <name>", Short: "Clear this host's saved MCP OAuth credentials", Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			_, path, err := mcpRegistry(cmd)
 			if err != nil {
 				return err
 			}
-			ctx, cancel := context.WithTimeout(cmd.Context(), 30*time.Second)
-			defer cancel()
-			return runMCPAuthAgent(ctx, cmd, agentCommand, []string{"--mcp-registry", path, "mcp-logout", "--server", args[0]})
+			data, err := logoutHostMCP(path, args[0])
+			if err != nil {
+				return err
+			}
+			return writeJSON(cmd.OutOrStdout(), data)
 		},
 	}
-	command.Flags().StringVar(&agentCommand, "agent-command", "nemocua-agent", "Installed host agent executable")
-	return command
 }
 
 type mcpAuthMessage struct {
-	Event            string          `json:"event"`
-	AuthorizationURL string          `json:"authorization_url"`
-	Opened           *bool           `json:"opened"`
-	OK               bool            `json:"ok"`
-	Data             json.RawMessage `json:"data"`
-	Error            *struct {
-		Code string `json:"code"`
-	} `json:"error"`
+	Event            string `json:"event"`
+	AuthorizationURL string `json:"authorization_url"`
+	Opened           *bool  `json:"opened"`
 }
 
 func safeAuthorizationURL(value string) bool {
@@ -129,67 +142,6 @@ func safeAuthorizationURL(value string) bool {
 		}
 	}
 	return true
-}
-
-func runMCPAuthAgent(ctx context.Context, cmd *cobra.Command, agentCommand string, args []string) error {
-	process := exec.CommandContext(ctx, agentCommand, args...)
-	stdout, err := process.StdoutPipe()
-	if err != nil {
-		return fmt.Errorf("cannot read MCP authentication response")
-	}
-	if err := process.Start(); err != nil {
-		if errors.Is(err, exec.ErrNotFound) {
-			return fmt.Errorf("install nemocua-agent on this host or select it with --agent-command")
-		}
-		return fmt.Errorf("cannot start MCP authentication agent")
-	}
-	decoder := json.NewDecoder(io.LimitReader(stdout, 1<<20))
-	result, decodeErr := readMCPAuthResponse(cmd, decoder)
-	if decodeErr != nil {
-		_ = process.Process.Kill()
-	}
-	runErr := process.Wait()
-	if ctx.Err() != nil {
-		return fmt.Errorf("MCP authentication interrupted or timed out")
-	}
-	if decodeErr != nil || result == nil {
-		return fmt.Errorf("MCP authentication failed without a valid agent response")
-	}
-	if !result.OK && result.Error != nil {
-		return fmt.Errorf("MCP authentication failed: %s", result.Error.Code)
-	}
-	if runErr != nil || !result.OK || len(result.Data) == 0 {
-		return fmt.Errorf("MCP authentication failed")
-	}
-	return writeJSONPayload(cmd.OutOrStdout(), result.Data)
-}
-
-func readMCPAuthResponse(cmd *cobra.Command, decoder *json.Decoder) (*mcpAuthMessage, error) {
-	var result *mcpAuthMessage
-	for {
-		var message mcpAuthMessage
-		err := decoder.Decode(&message)
-		if errors.Is(err, io.EOF) {
-			return result, nil
-		}
-		if err != nil {
-			return nil, err
-		}
-		switch message.Event {
-		case "mcp_oauth_authorize":
-			if err := writeMCPAuthorization(cmd, message); err != nil {
-				return nil, err
-			}
-		case "mcp_oauth_browser_status":
-			if err := writeMCPBrowserStatus(cmd, message); err != nil {
-				return nil, err
-			}
-		case "":
-			result = &message
-		default:
-			return nil, fmt.Errorf("unexpected authentication response")
-		}
-	}
 }
 
 func writeMCPAuthorization(cmd *cobra.Command, message mcpAuthMessage) error {

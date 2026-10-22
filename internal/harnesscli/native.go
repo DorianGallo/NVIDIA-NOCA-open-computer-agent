@@ -163,7 +163,7 @@ func (c *Client) nativeCommand(ctx context.Context, target string, timeout int, 
 		return result, err
 	}
 	var data map[string]any
-	if err := json.Unmarshal([]byte(result.Stdout), &data); err != nil || data == nil {
+	if err := decodeNativeJSON([]byte(result.Stdout), &data); err != nil || data == nil {
 		return result, fmt.Errorf("invalid nemocua-agent %s data", command)
 	}
 	data, err = c.nativeCommandData(ctx, target, args, data)

@@ -4,10 +4,12 @@
 package harnesscli
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"path"
 	"time"
 
@@ -59,7 +61,7 @@ func (c *Client) protectedLaunch(ctx context.Context, target, taskID, runsDir, o
 		} `json:"data"`
 		Error *nativeError `json:"error"`
 	}
-	if json.Unmarshal([]byte(result.Stdout), &envelope) != nil {
+	if decodeNativeJSON([]byte(result.Stdout), &envelope) != nil {
 		return 0, "", errors.New("invalid protected agent launch response; update the sandbox image")
 	}
 	if !envelope.OK {
@@ -110,7 +112,7 @@ func (c *Client) approveMCP(ctx context.Context, target, taskID, requestID, deci
 		return err
 	}
 	var task map[string]any
-	if json.Unmarshal([]byte(result.Stdout), &task) != nil {
+	if decodeNativeJSON([]byte(result.Stdout), &task) != nil {
 		return errors.New("invalid task approval state")
 	}
 	for _, value := range sliceValue(task["requests"]) {
@@ -132,6 +134,20 @@ func (c *Client) approveMCP(ctx context.Context, target, taskID, requestID, deci
 		return err
 	}
 	return errors.New("approval request not found")
+}
+
+// Preserve integer/float spelling and large integers across the native broker
+// boundary. Both types are part of signed requests and exact approval hashes.
+func decodeNativeJSON(raw []byte, destination any) error {
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	if err := decoder.Decode(destination); err != nil {
+		return err
+	}
+	if _, err := decoder.Token(); err != io.EOF {
+		return errors.New("invalid trailing JSON")
+	}
+	return nil
 }
 
 func (c *Client) authoritativeMCP(ctx context.Context, target, taskID string, task map[string]any) error {

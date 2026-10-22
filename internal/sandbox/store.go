@@ -54,6 +54,8 @@ type Record struct {
 	GatewayEndpoint    string                 `yaml:"gateway_endpoint,omitempty"`
 	InstallationID     string                 `yaml:"installation_id,omitempty"`
 	OwnershipLabels    OwnershipLabelSnapshot `yaml:"ownership_labels,omitempty"`
+
+	ImageVerificationSkipped bool `yaml:"image_verification_skipped,omitempty"`
 }
 
 func (r Record) ManagedGatewayWorkspace(name, endpoint string) (string, error) {
@@ -171,6 +173,8 @@ type CreateOptions struct {
 	AWS        bool
 	Lite       bool
 	Parser     bool
+
+	SkipImageVerification bool
 }
 
 type View struct {

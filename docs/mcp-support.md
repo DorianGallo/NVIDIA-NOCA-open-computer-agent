@@ -1,7 +1,7 @@
 # Registering MCP servers
 
 Register a server with a short capability summary. HTTP URLs use Streamable HTTP;
-URLs ending in `/sse` use SSE. Stdio commands run on the agent host.
+URLs ending in `/sse` use SSE. Stdio commands run on the selected execution host.
 The CLI does not bundle provider-specific MCP servers. Run an external server
 and register its endpoint or stdio command through this same interface.
 
@@ -29,17 +29,17 @@ Check a connection and fetch its tool list before starting a model task:
 
 ```sh
 nemocua mcp check docs
-nemocua mcp check docs --agent-command /path/to/venv/bin/nemocua-agent
 nemocua mcp check docs --sandbox <target>
 ```
 
-A local check requires an installed `nemocua-agent`; `--agent-command` selects
-its executable. A sandbox check uses the native agent and registry installed
-there, so deploy the updated agent before using it. Checks initialize only the
+The CLI runs local checks directly in Go. No host installation of `nemocua-agent`
+is required. A sandbox check uses the native agent and registry installed there,
+so deploy the updated sandbox agent before using it. Checks initialize only the
 selected server and return its transport and tool count. They create no task,
 make no model request and call no MCP tool. `--timeout` bounds the check in seconds.
 The errors distinguish authentication required (HTTP 401), access denied (403),
-missing endpoints (404), other HTTP errors, TLS, network and timeout failures.
+missing endpoints (404), other HTTP errors and timeouts. Other connection failures
+use a fixed diagnostic code.
 Raw upstream response bodies and credential-bearing diagnostics are suppressed.
 
 `--header-env HEADER=ENV_VAR` and `--env-var KEY=ENV_VAR` store variable references,
@@ -47,7 +47,7 @@ not credential values. By default, credential references execute on the CLI host
 MCP relay and must exist in that host process environment. Independently
 provisioned sandbox credentials require `--execution-host agent`; sync never
 copies host environment values.
-`--cwd` names a stdio working directory on the agent host. Executables and their
+`--cwd` names a stdio working directory on the selected execution host. Executables and their
 dependencies must already be installed there; sync uploads the registry, not a
 stdio program or its credentials. Authentication is supplied per server through
 these references; MCP registration does not import another client's configuration
@@ -61,9 +61,9 @@ missing sandbox registry requires another `nemocua sandbox mcp sync <target>`.
 
 ## OAuth login on the host
 
-Install the updated `nemocua-agent` on the CLI host, then sign in using the same
-registry. The CLI host can run macOS, Linux or Windows. Login opens that host's
-default browser and listens only on loopback for the OAuth callback.
+Sign in through the CLI using the same registry. Host login, token refresh and
+logout run directly in Go. The CLI host can run macOS, Linux or Windows. Login
+opens that host's default browser and listens only on loopback for the OAuth callback.
 It uses the MCP SDK's discovery, authorization-code flow
 with PKCE, and token refresh. No model is involved and no MCP tool is called.
 
@@ -79,10 +79,10 @@ discovers the server's authorization endpoints and registers the client dynamica
 before opening the browser. Complete OAuth or SSO sign-in in that browser; the CLI
 waits for the callback and saves the resulting credentials. The authorization page
 is opened directly without a background fetch, so browser sessions can be used.
-The agent's `mcp_host.py` adapter uses the native URL launcher on macOS and
-Python's browser launcher on Linux and Windows. An explicit `BROWSER` override
-is honored. If automatic launch fails, it
-prints a message and continues waiting so you can open the displayed URL manually.
+The CLI uses the system URL launcher. Set `BROWSER` to an executable path to
+override it; shell commands and arguments in this variable are not supported.
+If automatic launch fails, the CLI prints a message and continues waiting so
+you can open the displayed URL manually.
 If the server requires a pre-registered client, configure its client ID with
 `--client-id <client-id>`. The `--scope` flag is repeatable. Use `--callback-host localhost`
 when the registered redirect URI requires that hostname instead of `127.0.0.1`.
@@ -90,8 +90,7 @@ Only `localhost`, `127.0.0.1` and `::1` are accepted; the listener binds only to
 loopback. Use `--callback-port` when a client
 requires a fixed loopback redirect port; otherwise a free port is selected.
 `--force` forgets saved credentials and requires a fresh sign-in. `--timeout`
-bounds the complete login. Login and logout accept `--agent-command` and
-`--registry`, like a local check.
+bounds the complete login. Login, logout and local checks accept `--registry`.
 
 OAuth can also be configured during registration using `--oauth`,
 `--oauth-client-id`, `--oauth-scope`, `--oauth-callback-host` and `--oauth-callback-port`. OAuth requires
@@ -107,6 +106,11 @@ Logout deletes this registration's cached credentials; it does not revoke tokens
 at the authorization server. Changing the URL, client ID or scopes selects a
 separate credential binding, so an old login is not silently reused.
 
+The Go CLI uses its own encrypted cache under `auth/go-<binding>`. If you used
+the earlier Python host relay, run `nemocua mcp login <name>` once to sign in
+for the Go CLI. Existing Python credentials remain unchanged. CLI logout clears
+only the selected Go credential binding; it does not clear the Python cache.
+
 Checks and task execution never open a login browser. They reuse locally saved
 credentials, refresh when possible, and return `mcp_auth_required` if interactive
 sign-in is necessary. Synchronizing a host-authenticated registration writes a credential-free relay
@@ -116,9 +120,12 @@ are synchronized.
 
 ## Host MCP relay for sandbox tasks
 
-Install the matching agent on the CLI host and in a protected sandbox image built with
-this CLI. Authentication runs on the CLI host on macOS, Linux or Windows. OpenSSH and
-access to the managed Docker compute plane must be available there; the protected helper
+Use a protected sandbox image with a matching agent built for this CLI. The Go
+CLI owns host authentication, upstream MCP sessions, approvals and the SSH relay.
+No host installation of `nemocua-agent` or Python is required. The sandbox agent
+still provides the protected runtime and socket listener. The CLI host can run
+macOS, Linux or Windows. OpenSSH and access to the managed Docker compute plane
+must be available there; the protected helper
 runs in the Linux agent image. The CLI verifies immutable runtime files through Docker
 before starting a relay or binding a runtime identity. Older writable images are rejected
 with an upgrade instruction; the sandbox cannot attest to its own protection.
@@ -187,8 +194,10 @@ availability or edit task data. Host administrator or compute-plane compromise i
 this boundary.
 
 The host stores encrypted proposals, decisions, schemas, outcomes and denial diagnostics
-under the registry's private `relay-control` directory. POSIX permissions protect the store;
-Windows uses a current-user DACL and DPAPI key protection. Approvals expire after four
+under the registry's private `relay-control` directory. The Go CLI reads the existing
+Python approval ledger and preserves its signing key. The legacy
+`relay-control/command.json` host-agent descriptor is ignored. POSIX permissions
+protect the store; Windows uses a current-user DACL and DPAPI key protection. Approvals expire after four
 hours. Concurrent claims dispatch at most once; a completed retry returns the saved outcome.
 If execution may have occurred but no response was saved, the call becomes `unknown` and
 cannot be automatically rearmed. Stopping a task revokes its scope; stopping the relay
@@ -214,6 +223,21 @@ both load `/app/runtime.env`, so explicitly selected agent execution sees the sa
 independently provisioned environment in both paths.
 
 ## Sandbox sync and discovery
+
+### Protected runtime compatibility
+
+OpenShell 0.1.4's syscall broker reads workload memory to inspect pointer-bearing
+system calls. The current agent protects its signing key with
+`PR_SET_DUMPABLE=0`, which blocks that read. On this combination, the sandbox
+listener can fail at Unix-socket `bind` with `PermissionError`, even when SSH
+and directory ownership checks pass. The CLI reports
+`mcp_relay_listener_permission_denied` for that listener error.
+
+This combination cannot run the protected MCP relay. It requires a runtime
+compatibility fix that preserves signing-key isolation and OpenShell's syscall
+checks. Changing Unix file permissions or signing in again does not resolve it.
+
+### Registry synchronization
 
 New managed sandboxes attempt registry/policy sync during creation. Existing
 sandboxes need explicit `sandbox mcp sync`, including after removal. HTTP entries
