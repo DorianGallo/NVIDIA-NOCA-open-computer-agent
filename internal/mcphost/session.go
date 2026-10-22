@@ -136,7 +136,11 @@ func (s *upstreamState) request(ctx context.Context, payload value) error {
 		s.dispatched[permission.key] = true
 	}
 	s.mu.Unlock()
-	err = s.connection.Write(ctx, wire)
+	return s.writeRequest(ctx, message, wire)
+}
+
+func (s *upstreamState) writeRequest(ctx context.Context, message value, wire jsonrpc.Message) error {
+	err := s.connection.Write(ctx, wire)
 	// A legacy HTTP server may reject modern discovery before processing RPC.
 	// Return a request-level error so the sandbox client can try initialize on
 	// this connection. Never retry tool calls or downgrade auth/server failures.

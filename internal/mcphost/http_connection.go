@@ -203,45 +203,19 @@ func (c *observedHTTPConnection) notificationStream(version string, lastID *stri
 func readNotificationEvents(input io.Reader, lastID *string, retry *time.Duration, emit func([]byte) error) error {
 	scanner := bufio.NewScanner(input)
 	scanner.Buffer(make([]byte, 4096), MaxFrame)
-	var data []byte
-	event, id := "", *lastID
+	event := notificationEvent{id: *lastID}
 	for scanner.Scan() {
 		line := scanner.Text()
 		if line == "" {
-			// SSE defaults to message. Named keepalives and other event types
-			// are not JSON-RPC, even when they contain a data field.
-			// Each data field appends a newline. A lone newline is an empty
-			// priming payload: keep its resume ID without decoding JSON-RPC.
-			if len(data) > 1 && (event == "" || event == "message") {
-				if err := emit(data[:len(data)-1]); err != nil {
-					return err
-				}
+			if err := event.dispatch(emit); err != nil {
+				return err
 			}
-			*lastID = id
-			data, event = nil, ""
+			*lastID = event.id
+			event.data, event.kind = nil, ""
 			continue
 		}
-		field, value, _ := strings.Cut(line, ":")
-		value = strings.TrimPrefix(value, " ")
-		switch field {
-		case "event":
-			event = value
-		case "id":
-			if !strings.ContainsRune(value, '\x00') {
-				id = value
-			}
-		case "retry":
-			if value != "" && strings.Trim(value, "0123456789") == "" {
-				if ms, err := strconv.ParseUint(value, 10, 32); err == nil {
-					*retry = min(30*time.Second, max(100*time.Millisecond, time.Duration(ms)*time.Millisecond))
-				}
-			}
-		case "data":
-			data = append(data, value...)
-			data = append(data, '\n')
-			if len(data) > MaxFrame {
-				return failure("relay_frame_too_large")
-			}
+		if err := event.field(line, retry); err != nil {
+			return err
 		}
 	}
 	// An incomplete final event is discarded; its ID must not be acknowledged.
@@ -249,6 +223,52 @@ func readNotificationEvents(input io.Reader, lastID *string, retry *time.Duratio
 		return failure("relay_frame_too_large")
 	}
 	return scanner.Err()
+}
+
+// A stream retains its ID across events, but resets event type and data.
+type notificationEvent struct {
+	data     []byte
+	kind, id string
+}
+
+func (e *notificationEvent) dispatch(emit func([]byte) error) error {
+	// Only default/message events carry JSON-RPC. Empty priming events
+	// still advance the resume ID without attempting JSON decoding.
+	if len(e.data) > 1 && (e.kind == "" || e.kind == "message") {
+		return emit(e.data[:len(e.data)-1])
+	}
+	return nil
+}
+
+func (e *notificationEvent) field(line string, retry *time.Duration) error {
+	field, value, _ := strings.Cut(line, ":")
+	value = strings.TrimPrefix(value, " ")
+	switch field {
+	case "event":
+		e.kind = value
+	case "id":
+		if !strings.ContainsRune(value, '\x00') {
+			e.id = value
+		}
+	case "retry":
+		updateNotificationRetry(value, retry)
+	case "data":
+		e.data = append(e.data, value...)
+		e.data = append(e.data, '\n')
+		if len(e.data) > MaxFrame {
+			return failure("relay_frame_too_large")
+		}
+	}
+	return nil
+}
+
+func updateNotificationRetry(value string, retry *time.Duration) {
+	if value == "" || strings.Trim(value, "0123456789") != "" {
+		return
+	}
+	if ms, err := strconv.ParseUint(value, 10, 32); err == nil {
+		*retry = min(30*time.Second, max(100*time.Millisecond, time.Duration(ms)*time.Millisecond))
+	}
 }
 
 func httpFailure(status int) error {

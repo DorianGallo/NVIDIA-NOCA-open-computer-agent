@@ -31,17 +31,30 @@ func authorize(tx *ledgerTx, scopeID string, scope value, name string, message v
 	if err != nil {
 		return result, err
 	}
+	if err := authorizeTaskCall(tx, scopeID, callID, name, params, actual, args); err != nil {
+		return result, err
+	}
+	result.key, result.saved, err = claim(tx, scopeID, callID, actual)
+	if err != nil {
+		return result, err
+	}
+	result.message = copyValue(message)
+	result.message["params"] = params
+	return result, nil
+}
+
+func authorizeTaskCall(tx *ledgerTx, scopeID, callID, name string, params, actual value, args any) error {
 	// Task-wide consent still creates a per-call ledger record. Claims retain
 	// argument/schema binding and the same no-replay behavior as manual approval.
 	current, err := activeScope(tx, scopeID, true)
 	if err != nil {
-		return result, err
+		return err
 	}
 	if current["approve_tools"] == true {
 		key := digest([]any{current["target"], current["task"], callID})
 		old, err := tx.get("call", key)
 		if err != nil {
-			return result, err
+			return err
 		}
 		if old == nil {
 			record := copyValue(actual)
@@ -51,17 +64,11 @@ func authorize(tx *ledgerTx, scopeID string, scope value, name string, message v
 			record["state"], record["expires"] = "authorized", current["expires"]
 			record["authorization"] = "task"
 			if err = tx.put("call", key, record); err != nil {
-				return result, err
+				return err
 			}
 		}
 	}
-	result.key, result.saved, err = claim(tx, scopeID, callID, actual)
-	if err != nil {
-		return result, err
-	}
-	result.message = copyValue(message)
-	result.message["params"] = params
-	return result, nil
+	return nil
 }
 
 func callParameters(tx *ledgerTx, scope value, name string, params value) (value, string, error) {

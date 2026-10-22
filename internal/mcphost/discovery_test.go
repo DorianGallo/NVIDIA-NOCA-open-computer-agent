@@ -32,39 +32,14 @@ func TestRelayDiscoveryHTTPRejectionAllowsLegacyHandshake(t *testing.T) {
 			var calls, probes atomic.Int32
 			server := testMCPServer(&calls)
 			upstream := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, &mcp.StreamableHTTPOptions{Stateless: true})
-			endpoint := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				if r.Method == http.MethodPost {
-					body, err := io.ReadAll(r.Body)
-					if err != nil {
-						t.Error(err)
-						return
-					}
-					_ = r.Body.Close()
-					r.Body = io.NopCloser(bytes.NewReader(body))
-					var message value
-					_ = json.Unmarshal(body, &message)
-					if message["method"] == "server/discover" {
-						probes.Add(1)
-						http.Error(w, "PRIVATE_UPSTREAM_DIAGNOSTIC", status)
-						return
-					}
-				}
-				upstream.ServeHTTP(w, r)
-			}))
+			endpoint := rejectingDiscoveryServer(t, upstream, status, &probes)
 			defer endpoint.Close()
 			f := setupHostServer(t, localmcp.RegistryServer{URL: endpoint.URL, ExecutionHost: "host"})
 			peer := newSandboxPeer(t, f)
 			peer.open(t, "rpc", "math")
 			peer.message(t, "rpc", value{"op": "rpc", "message": discoveryMessage()})
 			reply := peer.read(t, "rpc")
-			message := object(reply["message"])
-			wantCode := -32601
-			if status == 400 {
-				wantCode = -32600
-			}
-			if reply["op"] != "rpc" || message["id"] != "probe" || number(object(message["error"])["code"]) != float64(wantCode) || strings.Contains(fmt.Sprint(reply), "PRIVATE") {
-				t.Fatalf("unsafe or fatal discovery response: %v", reply)
-			}
+			assertDiscoveryRejection(t, reply, status)
 			peer.message(t, "rpc", value{"op": "rpc", "message": value{"jsonrpc": "2.0", "id": 2, "method": "initialize", "params": value{"protocolVersion": "2025-11-25", "capabilities": value{}, "clientInfo": value{"name": "sandbox", "version": "1"}}}})
 			if reply = peer.read(t, "rpc"); object(object(reply["message"])["result"]) == nil {
 				t.Fatalf("fallback initialize: %v", reply)
@@ -79,6 +54,50 @@ func TestRelayDiscoveryHTTPRejectionAllowsLegacyHandshake(t *testing.T) {
 			}
 		})
 	}
+}
+
+func assertDiscoveryRejection(t *testing.T, reply value, status int) {
+	t.Helper()
+	message := object(reply["message"])
+	wantCode := -32601
+	if status == 400 {
+		wantCode = -32600
+	}
+	if reply["op"] != "rpc" || message["id"] != "probe" || number(object(message["error"])["code"]) != float64(wantCode) || strings.Contains(fmt.Sprint(reply), "PRIVATE") {
+		t.Fatalf("unsafe or fatal discovery response: %v", reply)
+	}
+}
+
+func requestMethod(t *testing.T, r *http.Request) string {
+	t.Helper()
+	if r.Method != http.MethodPost {
+		return ""
+	}
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		t.Error(err)
+		return ""
+	}
+	_ = r.Body.Close()
+	r.Body = io.NopCloser(bytes.NewReader(body))
+	var message value
+	if err := json.Unmarshal(body, &message); err != nil {
+		t.Error(err)
+		return ""
+	}
+	return text(message["method"])
+}
+
+func rejectingDiscoveryServer(t *testing.T, upstream http.Handler, status int, probes *atomic.Int32) *httptest.Server {
+	t.Helper()
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if requestMethod(t, r) == "server/discover" {
+			probes.Add(1)
+			http.Error(w, "PRIVATE_UPSTREAM_DIAGNOSTIC", status)
+			return
+		}
+		upstream.ServeHTTP(w, r)
+	}))
 }
 
 func TestRelayDoesNotRecoverOtherHTTPFailures(t *testing.T) {
@@ -125,15 +144,8 @@ func TestModernRelayTaskConsentExecutesWithoutPerCallApproval(t *testing.T) {
 	server := testMCPServer(&calls)
 	upstream := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, &mcp.StreamableHTTPOptions{Stateless: true})
 	endpoint := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodPost {
-			body, _ := io.ReadAll(r.Body)
-			_ = r.Body.Close()
-			r.Body = io.NopCloser(bytes.NewReader(body))
-			var msg value
-			_ = json.Unmarshal(body, &msg)
-			if msg["method"] == "initialize" {
-				initializes.Add(1)
-			}
+		if requestMethod(t, r) == "initialize" {
+			initializes.Add(1)
 		}
 		upstream.ServeHTTP(w, r)
 	}))

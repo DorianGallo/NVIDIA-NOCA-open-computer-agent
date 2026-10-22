@@ -66,26 +66,7 @@ func TestProtectedCheckWaitsForPendingOutcome(t *testing.T) {
 		t.Run(map[bool]string{false: "success", true: "failure"}[failed], func(t *testing.T) {
 			polls := 0
 			client := &Client{MCPBroker: &mcpbroker.Client{
-				Control: func(_ context.Context, _ string, request map[string]any) (map[string]any, error) {
-					switch request["op"] {
-					case "scope":
-						return map[string]any{"scope": "scope", "broker_key": "public"}, nil
-					case "bind":
-						return map[string]any{"bound": true}, nil
-					case "outcome":
-						polls++
-						if polls == 1 {
-							return map[string]any{"outcome": map[string]any(nil)}, nil
-						}
-						if failed {
-							return map[string]any{"outcome": map[string]any{"ok": false, "error": "mcp_auth_required"}}, nil
-						}
-						return map[string]any{"outcome": map[string]any{"ok": true, "data": map[string]any{"tool_count": 26}}}, nil
-					default:
-						t.Fatalf("unexpected broker operation: %v", request["op"])
-						return nil, nil
-					}
-				},
+				Control:       pendingOutcomeControl(t, &polls, failed),
 				VerifyRuntime: func(context.Context) error { return nil },
 			}}
 			client.Runtime = nativeTestRunner(func([]string) (openshell.Result, error) {
@@ -103,6 +84,30 @@ func TestProtectedCheckWaitsForPendingOutcome(t *testing.T) {
 				t.Fatalf("data=%s err=%v", data, err)
 			}
 		})
+	}
+}
+
+func pendingOutcomeControl(t *testing.T, polls *int, failed bool) func(context.Context, string, map[string]any) (map[string]any, error) {
+	t.Helper()
+	return func(_ context.Context, _ string, request map[string]any) (map[string]any, error) {
+		switch request["op"] {
+		case "scope":
+			return map[string]any{"scope": "scope", "broker_key": "public"}, nil
+		case "bind":
+			return map[string]any{"bound": true}, nil
+		case "outcome":
+			*polls++
+			if *polls == 1 {
+				return map[string]any{"outcome": map[string]any(nil)}, nil
+			}
+			if failed {
+				return map[string]any{"outcome": map[string]any{"ok": false, "error": "mcp_auth_required"}}, nil
+			}
+			return map[string]any{"outcome": map[string]any{"ok": true, "data": map[string]any{"tool_count": 26}}}, nil
+		default:
+			t.Fatalf("unexpected broker operation: %v", request["op"])
+			return nil, nil
+		}
 	}
 }
 
@@ -178,16 +183,7 @@ func TestProtectedLaunchCarriesTaskApprovalPolicy(t *testing.T) {
 			t.Run(operation+fmt.Sprint(approve), func(t *testing.T) {
 				client := &Client{ApproveTools: approve, MCPBroker: &mcpbroker.Client{
 					VerifyRuntime: func(context.Context) error { return nil },
-					Control: func(_ context.Context, _ string, r map[string]any) (map[string]any, error) {
-						if r["op"] == "scope" {
-							policy, present := r["approve_tools"]
-							if present != (operation == "run") || present && policy != approve {
-								t.Fatalf("scope policy=%v", r)
-							}
-							return map[string]any{"scope": "scope", "broker_key": "public", "approve_tools": approve}, nil
-						}
-						return map[string]any{}, nil
-					},
+					Control:       approvalScopeControl(t, operation, approve),
 				}}
 				client.Runtime = nativeTestRunner(func(args []string) (openshell.Result, error) {
 					if slices.Contains(args, "--approve-tools") != (operation == "run" && approve) {
@@ -200,5 +196,19 @@ func TestProtectedLaunchCarriesTaskApprovalPolicy(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func approvalScopeControl(t *testing.T, operation string, approve bool) func(context.Context, string, map[string]any) (map[string]any, error) {
+	t.Helper()
+	return func(_ context.Context, _ string, r map[string]any) (map[string]any, error) {
+		if r["op"] != "scope" {
+			return map[string]any{}, nil
+		}
+		policy, present := r["approve_tools"]
+		if present != (operation == "run") || present && policy != approve {
+			t.Fatalf("scope policy=%v", r)
+		}
+		return map[string]any{"scope": "scope", "broker_key": "public", "approve_tools": approve}, nil
 	}
 }

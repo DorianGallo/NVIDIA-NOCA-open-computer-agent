@@ -81,15 +81,11 @@ func (s *ledger) createScope(tx *ledgerTx, registry string, r value) (value, err
 	if err != nil {
 		return nil, err
 	}
-	if scope != nil && (scope["revoked"] == true || !equal(scope["servers"], servers) || scope["instance"] != relay["instance"] || scope["kind"] != kind) {
+	if !scopeMatches(scope, servers, relay, kind) {
 		return nil, failure("relay_scope_changed")
 	}
-	// Only this trusted host control path can establish task-wide consent.
-	// A resume omits the field and retains the original policy.
-	if policy, present := r["approve_tools"]; present {
-		if _, ok := policy.(bool); !ok || kind != "task" || (scope != nil && (scope["approve_tools"] == true) != (policy == true)) {
-			return nil, failure("relay_scope_changed")
-		}
+	if err := validateScopeApproval(r, scope, kind); err != nil {
+		return nil, err
 	}
 	if scope == nil {
 		scope = value{"target": target, "task": task, "servers": servers, "kind": kind, "instance": relay["instance"], "revoked": false, "approve_tools": r["approve_tools"] == true}
@@ -102,6 +98,24 @@ func (s *ledger) createScope(tx *ledgerTx, registry string, r value) (value, err
 		return nil, err
 	}
 	return value{"scope": id, "broker_key": publicKey(s.signer), "approve_tools": scope["approve_tools"] == true}, nil
+}
+
+func scopeMatches(scope, servers, relay value, kind string) bool {
+	if scope == nil {
+		return true
+	}
+	return scope["revoked"] != true && equal(scope["servers"], servers) && scope["instance"] == relay["instance"] && scope["kind"] == kind
+}
+
+func validateScopeApproval(r, scope value, kind string) error {
+	// Only this trusted host control path can establish task-wide consent.
+	// A resume omits the field and retains the original policy.
+	if policy, present := r["approve_tools"]; present {
+		if _, ok := policy.(bool); !ok || kind != "task" || (scope != nil && (scope["approve_tools"] == true) != (policy == true)) {
+			return failure("relay_scope_changed")
+		}
+	}
+	return nil
 }
 
 func scopeServers(registry string, r, relay value) (value, error) {

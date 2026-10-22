@@ -60,6 +60,10 @@ func (c *Client) protectedLaunch(ctx context.Context, target, taskID, runsDir, o
 	if err != nil {
 		return 0, "", err
 	}
+	return c.bindProtectedLaunch(ctx, scopeID, result.Stdout)
+}
+
+func (c *Client) bindProtectedLaunch(ctx context.Context, scopeID, stdout string) (int, string, error) {
 	var envelope struct {
 		OK   bool `json:"ok"`
 		Data struct {
@@ -68,7 +72,7 @@ func (c *Client) protectedLaunch(ctx context.Context, target, taskID, runsDir, o
 		} `json:"data"`
 		Error *nativeError `json:"error"`
 	}
-	if decodeNativeJSON([]byte(result.Stdout), &envelope) != nil {
+	if decodeNativeJSON([]byte(stdout), &envelope) != nil {
 		return 0, "", errors.New("invalid protected agent launch response; update the sandbox image")
 	}
 	if !envelope.OK {
