@@ -53,8 +53,11 @@ func Unavailable(err error) bool {
 	return errors.As(err, &failure) && failure.Code == "mcp_relay_unavailable"
 }
 
-func (c *Client) Scope(ctx context.Context, target, task, kind, server string) (map[string]any, error) {
+func (c *Client) Scope(ctx context.Context, target, task, kind, server string, approveTools *bool) (map[string]any, error) {
 	request := map[string]any{"op": "scope", "target": target, "task": task, "kind": kind}
+	if approveTools != nil {
+		request["approve_tools"] = *approveTools
+	}
 	if server != "" {
 		request["servers"] = []string{server}
 	}

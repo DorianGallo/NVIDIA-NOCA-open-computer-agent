@@ -6,7 +6,9 @@ package harnesscli
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/NVIDIA/NemoCUA/internal/localmcp"
@@ -56,6 +58,51 @@ func assertNativeIdentityNumbers(t *testing.T, request map[string]any) {
 	identity := request["identity"].(map[string]any)
 	if identity["pid"] != json.Number("123") || identity["uid"] != json.Number("10002") {
 		t.Fatal("runtime identity lost integer types")
+	}
+}
+
+func TestProtectedCheckWaitsForPendingOutcome(t *testing.T) {
+	for _, failed := range []bool{false, true} {
+		t.Run(map[bool]string{false: "success", true: "failure"}[failed], func(t *testing.T) {
+			polls := 0
+			client := &Client{MCPBroker: &mcpbroker.Client{
+				Control: func(_ context.Context, _ string, request map[string]any) (map[string]any, error) {
+					switch request["op"] {
+					case "scope":
+						return map[string]any{"scope": "scope", "broker_key": "public"}, nil
+					case "bind":
+						return map[string]any{"bound": true}, nil
+					case "outcome":
+						polls++
+						if polls == 1 {
+							return map[string]any{"outcome": map[string]any(nil)}, nil
+						}
+						if failed {
+							return map[string]any{"outcome": map[string]any{"ok": false, "error": "mcp_auth_required"}}, nil
+						}
+						return map[string]any{"outcome": map[string]any{"ok": true, "data": map[string]any{"tool_count": 26}}}, nil
+					default:
+						t.Fatalf("unexpected broker operation: %v", request["op"])
+						return nil, nil
+					}
+				},
+				VerifyRuntime: func(context.Context) error { return nil },
+			}}
+			client.Runtime = nativeTestRunner(func([]string) (openshell.Result, error) {
+				return nativeResponse(`{"pid":123,"identity":{"scope":"scope","pid":123,"uid":10002}}`), nil
+			})
+			data, err := client.protectedCheck(t.Context(), "sandbox", "blender", 2)
+			if polls != 2 {
+				t.Fatalf("polled %d times; pending result was not awaited", polls)
+			}
+			if failed {
+				if err == nil || !strings.Contains(err.Error(), "mcp_auth_required") {
+					t.Fatalf("lost actual failure: %v", err)
+				}
+			} else if err != nil || string(data) != `{"tool_count":26}` {
+				t.Fatalf("data=%s err=%v", data, err)
+			}
+		})
 	}
 }
 
@@ -121,6 +168,37 @@ func TestMCPApprovalDisplayComesFromHostEvenWhenSandboxEditsOrOmitsCalls(t *test
 		}
 		if payload["question"] == "Forged approval explanation" {
 			t.Fatal("untrusted approval explanation retained")
+		}
+	}
+}
+
+func TestProtectedLaunchCarriesTaskApprovalPolicy(t *testing.T) {
+	for _, operation := range []string{"run", "resume", "mcp-check"} {
+		for _, approve := range []bool{false, true} {
+			t.Run(operation+fmt.Sprint(approve), func(t *testing.T) {
+				client := &Client{ApproveTools: approve, MCPBroker: &mcpbroker.Client{
+					VerifyRuntime: func(context.Context) error { return nil },
+					Control: func(_ context.Context, _ string, r map[string]any) (map[string]any, error) {
+						if r["op"] == "scope" {
+							policy, present := r["approve_tools"]
+							if present != (operation == "run") || present && policy != approve {
+								t.Fatalf("scope policy=%v", r)
+							}
+							return map[string]any{"scope": "scope", "broker_key": "public", "approve_tools": approve}, nil
+						}
+						return map[string]any{}, nil
+					},
+				}}
+				client.Runtime = nativeTestRunner(func(args []string) (openshell.Result, error) {
+					if slices.Contains(args, "--approve-tools") != (operation == "run" && approve) {
+						t.Fatalf("launch args=%v", args)
+					}
+					return nativeResponse(`{"pid":123,"identity":{"scope":"scope","pid":123,"uid":10002}}`), nil
+				})
+				if _, _, err := client.protectedLaunch(t.Context(), "sandbox", "task", "", operation, "query", ""); err != nil {
+					t.Fatal(err)
+				}
+			})
 		}
 	}
 }

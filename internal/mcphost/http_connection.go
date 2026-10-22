@@ -6,11 +6,14 @@ package mcphost
 import (
 	"bufio"
 	"context"
+	"errors"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -122,34 +125,70 @@ func (c *observedHTTPConnection) observe(message jsonrpc.Message) {
 		}
 	})
 }
+
+// Reconnect only the optional GET stream. Never reconnect the underlying
+// connection or replay POST requests: a tool may already have executed.
 func (c *observedHTTPConnection) notifications(version string) {
+	lastID := ""
+	retry := time.Second
+	for c.ctx.Err() == nil {
+		err := c.notificationStream(version, &lastID, &retry)
+		if c.ctx.Err() != nil || errors.Is(err, errNotificationsUnsupported) {
+			return
+		}
+		var response *httpResponseError
+		var protocol *Error
+		if errors.As(err, &response) {
+			if response.status < 500 && response.status != 429 {
+				c.emit(nil, safeConnectionError(err))
+				return
+			}
+		} else if errors.As(err, &protocol) {
+			c.emit(nil, err)
+			return
+		}
+		// EOF and network failures are normal stream interruptions. A bounded
+		// delay prevents a server that immediately closes GET from busy-looping.
+		timer := time.NewTimer(retry)
+		select {
+		case <-c.ctx.Done():
+			timer.Stop()
+			return
+		case <-timer.C:
+		}
+	}
+}
+
+var errNotificationsUnsupported = errors.New("notification stream unavailable")
+
+func (c *observedHTTPConnection) notificationStream(version string, lastID *string, retry *time.Duration) error {
 	req, err := http.NewRequestWithContext(c.ctx, http.MethodGet, c.transport.endpoint, nil)
 	if err != nil {
-		c.emit(nil, failure("connection_failed"))
-		return
+		return failure("connection_failed")
 	}
 	req.Header.Set("Accept", "text/event-stream")
 	req.Header.Set("MCP-Protocol-Version", version)
 	if id := c.SessionID(); id != "" {
 		req.Header.Set("Mcp-Session-Id", id)
 	}
+	if *lastID != "" {
+		req.Header.Set("Last-Event-ID", *lastID)
+	}
 	response, err := c.transport.client.Do(req)
 	if err != nil {
-		c.emit(nil, safeConnectionError(err))
-		return
+		return err
 	}
 	defer func() { _ = response.Body.Close() }()
-	if response.StatusCode == 405 || response.StatusCode == 404 {
-		return
+	if response.StatusCode == 405 || response.StatusCode == 404 || response.StatusCode == 204 {
+		return errNotificationsUnsupported
 	}
 	if response.StatusCode != 200 {
-		c.emit(nil, httpFailure(response.StatusCode))
-		return
+		return &httpResponseError{status: response.StatusCode, cause: httpFailure(response.StatusCode)}
 	}
 	if !strings.HasPrefix(response.Header.Get("Content-Type"), "text/event-stream") {
-		return
+		return errNotificationsUnsupported
 	}
-	err = readEvents(response.Body, func(b []byte) error {
+	return readNotificationEvents(response.Body, lastID, retry, func(b []byte) error {
 		message, err := jsonrpc.DecodeMessage(b)
 		if err != nil {
 			return failure("connection_failed")
@@ -159,38 +198,55 @@ func (c *observedHTTPConnection) notifications(version string) {
 		}
 		return nil
 	})
-	if c.ctx.Err() == nil {
-		if err == nil {
-			err = io.EOF
-		}
-		c.emit(nil, safeConnectionError(err))
-	}
 }
 
-func readEvents(input io.Reader, emit func([]byte) error) error {
+func readNotificationEvents(input io.Reader, lastID *string, retry *time.Duration, emit func([]byte) error) error {
 	scanner := bufio.NewScanner(input)
 	scanner.Buffer(make([]byte, 4096), MaxFrame)
 	var data []byte
+	event, id := "", *lastID
 	for scanner.Scan() {
 		line := scanner.Text()
 		if line == "" {
-			if len(data) > 0 {
+			// SSE defaults to message. Named keepalives and other event types
+			// are not JSON-RPC, even when they contain a data field.
+			// Each data field appends a newline. A lone newline is an empty
+			// priming payload: keep its resume ID without decoding JSON-RPC.
+			if len(data) > 1 && (event == "" || event == "message") {
 				if err := emit(data[:len(data)-1]); err != nil {
 					return err
 				}
-				data = nil
 			}
+			*lastID = id
+			data, event = nil, ""
 			continue
 		}
-		if strings.HasPrefix(line, "data:") {
-			text := strings.TrimPrefix(line, "data:")
-			text = strings.TrimPrefix(text, " ")
-			data = append(data, text...)
+		field, value, _ := strings.Cut(line, ":")
+		value = strings.TrimPrefix(value, " ")
+		switch field {
+		case "event":
+			event = value
+		case "id":
+			if !strings.ContainsRune(value, '\x00') {
+				id = value
+			}
+		case "retry":
+			if value != "" && strings.Trim(value, "0123456789") == "" {
+				if ms, err := strconv.ParseUint(value, 10, 32); err == nil {
+					*retry = min(30*time.Second, max(100*time.Millisecond, time.Duration(ms)*time.Millisecond))
+				}
+			}
+		case "data":
+			data = append(data, value...)
 			data = append(data, '\n')
 			if len(data) > MaxFrame {
 				return failure("relay_frame_too_large")
 			}
 		}
+	}
+	// An incomplete final event is discarded; its ID must not be acknowledged.
+	if errors.Is(scanner.Err(), bufio.ErrTooLong) {
+		return failure("relay_frame_too_large")
 	}
 	return scanner.Err()
 }

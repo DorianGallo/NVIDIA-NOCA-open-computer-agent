@@ -280,3 +280,97 @@ func TestExistingPythonLedgerAndPrivateFileChecks(t *testing.T) {
 		t.Fatal("accepted public key-file permissions")
 	}
 }
+
+func TestTaskConsentKeepsPerCallValidationAndNoReplay(t *testing.T) {
+	f := setupHost(t)
+	// Establish a catalog but no manually approved calls.
+	f.transaction(t, func(tx *ledgerTx) (value, error) {
+		scope, err := tx.get("scope", f.scopeID)
+		if err != nil {
+			return nil, err
+		}
+		scope["approve_tools"] = true
+		if err = tx.put("scope", f.scopeID, scope); err != nil {
+			return nil, err
+		}
+		return nil, catalog(tx, f.scope, "math", []any{value{"name": "add", "inputSchema": value{"type": "object", "properties": value{"a": value{"type": "integer"}}, "required": []any{"a"}}}}, nil)
+	})
+	var first dispatch
+	f.transaction(t, func(tx *ledgerTx) (value, error) {
+		var err error
+		first, err = authorize(tx, f.scopeID, f.scope, "math", callMessage(value{"a": 42}))
+		return nil, err
+	})
+	if first.key == "" {
+		t.Fatal("missing audited claim")
+	}
+	_, err := f.ledger.transaction(t.Context(), func(tx *ledgerTx) (value, error) {
+		_, err := authorize(tx, f.scopeID, f.scope, "math", callMessage(value{"a": 42}))
+		return nil, err
+	})
+	if errorCode(err) != "mcp_relay_outcome_unknown" {
+		t.Fatalf("replayed in-flight call: %v", err)
+	}
+	response := value{"jsonrpc": "2.0", "id": 1, "result": value{}}
+	if err := f.ledger.outcome(t.Context(), first.key, response); err != nil {
+		t.Fatal(err)
+	}
+	f.transaction(t, func(tx *ledgerTx) (value, error) {
+		d, err := authorize(tx, f.scopeID, f.scope, "math", callMessage(value{"a": 42}))
+		if d.saved == nil {
+			t.Error("completed result not reused")
+		}
+		return nil, err
+	})
+	_, err = f.ledger.transaction(t.Context(), func(tx *ledgerTx) (value, error) {
+		_, err := authorize(tx, f.scopeID, f.scope, "math", callMessage(value{"a": 43}))
+		return nil, err
+	})
+	if errorCode(err) != "mcp_relay_approval_required" {
+		t.Fatalf("call ID reused with new args: %v", err)
+	}
+	invalid := callMessage(value{"a": "bad"})
+	object(object(invalid["params"])["_meta"])["nemocua.relay"] = value{"call_id": "new"}
+	_, err = f.ledger.transaction(t.Context(), func(tx *ledgerTx) (value, error) {
+		_, err := authorize(tx, f.scopeID, f.scope, "math", invalid)
+		return nil, err
+	})
+	if errorCode(err) != "mcp_relay_arguments_invalid" {
+		t.Fatalf("invalid schema accepted: %v", err)
+	}
+}
+
+func TestTaskConsentDefaultsOffAndCannotBeEscalatedOnResume(t *testing.T) {
+	f := setupHost(t)
+	f.transaction(t, func(tx *ledgerTx) (value, error) {
+		return nil, catalog(tx, f.scope, "math", []any{value{"name": "add", "inputSchema": value{"type": "object"}}}, nil)
+	})
+	_, err := f.ledger.transaction(t.Context(), func(tx *ledgerTx) (value, error) {
+		_, err := authorize(tx, f.scopeID, f.scope, "math", callMessage(value{}))
+		return nil, err
+	})
+	if errorCode(err) != "mcp_relay_approval_required" {
+		t.Fatalf("default approved: %v", err)
+	}
+	_, err = f.ledger.transaction(t.Context(), func(tx *ledgerTx) (value, error) {
+		return f.ledger.createScope(tx, f.registry, value{"target": "sandbox", "task": "task", "approve_tools": true})
+	})
+	if errorCode(err) != "mcp_relay_scope_changed" {
+		t.Fatalf("resume escalated: %v", err)
+	}
+	for _, task := range []string{"auto", "other"} {
+		r := value{"target": "sandbox", "task": task}
+		if task == "auto" {
+			r["approve_tools"] = true
+		}
+		out := f.transaction(t, func(tx *ledgerTx) (value, error) { return f.ledger.createScope(tx, f.registry, r) })
+		if out["approve_tools"] != (task == "auto") {
+			t.Fatalf("task policy: %v", out)
+		}
+		delete(r, "approve_tools")
+		resumed := f.transaction(t, func(tx *ledgerTx) (value, error) { return f.ledger.createScope(tx, f.registry, r) })
+		if resumed["approve_tools"] != (task == "auto") {
+			t.Fatalf("policy lost on resume: %v", resumed)
+		}
+	}
+}

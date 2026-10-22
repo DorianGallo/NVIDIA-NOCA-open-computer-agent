@@ -27,7 +27,11 @@ func (c *Client) protectedLaunch(ctx context.Context, target, taskID, runsDir, o
 		// guard rejects nonempty state directories without tasks.sqlite3.
 		logPath = path.Join("/sandbox/logs/mcp-check", taskID+".log")
 	}
-	scope, err := c.MCPBroker.Scope(ctx, target, taskID, kind, server)
+	var policy *bool
+	if operation == "run" {
+		policy = &c.ApproveTools
+	}
+	scope, err := c.MCPBroker.Scope(ctx, target, taskID, kind, server, policy)
 	if err != nil {
 		return 0, "", err
 	}
@@ -41,6 +45,9 @@ func (c *Client) protectedLaunch(ctx context.Context, target, taskID, runsDir, o
 	}
 	args := []string{"--config", sandboxcfg.ConfigPath, "--mcp-registry", "/sandbox/.nemocua/mcp/servers.yaml", "--state-dir", normalizeRunsDir(runsDir),
 		"secure-launch", "--scope-id", scopeID, "--broker-key", key, "--operation", operation, "--task-id", taskID, "--log-file", logPath}
+	if operation == "run" && scope["approve_tools"] == true {
+		args = append(args, "--approve-tools")
+	}
 	if query != "" {
 		args = append(args, "--query", query)
 	}
@@ -92,7 +99,7 @@ func (c *Client) protectedCheck(ctx context.Context, target, server string, time
 		if err != nil {
 			return nil, err
 		}
-		if outcome, ok := value["outcome"].(map[string]any); ok {
+		if outcome, ok := value["outcome"].(map[string]any); ok && outcome != nil {
 			if outcome["ok"] != true {
 				return nil, fmt.Errorf("MCP check: %v", outcome["error"])
 			}

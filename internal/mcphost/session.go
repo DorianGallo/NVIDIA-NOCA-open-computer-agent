@@ -6,6 +6,7 @@ package mcphost
 import (
 	"context"
 	"errors"
+	"net/http"
 	"sync"
 	"time"
 
@@ -135,7 +136,30 @@ func (s *upstreamState) request(ctx context.Context, payload value) error {
 		s.dispatched[permission.key] = true
 	}
 	s.mu.Unlock()
-	return s.connection.Write(ctx, wire)
+	err = s.connection.Write(ctx, wire)
+	// A legacy HTTP server may reject modern discovery before processing RPC.
+	// Return a request-level error so the sandbox client can try initialize on
+	// this connection. Never retry tool calls or downgrade auth/server failures.
+	var rejected *httpResponseError
+	if message["method"] == "server/discover" && message["id"] != nil && errors.As(err, &rejected) {
+		code := 0
+		switch rejected.status {
+		case http.StatusBadRequest:
+			code = -32600 // Invalid Request (unsupported protocol).
+		case http.StatusNotFound, http.StatusMethodNotAllowed:
+			code = -32601 // Method not found.
+		}
+		if code != 0 {
+			s.mu.Lock()
+			delete(s.pending, digest(message["id"]))
+			s.mu.Unlock()
+			return s.session.output.send(value{"op": "rpc", "message": value{
+				"jsonrpc": "2.0", "id": message["id"],
+				"error": value{"code": code, "message": errorCode(err)},
+			}})
+		}
+	}
+	return err
 }
 
 func (s *upstreamState) reject(ctx context.Context, message value, err error) error {

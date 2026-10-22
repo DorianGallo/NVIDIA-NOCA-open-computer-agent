@@ -84,8 +84,15 @@ func (s *ledger) createScope(tx *ledgerTx, registry string, r value) (value, err
 	if scope != nil && (scope["revoked"] == true || !equal(scope["servers"], servers) || scope["instance"] != relay["instance"] || scope["kind"] != kind) {
 		return nil, failure("relay_scope_changed")
 	}
+	// Only this trusted host control path can establish task-wide consent.
+	// A resume omits the field and retains the original policy.
+	if policy, present := r["approve_tools"]; present {
+		if _, ok := policy.(bool); !ok || kind != "task" || (scope != nil && (scope["approve_tools"] == true) != (policy == true)) {
+			return nil, failure("relay_scope_changed")
+		}
+	}
 	if scope == nil {
-		scope = value{"target": target, "task": task, "servers": servers, "kind": kind, "instance": relay["instance"], "revoked": false}
+		scope = value{"target": target, "task": task, "servers": servers, "kind": kind, "instance": relay["instance"], "revoked": false, "approve_tools": r["approve_tools"] == true}
 	}
 	scope["epoch"], scope["expires"], scope["identity"] = relay["epoch"], now()+4*3600, nil
 	if err = tx.remove("launch", id); err != nil {
@@ -94,7 +101,7 @@ func (s *ledger) createScope(tx *ledgerTx, registry string, r value) (value, err
 	if err = tx.put("scope", id, scope); err != nil {
 		return nil, err
 	}
-	return value{"scope": id, "broker_key": publicKey(s.signer)}, nil
+	return value{"scope": id, "broker_key": publicKey(s.signer), "approve_tools": scope["approve_tools"] == true}, nil
 }
 
 func scopeServers(registry string, r, relay value) (value, error) {

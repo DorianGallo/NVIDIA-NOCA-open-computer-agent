@@ -149,6 +149,15 @@ func (t *credentialTransport) RoundTrip(req *http.Request) (*http.Response, erro
 	return checkedHTTPResponse(request.Method, resp)
 }
 
+// Keep status available for negotiation without retaining upstream diagnostics.
+type httpResponseError struct {
+	status int
+	cause  error
+}
+
+func (e *httpResponseError) Error() string { return e.cause.Error() }
+func (e *httpResponseError) Unwrap() error { return e.cause }
+
 // Preserve optional GET notification streams and redirects, but give callers
 // stable diagnostics without forwarding upstream bodies or credential headers.
 func checkedHTTPResponse(method string, resp *http.Response) (*http.Response, error) {
@@ -156,7 +165,7 @@ func checkedHTTPResponse(method string, resp *http.Response) (*http.Response, er
 		return resp, nil
 	}
 	_ = resp.Body.Close()
-	return nil, httpFailure(resp.StatusCode)
+	return nil, &httpResponseError{status: resp.StatusCode, cause: httpFailure(resp.StatusCode)}
 }
 
 func (t *credentialTransport) authorize(request *http.Request, resp *http.Response) (*http.Response, error) {
