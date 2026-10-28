@@ -118,6 +118,7 @@ jobs:
           npm run check:braces-depth
           npm run check:fast-uri-host
           npm run check:image-size-parsers
+          npm run check:webpack-path-traversal
 
       - name: Build documentation
         run: npm run build

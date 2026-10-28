@@ -10,7 +10,8 @@
     "audit:ci": "node scripts/check-npm-audit.mjs",
     "check:braces-depth": "node scripts/check-braces-depth.mjs",
     "check:fast-uri-host": "node scripts/check-fast-uri-host.mjs",
-    "check:image-size-parsers": "node scripts/check-image-size-parsers.mjs"
+    "check:image-size-parsers": "node scripts/check-image-size-parsers.mjs",
+    "check:webpack-path-traversal": "node scripts/check-webpack-path-traversal.mjs"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.1",
@@ -35,12 +36,12 @@
   },
   "overrides": {
     "argparse": "2.0.1",
-    "body-parser": "1.20.8",
+    "body-parser": "1.20.9",
     "braces": "$braces",
     "brace-expansion@^1.1.0": "1.1.21",
     "colord": "2.9.4",
     "compression": "1.8.2",
-    "fast-uri": "3.1.8",
+    "fast-uri": "3.1.9",
     "http-cache-semantics": "4.3.0",
     "image-size": "2.0.4",
     "http-proxy-middleware": "2.0.10",
@@ -50,7 +51,7 @@
     "postcss-selector-parser": "7.1.6",
     "proxy-addr": "2.0.8",
     "qs": "6.16.0",
-    "serialize-javascript": "7.0.5",
+    "serialize-javascript": "7.1.4",
     "shell-quote": "1.11.0",
     "sockjs": {
       "uuid": "11.1.1"
@@ -58,7 +59,7 @@
     "source-map-js": "1.2.2",
     "svgo": "3.3.5",
     "tinypool": "2.1.2",
-    "uri-js": "npm:fast-uri@3.1.8",
+    "uri-js": "npm:fast-uri@3.1.9",
     "websocket-driver": "0.7.5",
     "webpack-dev-server": "5.2.6",
     "ws@7.5.11": "7.5.13",

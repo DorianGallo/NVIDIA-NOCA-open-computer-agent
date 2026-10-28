@@ -16,7 +16,7 @@ The GitHub destination is [NVIDIA/NemoCUA](https://github.com/NVIDIA/NemoCUA). T
 | Native and Lite agent image | `ghcr.io/nvidia/nemocua` | Signature verification is required; private packages need GHCR access |
 | Optional Codex image | `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1` | Pinned official Codex tag |
 | Installer scripts and standalone skill | GitHub CLI release assets | Published with checksums by the release workflow |
-| Hosted docs | URL placeholders | No documentation deployment is configured |
+| Hosted docs | GitHub Pages | Built and deployed from `main` by `.github/workflows/pages.yml` |
 
 Repository visibility does not change package visibility or grant model-provider access. GitHub API tokens, GHCR Docker credentials, and model API keys are separate. Do not put secret values in command arguments. See [OPEN_SOURCE_CHECKLIST.md](OPEN_SOURCE_CHECKLIST.md) for the remaining publication steps.
 
@@ -311,6 +311,12 @@ nemocua vm list
 nemocua sandbox unlink <sandbox-name>
 ```
 ## Architecture
+
+[![NemoCUA architecture explorer: operator host, agent sandbox and target services](docs/architecture-explorer.svg)](https://github.com/NVIDIA/NemoCUA/deployments)
+
+**[Open documentation deployments →](https://github.com/NVIDIA/NemoCUA/deployments)** Drill into components, trace requests, and explore Full/Lite paths, simulated failures, and proposed extensions.
+
+Open the latest successful `github-pages` deployment, then choose **Explorer** in the documentation navbar. No local server is needed.
 
 NeMoCUA is a Go/Cobra CLI for operators and external automation. Callers pass command arguments and receive command output and an exit status; task read commands return formatted JSON payloads. The CLI has no separate stdin-driven task bridge or streaming stdout event protocol.
 
@@ -931,6 +937,8 @@ go tool cover -func=test-results/coverage.out
 ```
 
 Run the docs checks in `hosted_docs`: `npm ci`, `npm run audit:ci`, `npm run check:braces-depth`, `npm run check:fast-uri-host`, `npm run check:image-size-parsers`, and `npm run build`.
+
+To preview the built site locally, run `npm run serve -- --host 127.0.0.1 --port 4174` in `hosted_docs`, then open `http://127.0.0.1:4174/NemoCUA/explorer/`. Press `Ctrl+C` to stop the server.
 
 ### Release packaging
 
