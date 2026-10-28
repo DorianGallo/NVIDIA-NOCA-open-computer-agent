@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Package mcphost owns host MCP transports, credentials and authorization.
-package mcphost
+package relay
 
 import (
 	"bytes"
@@ -38,10 +38,10 @@ func (e *Error) Error() string {
 	}
 	return "MCP host: " + e.Code
 }
-func failure(code string) error { return &Error{Code: "mcp_" + code} }
-func object(v any) value        { m, _ := v.(map[string]any); return m }
-func text(v any) string         { s, _ := v.(string); return s }
-func array(v any) []any {
+func Failure(code string) error { return &Error{Code: "mcp_" + code} }
+func Object(v any) value        { m, _ := v.(map[string]any); return m }
+func Text(v any) string         { s, _ := v.(string); return s }
+func Array(v any) []any {
 	switch a := v.(type) {
 	case []any:
 		return a
@@ -55,7 +55,7 @@ func array(v any) []any {
 		return nil
 	}
 }
-func number(v any) float64 {
+func Number(v any) float64 {
 	switch n := v.(type) {
 	case json.Number:
 		f, _ := n.Float64()
@@ -70,14 +70,14 @@ func number(v any) float64 {
 		return 0
 	}
 }
-func copyValue(v value) value {
+func CopyValue(v value) value {
 	c := value{}
 	for k, x := range v {
 		c[k] = x
 	}
 	return c
 }
-func identifier() string {
+func Identifier() string {
 	b := make([]byte, 16)
 	if _, err := rand.Read(b); err != nil {
 		panic(err)
@@ -86,7 +86,7 @@ func identifier() string {
 }
 
 // decode rejects duplicate members, trailing JSON and non-finite numbers.
-func decode(data []byte) (any, error) {
+func Decode(data []byte) (any, error) {
 	d := json.NewDecoder(bytes.NewReader(data))
 	d.UseNumber()
 	v, err := decodeValue(d, 0)
@@ -94,14 +94,14 @@ func decode(data []byte) (any, error) {
 		return nil, err
 	}
 	if _, err = d.Token(); err != io.EOF {
-		return nil, failure("relay_access_denied")
+		return nil, Failure("relay_access_denied")
 	}
 	return v, nil
 }
 
 func decodeValue(d *json.Decoder, depth int) (any, error) {
 	if depth > 128 {
-		return nil, failure("relay_frame_too_large")
+		return nil, Failure("relay_frame_too_large")
 	}
 	t, err := d.Token()
 	if err != nil {
@@ -135,10 +135,10 @@ func decodeObject(d *json.Decoder, depth int) (any, error) {
 		}
 		k, ok := t.(string)
 		if !ok {
-			return nil, failure("relay_access_denied")
+			return nil, Failure("relay_access_denied")
 		}
 		if _, exists := m[k]; exists {
-			return nil, failure("relay_access_denied")
+			return nil, Failure("relay_access_denied")
 		}
 		v, err := decodeValue(d, depth)
 		if err != nil {
@@ -152,7 +152,7 @@ func decodeObject(d *json.Decoder, depth int) (any, error) {
 
 // canonical matches Python json.dumps(sort_keys=True, ensure_ascii=False).
 // In particular, Python float spelling is part of the signed wire protocol.
-func canonical(v any) ([]byte, error) {
+func Canonical(v any) ([]byte, error) {
 	var b bytes.Buffer
 	if err := writeCanonical(&b, v); err != nil {
 		return nil, err
@@ -182,11 +182,7 @@ func writeCanonical(b *bytes.Buffer, v any) error {
 	case float64:
 		return writeFloat(b, x)
 	default:
-		data, err := json.Marshal(v)
-		if err != nil {
-			return err
-		}
-		b.Write(data)
+		return writeTyped(b, v)
 	}
 	return nil
 }
@@ -254,7 +250,7 @@ func writeNumber(b *bytes.Buffer, n json.Number) error {
 
 func writeFloat(b *bytes.Buffer, f float64) error {
 	if math.IsNaN(f) || math.IsInf(f, 0) {
-		return failure("relay_access_denied")
+		return Failure("relay_access_denied")
 	}
 	s := strconv.FormatFloat(f, 'e', -1, 64)
 	parts := strings.Split(s, "e")
@@ -271,41 +267,41 @@ func writeFloat(b *bytes.Buffer, f float64) error {
 	return nil
 }
 
-func digest(v any) string {
-	b, err := canonical(v)
+func Digest(v any) string {
+	b, err := Canonical(v)
 	if err != nil {
 		return ""
 	}
 	sum := sha256.Sum256(b)
 	return hex.EncodeToString(sum[:])
 }
-func equal(a, b any) bool {
-	aa, e1 := canonical(a)
-	bb, e2 := canonical(b)
+func Equal(a, b any) bool {
+	aa, e1 := Canonical(a)
+	bb, e2 := Canonical(b)
 	return e1 == nil && e2 == nil && bytes.Equal(aa, bb)
 }
-func publicKey(k ed25519.PrivateKey) string {
+func PublicKey(k ed25519.PrivateKey) string {
 	return base64.StdEncoding.EncodeToString(k.Public().(ed25519.PublicKey))
 }
-func sign(k ed25519.PrivateKey, body value) (value, error) {
-	b, err := canonical(body)
+func Sign(k ed25519.PrivateKey, body value) (value, error) {
+	b, err := Canonical(body)
 	if err != nil {
 		return nil, err
 	}
 	return value{"body": body, "signature": base64.StdEncoding.EncodeToString(ed25519.Sign(k, b))}, nil
 }
-func verify(proof value, key string) (value, error) {
+func Verify(proof value, key string) (value, error) {
 	pk, e1 := base64.StdEncoding.Strict().DecodeString(key)
-	signature, e2 := base64.StdEncoding.Strict().DecodeString(text(proof["signature"]))
-	body := object(proof["body"])
-	b, err := canonical(body)
+	signature, e2 := base64.StdEncoding.Strict().DecodeString(Text(proof["signature"]))
+	body := Object(proof["body"])
+	b, err := Canonical(body)
 	if len(proof) != 2 || body == nil || e1 != nil || e2 != nil || len(pk) != 32 || err != nil || !ed25519.Verify(pk, b, signature) {
-		return nil, failure("relay_access_denied")
+		return nil, Failure("relay_access_denied")
 	}
 	return body, nil
 }
 
-func integer(v any) bool {
+func Integer(v any) bool {
 	switch n := v.(type) {
 	case json.Number:
 		_, err := n.Int64()
@@ -318,4 +314,25 @@ func integer(v any) bool {
 		return false
 	}
 }
-func replaceQuote(s string) string { return strings.ReplaceAll(s, "'", "'\"'\"'") }
+func ReplaceQuote(s string) string { return strings.ReplaceAll(s, "'", "'\"'\"'") }
+
+func writeTyped(b *bytes.Buffer, v any) error {
+	data, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	// Typed slices and structs must use the same sorted object encoding as
+	// their decoded JSON representation. Otherwise a valid response cannot
+	// be verified by a peer that has decoded it into ordinary JSON values.
+	if len(data) > 0 && (data[0] == '[' || data[0] == '{') {
+		var decoded any
+		decoder := json.NewDecoder(bytes.NewReader(data))
+		decoder.UseNumber()
+		if err := decoder.Decode(&decoded); err != nil {
+			return err
+		}
+		return writeCanonical(b, decoded)
+	}
+	b.Write(data)
+	return nil
+}

@@ -4,6 +4,7 @@
 package cmd
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -14,25 +15,32 @@ import (
 	"syscall"
 
 	"github.com/NVIDIA/NemoCUA/internal/localmcp"
-	"github.com/NVIDIA/NemoCUA/internal/mcphost"
+	"github.com/NVIDIA/NemoCUA/internal/relay"
 	"github.com/NVIDIA/NemoCUA/internal/sandbox"
 	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
+	"github.com/NVIDIA/NemoCUA/internal/vmrelay"
+	"github.com/NVIDIA/NemoCUA/internal/vmtransfer"
 	"github.com/spf13/cobra"
 )
 
-// Relay lifetime is explicit: keep this command running while sandbox tasks use
-// host MCP servers. SSH carries the protocol; no credential is exported.
-type mcpRelayOptions struct{}
+// Linked native sandboxes use a managed worker. Unlinked sandboxes can run a
+// foreground relay for MCP discovery. SSH carries the protocol and no credentials.
+type mcpRelayOptions struct{ managed bool }
 
 func newMCPRelayCommand() *cobra.Command {
 	var options mcpRelayOptions
-	command := &cobra.Command{Use: "relay <sandbox>", Short: "Serve host MCP connections over the sandbox's managed SSH channel", Args: cobra.ExactArgs(1), RunE: options.run}
+	command := &cobra.Command{Use: "relay <sandbox>", Short: "Ensure a linked sandbox's relay, or serve MCP in the foreground for an unlinked sandbox", Args: cobra.ExactArgs(1), RunE: options.run}
 	return command
 }
 
 func (options *mcpRelayOptions) run(cmd *cobra.Command, args []string) error {
 	if cmd.Flags().Changed("registry") {
 		return fmt.Errorf("relay uses the default registry synchronized to the sandbox; omit --registry")
+	}
+	if !options.managed {
+		if handled, err := managedRelayNotice(cmd, args[0]); handled || err != nil {
+			return err
+		}
 	}
 	registry, registryPath, err := mcpRegistry(cmd)
 	if err != nil {
@@ -42,24 +50,12 @@ func (options *mcpRelayOptions) run(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	client, err := newHarnessClient(args[0])
+	sshText, err := relaySSHConfig(cmd.Context(), args[0])
 	if err != nil {
 		return err
 	}
-	if client.AgentRuntime != sandboxpkg.RuntimeNative {
-		return fmt.Errorf("host MCP relay requires a native-agent sandbox")
-	}
-	if client.MCPBroker == nil || client.MCPBroker.VerifyRuntime == nil {
-		return errors.New("MCP runtime protection verifier is unavailable")
-	}
-	if err := client.MCPBroker.VerifyRuntime(cmd.Context()); err != nil {
-		return err
-	}
-	result, err := client.Runtime.Run(cmd.Context(), "sandbox", "ssh-config", args[0])
-	if err != nil {
-		return fmt.Errorf("get managed sandbox SSH configuration: %w", err)
-	}
-	sshConfig, host, cleanup, err := mcpRelaySSHConfig(result.Stdout)
+
+	sshConfig, host, cleanup, err := mcpRelaySSHConfig(sshText)
 	if err != nil {
 		return err
 	}
@@ -70,10 +66,20 @@ func (options *mcpRelayOptions) run(cmd *cobra.Command, args []string) error {
 	}
 	ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	err = mcphost.Relay(ctx, mcphost.RelayOptions{
+	transfers, err := transferBroker(registryPath, args[0], record)
+	if err != nil {
+		return err
+	}
+
+	binding := ""
+	if transfers != nil {
+		binding = transfers.Binding
+	}
+	err = relay.Relay(ctx, relay.RelayOptions{
 		Registry: registryPath, Target: args[0], Instance: record.OpenShellObjectID,
 		SSHConfig: sshConfig, SSHHost: host, Socket: localmcp.SandboxRelaySocket,
 		Servers: names, Output: cmd.OutOrStdout(),
+		Hooks: vmrelay.Hooks(transfers), Binding: binding,
 	})
 	if ctx.Err() != nil && cmd.Context().Err() == nil {
 		return nil
@@ -90,9 +96,6 @@ func mcpRelayNames(registry localmcp.Registry) ([]string, error) {
 		if localmcp.HostExecution(server) {
 			names = append(names, name)
 		}
-	}
-	if len(names) == 0 {
-		return nil, fmt.Errorf("no host MCP registrations require a relay")
 	}
 	sort.Strings(names)
 	return names, nil
@@ -114,4 +117,62 @@ func mcpRelaySSHConfig(value string) (string, string, func(), error) {
 		return "", "", nil, err
 	}
 	return configPath, fields[1], cleanup, nil
+}
+
+func transferBroker(registryPath, target string, record sandbox.Record) (*vmtransfer.Broker, error) {
+	if record.LinkedVM == "" {
+		return nil, nil
+	}
+	machine, e := newVMStore().Get(record.LinkedVM)
+	if e != nil {
+		return nil, e
+	}
+	binding := relay.Digest([]any{record.OpenShellObjectID, machine.ID, machine.Address, machine.Port, machine.Username})
+	transfers := &vmtransfer.Broker{Directory: filepath.Join(filepath.Dir(registryPath), "relay-control", "transfers"), Binding: binding, Instance: record.OpenShellObjectID}
+	if e = relay.PrivateDir(transfers.Directory); e != nil {
+		return nil, e
+	}
+	transfers.Validate = func() error {
+		current, e := sandbox.NewStore(configPathSandboxes()).GetSandbox(target)
+		if e != nil || current.OpenShellObjectID != record.OpenShellObjectID || current.LinkedVM != record.LinkedVM {
+			return errors.New("transfer_link_changed")
+		}
+		machine, e := newVMStore().Get(current.LinkedVM)
+		if e != nil || relay.Digest([]any{current.OpenShellObjectID, machine.ID, machine.Address, machine.Port, machine.Username}) != binding {
+			return errors.New("transfer_link_changed")
+		}
+		return nil
+	}
+	transfers.Connect = func(ctx context.Context) (vmtransfer.Remote, string, error) {
+		if e := transfers.Validate(); e != nil {
+			return nil, "", e
+		}
+		machine, e := newVMStore().Get(record.LinkedVM)
+		if e != nil {
+			return nil, "", errors.New("transfer_link_changed")
+		}
+		return vmtransfer.Dial(ctx, machine)
+	}
+	return transfers, nil
+}
+
+func relaySSHConfig(ctx context.Context, target string) (string, error) {
+	client, err := newHarnessClient(target)
+	if err != nil {
+		return "", err
+	}
+	if client.AgentRuntime != sandboxpkg.RuntimeNative {
+		return "", fmt.Errorf("host MCP relay requires a native-agent sandbox")
+	}
+	if client.MCPBroker == nil || client.MCPBroker.VerifyRuntime == nil {
+		return "", errors.New("MCP runtime protection verifier is unavailable")
+	}
+	if err = client.MCPBroker.VerifyRuntime(ctx); err != nil {
+		return "", err
+	}
+	result, err := client.Runtime.Run(ctx, "sandbox", "ssh-config", target)
+	if err != nil {
+		return "", fmt.Errorf("get managed sandbox SSH configuration: %w", err)
+	}
+	return result.Stdout, nil
 }

@@ -3,7 +3,7 @@
 
 //go:build !windows
 
-package mcphost
+package relay
 
 import (
 	"os"

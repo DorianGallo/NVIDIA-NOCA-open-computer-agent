@@ -530,6 +530,14 @@ func (r *Runtime) binaryVersionProbeTimeout() time.Duration {
 	return defaultBinaryVersionProbeTimeout
 }
 
+// RunQuiet captures output without streaming it to the terminal. Errors retain
+// the captured stderr so callers can report unexpected failures.
+func (r *Runtime) RunQuiet(ctx context.Context, args ...string) (Result, error) {
+	quiet := *r
+	quiet.stdout, quiet.stderr = io.Discard, io.Discard
+	return quiet.Run(ctx, args...)
+}
+
 func (r *Runtime) Run(ctx context.Context, args ...string) (Result, error) {
 	binaryPath, err := r.EnsureBinary(ctx)
 	if err != nil {

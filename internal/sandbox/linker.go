@@ -38,6 +38,7 @@ type ConfigRuntime interface {
 }
 
 type Linker struct {
+	ReconcileRelay   func(context.Context, Record) error
 	Sandboxes        *Store
 	VMs              *vm.Store
 	Runtime          ConfigRuntime
@@ -153,6 +154,11 @@ func (l *Linker) ensureLinkedForTaskUnlocked(sandboxID string) (Record, error) {
 	if err := l.setSandboxVMToolServers(context.Background(), runtime, sandboxID, *linkedVM); err != nil {
 		return Record{}, fmt.Errorf("repair sandbox %s tool-server host for linked VM %s: %w", sandboxID, record.LinkedVM, err)
 	}
+	if l.ReconcileRelay != nil {
+		if err := l.ReconcileRelay(context.Background(), record); err != nil {
+			return Record{}, err
+		}
+	}
 	return record, nil
 }
 
@@ -187,6 +193,11 @@ func (l *Linker) linkUnlocked(ctx context.Context, sandboxID, vmID string) (Link
 	}
 	if err := l.addSandboxVMPolicy(ctx, op.runtime, sandboxID, op.targetVM.Address); err != nil {
 		return LinkResult{}, joinLinkRollbackError(err, op.rollback(ctx))
+	}
+	if l.ReconcileRelay != nil {
+		if err := l.ReconcileRelay(ctx, sandboxRecord); err != nil {
+			return LinkResult{}, fmt.Errorf("VM linked but relay setup failed; relink to retry: %w", err)
+		}
 	}
 	return LinkResult{Sandbox: sandboxRecord, VM: op.targetVM}, nil
 }
@@ -334,6 +345,11 @@ func (l *Linker) unlinkUnlocked(ctx context.Context, sandboxID string) (UnlinkRe
 		return UnlinkResult{}, joinLinkRollbackError(err, op.rollback(ctx))
 	}
 
+	if l.ReconcileRelay != nil {
+		if err := l.ReconcileRelay(ctx, sandboxRecord); err != nil {
+			return UnlinkResult{}, fmt.Errorf("VM unlinked but relay cleanup failed: %w", err)
+		}
+	}
 	return UnlinkResult{
 		Sandbox:    sandboxRecord,
 		PreviousVM: previousVM,

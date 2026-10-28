@@ -10,7 +10,8 @@ import (
 	"strings"
 
 	"github.com/NVIDIA/NemoCUA/internal/localmcp"
-	"github.com/NVIDIA/NemoCUA/internal/mcphost"
+	"github.com/NVIDIA/NemoCUA/internal/relay"
+	"github.com/NVIDIA/NemoCUA/internal/vmrelay"
 )
 
 type Client struct {
@@ -21,9 +22,9 @@ type Client struct {
 	Control func(context.Context, string, map[string]any) (map[string]any, error)
 }
 
-type Error = mcphost.Error
+type Error = relay.Error
 
-func New(registry string) (*Client, error) {
+func New(registry string, linked ...bool) (*Client, error) {
 	registered, err := localmcp.LoadRegistry(registry)
 	if err != nil {
 		return nil, err
@@ -34,7 +35,7 @@ func New(registry string) (*Client, error) {
 			servers[name] = server
 		}
 	}
-	if len(servers) == 0 {
+	if len(servers) == 0 && (len(linked) == 0 || !linked[0]) {
 		return nil, nil
 	}
 	return &Client{Registry: registry, Servers: servers}, nil
@@ -43,7 +44,7 @@ func New(registry string) (*Client, error) {
 func (c *Client) Run(ctx context.Context, request map[string]any) (map[string]any, error) {
 	control := c.Control
 	if control == nil {
-		control = mcphost.Control
+		control = vmrelay.Control
 	}
 	return control(ctx, c.Registry, request)
 }
@@ -91,6 +92,10 @@ func (c *Client) ProtectedCalls(calls []any) []any {
 			continue
 		}
 		tool, _ := call["tool"].(string)
+		if tool == "transfer_artifact" {
+			result = append(result, call)
+			continue
+		}
 		for name := range c.Servers {
 			if strings.HasPrefix(tool, "mcp_"+name+"_") {
 				result = append(result, call)

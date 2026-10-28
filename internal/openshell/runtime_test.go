@@ -451,6 +451,47 @@ func versionedScript(body string) string {
 	return "#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then echo 'openshell 0.1.4'; exit 0; fi\n" + body + "\n"
 }
 
+func TestDeletionPollingCapturesOutput(t *testing.T) {
+	for _, message := range []string{"sandbox not found", "TLS certificate file not found"} {
+		t.Run(message, func(t *testing.T) { checkDeletionPollingOutput(t, message) })
+	}
+}
+
+func checkDeletionPollingOutput(t *testing.T, message string) {
+	t.Helper()
+	t.Setenv("HOME", t.TempDir())
+	dir := filepath.Join(os.Getenv("HOME"), ".nemocua", "openshell", Version, "darwin-arm64")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	script := versionedScript("echo '" + message + "' >&2; exit 1")
+	if err := os.WriteFile(filepath.Join(dir, "openshell"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	var output bytes.Buffer
+	r := &Runtime{
+		compat: Compatibility{OpenShellVersion: Version},
+		asset:  Asset{Platform: "darwin-arm64"},
+		stdout: &output, stderr: &output,
+	}
+	err := WaitSandboxDeletion(t.Context(), r, Result{Stdout: "deletion accepted; cleanup is pending"}, "one")
+	if message == "sandbox not found" {
+		if err != nil {
+			t.Fatal(err)
+		}
+	} else if err == nil || !strings.Contains(err.Error(), message) {
+		t.Fatalf("unexpected failure lost its diagnostic: %v", err)
+	}
+	if output.Len() != 0 {
+		t.Fatalf("polling leaked output: %q", output.String())
+	}
+	// Quiet polling must not mutate the runtime's normal output writers.
+	_, _ = r.Run(t.Context(), "sandbox", "get", "one")
+	if !strings.Contains(output.String(), message) {
+		t.Fatalf("normal command stopped streaming: %q", output.String())
+	}
+}
+
 func TestSandboxEnvArgsReadsPackageEnvironment(t *testing.T) {
 	dir := t.TempDir()
 	if got := sandboxEnvArgs(dir); len(got) != 0 {

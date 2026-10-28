@@ -17,9 +17,12 @@ import (
 	"time"
 
 	"github.com/NVIDIA/NemoCUA/internal/localmcp"
+	"github.com/NVIDIA/NemoCUA/internal/relay"
 	"github.com/modelcontextprotocol/go-sdk/auth"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
+
+type value = map[string]any
 
 type ConnectOptions struct {
 	Interactive bool
@@ -35,14 +38,14 @@ func serverConfig(registry, name string) (localmcp.RegistryServer, error) {
 	}
 	s, ok := reg.Servers[name]
 	if !ok {
-		return s, failure("server_not_registered")
+		return s, relay.Failure("server_not_registered")
 	}
 	return s, nil
 }
 
 func newTransport(ctx context.Context, registry, name string, s localmcp.RegistryServer, options ConnectOptions) (mcp.Transport, func(), error) {
 	if err := localmcp.ValidateServer(name, s); err != nil || s.Relay != nil {
-		return nil, nil, failure("configuration_error")
+		return nil, nil, relay.Failure("configuration_error")
 	}
 	if s.Command != "" {
 		return commandTransport(ctx, s)
@@ -71,14 +74,14 @@ func newTransport(ctx context.Context, registry, name string, s localmcp.Registr
 	client := &http.Client{Transport: &credentialTransport{base: http.DefaultTransport, endpoint: s.URL, headers: headers, oauth: handler, protocol: protocol}}
 	client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
 		if len(via) >= 10 || !sameOrigin(req.URL.String(), s.URL) {
-			return failure("access_denied")
+			return relay.Failure("access_denied")
 		}
 		return nil
 	}
 	if strings.HasSuffix(s.URL, "/sse") {
-		return &mcp.SSEClientTransport{Endpoint: s.URL, HTTPClient: client, MaxEventSize: MaxFrame}, cleanup, nil
+		return &mcp.SSEClientTransport{Endpoint: s.URL, HTTPClient: client, MaxEventSize: relay.MaxFrame}, cleanup, nil
 	}
-	return &observedHTTPTransport{base: &mcp.StreamableClientTransport{Endpoint: s.URL, HTTPClient: client, MaxEventSize: MaxFrame, MaxRetries: -1}, client: client, endpoint: s.URL, protocol: protocol}, cleanup, nil
+	return &observedHTTPTransport{base: &mcp.StreamableClientTransport{Endpoint: s.URL, HTTPClient: client, MaxEventSize: relay.MaxFrame, MaxRetries: -1}, client: client, endpoint: s.URL, protocol: protocol}, cleanup, nil
 }
 
 func commandTransport(ctx context.Context, s localmcp.RegistryServer) (mcp.Transport, func(), error) {
@@ -99,10 +102,10 @@ func commandTransport(ctx context.Context, s localmcp.RegistryServer) (mcp.Trans
 func environment(name string) (string, error) {
 	v, ok := os.LookupEnv(name)
 	if !ok || v == "" {
-		return "", &Error{Code: "mcp_environment_missing", Variable: name}
+		return "", &relay.Error{Code: "mcp_environment_missing", Variable: name}
 	}
 	if strings.ContainsAny(v, "\r\n\x00") {
-		return "", &Error{Code: "mcp_environment_invalid", Variable: name}
+		return "", &relay.Error{Code: "mcp_environment_invalid", Variable: name}
 	}
 	return v, nil
 }
@@ -123,7 +126,7 @@ type credentialTransport struct {
 
 func (t *credentialTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	if !sameOrigin(req.URL.String(), t.endpoint) {
-		return nil, failure("access_denied")
+		return nil, relay.Failure("access_denied")
 	}
 	request := req.Clone(req.Context())
 	if t.protocol != nil && request.Header.Get("MCP-Protocol-Version") == "" {
@@ -171,7 +174,7 @@ func checkedHTTPResponse(method string, resp *http.Response) (*http.Response, er
 func (t *credentialTransport) authorize(request *http.Request, resp *http.Response) (*http.Response, error) {
 	if request.Body != nil && request.GetBody == nil {
 		_ = resp.Body.Close()
-		return nil, failure("auth_required")
+		return nil, relay.Failure("auth_required")
 	}
 	if err := t.oauth.Authorize(request.Context(), request, resp); err != nil {
 		return nil, safeOAuthError(err)
@@ -180,7 +183,7 @@ func (t *credentialTransport) authorize(request *http.Request, resp *http.Respon
 	if request.GetBody != nil {
 		request.Body, err = request.GetBody()
 		if err != nil {
-			return nil, failure("oauth_failed")
+			return nil, relay.Failure("oauth_failed")
 		}
 	}
 	if err = applyToken(request, t.oauth); err != nil {
@@ -246,24 +249,24 @@ func Check(ctx context.Context, registry, name string, options ConnectOptions) (
 }
 
 func safeOAuthError(err error) error {
-	var e *Error
+	var e *relay.Error
 	if errors.As(err, &e) {
 		return e
 	}
-	return failure("oauth_failed")
+	return relay.Failure("oauth_failed")
 }
 func safeConnectionError(err error) error {
-	var e *Error
+	var e *relay.Error
 	if errors.As(err, &e) {
 		return e
 	}
 	if errors.Is(err, context.DeadlineExceeded) {
-		return failure("timeout")
+		return relay.Failure("timeout")
 	}
-	return failure("connection_failed")
+	return relay.Failure("connection_failed")
 }
 func errorCode(err error) string {
-	var e *Error
+	var e *relay.Error
 	if errors.As(err, &e) {
 		return e.Code
 	}

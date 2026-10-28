@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-package mcphost
+package relay
 
 import (
 	"context"
@@ -18,24 +18,25 @@ import (
 	_ "modernc.org/sqlite" // Pure-Go driver keeps release builds CGO-free.
 )
 
-type ledger struct {
-	db     *sql.DB
-	key    []byte
-	signer ed25519.PrivateKey
+type Ledger struct {
+	Db     *sql.DB
+	Key    []byte
+	Signer ed25519.PrivateKey
+	Hooks  Hooks
 }
-type ledgerTx struct {
-	conn *sql.Conn
-	key  []byte
-	ctx  context.Context
+type LedgerTx struct {
+	Conn *sql.Conn
+	Key  []byte
+	Ctx  context.Context
 }
 
-func openLedger(ctx context.Context, registry string) (*ledger, error) {
-	dir, err := registryDirectory(registry)
+func OpenLedger(ctx context.Context, registry string) (*Ledger, error) {
+	dir, err := RegistryDirectory(registry)
 	if err != nil {
 		return nil, err
 	}
 	dir = filepath.Join(dir, "relay-control")
-	key, err := loadKey(ctx, dir)
+	key, err := LoadKey(ctx, dir)
 	if err != nil {
 		return nil, err
 	}
@@ -49,8 +50,8 @@ func openLedger(ctx context.Context, registry string) (*ledger, error) {
 		return nil, err
 	}
 	db.SetMaxOpenConns(1)
-	s := &ledger{db: db, key: key}
-	_, err = s.transaction(ctx, s.initialize)
+	s := &Ledger{Db: db, Key: key}
+	_, err = s.Transaction(ctx, s.initialize)
 	if err != nil {
 		_ = db.Close()
 		return nil, err
@@ -68,23 +69,23 @@ func ensureLedgerFiles(path string) error {
 		return err
 	}
 	for _, suffix := range []string{"", "-journal", "-wal", "-shm"} {
-		if err := checkPrivate(path+suffix, false); err != nil && !os.IsNotExist(err) {
+		if err := CheckPrivate(path+suffix, false); err != nil && !os.IsNotExist(err) {
 			return err
 		}
 	}
 	return nil
 }
 
-func (s *ledger) initialize(tx *ledgerTx) (value, error) {
+func (s *Ledger) initialize(tx *LedgerTx) (value, error) {
 	for _, statement := range []string{
 		"CREATE TABLE IF NOT EXISTS records(kind TEXT, id TEXT, payload BLOB, PRIMARY KEY(kind,id))",
 		"CREATE TABLE IF NOT EXISTS nonces(scope TEXT, generation TEXT, nonce TEXT, issued REAL, PRIMARY KEY(scope,generation,nonce))",
 	} {
-		if _, err := tx.conn.ExecContext(tx.ctx, statement); err != nil {
+		if _, err := tx.Conn.ExecContext(tx.Ctx, statement); err != nil {
 			return nil, err
 		}
 	}
-	v, err := tx.get("meta", "signing-key")
+	v, err := tx.Get("meta", "signing-key")
 	if err != nil {
 		return nil, err
 	}
@@ -94,20 +95,20 @@ func (s *ledger) initialize(tx *ledgerTx) (value, error) {
 			return nil, err
 		}
 		v = value{"key": base64.StdEncoding.EncodeToString(key.Seed())}
-		if err = tx.put("meta", "signing-key", v); err != nil {
+		if err = tx.Put("meta", "signing-key", v); err != nil {
 			return nil, err
 		}
 	}
-	seed, err := base64.StdEncoding.Strict().DecodeString(text(v["key"]))
+	seed, err := base64.StdEncoding.Strict().DecodeString(Text(v["key"]))
 	if err != nil || len(seed) != 32 {
-		return nil, failure("relay_store_corrupt")
+		return nil, Failure("relay_store_corrupt")
 	}
-	s.signer = ed25519.NewKeyFromSeed(seed)
+	s.Signer = ed25519.NewKeyFromSeed(seed)
 	return nil, nil
 }
 
-func (s *ledger) transaction(ctx context.Context, fn func(*ledgerTx) (value, error)) (value, error) {
-	conn, err := s.db.Conn(ctx)
+func (s *Ledger) Transaction(ctx context.Context, fn func(*LedgerTx) (value, error)) (value, error) {
+	conn, err := s.Db.Conn(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -116,7 +117,7 @@ func (s *ledger) transaction(ctx context.Context, fn func(*ledgerTx) (value, err
 		return nil, err
 	}
 	defer func() { _, _ = conn.ExecContext(context.Background(), "ROLLBACK") }() // No-op after a successful commit.
-	v, err := fn(&ledgerTx{conn: conn, key: s.key, ctx: ctx})
+	v, err := fn(&LedgerTx{Conn: conn, Key: s.Key, Ctx: ctx})
 	if err != nil {
 		return nil, err
 	}
@@ -124,9 +125,9 @@ func (s *ledger) transaction(ctx context.Context, fn func(*ledgerTx) (value, err
 	return v, err
 }
 
-func (t *ledgerTx) get(kind, id string) (value, error) {
+func (t *LedgerTx) Get(kind, id string) (value, error) {
 	var encrypted []byte
-	err := t.conn.QueryRowContext(t.ctx, "SELECT payload FROM records WHERE kind=? AND id=?", kind, id).Scan(&encrypted)
+	err := t.Conn.QueryRowContext(t.Ctx, "SELECT payload FROM records WHERE kind=? AND id=?", kind, id).Scan(&encrypted)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -135,36 +136,36 @@ func (t *ledgerTx) get(kind, id string) (value, error) {
 	}
 	return t.unpack(kind, id, encrypted)
 }
-func (t *ledgerTx) unpack(kind, id string, encrypted []byte) (value, error) {
-	plain, err := unseal(t.key, encrypted)
+func (t *LedgerTx) unpack(kind, id string, encrypted []byte) (value, error) {
+	plain, err := Unseal(t.Key, encrypted)
 	if err != nil {
 		return nil, err
 	}
-	v, err := decode(plain)
-	record := object(v)
-	if err != nil || record["kind"] != kind || record["id"] != id || object(record["value"]) == nil {
-		return nil, failure("relay_store_corrupt")
+	v, err := Decode(plain)
+	record := Object(v)
+	if err != nil || record["kind"] != kind || record["id"] != id || Object(record["value"]) == nil {
+		return nil, Failure("relay_store_corrupt")
 	}
-	return object(record["value"]), nil
+	return Object(record["value"]), nil
 }
-func (t *ledgerTx) put(kind, id string, v value) error {
-	b, err := canonical(value{"kind": kind, "id": id, "value": v})
+func (t *LedgerTx) Put(kind, id string, v value) error {
+	b, err := Canonical(value{"kind": kind, "id": id, "value": v})
 	if err != nil {
 		return err
 	}
-	b, err = seal(t.key, b)
+	b, err = Seal(t.Key, b)
 	if err != nil {
 		return err
 	}
-	_, err = t.conn.ExecContext(t.ctx, "INSERT OR REPLACE INTO records VALUES(?,?,?)", kind, id, b)
+	_, err = t.Conn.ExecContext(t.Ctx, "INSERT OR REPLACE INTO records VALUES(?,?,?)", kind, id, b)
 	return err
 }
-func (t *ledgerTx) remove(kind, id string) error {
-	_, err := t.conn.ExecContext(t.ctx, "DELETE FROM records WHERE kind=? AND id=?", kind, id)
+func (t *LedgerTx) Remove(kind, id string) error {
+	_, err := t.Conn.ExecContext(t.Ctx, "DELETE FROM records WHERE kind=? AND id=?", kind, id)
 	return err
 }
-func (t *ledgerTx) rows(kind string) (map[string]value, error) {
-	rows, err := t.conn.QueryContext(t.ctx, "SELECT id,payload FROM records WHERE kind=?", kind)
+func (t *LedgerTx) Rows(kind string) (map[string]value, error) {
+	rows, err := t.Conn.QueryContext(t.Ctx, "SELECT id,payload FROM records WHERE kind=?", kind)
 	if err != nil {
 		return nil, err
 	}
@@ -184,24 +185,24 @@ func (t *ledgerTx) rows(kind string) (map[string]value, error) {
 	}
 	return result, rows.Err()
 }
-func now() float64 { return float64(time.Now().UnixNano()) / 1e9 }
-func activeScope(t *ledgerTx, id string, bound bool) (value, error) {
-	scope, err := t.get("scope", id)
+func Now() float64 { return float64(time.Now().UnixNano()) / 1e9 }
+func ActiveScope(t *LedgerTx, id string, bound bool) (value, error) {
+	scope, err := t.Get("scope", id)
 	if err != nil {
 		return nil, err
 	}
-	if scope == nil || scope["revoked"] == true || number(scope["expires"]) < now() {
-		return nil, failure("relay_access_denied")
+	if scope == nil || scope["revoked"] == true || Number(scope["expires"]) < Now() {
+		return nil, Failure("relay_access_denied")
 	}
-	relay, err := t.get("relay", text(scope["target"]))
+	relay, err := t.Get("relay", Text(scope["target"]))
 	if err != nil {
 		return nil, err
 	}
-	if relay == nil || number(relay["expires"]) < now() || relay["epoch"] != scope["epoch"] {
-		return nil, failure("relay_unavailable")
+	if relay == nil || Number(relay["expires"]) < Now() || relay["epoch"] != scope["epoch"] {
+		return nil, Failure("relay_unavailable")
 	}
-	if bound && object(scope["identity"]) == nil {
-		return nil, failure("relay_not_bound")
+	if bound && Object(scope["identity"]) == nil {
+		return nil, Failure("relay_not_bound")
 	}
 	return scope, nil
 }

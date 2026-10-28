@@ -3,7 +3,7 @@
 
 //go:build windows
 
-package mcphost
+package relay
 
 import (
 	"os"
@@ -39,7 +39,7 @@ func privatePathOwner(path string) error {
 		return err
 	}
 	if !owner.Equals(sid) {
-		return failure("relay_configuration_error")
+		return Failure("relay_configuration_error")
 	}
 	return nil
 }
@@ -75,7 +75,7 @@ func dpapi(data []byte, decrypt bool) ([]byte, error) {
 		err = windows.CryptProtectData(&in, nil, nil, 0, nil, windows.CRYPTPROTECT_UI_FORBIDDEN, &out)
 	}
 	if err != nil {
-		return nil, failure("relay_configuration_error")
+		return nil, Failure("relay_configuration_error")
 	}
 	defer windows.LocalFree(windows.Handle(uintptr(unsafe.Pointer(out.Data))))
 	result := append([]byte(nil), unsafe.Slice(out.Data, int(out.Size))...)

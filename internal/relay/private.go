@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-package mcphost
+package relay
 
 import (
 	"context"
@@ -21,8 +21,8 @@ import (
 	"github.com/gofrs/flock"
 )
 
-func privateDir(path string) error {
-	if err := rejectLinks(path); err != nil {
+func PrivateDir(path string) error {
+	if err := RejectLinks(path); err != nil {
 		return err
 	}
 	if err := os.MkdirAll(path, 0o700); err != nil {
@@ -31,17 +31,17 @@ func privateDir(path string) error {
 	if err := restrictDirectory(path); err != nil {
 		return err
 	}
-	return checkPrivate(path, true)
+	return CheckPrivate(path, true)
 }
 
-func rejectLinks(path string) error {
+func RejectLinks(path string) error {
 	for p := path; ; p = filepath.Dir(p) {
 		info, err := os.Lstat(p)
 		if err != nil && !os.IsNotExist(err) {
-			return failure("relay_configuration_error")
+			return Failure("relay_configuration_error")
 		}
 		if err == nil && linkedFile(info) {
-			return failure("relay_configuration_error")
+			return Failure("relay_configuration_error")
 		}
 		if filepath.Dir(p) == p {
 			return nil
@@ -49,19 +49,19 @@ func rejectLinks(path string) error {
 	}
 }
 
-func checkPrivate(path string, directory bool) error {
+func CheckPrivate(path string, directory bool) error {
 	i, err := os.Lstat(path)
 	if err != nil {
 		return err
 	}
 	if linkedFile(i) || i.IsDir() != directory || (!directory && !i.Mode().IsRegular()) || !ownedPrivate(i) {
-		return failure("relay_configuration_error")
+		return Failure("relay_configuration_error")
 	}
 	return privatePathOwner(path)
 }
 
-func readPrivate(path string) ([]byte, error) {
-	if err := checkPrivate(path, false); err != nil {
+func ReadPrivate(path string) ([]byte, error) {
+	if err := CheckPrivate(path, false); err != nil {
 		return nil, err
 	}
 	f, err := os.Open(path)
@@ -75,17 +75,17 @@ func readPrivate(path string) ([]byte, error) {
 	}
 	after, err := f.Stat()
 	if err != nil || !os.SameFile(before, after) {
-		return nil, failure("relay_configuration_error")
+		return nil, Failure("relay_configuration_error")
 	}
 	if after.Size() > 64*1024*1024 {
-		return nil, failure("relay_frame_too_large")
+		return nil, Failure("relay_frame_too_large")
 	}
 	return io.ReadAll(f)
 }
 
-func atomicPrivate(path string, data []byte) error {
+func AtomicPrivate(path string, data []byte) error {
 	if _, err := os.Lstat(path); err == nil {
-		if err := checkPrivate(path, false); err != nil {
+		if err := CheckPrivate(path, false); err != nil {
 			return err
 		}
 	} else if !os.IsNotExist(err) {
@@ -109,13 +109,13 @@ func atomicPrivate(path string, data []byte) error {
 	return os.Rename(f.Name(), path)
 }
 
-func loadKey(parent context.Context, directory string) ([]byte, error) {
-	if err := privateDir(directory); err != nil {
+func LoadKey(parent context.Context, directory string) ([]byte, error) {
+	if err := PrivateDir(directory); err != nil {
 		return nil, err
 	}
 	lockPath := filepath.Join(directory, ".key.lock")
 	if _, err := os.Lstat(lockPath); err == nil {
-		if err := checkPrivate(lockPath, false); err != nil {
+		if err := CheckPrivate(lockPath, false); err != nil {
 			return nil, err
 		}
 	}
@@ -124,7 +124,7 @@ func loadKey(parent context.Context, directory string) ([]byte, error) {
 	defer cancel()
 	locked, err := lock.TryLockContext(ctx, 50*time.Millisecond)
 	if err != nil || !locked {
-		return nil, failure("relay_busy")
+		return nil, Failure("relay_busy")
 	}
 	defer func() { _ = lock.Unlock() }()
 	data, err := loadKeyData(directory)
@@ -137,14 +137,14 @@ func loadKey(parent context.Context, directory string) ([]byte, error) {
 	}
 	key, err := base64.URLEncoding.Strict().DecodeString(string(data))
 	if err != nil || len(key) != 32 {
-		return nil, failure("relay_store_corrupt")
+		return nil, Failure("relay_store_corrupt")
 	}
 	return key, nil
 }
 
 func loadKeyData(directory string) ([]byte, error) {
 	path := filepath.Join(directory, "key")
-	data, err := readPrivate(path)
+	data, err := ReadPrivate(path)
 	if os.IsNotExist(err) {
 		key := make([]byte, 32)
 		if _, err = rand.Read(key); err != nil {
@@ -154,7 +154,7 @@ func loadKeyData(directory string) ([]byte, error) {
 		if err != nil {
 			return nil, err
 		}
-		if err = atomicPrivate(path, data); err != nil {
+		if err = AtomicPrivate(path, data); err != nil {
 			return nil, err
 		}
 	} else if err != nil {
@@ -164,7 +164,7 @@ func loadKeyData(directory string) ([]byte, error) {
 }
 
 // Fernet is retained for compatibility with encrypted Python host ledgers.
-func seal(key, data []byte) ([]byte, error) {
+func Seal(key, data []byte) ([]byte, error) {
 	block, err := aes.NewCipher(key[16:])
 	if err != nil {
 		return nil, err
@@ -187,16 +187,16 @@ func seal(key, data []byte) ([]byte, error) {
 	return []byte(base64.URLEncoding.EncodeToString(token)), nil
 }
 
-func unseal(key, encoded []byte) ([]byte, error) {
+func Unseal(key, encoded []byte) ([]byte, error) {
 	token, err := base64.URLEncoding.Strict().DecodeString(string(encoded))
 	if err != nil || len(token) < 73 || token[0] != 0x80 || (len(token)-57)%16 != 0 {
-		return nil, failure("relay_store_corrupt")
+		return nil, Failure("relay_store_corrupt")
 	}
 	n := len(token) - 32
 	mac := hmac.New(sha256.New, key[:16])
 	mac.Write(token[:n])
 	if !hmac.Equal(token[n:], mac.Sum(nil)) {
-		return nil, failure("relay_store_corrupt")
+		return nil, Failure("relay_store_corrupt")
 	}
 	block, err := aes.NewCipher(key[16:])
 	if err != nil {
@@ -206,17 +206,17 @@ func unseal(key, encoded []byte) ([]byte, error) {
 	cipher.NewCBCDecrypter(block, token[9:25]).CryptBlocks(plain, token[25:n])
 	padding := int(plain[len(plain)-1])
 	if padding < 1 || padding > 16 {
-		return nil, failure("relay_store_corrupt")
+		return nil, Failure("relay_store_corrupt")
 	}
 	for _, b := range plain[len(plain)-padding:] {
 		if int(b) != padding {
-			return nil, failure("relay_store_corrupt")
+			return nil, Failure("relay_store_corrupt")
 		}
 	}
 	return plain[:len(plain)-padding], nil
 }
 
-func registryDirectory(registry string) (string, error) {
+func RegistryDirectory(registry string) (string, error) {
 	if registry == "" {
 		return "", errors.New("MCP requires an explicit registry")
 	}
@@ -224,5 +224,5 @@ func registryDirectory(registry string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return p, rejectLinks(p)
+	return p, RejectLinks(p)
 }

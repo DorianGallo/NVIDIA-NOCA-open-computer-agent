@@ -60,9 +60,16 @@ func WaitSandboxDeletion(ctx context.Context, rt CommandRunner, result Result, n
 	}
 	ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer cancel()
+	// Absence is the expected terminal result, not a user-facing error.
+	run := rt.Run
+	if quiet, ok := rt.(interface {
+		RunQuiet(context.Context, ...string) (Result, error)
+	}); ok {
+		run = quiet.RunQuiet
+	}
 	for {
 		args := append(append([]string{}, scope...), "sandbox", "get", name, "--output", "json")
-		out, err := rt.Run(ctx, args...)
+		out, err := run(ctx, args...)
 		if err != nil {
 			message := strings.ToLower(out.Stderr + " " + err.Error())
 			if strings.Contains(message, "sandbox not found") || strings.Contains(message, "sandbox was not found") ||

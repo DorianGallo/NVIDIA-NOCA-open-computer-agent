@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/NVIDIA/NemoCUA/internal/localmcp"
+	"github.com/NVIDIA/NemoCUA/internal/relay"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -41,12 +42,12 @@ func TestRelayDiscoveryHTTPRejectionAllowsLegacyHandshake(t *testing.T) {
 			reply := peer.read(t, "rpc")
 			assertDiscoveryRejection(t, reply, status)
 			peer.message(t, "rpc", value{"op": "rpc", "message": value{"jsonrpc": "2.0", "id": 2, "method": "initialize", "params": value{"protocolVersion": "2025-11-25", "capabilities": value{}, "clientInfo": value{"name": "sandbox", "version": "1"}}}})
-			if reply = peer.read(t, "rpc"); object(object(reply["message"])["result"]) == nil {
+			if reply = peer.read(t, "rpc"); relay.Object(relay.Object(reply["message"])["result"]) == nil {
 				t.Fatalf("fallback initialize: %v", reply)
 			}
 			peer.message(t, "rpc", value{"op": "rpc", "message": value{"jsonrpc": "2.0", "method": "notifications/initialized"}})
 			peer.message(t, "rpc", value{"op": "rpc", "message": value{"jsonrpc": "2.0", "id": 3, "method": "tools/list", "params": value{}}})
-			if reply = peer.read(t, "rpc"); len(array(object(object(reply["message"])["result"])["tools"])) != 1 {
+			if reply = peer.read(t, "rpc"); len(relay.Array(relay.Object(relay.Object(reply["message"])["result"])["tools"])) != 1 {
 				t.Fatalf("fallback tools/list: %v", reply)
 			}
 			if probes.Load() != 1 || calls.Load() != 0 {
@@ -58,12 +59,12 @@ func TestRelayDiscoveryHTTPRejectionAllowsLegacyHandshake(t *testing.T) {
 
 func assertDiscoveryRejection(t *testing.T, reply value, status int) {
 	t.Helper()
-	message := object(reply["message"])
+	message := relay.Object(reply["message"])
 	wantCode := -32601
 	if status == 400 {
 		wantCode = -32600
 	}
-	if reply["op"] != "rpc" || message["id"] != "probe" || number(object(message["error"])["code"]) != float64(wantCode) || strings.Contains(fmt.Sprint(reply), "PRIVATE") {
+	if reply["op"] != "rpc" || message["id"] != "probe" || relay.Number(relay.Object(message["error"])["code"]) != float64(wantCode) || strings.Contains(fmt.Sprint(reply), "PRIVATE") {
 		t.Fatalf("unsafe or fatal discovery response: %v", reply)
 	}
 }
@@ -85,7 +86,7 @@ func requestMethod(t *testing.T, r *http.Request) string {
 		t.Error(err)
 		return ""
 	}
-	return text(message["method"])
+	return relay.Text(message["method"])
 }
 
 func rejectingDiscoveryServer(t *testing.T, upstream http.Handler, status int, probes *atomic.Int32) *httptest.Server {
@@ -151,42 +152,42 @@ func TestModernRelayTaskConsentExecutesWithoutPerCallApproval(t *testing.T) {
 	}))
 	defer endpoint.Close()
 	f := setupHostServer(t, localmcp.RegistryServer{URL: endpoint.URL, ExecutionHost: "host"})
-	f.transaction(t, func(tx *ledgerTx) (value, error) {
-		scope, err := tx.get("scope", f.scopeID)
+	f.transaction(t, func(tx *relay.LedgerTx) (value, error) {
+		scope, err := tx.Get("scope", f.scopeID)
 		if err != nil {
 			return nil, err
 		}
 		scope["approve_tools"] = true
-		return nil, tx.put("scope", f.scopeID, scope)
+		return nil, tx.Put("scope", f.scopeID, scope)
 	})
 	peer := newSandboxPeer(t, f)
 	peer.open(t, "rpc", "math")
 	peer.message(t, "rpc", value{"op": "rpc", "message": discoveryMessage()})
-	if reply := peer.read(t, "rpc"); object(object(reply["message"])["result"]) == nil {
+	if reply := peer.read(t, "rpc"); relay.Object(relay.Object(reply["message"])["result"]) == nil {
 		t.Fatalf("modern discover failed: %v", reply)
 	}
-	meta := object(object(discoveryMessage()["params"])["_meta"])
+	meta := relay.Object(relay.Object(discoveryMessage()["params"])["_meta"])
 	peer.message(t, "rpc", value{"op": "rpc", "message": value{"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": value{"_meta": meta}}})
-	if reply := peer.read(t, "rpc"); object(object(reply["message"])["result"]) == nil {
+	if reply := peer.read(t, "rpc"); relay.Object(relay.Object(reply["message"])["result"]) == nil {
 		t.Fatalf("modern list failed: %v", reply)
 	}
 	for _, id := range []int{3, 4} {
 		message := callMessage(value{"a": 42})
 		message["id"] = id
-		metadata := copyValue(meta)
+		metadata := relay.CopyValue(meta)
 		metadata["nemocua.relay"] = value{"call_id": "logical-call"}
-		object(message["params"])["_meta"] = metadata
+		relay.Object(message["params"])["_meta"] = metadata
 		peer.message(t, "rpc", value{"op": "rpc", "message": message})
-		if reply := peer.read(t, "rpc"); object(object(reply["message"])["result"]) == nil {
+		if reply := peer.read(t, "rpc"); relay.Object(relay.Object(reply["message"])["result"]) == nil {
 			t.Fatalf("automatic call failed: %v", reply)
 		}
 	}
 	if calls.Load() != 1 || initializes.Load() != 0 {
 		t.Fatalf("calls=%d legacy initializes=%d", calls.Load(), initializes.Load())
 	}
-	audit := f.transaction(t, func(tx *ledgerTx) (value, error) { return audit(tx, "sandbox", "task") })
-	records := array(audit["calls"])
-	if len(records) != 1 || object(records[0])["state"] != "completed" || object(records[0])["authorization"] != "task" {
+	audit := f.transaction(t, func(tx *relay.LedgerTx) (value, error) { return relay.Audit(tx, "sandbox", "task") })
+	records := relay.Array(audit["calls"])
+	if len(records) != 1 || relay.Object(records[0])["state"] != "completed" || relay.Object(records[0])["authorization"] != "task" {
 		t.Fatalf("missing task-consent audit: %v", records)
 	}
 }

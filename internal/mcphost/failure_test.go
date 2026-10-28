@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/NVIDIA/NemoCUA/internal/localmcp"
+	"github.com/NVIDIA/NemoCUA/internal/relay"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -126,10 +127,10 @@ func TestRevokedScopeAndExpiredOrDeniedApprovalCannotDispatch(t *testing.T) {
 		t.Run(mode, func(t *testing.T) {
 			f := setupHost(t)
 			call := prepareApprovedCall(t, f)
-			f.transaction(t, func(tx *ledgerTx) (value, error) {
+			f.transaction(t, func(tx *relay.LedgerTx) (value, error) {
 				return nil, invalidateApproval(tx, f, mode)
 			})
-			_, err := f.ledger.transaction(t.Context(), func(tx *ledgerTx) (value, error) {
+			_, err := f.ledger.Transaction(t.Context(), func(tx *relay.LedgerTx) (value, error) {
 				_, err := authorize(tx, f.scopeID, f.scope, "math", callMessage(call["args"]))
 				return nil, err
 			})
@@ -140,12 +141,12 @@ func TestRevokedScopeAndExpiredOrDeniedApprovalCannotDispatch(t *testing.T) {
 	}
 }
 
-func invalidateApproval(tx *ledgerTx, f hostFixture, mode string) error {
-	kind, key := "call", digest([]any{"sandbox", "task", "logical-call"})
+func invalidateApproval(tx *relay.LedgerTx, f hostFixture, mode string) error {
+	kind, key := "call", relay.Digest([]any{"sandbox", "task", "logical-call"})
 	if mode == "scope_revoked" {
 		kind, key = "scope", f.scopeID
 	}
-	record, err := tx.get(kind, key)
+	record, err := tx.Get(kind, key)
 	if err != nil {
 		return err
 	}
@@ -153,20 +154,20 @@ func invalidateApproval(tx *ledgerTx, f hostFixture, mode string) error {
 	case "scope_revoked":
 		record["revoked"] = true
 	case "approval_expired":
-		record["expires"] = now() - 1
+		record["expires"] = relay.Now() - 1
 	case "approval_denied":
 		record["state"] = "denied"
 	}
-	return tx.put(kind, key, record)
+	return tx.Put(kind, key, record)
 }
 
 func TestRegistrationAndCatalogChangesInvalidateApproval(t *testing.T) {
 	f := setupHost(t)
 	call := prepareApprovedCall(t, f)
-	f.transaction(t, func(tx *ledgerTx) (value, error) {
+	f.transaction(t, func(tx *relay.LedgerTx) (value, error) {
 		return nil, catalog(tx, f.scope, "math", []any{value{"name": "add", "inputSchema": value{"type": "object"}}}, nil)
 	})
-	_, err := f.ledger.transaction(t.Context(), func(tx *ledgerTx) (value, error) {
+	_, err := f.ledger.Transaction(t.Context(), func(tx *relay.LedgerTx) (value, error) {
 		_, err := authorize(tx, f.scopeID, f.scope, "math", callMessage(call["args"]))
 		return nil, err
 	})
@@ -195,30 +196,30 @@ func TestLinkedLedgerAndOversizedFramesAreRejected(t *testing.T) {
 		t.Fatal("accepted linked ledger")
 	}
 	var out bytes.Buffer
-	w := &frameWriter{writer: &out}
-	if err := w.send(value{"payload": strings.Repeat("x", MaxFrame)}); errorCode(err) != "mcp_relay_frame_too_large" || out.Len() != 0 {
+	w := &relay.FrameWriter{Writer: &out}
+	if err := w.Send(value{"payload": strings.Repeat("x", relay.MaxFrame)}); errorCode(err) != "mcp_relay_frame_too_large" || out.Len() != 0 {
 		t.Fatal("oversized frame reached the wire")
 	}
 }
 
 func TestBindIdentityWithJSONNumbersMatchesListenerPeer(t *testing.T) {
 	f := setupHost(t)
-	identity := copyValue(object(f.scope["identity"]))
+	identity := relay.CopyValue(relay.Object(f.scope["identity"]))
 	identity["pid"], identity["uid"] = json.Number("123"), json.Number("10002")
-	if _, err := Control(t.Context(), f.registry, value{"op": "bind", "identity": identity}); err != nil {
+	if _, err := relay.Control(t.Context(), f.registry, value{"op": "bind", "identity": identity}, Hooks()); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := f.ledger.authenticate(t.Context(), f.proof(t, value{"op": "open"}), value{"pid": json.Number("123"), "uid": json.Number("10002")}); err != nil {
+	if _, _, err := f.ledger.Authenticate(t.Context(), f.proof(t, value{"op": "open"}), value{"pid": json.Number("123"), "uid": json.Number("10002")}); err != nil {
 		t.Fatalf("native runtime binding rejected listener peer: %v", err)
 	}
 }
 
 func TestNativeScopeHonorsGoServerSelection(t *testing.T) {
 	f := setupHost(t)
-	_, err := Control(t.Context(), f.registry, value{
+	_, err := relay.Control(t.Context(), f.registry, value{
 		"op": "scope", "target": "sandbox", "task": "discovery", "kind": "discovery",
 		"servers": []string{"unregistered"},
-	})
+	}, Hooks())
 	if errorCode(err) != "mcp_relay_scope_changed" {
 		t.Fatalf("native server selection was ignored: %v", err)
 	}

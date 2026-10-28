@@ -6,6 +6,7 @@ package cmd
 import (
 	"context"
 	"github.com/NVIDIA/NemoCUA/internal/mcphost"
+	"github.com/NVIDIA/NemoCUA/internal/relay"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -68,7 +69,7 @@ func TestMCPAuthFailuresExposeOnlySafeCode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	stubMCPLogin(t, false, &mcphost.Error{Code: "mcp_oauth_client_id_required"})
+	stubMCPLogin(t, false, &relay.Error{Code: "mcp_oauth_client_id_required"})
 	_, err = runMCPTestCommand(t, newMCPLoginCommand(), registry, "documents")
 	if err == nil || !strings.Contains(err.Error(), "mcp_oauth_client_id_required") {
 		t.Fatalf("error=%v", err)

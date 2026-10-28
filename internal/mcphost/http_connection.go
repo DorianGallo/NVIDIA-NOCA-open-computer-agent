@@ -15,6 +15,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/NVIDIA/NemoCUA/internal/relay"
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -110,11 +111,11 @@ func (c *observedHTTPConnection) observe(message jsonrpc.Message) {
 	if !initialize.IsValid() || response.ID != initialize {
 		return
 	}
-	v, err := decode(response.Result)
+	v, err := relay.Decode(response.Result)
 	if err != nil {
 		return
 	}
-	version := text(object(v)["protocolVersion"])
+	version := relay.Text(relay.Object(v)["protocolVersion"])
 	if version == "" {
 		return
 	}
@@ -137,7 +138,7 @@ func (c *observedHTTPConnection) notifications(version string) {
 			return
 		}
 		var response *httpResponseError
-		var protocol *Error
+		var protocol *relay.Error
 		if errors.As(err, &response) {
 			if response.status < 500 && response.status != 429 {
 				c.emit(nil, safeConnectionError(err))
@@ -164,7 +165,7 @@ var errNotificationsUnsupported = errors.New("notification stream unavailable")
 func (c *observedHTTPConnection) notificationStream(version string, lastID *string, retry *time.Duration) error {
 	req, err := http.NewRequestWithContext(c.ctx, http.MethodGet, c.transport.endpoint, nil)
 	if err != nil {
-		return failure("connection_failed")
+		return relay.Failure("connection_failed")
 	}
 	req.Header.Set("Accept", "text/event-stream")
 	req.Header.Set("MCP-Protocol-Version", version)
@@ -191,7 +192,7 @@ func (c *observedHTTPConnection) notificationStream(version string, lastID *stri
 	return readNotificationEvents(response.Body, lastID, retry, func(b []byte) error {
 		message, err := jsonrpc.DecodeMessage(b)
 		if err != nil {
-			return failure("connection_failed")
+			return relay.Failure("connection_failed")
 		}
 		if !c.emit(message, nil) {
 			return c.ctx.Err()
@@ -202,7 +203,7 @@ func (c *observedHTTPConnection) notificationStream(version string, lastID *stri
 
 func readNotificationEvents(input io.Reader, lastID *string, retry *time.Duration, emit func([]byte) error) error {
 	scanner := bufio.NewScanner(input)
-	scanner.Buffer(make([]byte, 4096), MaxFrame)
+	scanner.Buffer(make([]byte, 4096), relay.MaxFrame)
 	event := notificationEvent{id: *lastID}
 	for scanner.Scan() {
 		line := scanner.Text()
@@ -220,7 +221,7 @@ func readNotificationEvents(input io.Reader, lastID *string, retry *time.Duratio
 	}
 	// An incomplete final event is discarded; its ID must not be acknowledged.
 	if errors.Is(scanner.Err(), bufio.ErrTooLong) {
-		return failure("relay_frame_too_large")
+		return relay.Failure("relay_frame_too_large")
 	}
 	return scanner.Err()
 }
@@ -255,8 +256,8 @@ func (e *notificationEvent) field(line string, retry *time.Duration) error {
 	case "data":
 		e.data = append(e.data, value...)
 		e.data = append(e.data, '\n')
-		if len(e.data) > MaxFrame {
-			return failure("relay_frame_too_large")
+		if len(e.data) > relay.MaxFrame {
+			return relay.Failure("relay_frame_too_large")
 		}
 	}
 	return nil
@@ -274,12 +275,12 @@ func updateNotificationRetry(value string, retry *time.Duration) {
 func httpFailure(status int) error {
 	switch status {
 	case 401:
-		return failure("auth_required")
+		return relay.Failure("auth_required")
 	case 403:
-		return failure("access_denied")
+		return relay.Failure("access_denied")
 	case 404:
-		return failure("endpoint_not_found")
+		return relay.Failure("endpoint_not_found")
 	default:
-		return failure("http_error")
+		return relay.Failure("http_error")
 	}
 }

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/NVIDIA/NemoCUA/internal/relay"
 	"github.com/modelcontextprotocol/go-sdk/auth"
 	"github.com/modelcontextprotocol/go-sdk/oauthex"
 )
@@ -37,7 +38,7 @@ func (h resourceOAuth) Authorize(ctx context.Context, req *http.Request, resp *h
 func declaredResource(ctx context.Context, endpoint *url.URL, headers []string) (*url.URL, error) {
 	challenges, err := oauthex.ParseWWWAuthenticate(headers)
 	if err != nil {
-		return nil, failure("oauth_failed")
+		return nil, relay.Failure("oauth_failed")
 	}
 	candidates := []string{}
 	for _, challenge := range challenges {
@@ -55,7 +56,7 @@ func declaredResource(ctx context.Context, endpoint *url.URL, headers []string) 
 	candidates = append(candidates, path.String())
 	client := &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(req *http.Request, via []*http.Request) error {
 		if len(via) > 5 || !safeOAuthURL(req.URL) || req.URL.User != nil {
-			return failure("oauth_failed")
+			return relay.Failure("oauth_failed")
 		}
 		return nil
 	}}
@@ -73,34 +74,34 @@ func declaredResource(ctx context.Context, endpoint *url.URL, headers []string) 
 func fetchDeclaredResource(ctx context.Context, client *http.Client, endpoint *url.URL, candidate string) (*url.URL, bool, error) {
 	u, err := url.Parse(candidate)
 	if err != nil || !safeOAuthURL(u) || u.User != nil || u.Fragment != "" {
-		return nil, false, failure("oauth_failed")
+		return nil, false, relay.Failure("oauth_failed")
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, candidate, nil)
 	if err != nil {
-		return nil, false, failure("oauth_failed")
+		return nil, false, relay.Failure("oauth_failed")
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, false, failure("oauth_failed")
+		return nil, false, relay.Failure("oauth_failed")
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode == 404 || resp.StatusCode == 405 {
 		return nil, false, nil
 	}
 	if resp.StatusCode != 200 {
-		return nil, false, failure("oauth_failed")
+		return nil, false, relay.Failure("oauth_failed")
 	}
 	b, err := io.ReadAll(io.LimitReader(resp.Body, (1<<20)+1))
 	if err != nil || len(b) > 1<<20 {
-		return nil, false, failure("oauth_failed")
+		return nil, false, relay.Failure("oauth_failed")
 	}
-	v, err := decode(b)
+	v, err := relay.Decode(b)
 	if err != nil {
-		return nil, false, failure("oauth_failed")
+		return nil, false, relay.Failure("oauth_failed")
 	}
-	resource, err := url.Parse(text(object(v)["resource"]))
+	resource, err := url.Parse(relay.Text(relay.Object(v)["resource"]))
 	if err != nil || !resourceContains(resource, endpoint) {
-		return nil, false, failure("oauth_failed")
+		return nil, false, relay.Failure("oauth_failed")
 	}
 	return resource, true, nil
 }

@@ -73,6 +73,20 @@ func (r *ScopedRuntime) Run(ctx context.Context, args ...string) (openshell.Resu
 	return r.base.Run(ctx, scoped...)
 }
 
+// RunQuiet preserves gateway/workspace binding while capturing polling output.
+func (r *ScopedRuntime) RunQuiet(ctx context.Context, args ...string) (openshell.Result, error) {
+	scoped, err := r.bindArgs(args)
+	if err != nil {
+		return openshell.Result{}, err
+	}
+	if quiet, ok := r.base.(interface {
+		RunQuiet(context.Context, ...string) (openshell.Result, error)
+	}); ok {
+		return quiet.RunQuiet(ctx, scoped...)
+	}
+	return r.base.Run(ctx, scoped...)
+}
+
 func (r *ScopedRuntime) bindArgs(args []string) ([]string, error) {
 	scope, remaining, err := parseCommandScope(args)
 	if err != nil {
@@ -224,6 +238,10 @@ func (r *BoundRuntime) EnsureSandboxBinary(ctx context.Context, architecture str
 
 func (r *BoundRuntime) Run(ctx context.Context, args ...string) (openshell.Result, error) {
 	return r.scoped.Run(ctx, args...)
+}
+
+func (r *BoundRuntime) RunQuiet(ctx context.Context, args ...string) (openshell.Result, error) {
+	return r.scoped.RunQuiet(ctx, args...)
 }
 
 func (r *BoundRuntime) CreateSandboxOwnedWithEnv(ctx context.Context, id, packagePath string, env, labels map[string]string) (openshell.Result, error) {

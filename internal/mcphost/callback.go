@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/NVIDIA/NemoCUA/internal/localmcp"
+	"github.com/NVIDIA/NemoCUA/internal/relay"
 	"github.com/modelcontextprotocol/go-sdk/auth"
 )
 
@@ -56,7 +57,7 @@ func newOAuthCallback(ctx context.Context, options *localmcp.OAuthConfig, connec
 				continue
 			}
 			callback.close()
-			return nil, failure("oauth_callback_failed")
+			return nil, relay.Failure("oauth_callback_failed")
 		}
 		port = listener.Addr().(*net.TCPAddr).Port
 		server := &http.Server{Handler: http.HandlerFunc(callback.handle), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 10 * time.Second, MaxHeaderBytes: 8192}
@@ -64,7 +65,7 @@ func newOAuthCallback(ctx context.Context, options *localmcp.OAuthConfig, connec
 		go func() { _ = server.Serve(listener) }()
 	}
 	if len(callback.servers) == 0 {
-		return nil, failure("oauth_callback_failed")
+		return nil, relay.Failure("oauth_callback_failed")
 	}
 	callback.url = "http://" + net.JoinHostPort(host, strconv.Itoa(port)) + "/callback"
 	return callback, nil
@@ -79,11 +80,11 @@ func (c *oauthCallback) resourceURL() string { c.mu.Lock(); defer c.mu.Unlock();
 func (c *oauthCallback) fetch(ctx context.Context, args *auth.AuthorizationArgs) (*auth.AuthorizationResult, error) {
 	u, err := url.Parse(args.URL)
 	if err != nil || u.User != nil || u.Fragment != "" || strings.ContainsAny(args.URL, "\r\n") || !safeOAuthURL(u) {
-		return nil, failure("oauth_failed")
+		return nil, relay.Failure("oauth_failed")
 	}
 	q := u.Query()
 	if q.Get("state") == "" || q.Get("resource") == "" {
-		return nil, failure("oauth_failed")
+		return nil, relay.Failure("oauth_failed")
 	}
 	c.mu.Lock()
 	c.state, c.resource = q.Get("state"), q.Get("resource")
@@ -102,7 +103,7 @@ func (c *oauthCallback) fetch(ctx context.Context, args *auth.AuthorizationArgs)
 	case result := <-c.results:
 		return result.result, result.err
 	case <-ctx.Done():
-		return nil, failure("oauth_timeout")
+		return nil, relay.Failure("oauth_timeout")
 	}
 }
 
@@ -130,7 +131,7 @@ func (c *oauthCallback) handle(w http.ResponseWriter, r *http.Request) {
 	}
 	result := callbackResult{}
 	if len(q["error"]) == 1 {
-		result.err = failure("oauth_denied")
+		result.err = relay.Failure("oauth_denied")
 	} else if len(q["code"]) == 1 && q.Get("code") != "" && len(q["iss"]) <= 1 {
 		result.result = &auth.AuthorizationResult{Code: q.Get("code"), State: q.Get("state"), Iss: q.Get("iss")}
 	} else {

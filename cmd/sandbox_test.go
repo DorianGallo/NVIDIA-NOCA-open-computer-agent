@@ -257,6 +257,10 @@ func TestSandboxMCPSyncCommandIsNestedAndValidatesArguments(t *testing.T) {
 }
 
 func TestSandboxMCPSyncCallsTargetAndPrintsSuccess(t *testing.T) {
+	oldRestart := restartSyncedRelay
+	t.Cleanup(func() { restartSyncedRelay = oldRestart })
+	var restarted string
+	restartSyncedRelay = func(_ context.Context, target string) error { restarted = target; return nil }
 	oldFactory := newSandboxLocalMCPSyncer
 	t.Cleanup(func() { newSandboxLocalMCPSyncer = oldFactory })
 	fake := &fakeSandboxLocalMCPSyncer{}
@@ -273,6 +277,9 @@ func TestSandboxMCPSyncCallsTargetAndPrintsSuccess(t *testing.T) {
 	}
 	if fake.target != "sbx_sync" {
 		t.Fatalf("SyncLocalMCP() target = %q, want sbx_sync", fake.target)
+	}
+	if restarted != "sbx_sync" {
+		t.Fatalf("restarted %q, want only sbx_sync", restarted)
 	}
 	if got, want := stdout.String(), "local MCP policy and discovery synchronized for sbx_sync\n"; got != want {
 		t.Fatalf("stdout = %q, want %q", got, want)
@@ -294,6 +301,12 @@ func TestSandboxMCPSyncReturnsFactoryError(t *testing.T) {
 }
 
 func TestSandboxMCPSyncReturnsSyncErrorWithoutSuccessOutput(t *testing.T) {
+	oldRestart := restartSyncedRelay
+	t.Cleanup(func() { restartSyncedRelay = oldRestart })
+	restartSyncedRelay = func(context.Context, string) error {
+		t.Fatal("failed sync restarted relay")
+		return nil
+	}
 	oldFactory := newSandboxLocalMCPSyncer
 	t.Cleanup(func() { newSandboxLocalMCPSyncer = oldFactory })
 	wantErr := errors.New("sync failed")
@@ -311,6 +324,29 @@ func TestSandboxMCPSyncReturnsSyncErrorWithoutSuccessOutput(t *testing.T) {
 	}
 	if got := stdout.String(); got != "" {
 		t.Fatalf("stdout = %q, want no success output", got)
+	}
+}
+
+func TestSandboxMCPSyncReportsRestartFailure(t *testing.T) {
+	oldFactory, oldRestart := newSandboxLocalMCPSyncer, restartSyncedRelay
+	t.Cleanup(func() { newSandboxLocalMCPSyncer, restartSyncedRelay = oldFactory, oldRestart })
+	fake := &fakeSandboxLocalMCPSyncer{}
+	newSandboxLocalMCPSyncer = func(io.Writer) (sandboxLocalMCPSyncer, error) { return fake, nil }
+	want := errors.New("service restart failed")
+	restartSyncedRelay = func(_ context.Context, target string) error {
+		if fake.target != target {
+			t.Fatal("restart ran before target sync")
+		}
+		return want
+	}
+	var output bytes.Buffer
+	command := *sandboxMCPSyncCmd
+	command.SetOut(&output)
+	if err := command.RunE(&command, []string{"one"}); !errors.Is(err, want) {
+		t.Fatalf("lost restart error: %v", err)
+	}
+	if output.Len() != 0 {
+		t.Fatalf("reported success on restart failure: %s", output.String())
 	}
 }
 

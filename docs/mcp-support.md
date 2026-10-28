@@ -131,10 +131,10 @@ before starting a relay or binding a runtime identity. Older writable images are
 with an upgrade instruction; the sandbox cannot attest to its own protection.
 
 ```sh
-# Set referenced variables in this host shell, or authenticate with mcp login.
+# Authenticate with mcp login when the registration uses OAuth.
 nemocua sandbox mcp sync <sandbox>
-# Keep running in a separate terminal while sandbox checks/tasks use host MCP.
-nemocua mcp relay <sandbox>
+# Linking starts the managed relay automatically on macOS/Linux.
+nemocua sandbox link <sandbox> <vm>
 nemocua mcp check docs --sandbox <sandbox>
 nemocua task start <sandbox> --task-id docs-demo \
   --query 'Search the docs MCP catalog and read the requested document.'
@@ -145,6 +145,13 @@ nemocua task respond <sandbox> --task-id docs-demo \
 nemocua task start <sandbox> --task-id docs-demo
 nemocua mcp audit <sandbox> --task-id docs-demo -o json
 ```
+
+For MCP discovery in an unlinked sandbox, run `nemocua mcp relay <sandbox>`
+in a separate terminal, then use `nemocua mcp check docs --sandbox <sandbox>`.
+The foreground relay inherits that terminal's environment. Managed relays use
+the service manager's environment, so shell-only `--header-env` or `--env-var`
+values are not automatically available to them. Persisted OAuth login sessions
+remain available to the worker running as the same host user.
 
 `relay` uses the sandbox's recorded managed gateway/workspace SSH configuration. The
 host initiates an authenticated SSH channel and opens registered upstream MCP
@@ -238,6 +245,11 @@ compatibility fix that preserves signing-key isolation and OpenShell's syscall
 checks. Changing Unix file permissions or signing in again does not resolve it.
 
 ### Registry synchronization
+
+Host registry edits do not restart background relays. A successful
+`sandbox mcp sync <target>` restarts only that sandbox's managed relay, which
+can interrupt its active MCP calls and VM transfers. Other sandbox workers
+remain running. Restart an unlinked sandbox's foreground relay manually.
 
 New managed sandboxes attempt registry/policy sync during creation. Existing
 sandboxes need explicit `sandbox mcp sync`, including after removal. HTTP entries

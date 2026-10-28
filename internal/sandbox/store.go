@@ -27,6 +27,7 @@ import (
 )
 
 type Record struct {
+	RelayPID           int                    `yaml:"relay_pid,omitempty"`
 	ID                 string                 `yaml:"id"`
 	Mode               string                 `yaml:"mode"`
 	CreatedAt          time.Time              `yaml:"created_at"`
@@ -984,4 +985,19 @@ func parseLiveSandboxes(stdout string) ([]liveSandbox, error) {
 
 func stripANSI(text string) string {
 	return ansiEscapePattern.ReplaceAllString(text, "")
+}
+
+// SetRelayPID updates only daemon metadata, never a stale copy of the link.
+func (s *Store) SetRelayPID(expected Record, pid int) error {
+	_, err := s.updateSandbox(expected.ID, func(current *Record) error {
+		if current.OpenShellObjectID != expected.OpenShellObjectID || current.LinkedVM != expected.LinkedVM {
+			return fmt.Errorf("relay link changed")
+		}
+		if pid == 0 && expected.RelayPID != 0 && current.RelayPID != expected.RelayPID {
+			return nil
+		}
+		current.RelayPID = pid
+		return nil
+	})
+	return err
 }

@@ -6,6 +6,7 @@ package cmd
 import (
 	"context"
 	"github.com/NVIDIA/NemoCUA/internal/mcphost"
+	"github.com/NVIDIA/NemoCUA/internal/relay"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -31,7 +32,7 @@ func TestMCPCheckPreservesSafeErrorCode(t *testing.T) {
 	previous := checkHostMCP
 	t.Cleanup(func() { checkHostMCP = previous })
 	checkHostMCP = func(context.Context, string, string, mcphost.ConnectOptions) (map[string]any, error) {
-		return nil, &mcphost.Error{Code: "mcp_auth_required"}
+		return nil, &relay.Error{Code: "mcp_auth_required"}
 	}
 	_, err := runMCPTestCommand(t, newMCPCheckCommand(), filepath.Join(t.TempDir(), "servers.yaml"), "custom")
 	if err == nil || !strings.Contains(err.Error(), "mcp_auth_required") {

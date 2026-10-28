@@ -687,7 +687,7 @@ func newHarnessClient(target string) (*harnesscli.Client, error) {
 	}
 	client := &harnesscli.Client{Runtime: runtime, AgentRuntime: record.AgentRuntime}
 	if record.AgentRuntime == sandboxpkg.RuntimeNative {
-		client.MCPBroker, err = mcpbroker.New(config.MCPServersRegistryPath())
+		client.MCPBroker, err = mcpbroker.New(config.MCPServersRegistryPath(), record.LinkedVM != "")
 		if err != nil {
 			return nil, err
 		}

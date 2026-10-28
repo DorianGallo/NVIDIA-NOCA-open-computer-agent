@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/NVIDIA/NemoCUA/internal/localmcp"
+	"github.com/NVIDIA/NemoCUA/internal/relay"
 	"github.com/gofrs/flock"
 	"github.com/modelcontextprotocol/go-sdk/auth"
 	"github.com/modelcontextprotocol/go-sdk/oauthex"
@@ -33,13 +34,13 @@ type oauthStore struct {
 }
 
 func openOAuthStore(ctx context.Context, registry, name string, server localmcp.RegistryServer) (*oauthStore, error) {
-	root, err := registryDirectory(registry)
+	root, err := relay.RegistryDirectory(registry)
 	if err != nil {
 		return nil, err
 	}
 	o := server.OAuth
 	if o == nil {
-		return nil, failure("oauth_not_configured")
+		return nil, relay.Failure("oauth_not_configured")
 	}
 	scopes := []any{}
 	for _, s := range o.Scopes {
@@ -53,12 +54,12 @@ func openOAuthStore(ctx context.Context, registry, name string, server localmcp.
 		options["callback_host"] = o.CallbackHost
 	}
 	// A separate Go cache never overwrites the Python SDK's token records.
-	binding := digest([]any{name, strings.TrimRight(server.URL, "/"), options})
+	binding := relay.Digest([]any{name, strings.TrimRight(server.URL, "/"), options})
 	directory := filepath.Join(root, "auth", "go-"+binding)
-	if err = privateDir(filepath.Join(root, "auth")); err != nil {
+	if err = relay.PrivateDir(filepath.Join(root, "auth")); err != nil {
 		return nil, err
 	}
-	key, err := loadKey(ctx, directory)
+	key, err := relay.LoadKey(ctx, directory)
 	if err != nil {
 		return nil, err
 	}
@@ -66,20 +67,20 @@ func openOAuthStore(ctx context.Context, registry, name string, server localmcp.
 }
 
 func (s *oauthStore) load() (*oauthSession, error) {
-	b, err := readPrivate(filepath.Join(s.directory, "session.enc"))
+	b, err := relay.ReadPrivate(filepath.Join(s.directory, "session.enc"))
 	if os.IsNotExist(err) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	b, err = unseal(s.key, b)
+	b, err = relay.Unseal(s.key, b)
 	if err != nil {
 		return nil, err
 	}
 	var session oauthSession
 	if json.Unmarshal(b, &session) != nil {
-		return nil, failure("relay_store_corrupt")
+		return nil, relay.Failure("relay_store_corrupt")
 	}
 	return &session, nil
 }
@@ -88,11 +89,11 @@ func (s *oauthStore) save(session *oauthSession) error {
 	if err != nil {
 		return err
 	}
-	b, err = seal(s.key, b)
+	b, err = relay.Seal(s.key, b)
 	if err != nil {
 		return err
 	}
-	return atomicPrivate(filepath.Join(s.directory, "session.enc"), b)
+	return relay.AtomicPrivate(filepath.Join(s.directory, "session.enc"), b)
 }
 func (s *oauthStore) clear(ctx context.Context) error {
 	unlock, err := s.lock(ctx)
@@ -101,7 +102,7 @@ func (s *oauthStore) clear(ctx context.Context) error {
 	}
 	defer unlock()
 	p := filepath.Join(s.directory, "session.enc")
-	if err := checkPrivate(p, false); os.IsNotExist(err) {
+	if err := relay.CheckPrivate(p, false); os.IsNotExist(err) {
 		return nil
 	} else if err != nil {
 		return err
@@ -153,7 +154,7 @@ func oauthHandler(ctx context.Context, registry, name string, server localmcp.Re
 	handler, err := auth.NewAuthorizationCodeHandler(config)
 	if err != nil {
 		cleanup()
-		return nil, nil, failure("oauth_failed")
+		return nil, nil, relay.Failure("oauth_failed")
 	}
 	if !options.Interactive {
 		return noninteractiveOAuth{handler}, cleanup, nil
@@ -165,7 +166,7 @@ type noninteractiveOAuth struct{ auth.OAuthHandler }
 
 func (h noninteractiveOAuth) Authorize(_ context.Context, _ *http.Request, resp *http.Response) error {
 	_ = resp.Body.Close()
-	return failure("auth_required")
+	return relay.Failure("auth_required")
 }
 
 func oauthHandlerConfig(ctx context.Context, store *oauthStore, server localmcp.RegistryServer, callback *oauthCallback) (*auth.AuthorizationCodeHandlerConfig, error) {
@@ -181,7 +182,7 @@ func oauthHandlerConfig(ctx context.Context, store *oauthStore, server localmcp.
 	}
 	config.AuthorizationCodeFetcher = func(ctx context.Context, args *auth.AuthorizationArgs) (*auth.AuthorizationResult, error) {
 		if callback == nil {
-			return nil, failure("auth_required")
+			return nil, relay.Failure("auth_required")
 		}
 		return callback.fetch(ctx, args)
 	}
@@ -201,7 +202,7 @@ func oauthHandlerConfig(ctx context.Context, store *oauthStore, server localmcp.
 			resource = callback.resourceURL()
 		}
 		if resource == "" {
-			return nil, failure("oauth_token_failed")
+			return nil, relay.Failure("oauth_token_failed")
 		}
 		session := &oauthSession{Config: *cfg, Token: *token, Resource: resource}
 		if err := store.save(session); err != nil {
@@ -231,7 +232,7 @@ func (s *persistentTokens) Token() (*oauth2.Token, error) {
 		return nil, err
 	}
 	if session == nil {
-		return nil, failure("auth_required")
+		return nil, relay.Failure("auth_required")
 	}
 	client := oauthHTTPClient(&resourceTransport{base: http.DefaultTransport, tokenURL: session.Config.Endpoint.TokenURL, resource: session.Resource})
 	ctx, cancel := context.WithTimeout(s.ctx, 20*time.Second)
@@ -239,7 +240,7 @@ func (s *persistentTokens) Token() (*oauth2.Token, error) {
 	ctx = context.WithValue(ctx, oauth2.HTTPClient, client)
 	token, err := session.Config.TokenSource(ctx, &session.Token).Token()
 	if err != nil {
-		return nil, failure("oauth_token_failed")
+		return nil, relay.Failure("oauth_token_failed")
 	}
 	if !equalToken(&session.Token, token) {
 		session.Token = *token
@@ -253,7 +254,7 @@ func (s *persistentTokens) Token() (*oauth2.Token, error) {
 func (s *oauthStore) lock(parent context.Context) (func(), error) {
 	path := filepath.Join(s.directory, ".refresh.lock")
 	if _, err := os.Lstat(path); err == nil {
-		if err = checkPrivate(path, false); err != nil {
+		if err = relay.CheckPrivate(path, false); err != nil {
 			return nil, err
 		}
 	}
@@ -261,7 +262,7 @@ func (s *oauthStore) lock(parent context.Context) (func(), error) {
 	ctx, cancel := context.WithTimeout(parent, 30*time.Second)
 	defer cancel()
 	if ok, err := lock.TryLockContext(ctx, 50*time.Millisecond); err != nil || !ok {
-		return nil, failure("oauth_token_failed")
+		return nil, relay.Failure("oauth_token_failed")
 	}
 	return func() { _ = lock.Unlock() }, nil
 }
@@ -271,7 +272,7 @@ func oauthHTTPClient(transport http.RoundTripper) *http.Client {
 		// Token POST bodies can carry refresh tokens and client secrets.
 		// A 307/308 must never forward those values to another origin.
 		if len(via) >= 10 || !safeOAuthURL(req.URL) || req.URL.User != nil || !sameOrigin(req.URL.String(), via[0].URL.String()) {
-			return failure("oauth_failed")
+			return relay.Failure("oauth_failed")
 		}
 		return nil
 	}}
@@ -292,7 +293,7 @@ func (t *resourceTransport) RoundTrip(req *http.Request) (*http.Response, error)
 	b, err := io.ReadAll(io.LimitReader(req.Body, 1<<20))
 	_ = req.Body.Close()
 	if err != nil {
-		return nil, failure("oauth_token_failed")
+		return nil, relay.Failure("oauth_token_failed")
 	}
 	form, err := url.ParseQuery(string(b))
 	if err != nil {

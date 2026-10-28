@@ -5,12 +5,45 @@ package managedgateway
 
 import (
 	"context"
+	"errors"
 	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/NVIDIA/NemoCUA/internal/openshell"
 )
+
+type quietCommandRuntime struct {
+	recordingCommandRuntime
+}
+
+func (r *quietCommandRuntime) RunQuiet(_ context.Context, args ...string) (openshell.Result, error) {
+	r.calls = append(r.calls, append([]string(nil), args...))
+	return openshell.Result{Stderr: "sandbox not found"}, errors.New("exit status 1")
+}
+
+func TestDeletionPollingPreservesManagedScope(t *testing.T) {
+	base := &quietCommandRuntime{}
+	scoped, err := NewScopedRuntime(base, Manifest{Name: "owned", Endpoint: "https://127.0.0.1:18080"}, "other")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bound := &BoundRuntime{scoped: scoped}
+	for _, runner := range []openshell.CommandRunner{scoped, bound} {
+		base.calls = nil
+		err := openshell.WaitSandboxDeletion(t.Context(), runner, openshell.Result{Stdout: "deletion accepted; cleanup is pending"}, "one")
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := []string{"--gateway", "owned", "--gateway-endpoint", "https://127.0.0.1:18080", "--workspace", "other", "sandbox", "get", "one", "--output", "json"}
+		if !reflect.DeepEqual(base.calls, [][]string{want}) {
+			t.Fatalf("poll lost managed scope: %v", base.calls)
+		}
+	}
+	if _, err := scoped.RunQuiet(t.Context(), "--workspace", "wrong", "sandbox", "get", "one"); err == nil {
+		t.Fatal("quiet command accepted conflicting workspace")
+	}
+}
 
 type recordingCommandRuntime struct {
 	calls [][]string

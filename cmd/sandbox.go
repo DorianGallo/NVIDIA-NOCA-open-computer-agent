@@ -273,6 +273,9 @@ var sandboxMCPSyncCmd = &cobra.Command{
 		if err := manager.SyncLocalMCP(cmd.Context(), args[0]); err != nil {
 			return err
 		}
+		if err := restartSyncedRelay(cmd.Context(), args[0]); err != nil {
+			return fmt.Errorf("MCP sync completed but managed relay restart failed: %w", err)
+		}
 		_, err = fmt.Fprintf(cmd.OutOrStdout(), "local MCP policy and discovery synchronized for %s\n", args[0])
 		return err
 	},
@@ -536,6 +539,7 @@ var newSandboxLinker = func() (sandboxLinker, error) {
 		vm.NewStore(config.VMsPath()),
 		nil,
 	)
+	linker.ReconcileRelay = reconcileLinkedRelay
 	linker.RuntimeForRecord = func(record sandbox.Record) (sandbox.ConfigRuntime, error) {
 		runtime, err := resolveRuntimeForSandboxRecord(record, io.Discard)
 		if err != nil {

@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/NVIDIA/NemoCUA/internal/relay"
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -24,27 +25,27 @@ type upstreamState struct {
 	dispatched     map[string]bool
 	tools          []any
 	connection     mcp.Connection
-	ledger         *ledger
+	ledger         *relay.Ledger
 	registry, name string
 	scope          value
-	session        *relaySession
+	session        *relay.RelaySession
 }
 
-func upstreamSession(ctx context.Context, s *ledger, registry, name string, scope value, session *relaySession) {
+func upstreamSession(ctx context.Context, s *relay.Ledger, registry, name string, scope value, session *relay.RelaySession) {
 	server, err := registration(registry, scope, name)
 	if err != nil {
-		_ = session.output.send(value{"op": "error", "code": errorCode(err)})
+		_ = session.Output.Send(value{"op": "error", "code": errorCode(err)})
 		return
 	}
 	transport, cleanup, err := newTransport(ctx, registry, name, server, ConnectOptions{})
 	if err != nil {
-		_ = session.output.send(errorPayload(err))
+		_ = session.Output.Send(errorPayload(err))
 		return
 	}
 	defer cleanup()
 	connection, err := transport.Connect(ctx)
 	if err != nil {
-		_ = session.output.send(errorPayload(safeConnectionError(err)))
+		_ = session.Output.Send(errorPayload(safeConnectionError(err)))
 		return
 	}
 	defer func() { _ = connection.Close() }()
@@ -69,14 +70,14 @@ func upstreamSession(ctx context.Context, s *ledger, registry, name string, scop
 		completed++
 	}
 	if !interrupted && err != nil {
-		_ = session.output.send(errorPayload(safeConnectionError(err)))
+		_ = session.Output.Send(errorPayload(safeConnectionError(err)))
 	}
 	state.mu.Lock()
 	defer state.mu.Unlock()
 	cleanupCtx, stop := context.WithTimeout(context.Background(), 5*time.Second)
 	defer stop()
 	for key := range state.dispatched {
-		_ = s.outcome(cleanupCtx, key, nil)
+		_ = s.Outcome(cleanupCtx, key, nil)
 	}
 }
 
@@ -85,7 +86,7 @@ func (s *upstreamState) requests(ctx context.Context) error {
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
-		case payload := <-s.session.incoming:
+		case payload := <-s.session.Incoming:
 			if err := s.request(ctx, payload); err != nil {
 				return err
 			}
@@ -94,21 +95,21 @@ func (s *upstreamState) requests(ctx context.Context) error {
 }
 
 func (s *upstreamState) request(ctx context.Context, payload value) error {
-	message := object(payload["message"])
-	data, err := canonical(message)
+	message := relay.Object(payload["message"])
+	data, err := relay.Canonical(message)
 	if err == nil {
 		_, err = jsonrpc.DecodeMessage(data)
 	}
 	if err == nil && payload["op"] == "rpc" {
 		_, err = registration(s.registry, s.scope, s.name)
 	} else {
-		err = failure("relay_method_denied")
+		err = relay.Failure("relay_method_denied")
 	}
 	var permission dispatch
 	if err == nil {
-		_, err = s.ledger.transaction(ctx, func(tx *ledgerTx) (value, error) {
+		_, err = s.ledger.Transaction(ctx, func(tx *relay.LedgerTx) (value, error) {
 			var e error
-			permission, e = authorize(tx, text(s.session.proof["scope"]), s.scope, s.name, message)
+			permission, e = authorize(tx, relay.Text(s.session.Proof["scope"]), s.scope, s.name, message)
 			return nil, e
 		})
 	}
@@ -116,21 +117,21 @@ func (s *upstreamState) request(ctx context.Context, payload value) error {
 		return s.reject(ctx, message, err)
 	}
 	if permission.saved != nil {
-		response := copyValue(permission.saved)
+		response := relay.CopyValue(permission.saved)
 		response["id"] = message["id"]
-		return s.session.output.send(value{"op": "rpc", "message": response})
+		return s.session.Output.Send(value{"op": "rpc", "message": response})
 	}
-	data, err = canonical(permission.message)
+	data, err = relay.Canonical(permission.message)
 	if err != nil {
 		return err
 	}
 	wire, err := jsonrpc.DecodeMessage(data)
 	if err != nil {
-		return failure("relay_method_denied")
+		return relay.Failure("relay_method_denied")
 	}
 	s.mu.Lock()
 	if message["id"] != nil {
-		s.pending[digest(message["id"])] = pendingCall{method: text(message["method"]), key: permission.key, params: object(message["params"])}
+		s.pending[relay.Digest(message["id"])] = pendingCall{method: relay.Text(message["method"]), key: permission.key, params: relay.Object(message["params"])}
 	}
 	if permission.key != "" {
 		s.dispatched[permission.key] = true
@@ -155,9 +156,9 @@ func (s *upstreamState) writeRequest(ctx context.Context, message value, wire js
 		}
 		if code != 0 {
 			s.mu.Lock()
-			delete(s.pending, digest(message["id"]))
+			delete(s.pending, relay.Digest(message["id"]))
 			s.mu.Unlock()
-			return s.session.output.send(value{"op": "rpc", "message": value{
+			return s.session.Output.Send(value{"op": "rpc", "message": value{
 				"jsonrpc": "2.0", "id": message["id"],
 				"error": value{"code": code, "message": errorCode(err)},
 			}})
@@ -167,21 +168,21 @@ func (s *upstreamState) writeRequest(ctx context.Context, message value, wire js
 }
 
 func (s *upstreamState) reject(ctx context.Context, message value, err error) error {
-	_, auditErr := s.ledger.transaction(ctx, func(tx *ledgerTx) (value, error) { return nil, denial(tx, s.scope, s.name, message, err) })
+	_, auditErr := s.ledger.Transaction(ctx, func(tx *relay.LedgerTx) (value, error) { return nil, denial(tx, s.scope, s.name, message, err) })
 	if auditErr != nil {
 		return auditErr
 	}
 	if message["id"] == nil {
 		return nil
 	}
-	return s.session.output.send(value{"op": "rpc", "message": rpcError(message["id"], errorCode(err))})
+	return s.session.Output.Send(value{"op": "rpc", "message": rpcError(message["id"], errorCode(err))})
 }
 func rpcError(id any, code string) value {
 	return value{"jsonrpc": "2.0", "id": id, "error": value{"code": -32001, "message": code}}
 }
 func errorPayload(err error) value {
 	payload := value{"op": "error", "code": errorCode(err)}
-	var e *Error
+	var e *relay.Error
 	if errors.As(err, &e) && e.Variable != "" {
 		payload["variable"] = e.Variable
 	}
@@ -198,11 +199,11 @@ func (s *upstreamState) responses(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		v, err := decode(data)
+		v, err := relay.Decode(data)
 		if err != nil {
 			return err
 		}
-		if err = s.response(ctx, object(v)); err != nil {
+		if err = s.response(ctx, relay.Object(v)); err != nil {
 			return err
 		}
 	}
@@ -212,40 +213,40 @@ func (s *upstreamState) response(ctx context.Context, message value) error {
 	if message["method"] != nil {
 		return s.notification(ctx, message)
 	}
-	id := digest(message["id"])
+	id := relay.Digest(message["id"])
 	s.mu.Lock()
 	pending := s.pending[id]
 	delete(s.pending, id)
 	s.mu.Unlock()
-	if pending.method == "tools/list" && object(message["result"]) != nil {
-		if text(pending.params["cursor"]) == "" {
+	if pending.method == "tools/list" && relay.Object(message["result"]) != nil {
+		if relay.Text(pending.params["cursor"]) == "" {
 			s.tools = []any{}
 		}
-		s.tools = append(s.tools, array(object(message["result"])["tools"])...)
+		s.tools = append(s.tools, relay.Array(relay.Object(message["result"])["tools"])...)
 		if _, err := registration(s.registry, s.scope, s.name); err != nil {
 			return err
 		}
-		_, err := s.ledger.transaction(ctx, func(tx *ledgerTx) (value, error) {
-			return nil, catalog(tx, s.scope, s.name, s.tools, object(pending.params["_meta"]))
+		_, err := s.ledger.Transaction(ctx, func(tx *relay.LedgerTx) (value, error) {
+			return nil, catalog(tx, s.scope, s.name, s.tools, relay.Object(pending.params["_meta"]))
 		})
 		if err != nil {
 			return err
 		}
 	}
 	if pending.key != "" {
-		if err := s.ledger.outcome(ctx, pending.key, message); err != nil {
+		if err := s.ledger.Outcome(ctx, pending.key, message); err != nil {
 			return err
 		}
 		s.mu.Lock()
 		delete(s.dispatched, pending.key)
 		s.mu.Unlock()
 	}
-	return s.session.output.send(value{"op": "rpc", "message": message})
+	return s.session.Output.Send(value{"op": "rpc", "message": message})
 }
 
 func (s *upstreamState) notification(ctx context.Context, message value) error {
 	if message["id"] != nil {
-		data, _ := canonical(rpcError(message["id"], "mcp_relay_method_denied"))
+		data, _ := relay.Canonical(rpcError(message["id"], "mcp_relay_method_denied"))
 		wire, err := jsonrpc.DecodeMessage(data)
 		if err != nil {
 			return err
@@ -255,9 +256,9 @@ func (s *upstreamState) notification(ctx context.Context, message value) error {
 	if message["method"] != "notifications/tools/list_changed" {
 		return nil
 	}
-	_, err := s.ledger.transaction(ctx, func(tx *ledgerTx) (value, error) { return nil, tx.remove("catalog", catalogID(s.scope, s.name)) })
+	_, err := s.ledger.Transaction(ctx, func(tx *relay.LedgerTx) (value, error) { return nil, tx.Remove("catalog", catalogID(s.scope, s.name)) })
 	if err != nil {
 		return err
 	}
-	return s.session.output.send(value{"op": "rpc", "message": message})
+	return s.session.Output.Send(value{"op": "rpc", "message": message})
 }

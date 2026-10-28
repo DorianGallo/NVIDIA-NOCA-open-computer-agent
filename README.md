@@ -1062,3 +1062,8 @@ but not skill uploads. Both commands support global `--output json`.
 
 See [OpenShell file transfers](https://docs.nvidia.com/openshell/how-it-works/sandboxes/overview#transfer-files)
 and [Codex skill discovery](https://learn.chatgpt.com/docs/build-skills).
+
+For agent-controlled file and folder transfers between a native sandbox and its
+linked VM, linking starts the relay automatically; follow the
+[VM transfer guide](docs/vm-transfer.md). SSH credentials stay on the CLI host;
+replacing an existing destination requires explicit approval.

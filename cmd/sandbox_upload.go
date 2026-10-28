@@ -18,8 +18,10 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/NVIDIA/NemoCUA/internal/config"
+	"github.com/NVIDIA/NemoCUA/internal/relay"
 	"github.com/NVIDIA/NemoCUA/internal/sandbox"
 	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
+	"github.com/NVIDIA/NemoCUA/internal/vmtransfer"
 )
 
 func init() {
@@ -59,13 +61,11 @@ func runSandboxUpload(ctx context.Context, out io.Writer, target, source, destin
 	if err != nil {
 		return err
 	}
-	info, err := os.Stat(source)
+	info, err := uploadSourceInfo(source)
 	if err != nil {
 		return fmt.Errorf("upload source: %w", err)
 	}
-	if !info.IsDir() && !info.Mode().IsRegular() {
-		return fmt.Errorf("upload source must be a regular file or directory")
-	}
+
 	record, err := sandbox.NewStore(config.SandboxesPath()).GetSandbox(target)
 	if err != nil {
 		return err
@@ -93,9 +93,13 @@ func runSandboxUpload(ctx context.Context, out io.Writer, target, source, destin
 	if _, err := runtime.Run(ctx, args...); err != nil {
 		return fmt.Errorf("upload to sandbox %s: %w", record.ID, err)
 	}
-	if info.IsDir() && destination != "" {
-		destination = path.Join(destination, filepath.Base(source))
+	if !skill {
+		if err := registerTransferInput(record, destination, source, info.IsDir()); err != nil {
+			return err
+		}
 	}
+
+	destination = uploadReportDestination(info.IsDir(), destination, source)
 	return reportSandboxUpload(out, record.ID, source, destination, skill)
 }
 
@@ -275,4 +279,37 @@ func checkUploadDestination(ctx context.Context, runtime gatewayCommandRunner, t
 		return fmt.Errorf("check upload destination (no files transferred): %w", err)
 	}
 	return nil
+}
+
+func registerTransferInput(record sandbox.Record, destination, source string, isDir bool) error {
+	if record.AgentRuntime != sandboxpkg.RuntimeNative || record.OpenShellObjectID == "" || !strings.HasPrefix(destination, "/") {
+		return nil
+	}
+
+	directory := filepath.Join(filepath.Dir(config.MCPServersRegistryPath()), "relay-control", "transfers")
+	if err := relay.PrivateDir(directory); err != nil {
+		return err
+	}
+	if err := vmtransfer.RecordInput(directory, record.OpenShellObjectID, destination, source, isDir); err != nil {
+		return fmt.Errorf("upload completed but transfer input registration failed: %w", err)
+	}
+	return nil
+}
+
+func uploadReportDestination(directory bool, destination, source string) string {
+	if directory && destination != "" {
+		return path.Join(destination, filepath.Base(source))
+	}
+	return destination
+}
+
+func uploadSourceInfo(source string) (os.FileInfo, error) {
+	info, err := os.Stat(source)
+	if err != nil {
+		return nil, err
+	}
+	if !info.IsDir() && !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("upload source must be a regular file or directory")
+	}
+	return info, nil
 }
