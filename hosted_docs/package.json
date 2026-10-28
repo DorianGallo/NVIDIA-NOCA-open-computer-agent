@@ -11,7 +11,8 @@
     "check:braces-depth": "node scripts/check-braces-depth.mjs",
     "check:fast-uri-host": "node scripts/check-fast-uri-host.mjs",
     "check:image-size-parsers": "node scripts/check-image-size-parsers.mjs",
-    "check:webpack-path-traversal": "node scripts/check-webpack-path-traversal.mjs"
+    "check:webpack-path-traversal": "node scripts/check-webpack-path-traversal.mjs",
+    "check:deepmerge-prototype": "node scripts/check-deepmerge-prototype.mjs"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.1",
@@ -29,7 +30,8 @@
     "@docusaurus/module-type-aliases": "3.10.1",
     "@docusaurus/tsconfig": "3.10.1",
     "typescript": "~5.6.2",
-    "braces": "file:./vendor/braces"
+    "braces": "file:./vendor/braces",
+    "deepmerge": "file:./vendor/deepmerge"
   },
   "engines": {
     "node": ">=20.0"
@@ -50,7 +52,7 @@
     "katex": "0.18.2",
     "postcss-selector-parser": "7.1.6",
     "proxy-addr": "2.0.8",
-    "qs": "6.16.0",
+    "qs": "6.17.0",
     "serialize-javascript": "7.1.4",
     "shell-quote": "1.11.0",
     "sockjs": {
@@ -63,6 +65,7 @@
     "websocket-driver": "0.7.5",
     "webpack-dev-server": "5.2.6",
     "ws@7.5.11": "7.5.13",
-    "ws@8.21.0": "8.21.3"
+    "ws@8.21.0": "8.21.3",
+    "deepmerge": "$deepmerge"
   }
 }
