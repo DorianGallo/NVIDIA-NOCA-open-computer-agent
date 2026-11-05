@@ -110,35 +110,3 @@ Hosts can pass `execution_context` to `Orchestrator` to describe capabilities an
 restrictions without appending them to the user query. It reaches planning,
 execution and assessment, and is bound to the checkpoint configuration on resume.
 Omitting it preserves the configuration fingerprint of existing callers.
-
-## Validation
-
-Final local validation: 326 agent tests run, 34 skipped; 30 benchmark adapter tests
-passed. Focused tests cover fraction/fallback configuration, unchanged history below
-the trigger, complete tool exchanges, original-prefix summarization, archive fidelity,
-summary completion checks, failure fallback, accounting, approvals, exact fact recall,
-pagination, path restrictions and execution through the real SDK tool path.
-
-The latest selected OSWorld validation passed 10/10 tasks using Opus 5 and a 10%
-trigger with a configured 1,000,000-token window and 8,192-token output allowance.
-Seven compactions occurred across three tasks; all three passed. The other seven
-passed without compaction and do not validate summarization. VM setup retries, a
-Wi-Fi interruption and a VS Code retry after malformed planning output followed by
-HTTP 503 are included. Earlier failed attempts remain preserved.
-
-This is not a single-pass or isolated compaction comparison: planning instructions
-also changed, and the original 36-task baseline includes retries and older harness
-revisions. Some tasks used more input tokens and predictions. Compaction remains
-opt-in; neither semantic non-regression nor lower billed cost is guaranteed.
-The benchmark repository contains `docs/COMPACTION_RESULTS.md` under
-`september-2026-osworld-1.0`, with the per-task results and reproduction settings.
-
-## Combined service integration
-
-The branch now also includes the Computer Interaction migration from `service-update`:
-state-bound actions, accessibility, HTTPS defaults and local `zoom_screenshot`.
-Compaction and focused planning remain enabled by the same configuration as above.
-The 10/10 results above predate this integration and do not qualify the combined
-service interface. Combined local validation: 338 agent tests run, 39 skipped,
-no failures. Native service and live benchmark qualification must be repeated
-for the combined version.

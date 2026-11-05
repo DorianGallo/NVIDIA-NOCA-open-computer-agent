@@ -21,11 +21,8 @@ Executors read full observations of earlier steps with the read-only `step_detai
 tool, in 6,000-character pages. Its content is history. A step cannot cite it as
 its own evidence (terminate rejects it), and completion checks never accept it.
 
-Measured on a 10-task OSWorld A/B (provider input tokens), the first executor turn
-of later steps fell from a mean of 28.9k tokens to 22.3k (-23%). The average
-executor turn was unchanged (about 53k), because a turn is dominated by the step's
-own growing history, not by earlier steps. The ledger's value is the structured
-handoff, not overall cost. Scores were baseline 8/10, ledger 9/10.
+The ledger's value is the structured handoff between steps: later steps start
+from compact, cited facts instead of a raw observation dump.
 
 Executors are told to fix a result that differs from the requested content (for
 example, text changed by autocorrect) rather than only report it. The assessor
