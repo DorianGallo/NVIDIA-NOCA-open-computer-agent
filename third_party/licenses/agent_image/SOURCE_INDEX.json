@@ -439,7 +439,7 @@
       {
         "component": "aom-3.14.1",
         "path": "sources/native/aom-3.14.1/v3.14.1.tar.gz",
-        "sha256": "09ab87e804d3d9f03c7c27c6d9f5806c12c1d973eccbd18f3ed04c9f7f4fa566",
+        "sha256": "6dd46d137e4ca26af5a48e04117d73539472d7b66f57e7ca47c05abdd19d8de7",
         "upstream_build_input": "https://aomedia.googlesource.com/aom/+archive/refs/tags/v3.14.1.tar.gz"
       },
       {
@@ -593,15 +593,15 @@
         "upstream_build_input": "Authenticated Ubuntu source indexes; source package plus distribution patches"
       },
       {
-        "component": "ca-certificates-20260816ubuntu0.24.04.1",
-        "path": "sources/ubuntu/ca-certificates-20260816ubuntu0.24.04.1/ca-certificates_20260816ubuntu0.24.04.1.dsc",
-        "sha256": "130f40a0d3fdade2dd533facf828afde6601bc50e74c82537ea4ae8dab007ad9",
+        "component": "ca-certificates-20260816ubuntu0.24.04.2",
+        "path": "sources/ubuntu/ca-certificates-20260816ubuntu0.24.04.2/ca-certificates_20260816ubuntu0.24.04.2.dsc",
+        "sha256": "0164d7c225d68f4fbaa85999105d8f8a9469c4a9a24db6291996f5360351c0f0",
         "upstream_build_input": "Authenticated Ubuntu source indexes; source package plus distribution patches"
       },
       {
-        "component": "ca-certificates-20260816ubuntu0.24.04.1",
-        "path": "sources/ubuntu/ca-certificates-20260816ubuntu0.24.04.1/ca-certificates_20260816ubuntu0.24.04.1.tar.xz",
-        "sha256": "f592cceb98257d66ac320f853f35989ddb51914fbe52f91470cdb646f4a838ce",
+        "component": "ca-certificates-20260816ubuntu0.24.04.2",
+        "path": "sources/ubuntu/ca-certificates-20260816ubuntu0.24.04.2/ca-certificates_20260816ubuntu0.24.04.2.tar.xz",
+        "sha256": "1d377f2d37bc8af1b49ec215582d269e3d6602a7318222669d008b40cf971f5b",
         "upstream_build_input": "Authenticated Ubuntu source indexes; source package plus distribution patches"
       },
       {
@@ -3318,7 +3318,7 @@
       {
         "component": "aom-3.14.1",
         "path": "sources/native/aom-3.14.1/v3.14.1.tar.gz",
-        "sha256": "09ab87e804d3d9f03c7c27c6d9f5806c12c1d973eccbd18f3ed04c9f7f4fa566",
+        "sha256": "516419c3107b0e0439d2dc5af000c12c7213560e9eaa403cda0826e5a8d4ca31",
         "upstream_build_input": "https://aomedia.googlesource.com/aom/+archive/refs/tags/v3.14.1.tar.gz"
       },
       {
@@ -3472,15 +3472,15 @@
         "upstream_build_input": "Authenticated Ubuntu source indexes; source package plus distribution patches"
       },
       {
-        "component": "ca-certificates-20260816ubuntu0.24.04.1",
-        "path": "sources/ubuntu/ca-certificates-20260816ubuntu0.24.04.1/ca-certificates_20260816ubuntu0.24.04.1.dsc",
-        "sha256": "130f40a0d3fdade2dd533facf828afde6601bc50e74c82537ea4ae8dab007ad9",
+        "component": "ca-certificates-20260816ubuntu0.24.04.2",
+        "path": "sources/ubuntu/ca-certificates-20260816ubuntu0.24.04.2/ca-certificates_20260816ubuntu0.24.04.2.dsc",
+        "sha256": "0164d7c225d68f4fbaa85999105d8f8a9469c4a9a24db6291996f5360351c0f0",
         "upstream_build_input": "Authenticated Ubuntu source indexes; source package plus distribution patches"
       },
       {
-        "component": "ca-certificates-20260816ubuntu0.24.04.1",
-        "path": "sources/ubuntu/ca-certificates-20260816ubuntu0.24.04.1/ca-certificates_20260816ubuntu0.24.04.1.tar.xz",
-        "sha256": "f592cceb98257d66ac320f853f35989ddb51914fbe52f91470cdb646f4a838ce",
+        "component": "ca-certificates-20260816ubuntu0.24.04.2",
+        "path": "sources/ubuntu/ca-certificates-20260816ubuntu0.24.04.2/ca-certificates_20260816ubuntu0.24.04.2.tar.xz",
+        "sha256": "1d377f2d37bc8af1b49ec215582d269e3d6602a7318222669d008b40cf971f5b",
         "upstream_build_input": "Authenticated Ubuntu source indexes; source package plus distribution patches"
       },
       {

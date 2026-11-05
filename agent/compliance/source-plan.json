@@ -41,8 +41,8 @@
     {
       "kind": "ubuntu",
       "source_package": "ca-certificates",
-      "source_version": "20260816ubuntu0.24.04.1",
-      "source_reference": "https://launchpad.net/ubuntu/+source/ca-certificates/20260816ubuntu0.24.04.1",
+      "source_version": "20260816ubuntu0.24.04.2",
+      "source_reference": "https://launchpad.net/ubuntu/+source/ca-certificates/20260816ubuntu0.24.04.2",
       "source_sha256": "",
       "source_delivery": "not verified; source archives are not included in this notice collection"
     },

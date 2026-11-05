@@ -133,6 +133,10 @@ jobs:
           tags: nemocua-agent:ci
           labels: org.opencontainers.image.revision=${{ github.sha }}
           provenance: false
+          # APT repository changes do not invalidate Docker's RUN cache.
+          # Validate current packages and source delivery before merge too.
+          pull: true
+          no-cache-filters: build,runtime,source-bundle
           cache-from: type=gha,scope=agent-${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=agent-${{ matrix.arch }}
 

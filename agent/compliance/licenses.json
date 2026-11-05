@@ -710,9 +710,9 @@
       "scope": "Exact distribution copyright file; preserve its per-file license applicability. This is a defined license-text reference, not an unknown-license fallback."
     },
     {
-      "id": "LicenseRef-Ubuntu-ca-certificates-20260816ubuntu0.24.04.1",
-      "name": "Ubuntu ca-certificates 20260816ubuntu0.24.04.1 per-file license terms",
-      "text": "third_party/licenses/ubuntu-sources/LicenseRef-Ubuntu-ca-certificates-20260816ubuntu0.24.04.1.txt",
+      "id": "LicenseRef-Ubuntu-ca-certificates-20260816ubuntu0.24.04.2",
+      "name": "Ubuntu ca-certificates 20260816ubuntu0.24.04.2 per-file license terms",
+      "text": "third_party/licenses/ubuntu-sources/LicenseRef-Ubuntu-ca-certificates-20260816ubuntu0.24.04.2.txt",
       "sha256": "e85e1bcad3a915dc7e6f41412bc5bdeba275cadd817896ea0451f2140a93967c",
       "scope": "Exact distribution copyright file; preserve its per-file license applicability. This is a defined license-text reference, not an unknown-license fallback."
     },
@@ -954,11 +954,11 @@
     {
       "kind": "ubuntu",
       "name": "ca-certificates",
-      "version": "20260816ubuntu0.24.04.1",
-      "expression": "LicenseRef-Ubuntu-ca-certificates-20260816ubuntu0.24.04.1",
+      "version": "20260816ubuntu0.24.04.2",
+      "expression": "LicenseRef-Ubuntu-ca-certificates-20260816ubuntu0.24.04.2",
       "upstream_declaration": "Per-file declarations: GPL-2+; MPL-2.0",
       "source_package": "ca-certificates",
-      "source_version": "20260816ubuntu0.24.04.1",
+      "source_version": "20260816ubuntu0.24.04.2",
       "evidence": [
         "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/ca-certificates/copyright",
         "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/ca-certificates/examples/ca-certificates-local/debian/copyright",

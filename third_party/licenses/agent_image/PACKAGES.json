@@ -20,19 +20,19 @@
     "kind": "ubuntu",
     "name": "ca-certificates",
     "binary": "ca-certificates",
-    "version": "20260816ubuntu0.24.04.1",
+    "version": "20260816ubuntu0.24.04.2",
     "source": "ca-certificates",
-    "source_version": "20260816ubuntu0.24.04.1",
+    "source_version": "20260816ubuntu0.24.04.2",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-ca-certificates-20260816ubuntu0.24.04.1",
+    "licenses": "LicenseRef-Ubuntu-ca-certificates-20260816ubuntu0.24.04.2",
     "files": [
       "image_files/linux_arm64/usr/share/doc/ca-certificates/copyright",
       "image_files/linux_arm64/usr/share/doc/ca-certificates/examples/ca-certificates-local/debian/copyright"
     ],
     "upstream_license_declaration": "Per-file declarations: GPL-2+; MPL-2.0",
     "platform": "linux/arm64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/ca-certificates-20260816ubuntu0.24.04.1/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/ca-certificates-20260816ubuntu0.24.04.2/"
   },
   {
     "kind": "ubuntu",
@@ -1668,19 +1668,19 @@
     "kind": "ubuntu",
     "name": "ca-certificates",
     "binary": "ca-certificates",
-    "version": "20260816ubuntu0.24.04.1",
+    "version": "20260816ubuntu0.24.04.2",
     "source": "ca-certificates",
-    "source_version": "20260816ubuntu0.24.04.1",
+    "source_version": "20260816ubuntu0.24.04.2",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-ca-certificates-20260816ubuntu0.24.04.1",
+    "licenses": "LicenseRef-Ubuntu-ca-certificates-20260816ubuntu0.24.04.2",
     "files": [
       "image_files/linux_amd64/usr/share/doc/ca-certificates/copyright",
       "image_files/linux_amd64/usr/share/doc/ca-certificates/examples/ca-certificates-local/debian/copyright"
     ],
     "upstream_license_declaration": "Per-file declarations: GPL-2+; MPL-2.0",
     "platform": "linux/amd64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/ca-certificates-20260816ubuntu0.24.04.1/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/ca-certificates-20260816ubuntu0.24.04.2/"
   },
   {
     "kind": "ubuntu",

@@ -33,33 +33,33 @@
   {
     "kind": "ubuntu",
     "source_package": "ca-certificates",
-    "source_version": "20260816ubuntu0.24.04.1",
-    "source_reference": "https://launchpad.net/ubuntu/+source/ca-certificates/20260816ubuntu0.24.04.1",
+    "source_version": "20260816ubuntu0.24.04.2",
+    "source_reference": "https://launchpad.net/ubuntu/+source/ca-certificates/20260816ubuntu0.24.04.2",
     "source_sha256": "",
     "source_delivery": "in-container",
     "delivered_archives": {
       "linux/arm64": [
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/ca-certificates-20260816ubuntu0.24.04.1/ca-certificates_20260816ubuntu0.24.04.1.dsc",
-          "sha256": "130f40a0d3fdade2dd533facf828afde6601bc50e74c82537ea4ae8dab007ad9"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/ca-certificates-20260816ubuntu0.24.04.2/ca-certificates_20260816ubuntu0.24.04.2.dsc",
+          "sha256": "0164d7c225d68f4fbaa85999105d8f8a9469c4a9a24db6291996f5360351c0f0"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/ca-certificates-20260816ubuntu0.24.04.1/ca-certificates_20260816ubuntu0.24.04.1.tar.xz",
-          "sha256": "f592cceb98257d66ac320f853f35989ddb51914fbe52f91470cdb646f4a838ce"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/ca-certificates-20260816ubuntu0.24.04.2/ca-certificates_20260816ubuntu0.24.04.2.tar.xz",
+          "sha256": "1d377f2d37bc8af1b49ec215582d269e3d6602a7318222669d008b40cf971f5b"
         }
       ],
       "linux/amd64": [
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/ca-certificates-20260816ubuntu0.24.04.1/ca-certificates_20260816ubuntu0.24.04.1.dsc",
-          "sha256": "130f40a0d3fdade2dd533facf828afde6601bc50e74c82537ea4ae8dab007ad9"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/ca-certificates-20260816ubuntu0.24.04.2/ca-certificates_20260816ubuntu0.24.04.2.dsc",
+          "sha256": "0164d7c225d68f4fbaa85999105d8f8a9469c4a9a24db6291996f5360351c0f0"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/ca-certificates-20260816ubuntu0.24.04.1/ca-certificates_20260816ubuntu0.24.04.1.tar.xz",
-          "sha256": "f592cceb98257d66ac320f853f35989ddb51914fbe52f91470cdb646f4a838ce"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/ca-certificates-20260816ubuntu0.24.04.2/ca-certificates_20260816ubuntu0.24.04.2.tar.xz",
+          "sha256": "1d377f2d37bc8af1b49ec215582d269e3d6602a7318222669d008b40cf971f5b"
         }
       ]
     },
-    "upstream_build_input": "https://launchpad.net/ubuntu/+source/ca-certificates/20260816ubuntu0.24.04.1"
+    "upstream_build_input": "https://launchpad.net/ubuntu/+source/ca-certificates/20260816ubuntu0.24.04.2"
   },
   {
     "kind": "ubuntu",
