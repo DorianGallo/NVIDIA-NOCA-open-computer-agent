@@ -241,7 +241,7 @@ class ClientTests(unittest.IsolatedAsyncioTestCase):
         }
         parsed = await self.clients.parse_screenshot("base64-image")
         self.assertEqual(self.payload(), {"image": "base64-image"})
-        self.assertEqual(self.requests[-1].headers["X-Lumina-Model"], "lumina/parser")
+        self.assertEqual(self.requests[-1].headers["X-Lumina-Model"], "nemocua/parser")
         self.assertNotIn("Authorization", self.requests[-1].headers)
         self.assertEqual(parsed, self.response)
 

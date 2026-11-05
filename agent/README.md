@@ -86,16 +86,30 @@ See [Configuration](docs/configuration.md) for every setting and command.
 
 ## Explore Further
 
+**Start here**
+
 | Topic | What you will find |
 |---|---|
-| [Architecture](docs/architecture.md) | Components, task lifecycle, tools, state and recovery. |
 | [Configuration](docs/configuration.md) | Commands, config file, environment variables, models and services. |
+| [Architecture](docs/architecture.md) | Components, task lifecycle, tools, state and recovery. |
+
+**Feature guides**
+
+| Topic | What you will find |
+|---|---|
+| [MCP servers](docs/mcp.md) | Registering MCP servers, tool discovery, approvals and credential handling. |
 | [Budgets, retries and audit](docs/budgets-and-audit.md) | Step and request limits, retry behavior, and the audit trace. |
 | [Context compaction](docs/context-compaction.md) | Keeping long tasks inside the model's context window. |
-| [MCP servers](docs/mcp.md) | Registering MCP servers, tool discovery, approvals and credential handling. |
 | [Lite mode](docs/lite.md) | Model-free, direct requests to the target's services. |
+
+**Deployment and compliance**
+
+| Topic | What you will find |
+|---|---|
 | [Container](docs/container.md) | Building and running the agent image. |
-| [Container publishing](docs/container-publishing.md) | Source delivery and license evidence for the image. |
+| [Compliance and release records](docs/README.md#compliance-and-release-records) | Source delivery, license evidence and notices for the image. |
+
+The full list is in the [documentation index](docs/README.md).
 
 ## Running in a sandbox
 

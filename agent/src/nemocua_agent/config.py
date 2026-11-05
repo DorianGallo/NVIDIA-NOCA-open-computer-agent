@@ -138,7 +138,7 @@ class ServiceSettings(SettingsModel):
 
 class ParserSettings(SettingsModel):
     enabled: bool = False
-    model: str = Field(default="lumina/parser", min_length=1)
+    model: str = Field(default="nemocua/parser", min_length=1)
     base_url: str | None = None
     api_key: SecretStr | None = None
     ca_file: Path | None = None
