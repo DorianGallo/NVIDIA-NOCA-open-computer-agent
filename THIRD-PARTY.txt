@@ -13,7 +13,7 @@ python: anyio 4.16.0 — MIT
 python: attrs 26.1.0 — MIT
 python: Authlib 1.9.3 — BSD-3-Clause
 python: beartype 0.23.1 — MIT
-ubuntu: ca-certificates 20260816ubuntu0.24.04.1 — LicenseRef-Ubuntu-ca-certificates-20260816ubuntu0.24.04.1
+ubuntu: ca-certificates 20260816ubuntu0.24.04.2 — LicenseRef-Ubuntu-ca-certificates-20260816ubuntu0.24.04.2
 python: cachetools 7.2.8 — MIT
 python: caio 0.12.10 — Apache-2.0
 python: certifi 2026.10.23 — MPL-2.0
@@ -1020,7 +1020,7 @@ License: GPL-2+
 
 
 ========================================================================
-LicenseRef-Ubuntu-ca-certificates-20260816ubuntu0.24.04.1
+LicenseRef-Ubuntu-ca-certificates-20260816ubuntu0.24.04.2
 ========================================================================
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Source: http://ftp.debian.org/debian/pool/main/c/ca-certificates/
@@ -45454,7 +45454,7 @@ Public License instead of this License.
 
 
 ========================================================================
-Source archive ca-certificates-20260816ubuntu0.24.04.1: ca-certificates-20260601~24.04.1/examples/ca-certificates-local/debian/copyright
+Source archive ca-certificates-20260816ubuntu0.24.04.2: ca-certificates-20260816ubuntu0.24.04.1/examples/ca-certificates-local/debian/copyright
 ========================================================================
 Format: http://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 
