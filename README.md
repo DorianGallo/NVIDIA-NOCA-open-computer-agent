@@ -826,8 +826,7 @@ export NEMOCUA_SERVICES_VERSION=<optional-service-package-version>
 export SERVICE_RELEASE_API_URL=https://api.github.com/repos/NVIDIA/NemoCUA/releases
 # AWS EC2 only:
 export AWS_ENV=1
-export SERVICE_PACKAGE_BUCKET=<your-bucket>
-export NEMOCUA_SERVICE_PACKAGE_S3_BASE_URI="s3://${SERVICE_PACKAGE_BUCKET}/<prefix>"
+export NEMOCUA_SERVICE_PACKAGE_S3_BASE_URI=s3://<your-bucket>/<prefix>
 ```
 
 For a package you have uploaded to that location:
