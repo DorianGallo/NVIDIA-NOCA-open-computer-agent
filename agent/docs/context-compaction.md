@@ -22,7 +22,8 @@ task → normal turns accumulate → history reaches the threshold
 ```
 
 - History is untouched until the threshold is reached. There is no age-based
-  trimming.
+  trimming. Compaction also starts if attached screenshots exceed about 20 MB, to stay
+  under provider request-size limits.
 - Compaction only cuts at complete exchanges (a tool call together with its result).
   If a tool call is still pending, compaction waits.
 - The original task and the latest exchanges always stay word for word.
@@ -32,15 +33,13 @@ task → normal turns accumulate → history reaches the threshold
 
 ### What the handoff contains
 
-The executor model writes the handoff in a fixed structure:
+The executor model writes the handoff in five sections:
 
-- objective and constraints
-- current state
-- changes already made
-- exact values and file paths
-- evidence gathered
-- approaches that failed
-- unresolved work
+- objective and constraints, including later corrections
+- verified progress: completed changes with the observation IDs that support them
+- working state: the last observed focus, selection and save state
+- unresolved details: exact values, paths, evidence IDs and conflicting evidence
+- remaining work, including approaches that failed and why
 
 The model is told to describe the older history only, not to recommend new actions,
 and to keep uncertainty and unverified results marked as such. The handoff describes
@@ -78,12 +77,13 @@ context_compaction_tokens = 120000
 | Settings you provide | Behavior |
 |---|---|
 | Neither | Compaction is disabled. |
-| `context_compaction_fraction` only | Needs a known `context_window` for the model, otherwise the configuration is rejected. |
+| `context_compaction_fraction` only | Needs a known `context_window` for the model. Without one, the executor fails when it starts with "Fraction-based compaction requires context_window or an explicit token threshold". `config --check` does not catch this. |
 | `context_compaction_tokens` only | Used directly, with no fraction and no output reserve. |
 | Both | The token value acts as a lower override, and as the fallback when the window is unknown. |
 
-The agent does not guess context windows from model aliases or routing names; set
-`context_window` explicitly.
+If you set both `context_window` and `max_output_tokens`, the window must be larger,
+or the configuration is rejected when it loads. The agent does not guess context
+windows from model aliases or routing names; set `context_window` explicitly.
 
 ### How size is estimated
 
@@ -117,11 +117,13 @@ refused rather than continuing with missing history.
 - **Resume.** Pausing and resuming works across compactions. History always carries
   exactly one handoff, however many pause and compaction cycles occur.
 - **Nothing safe to reduce.** If compaction cannot safely shrink the history, the
-  agent records a `context_compaction_skipped` event and carries on unchanged.
-- **Failed summary.** If the summary is rejected (for example, it was cut off by the
-  output limit) or archiving fails, compaction is disabled for that executor run and
-  that attempt's archive is removed. The step does not fail and does not trigger
-  replanning.
+  agent records a `context_compaction_skipped` event and carries on unchanged. The
+  event's reason says why, and the same event reports the failures below.
+- **Failed or unhelpful summary.** If the summary is rejected (for example, it was cut
+  off by the output limit) or the compacted history would not be smaller, compaction is
+  disabled for that executor run and that attempt's archive is deleted. If the archive
+  cannot be written, compaction is disabled as well. None of these fail the step or
+  trigger replanning.
 - **Cancellation and request limits** still apply as usual.
 - **Budget.** Summary calls count toward `max_model_requests` when you set one. They
   do not count as executor substeps. See [Budgets and audit](budgets-and-audit.md).

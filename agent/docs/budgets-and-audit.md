@@ -95,8 +95,10 @@ attempt is accounted for.
 Tool failures are handled by what the tool could have changed.
 
 - **Read-only tools** (screenshots, accessibility reads, zoom, image analysis,
-  archive recall, waits, and read-only terminal, browser and workspace commands)
-  cannot change the target. If one fails, the model is asked to observe again and the
+  archive recall, step details, tool search and capability loading, waits, and
+  read-only terminal, browser and local-file operations such as reading, listing and
+  existence checks) cannot change the target. Running a command with the agent's
+  `task_command` tool is not read-only. If one fails, the model is asked to observe again and the
   step does not fail.
 - **Possibly mutating tools** are the cautious case. Unknown tools and commands are
   treated as mutating. If the outcome of such a call is unknown, or a service reports
@@ -126,7 +128,7 @@ log you page through, not a token stream.
 Events with `kind = "audit"` include:
 
 - a UTC timestamp
-- the phase: `planner`, `executor`, `vision` or `assessment`
+- the phase: `planner`, `executor`, `vision`, `compaction` or `assessment`
 - the step ID, when there is one
 - a request ID and a turn number
 
