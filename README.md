@@ -4,6 +4,18 @@ The command-line interface for NeMoCUA, a computer-use agent that runs in NVIDIA
 
 NeMoCUA CLI manages the full lifecycle of NeMoCUA Agent sandboxes, pairs them with target environments, and provides a streamlined interface for task execution and monitoring.
 
+## Demos
+
+Each demo is a real NemoCUA run, sped up to about three minutes with the steps captioned on screen. Select an image to play the video.
+
+| | |
+| --- | --- |
+| [![Locate a real street photo](docs/demos/champaign.jpg)](docs/demos/champaign.mp4) | **Find where a photo was taken.** From a single street photo, the agent reads the signs, matches the scene in Google Street View and returns the coordinates. |
+| [![Book a train trip for two](docs/demos/train.jpg)](docs/demos/train.mp4) | **Book a train trip for two.** It plans a multi-leg rail journey on a booking site while following the traveler's constraints on dates, transfers and cost. |
+| [![Rebuild a 3D part from a video](docs/demos/3d-part.jpg)](docs/demos/3d-part.mp4) | **Rebuild a 3D part from a video.** It watches a reference video of a CAD session, then reproduces the part in SolveSpace and saves it. |
+| [![Resolve co-author comments in Overleaf](docs/demos/overleaf.jpg)](docs/demos/overleaf.mp4) | **Resolve co-author comments in Overleaf.** It works through review comments in a shared LaTeX project while other authors are editing. |
+| [![Fix a heart-rate monitor circuit board](docs/demos/circuit-board.jpg)](docs/demos/circuit-board.mp4) | **Fix a heart-rate monitor circuit board.** In KiCad, it adds the missing analog front-end chip, wires it into the schematic and routes the copper on the board. |
+
 ## GitHub migration status
 
 The GitHub destination is [NVIDIA/NemoCUA](https://github.com/NVIDIA/NemoCUA). The source, CLI releases, service releases, and agent images have separate delivery paths:
