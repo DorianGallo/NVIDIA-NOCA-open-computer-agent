@@ -66,6 +66,20 @@ class TransferTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.received[index], data)
         self.assertTrue(all(len(base64.b64decode(a['data'])) <= module.CHUNK for op,a in self.calls if op=='chunk'))
 
+    async def test_missing_upload_source_rejected_before_begin(self):
+        with self.assertRaisesRegex(ModelRetry, "Upload source or one of its entries does not exist"):
+            await self.send('missing.txt')
+        self.assertEqual([op for op, _ in self.calls], ['sources'])
+
+    async def test_upload_source_disappearing_during_manifest_rejected_before_begin(self):
+        folder = self.root / 'folder'
+        folder.mkdir()
+        (folder / 'file').write_text('hello')
+        with patch.object(module, 'open_regular', side_effect=FileNotFoundError):
+            with self.assertRaisesRegex(ModelRetry, "Upload source or one of its entries does not exist"):
+                await self.send('folder')
+        self.assertEqual([op for op, _ in self.calls], ['sources'])
+
     async def test_external_sources_and_traversal_rejected_before_begin(self):
         for source, dest in [('/etc/passwd','out'), ('../outside','out'), ('input','../out')]:
             with self.subTest(source=source,dest=dest), self.assertRaises(ModelRetry):

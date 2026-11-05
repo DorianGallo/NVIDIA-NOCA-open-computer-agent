@@ -160,7 +160,12 @@ async def transfer(settings, workspace, call_id, direction, source, destination,
             raise ModelRetry("Upload sources must be registered sandbox uploads or this task's artifacts")
         if not safe_relative(destination):
             raise ModelRetry("Remote destination must be relative to the task transfer folder")
-        entries = manifest(local)
+        try:
+            entries = manifest(local)
+        except FileNotFoundError:
+            # No transfer has begun, so this is a correctable input error,
+            # not an uncertain remote write requiring reconciliation.
+            raise ModelRetry("Upload source or one of its entries does not exist") from None
     else:
         if not safe_relative(source) or not safe_relative(destination):
             raise ModelRetry("Download paths must be relative to their task folders")
