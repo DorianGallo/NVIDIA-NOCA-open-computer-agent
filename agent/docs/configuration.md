@@ -1,6 +1,7 @@
 # Configuration
 
-This page lists every `nemocua-agent` command and setting. For a first run, see the
+This page covers the `nemocua-agent` commands and settings. MCP settings are in
+[MCP servers](mcp.md). For a first run, see the
 [quickstart](../README.md#quickstart).
 
 ## Commands
@@ -23,13 +24,15 @@ nemocua-agent [--config PATH] [--state-dir PATH] [--mcp-registry PATH] <command>
 | `replan --task-id ID --message TEXT` | Give a task new instructions. |
 | `lite-*` | Model-free direct requests. See [Lite mode](lite.md). |
 | `mcp-check`, `mcp-login`, `mcp-logout` | Test and sign in to MCP servers. See [MCP servers](mcp.md). |
+| `mcp-relay`, `mcp-control`, `secure-launch` | Host relay and sandbox plumbing that the NemoCUA CLI runs for you. You normally do not call these. See [MCP servers](mcp.md#linked-sandboxes-and-host-credentials). |
 
 Task and server IDs are 1–128 ASCII letters, digits, dots, underscores or hyphens,
 starting with a letter or digit. Unknown or abbreviated flags are errors.
 
 ### Output and exit codes
 
-Except for `--help`, every command prints a single JSON object to stdout:
+Every command except `--help`, `mcp-relay` and `mcp-login` prints a single JSON object
+to stdout (`mcp-login` prints progress lines first, then the result):
 
 ```json
 {"command": "status", "task_id": "demo", "ok": true, "data": {"...": "..."}}
@@ -37,7 +40,15 @@ Except for `--help`, every command prints a single JSON object to stdout:
 
 On failure `ok` is `false` and `error` holds `code`, `message` and `retryable`.
 Diagnostics also go to stderr. Exit code `0` means the command worked, not that the
-task succeeded: read the task's `status`. Argument and configuration errors exit with `2`.
+task succeeded: read the task's `status`.
+
+| Exit code | Meaning |
+|---|---|
+| `0` | The command worked. |
+| `2` | Argument or configuration errors, and Lite input errors. |
+| `4` | Task and store errors, and Lite storage errors. |
+| `5` | MCP, relay and Lite target-service failures. |
+| `130` | Interrupted with Ctrl-C. |
 
 ## Where settings come from
 
@@ -57,7 +68,8 @@ Notes:
   nested names. For example `NEMOCUA_AGENT_MODELS__DEFAULT__MODEL`,
   `NEMOCUA_AGENT_SERVICES__CA_FILE`, `NEMOCUA_AGENT_LIMITS__MAX_MODEL_REQUESTS`.
   `NEMOCUA_AGENT_STATE_DIR` sets the state directory.
-- Unknown settings are errors, which catches typos. Unrelated environment variables are ignored.
+- Unknown settings are errors, which catches typos. Environment variables without the
+  `NEMOCUA_AGENT_` prefix are ignored, but an unrecognized `NEMOCUA_AGENT_` variable is an error.
 - `--help` works even when the configuration is missing or broken.
 
 ## Example
@@ -115,7 +127,8 @@ do not configure. It can be left out if every role has an entry.
 
 - An explicit role entry is complete on its own. It needs `model` and `base_url`, and
   it does not borrow another role's endpoint or credentials.
-- Optional settings: `api_key`, `ca_file`, `max_output_tokens`, `context_window`,
+- Optional settings: `profile_model` (a `provider:model` identity, used when `model` is a
+  routing alias so the agent can look up the model's capabilities), `api_key`, `ca_file`, `max_output_tokens`, `context_window`,
   `temperature`, `reasoning_effort` and `api` (`chat` or `responses`). Anything you
   leave unset is omitted from requests, so the provider's defaults apply. If you set
   both token limits, `context_window` must be larger than `max_output_tokens`.
@@ -148,6 +161,15 @@ The agent controls the target through three HTTPS services.
 The agent does not discover or provision targets. Use the [NemoCUA CLI](../../README.md)
 to set up a VM and its services.
 
+## File transfers and skills
+
+Transfers to and from the target use SSH. Configure them in a `[transfer]` table with
+`host`, `username`, `port` (default 22), `identity_file` and `password`. Host-key
+verification stays on, so the host must already be in `known_hosts`.
+
+`[skills] enabled` (default `true`) lets executors see and load the skill catalog. See
+[Skills](architecture.md#skills).
+
 ## Parser
 
 An optional parser can help locate interface elements in screenshots. It is disabled by
@@ -162,7 +184,7 @@ default. When you enable it (`enabled = true`), set its `base_url`. Optional set
 | `max_substeps` | 400 | Model predictions per executor. |
 | `max_model_requests` | none | Cap on all model requests in the task. |
 | `concurrency` | 4 | Steps that may run at once in parallel mode. |
-| `request_timeout_seconds` | 60 | Timeout for one request to a service. |
+| `request_timeout_seconds` | 60 | Timeout for one HTTP request to a service or a model endpoint. |
 | `tool_retries`, `model_retries`, `model_retry_seconds` | 3, 4, 120 | Retry behavior. |
 | `context_compaction_fraction`, `context_compaction_tokens` | off | Context compaction. |
 

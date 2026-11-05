@@ -44,7 +44,8 @@ uv sync --locked --no-dev
 uv run --frozen --no-dev nemocua-agent --help
 ```
 
-Create a configuration file. Start from `agent.toml`:
+Create a file named `agent.toml`. Replace the `ca_file` path with your service CA, or
+leave that line out if the services use a publicly trusted certificate:
 
 ```toml
 state_dir = "./agent-state"

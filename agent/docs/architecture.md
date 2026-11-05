@@ -84,8 +84,10 @@ stateDiagram-v2
     stopped --> [*]
 ```
 
-`succeeded`, `failed` and `stopped` are final. The store rejects any other transition,
-and a stop or pause that was recorded first is always honored before a task can finish.
+`succeeded`, `failed` and `stopped` are final. The diagram shows the main paths. A stop
+can be applied from any state that is not final, and a runner crash moves any active
+task to `interrupted`. The store rejects transitions it does not allow, and a stop or
+pause that was recorded first is always honored before a task can finish.
 Commands that do not apply to the current state (for example resuming a stopped task)
 fail without changing anything.
 
@@ -93,12 +95,12 @@ fail without changing anything.
 
 | Command | What it does |
 |---|---|
-| `run` | Create a task and start it. Refuses to start a second runner for the same task. |
+| `run` | Create a task and start it. Refuses to start while another runner holds the state directory, and refuses a task ID that already exists. |
 | `status`, `result`, `events`, `list` | Read saved progress. No model calls. |
 | `pause` | Stop scheduling new work, let active work settle, save, then acknowledge. |
 | `stop` | Settle and end the task. A stopped task cannot be resumed. |
 | `respond` | Answer a question or approve or deny an action. Stale or mismatched responses are rejected, and a repeated identical response is not consumed twice. |
-| `resume` | Continue a paused, interrupted or answered task from saved progress. |
+| `resume` | Continue a paused, interrupted or answered task from saved progress, once any pending question is answered and with an unchanged configuration. |
 | `replan` | Add new context. The plan is replaced once a valid replacement exists. |
 
 ## What the agent can do
@@ -154,8 +156,9 @@ A task is marked `succeeded` only when all of these hold:
 
 The model proposes the assessment. The orchestrator checks that it covers every
 requirement and that the evidence it cites exists and is eligible. If only the
-citations are wrong, the assessor is asked to fix them. If the work is incomplete, the
-agent continues or replans within its budget. A model ending its own turn does not
+citations or the requirement coverage are wrong, the assessor is asked to correct them,
+up to twice. After that, an attended task pauses and an unattended one fails. If the
+work is incomplete, the agent continues or replans within its budget. A model ending its own turn does not
 count as success.
 
 ## How steps share information
@@ -165,7 +168,7 @@ and stays the source of truth, but each model sees a compact **ledger** of earli
 
 | Role | What it sees about earlier steps |
 |---|---|
-| Executor | Each step's outcome, the state it left on the target, and the facts it recorded. For the steps it depends on, cited evidence (up to 2,000 characters each) and their last three observations. For others, short cited evidence. |
+| Executor | Each step's outcome, the state it left on the target, and the facts it recorded. For the steps it depends on (directly or indirectly), cited evidence up to 2,000 characters each, plus their last three observations shortened to 240 characters. For other steps, cited evidence shortened to 240 characters. Steps that did not complete also show their last three observations. |
 | Planner | Outcome, state, facts and brief cited evidence for every step. |
 | Assessor | Full observations for steps in the current plan, which it may cite. Earlier steps are compact. |
 
@@ -194,8 +197,10 @@ repeated. Consumed budget carries over; resuming never resets it. See
 [Budgets, retries and audit](budgets-and-audit.md).
 
 **Configuration is part of a task.** A task remembers the configuration it started with.
-Resuming with a different execution configuration is refused, so a continuation never
-silently runs under different models or limits.
+Resuming with different models, services, parser or MCP settings is refused, so a
+continuation never silently runs under a different setup. Limits are not part of that
+check: on resume, the request, step and substep limits become the stricter of the saved
+and current values.
 
 **Host context.** Programs that embed the orchestrator can pass an `execution_context`
 describing what the environment allows or forbids. It is given to planning, execution and
@@ -204,8 +209,9 @@ assessment separately from your request, and it must be the same when a task res
 ## Safety boundaries
 
 - **Approvals** gate anything that can change the target (see above).
-- **Write guard.** Commands the agent runs on its own side are restricted to the active
-  task's directory using Linux Landlock. See the [README](../README.md#running-in-a-sandbox)
+- **Write guard.** File writes by commands the agent runs on its own side are limited to
+  the active task's directory (plus `/dev/null` and `/dev/shm`) using Linux Landlock.
+  Reads are not restricted. See the [README](../README.md#running-in-a-sandbox)
   for running under OpenShell.
 - **Secrets.** API keys and tokens are redacted from configuration output and from
   [audit events](budgets-and-audit.md#audit-traces). Host credentials for MCP servers stay
