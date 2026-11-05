@@ -158,7 +158,7 @@ The agent controls the target through three HTTPS services.
 - `auth_header` (default `Authorization`) and a bearer token authenticate requests to
   the services.
 
-The agent does not discover or provision targets. Use the [NemoCUA CLI](../../README.md)
+The agent does not discover or provision targets. Use the [NemoCUA CLI](../../docs/cli/README.md)
 to set up a VM and its services.
 
 ## File transfers and skills

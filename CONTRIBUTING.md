@@ -8,4 +8,4 @@ You may open a GitHub Issue for a reproducible bug or feature request. By partic
 
 Do not report security vulnerabilities in public issues or pull requests. Follow [SECURITY.md](SECURITY.md) instead.
 
-The development and validation instructions in [README.md](README.md#development) remain available for users who want to build or inspect the project locally.
+The development and validation instructions in [the CLI README](docs/cli/README.md#development) remain available for users who want to build or inspect the project locally.

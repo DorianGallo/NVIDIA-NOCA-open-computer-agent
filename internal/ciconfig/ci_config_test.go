@@ -260,6 +260,8 @@ func TestGitHubMigrationDocsExplainDistribution(t *testing.T) {
 		"README.md": {
 			"git clone https://github.com/NVIDIA/NemoCUA.git",
 			"ghcr.io/nvidia/nemocua",
+		},
+		"docs/cli/README.md": {
 			"services-v<version>",
 			"ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1",
 		},

@@ -11,7 +11,7 @@ own work against what you asked for, and saves everything it does so a task can 
 paused, inspected and resumed.
 
 The agent lives in [`agent/`](.) of the [NemoCUA repository](https://github.com/NVIDIA/NemoCUA).
-It is usually launched for you by the [NemoCUA CLI](../README.md), which provisions the
+It is usually launched for you by the [NemoCUA CLI](../docs/cli/README.md), which provisions the
 sandbox, target machine and model routing, but it also runs on its own.
 
 ## How It Works
@@ -36,7 +36,7 @@ See the [architecture overview](docs/architecture.md) for how the pieces fit tog
 
 You need Python 3.12 or newer, [uv](https://docs.astral.sh/uv/), a model endpoint you can
 reach, and a target machine running the NemoCUA computer, browser and terminal services
-(the [NemoCUA CLI](../README.md) can set one up).
+(the [NemoCUA CLI](../docs/cli/README.md) can set one up).
 
 ```sh
 cd agent

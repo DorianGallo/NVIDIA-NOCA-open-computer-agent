@@ -120,7 +120,7 @@ fallback to GHCR or to an unsigned local image.
 
 The native agent implementation comes from the main branch. New default
 sandboxes record `agent_runtime: native` and use scoped `openshell sandbox exec`
-to run `python3 -m nemocua_agent`. See [Sandbox Modes](../README.md#sandbox-modes)
+to run `python3 -m nemocua_agent`. See [Sandbox Modes](cli/README.md#sandbox-modes)
 for task and configuration behavior.
 
 By default, verification also applies to custom native images selected with

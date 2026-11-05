@@ -235,7 +235,7 @@ func TestInitConfigReadsGitHubReleaseAndBothS3EnvironmentNames(t *testing.T) {
 }
 
 func TestReadmeMentionsNeMoCUAServicesVersionForBYOVM(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("..", "README.md"))
+	data, err := os.ReadFile(filepath.Join("..", "docs", "cli", "README.md"))
 	if err != nil {
 		t.Fatalf("ReadFile() error = %v", err)
 	}

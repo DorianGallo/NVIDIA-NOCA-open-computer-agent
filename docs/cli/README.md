@@ -4,10 +4,6 @@ The command-line interface for NeMoCUA, a computer-use agent that runs in NVIDIA
 
 NeMoCUA CLI manages the full lifecycle of NeMoCUA Agent sandboxes, pairs them with target environments, and provides a streamlined interface for task execution and monitoring.
 
-https://github.com/user-attachments/assets/d6643463-1858-4f4f-a8e6-17afe879b778
-
-Eight VMs, eight sandboxes and eight tasks running in parallel, all scripted from one terminal.
-
 ## GitHub migration status
 
 The GitHub destination is [NVIDIA/NemoCUA](https://github.com/NVIDIA/NemoCUA). The source, CLI releases, service releases, and agent images have separate delivery paths:
@@ -15,7 +11,7 @@ The GitHub destination is [NVIDIA/NemoCUA](https://github.com/NVIDIA/NemoCUA). T
 | Component | Distribution | Current status |
 | --- | --- | --- |
 | CLI source and issues | NVIDIA/NemoCUA | GitHub destination; public-release approval is still required |
-| Agent source | [`agent/`](agent/) | Python package, tests, container build, and GitHub CI; see the [agent README](agent/README.md) and [agent docs](agent/docs/README.md) |
+| Agent source | [`agent/`](../../agent/) | Python package, tests, container build, and GitHub CI; see the [agent README](../../agent/README.md) and [agent docs](../../agent/docs/README.md) |
 | CLI binaries | GitHub Releases, `vX.Y.Z` or `vX.Y.Z-dev-vN` | GitHub Actions builds four platform archives and checksums |
 | VM service packages | GitHub Releases, `services-v<version>` | Signed archive/manifest pairs; private releases need GitHub credentials |
 | Native and Lite agent image | `ghcr.io/nvidia/nemocua` | Signature verification is required; private packages need GHCR access |
@@ -23,7 +19,7 @@ The GitHub destination is [NVIDIA/NemoCUA](https://github.com/NVIDIA/NemoCUA). T
 | Installer scripts and standalone skill | GitHub CLI release assets | Published with checksums by the release workflow |
 | Hosted docs | GitHub Pages | Built and deployed from `main` by `.github/workflows/pages.yml` |
 
-Repository visibility does not change package visibility or grant model-provider access. GitHub API tokens, GHCR Docker credentials, and model API keys are separate. Do not put secret values in command arguments. See [OPEN_SOURCE_CHECKLIST.md](OPEN_SOURCE_CHECKLIST.md) for the remaining publication steps.
+Repository visibility does not change package visibility or grant model-provider access. GitHub API tokens, GHCR Docker credentials, and model API keys are separate. Do not put secret values in command arguments. See [OPEN_SOURCE_CHECKLIST.md](../../OPEN_SOURCE_CHECKLIST.md) for the remaining publication steps.
 
 ## Quick Start
 
@@ -186,7 +182,7 @@ The OpenShell state layout is:
 
 `manifest.yaml` schema 1 records the canonical database path, the full gateway-root hash, the derived service identity, and the service-definition hash. Destroying the managed gateway retains `v0.1.4/` so verified binaries can be reused.
 
-The opt-in persistence canary uses a temporary `HOME`, requires a running Docker daemon plus a signed ECR image under both `nemocua-agent:latest` and the test's `nemocua/agent:latest` alias, and waits beyond OpenShell's 300-second orphan grace period. See [live-test prerequisites](live_tests/README.md#gateway-persistence-canary) for the image, signature, and credential setup:
+The opt-in persistence canary uses a temporary `HOME`, requires a running Docker daemon plus a signed ECR image under both `nemocua-agent:latest` and the test's `nemocua/agent:latest` alias, and waits beyond OpenShell's 300-second orphan grace period. See [live-test prerequisites](../../live_tests/README.md#gateway-persistence-canary) for the image, signature, and credential setup:
 
 ```bash
 NEMOCUA_LIVE_PERSISTENCE_CANARY=1 AWS_ENV=1 \
@@ -294,7 +290,7 @@ with a short capability summary. Host login, connection checks, approvals and
 `nemocua mcp relay <sandbox>` run directly in the Go CLI. No host installation of
 `nemocua-agent` is required. The native sandbox agent searches a local catalog and
 loads matching tools through Pydantic AI's deferred loading mechanism. See
-[MCP setup and discovery](docs/mcp-support.md) for registration, authentication,
+[MCP setup and discovery](../mcp-support.md) for registration, authentication,
 sandbox sync and deployment instructions.
 
 ## VM Usage
@@ -315,43 +311,9 @@ nemocua vm list
 # Remove the sticky VM link and restore services-vm inside the sandbox config
 nemocua sandbox unlink <sandbox-name>
 ```
-## Task demos
-
-Each demo is a real NemoCUA run, sped up to about three minutes with the steps captioned on screen.
-
-### Find where a photo was taken
-
-From a single street photo, the agent reads the signs, matches the scene in Google Street View and returns the coordinates.
-
-https://github.com/user-attachments/assets/8cd154a8-71b7-4f92-9f50-07876b8655f0
-
-### Book a train trip for two
-
-It plans a multi-leg rail journey on a booking site while following the traveler's constraints on dates, transfers and cost.
-
-https://github.com/user-attachments/assets/da739ef7-cf95-408b-bf85-b91bb732b55d
-
-### Rebuild a 3D part from a video
-
-It watches a reference video of a CAD session, then reproduces the part in SolveSpace and saves it.
-
-https://github.com/user-attachments/assets/bb4b1d4b-ee4a-4f1d-8ef5-3a388094662e
-
-### Resolve co-author comments in Overleaf
-
-It works through review comments in a shared LaTeX project while other authors are editing.
-
-https://github.com/user-attachments/assets/39b2c3c6-46de-4866-8d55-f90cdb7512fe
-
-### Fix a heart-rate monitor circuit board
-
-In KiCad, it adds the missing analog front-end chip, wires it into the schematic and routes the copper on the board.
-
-https://github.com/user-attachments/assets/2b87ab4d-2849-4391-a2aa-ca0aa6e4cf0b
-
 ## Architecture
 
-[![NemoCUA architecture explorer: operator host, agent sandbox and target services](docs/architecture-explorer.svg)](https://github.com/NVIDIA/NemoCUA/deployments)
+[![NemoCUA architecture explorer: operator host, agent sandbox and target services](../architecture-explorer.svg)](https://github.com/NVIDIA/NemoCUA/deployments)
 
 **[Open documentation deployments →](https://github.com/NVIDIA/NemoCUA/deployments)** Drill into components, trace requests, and explore Full/Lite paths, simulated failures, and proposed extensions.
 
@@ -361,7 +323,7 @@ NeMoCUA is a Go/Cobra CLI for operators and external automation. Callers pass co
 
 The CLI manages agent sandboxes through OpenShell and deploys desktop services to Multipass or BYOVM targets over SSH. A linked sandbox calls those services directly over HTTPS; SSH is also used for the operator's noVNC desktop tunnel. Inference calls `http://host.openshell.internal:8090/v1` through OpenShell network enforcement, then the NeMoCUA router selects the upstream provider.
 
-See [docs/cli-protocol-spec.md](docs/cli-protocol-spec.md) for the implemented task protocol, [docs/architecture.svg](docs/architecture.svg) for the architecture diagram, [docs/architecture.md](docs/architecture.md) for the CLI's component-level design, and the [agent architecture](agent/docs/architecture.md) for how the agent plans and runs tasks.
+See [docs/cli-protocol-spec.md](../cli-protocol-spec.md) for the implemented task protocol, [docs/architecture.svg](../architecture.svg) for the architecture diagram, [docs/architecture.md](../architecture.md) for the CLI's component-level design, and the [agent architecture](../../agent/docs/architecture.md) for how the agent plans and runs tasks.
 
 ## Commands
 
@@ -626,7 +588,7 @@ nemocua router status
 The parser provider should have `type: nvcf`, `api_key_env: NVCF_API_KEY`, and `base_url` set to the full NVCF function URL. The parser route should have `capability: parser` and should not have an `endpoint` field.
 
 For a default input-safety preflight on chat and Responses routes, see the
-[NeMo Guardrails router setup](docs/router-guardrails.md). Use `nemocua guardrail start`
+[NeMo Guardrails router setup](../router-guardrails.md). Use `nemocua guardrail start`
 to start the service and enable input checks, and `nemocua guardrail disable`
 to turn them off. No manual `router.yaml` edit is needed.
 
@@ -642,7 +604,7 @@ These commands appear in `--help`, and this is their current implementation stat
 
 ### Sandbox Modes
 
-By default, native agent images must pass Cosign verification with the CLI's embedded public key before sandbox creation. The build uses the verified manifest digest, even for cached images. Install Cosign first; see [Signed agent setup](docs/signed-agent.md) for registry access, AWS mirrors, and the private-signature transparency-log limitation. For an unsigned local development image, use `--agent-image nemocua-agent:dev --pull-policy never --skip-image-verification`. This records `image_verification_skipped: true` in sandbox metadata.
+By default, native agent images must pass Cosign verification with the CLI's embedded public key before sandbox creation. The build uses the verified manifest digest, even for cached images. Install Cosign first; see [Signed agent setup](../signed-agent.md) for registry access, AWS mirrors, and the private-signature transparency-log limitation. For an unsigned local development image, use `--agent-image nemocua-agent:dev --pull-policy never --skip-image-verification`. This records `image_verification_skipped: true` in sandbox metadata.
 
 **Managed (default):** The NeMoCUA Agent runs in an OpenShell-managed sandbox with policy-enforced isolation and uses the desktop services on its linked VM. Open the target desktop with `nemocua vm dashboard <vm>`.
 
@@ -829,11 +791,11 @@ NeMoCUA CLI stores local configuration in `~/.nemocua/`:
 
 The CLI stores active-task metadata in `sandboxes.yaml`. Persisted task state and logs are maintained by the harness inside the sandbox under the recorded `active_task_runs_dir`; no external task database is part of the CLI architecture.
 
-VM credentials are stored as plaintext in `credentials.json`; NeMoCUA does not encrypt them at rest. The CLI restricts `~/.nemocua/` to mode `0700` and the credentials, registry, temporary, and lock files to mode `0600`. Existing credentials in `vms.yaml` are moved automatically on the first VM registry operation after upgrading. See [VM credential storage](docs/credential-storage.md) for the storage, migration, and security details.
+VM credentials are stored as plaintext in `credentials.json`; NeMoCUA does not encrypt them at rest. The CLI restricts `~/.nemocua/` to mode `0700` and the credentials, registry, temporary, and lock files to mode `0600`. Existing credentials in `vms.yaml` are moved automatically on the first VM registry operation after upgrading. See [VM credential storage](../credential-storage.md) for the storage, migration, and security details.
 
 For the VM subsystem, `nemocua vm create` and BYOVM `nemocua vm add` deploy NeMoCUA services from the packaged service archives cached under `~/.nemocua/cache/services/`. Set `nemocua_services_version` to pin a default package version, or pass `--service-tag v0.0.6` on either command to override it for one invocation. When unset or set to `latest`, the CLI resolves the newest compatible published GitHub service release that contains both the target archive and its signed manifest. Prereleases are eligible; pin a version for reproducible deployments.
 
-Service packages require an Ed25519-signed `<archive-name>.manifest.json` sidecar. The CLI embeds the trusted [service signing public key](security/service-package-signing-public.pub); it does not download a trust key with the archive. The CLI verifies the signature, archive SHA-256 and size, requested filename, version, platform, architecture, and media type before adding a package to the cache. It also checks the signed build metadata. The installer verifies the cached archive again before uploading or executing it. Verification uses Go's standard library; Python, OpenSSL, and Cosign are not required for service packages.
+Service packages require an Ed25519-signed `<archive-name>.manifest.json` sidecar. The CLI embeds the trusted [service signing public key](../../security/service-package-signing-public.pub); it does not download a trust key with the archive. The CLI verifies the signature, archive SHA-256 and size, requested filename, version, platform, architecture, and media type before adding a package to the cache. It also checks the signed build metadata. The installer verifies the cached archive again before uploading or executing it. Verification uses Go's standard library; Python, OpenSSL, and Cosign are not required for service packages.
 
 GitHub Releases and S3 must both contain the archive and its manifest. Missing or invalid signatures stop deployment; unsigned releases are not supported. Old cache entries without valid manifests are removed and downloaded again as signed pairs. No flag disables verification. This check covers new package installations, not an attestation of binaries already installed in a VM or a previously provisioned `nemocua-vm-base`; reprovision those targets from a signed package to establish that baseline.
 
@@ -951,7 +913,7 @@ go run golang.org/x/vuln/cmd/govulncheck@v1.8.0 ./...
 
 ### Agent development
 
-The Python agent lives in [`agent/`](agent/). Use Python 3.12 and uv 0.12.7 in
+The Python agent lives in [`agent/`](../../agent/). Use Python 3.12 and uv 0.12.7 in
 its separate environment:
 
 ```bash
@@ -964,13 +926,13 @@ uv build --wheel
 
 From the repository root, build its container with
 `docker build -f agent/Dockerfile -t nemocua-agent:dev agent`.
-See the [agent README](agent/README.md) for installation and a first run, and the [agent documentation](agent/docs/README.md) for configuration, architecture and feature guides.
+See the [agent README](../../agent/README.md) for installation and a first run, and the [agent documentation](../../agent/docs/README.md) for configuration, architecture and feature guides.
 
 ### CI
 
-[GitHub Actions CI](.github/workflows/ci.yml) runs on pushes to `main`, pull requests, and manual dispatch. It uses Go `1.26.10` for tests, vet, build, vulnerability checks, lint, and a cognitive-complexity limit of 15. The Node.js 20 documentation job runs a clean install, audit, regression checks, and production build; it does not deploy the site.
+[GitHub Actions CI](../../.github/workflows/ci.yml) runs on pushes to `main`, pull requests, and manual dispatch. It uses Go `1.26.10` for tests, vet, build, vulnerability checks, lint, and a cognitive-complexity limit of 15. The Node.js 20 documentation job runs a clean install, audit, regression checks, and production build; it does not deploy the site.
 
-[Agent CI](.github/workflows/ci-agent.yml) checks agent changes independently.
+[Agent CI](../../.github/workflows/ci-agent.yml) checks agent changes independently.
 It runs source and installed-wheel tests, plus native Linux AMD64 and ARM64
 container checks. The workflow builds test images without publishing them.
 
@@ -1002,7 +964,7 @@ To preview the built site locally, run `npm run serve -- --host 127.0.0.1 --port
 
 ### Release packaging
 
-Publishing a GitHub Release with a stable `vX.Y.Z` or development `vX.Y.Z-dev-vN` tag starts the [release workflow](.github/workflows/release.yml). A tag push alone does not start it. Self-hosted Linux runners build Linux archives for x86-64 and ARM64. A self-hosted macOS ARM64 runner builds both macOS archives and checks that the ARM64 CLI starts. The publishing job runs on Ubuntu and uploads four `nemocua_<version>_<os>_<arch>.tar.gz` archives and `checksums.txt`. Each archive includes legal notices, dependency inventories, and third-party licenses. Intermediate artifacts are retained for seven days.
+Publishing a GitHub Release with a stable `vX.Y.Z` or development `vX.Y.Z-dev-vN` tag starts the [release workflow](../../.github/workflows/release.yml). A tag push alone does not start it. Self-hosted Linux runners build Linux archives for x86-64 and ARM64. A self-hosted macOS ARM64 runner builds both macOS archives and checks that the ARM64 CLI starts. The publishing job runs on Ubuntu and uploads four `nemocua_<version>_<os>_<arch>.tar.gz` archives and `checksums.txt`. Each archive includes legal notices, dependency inventories, and third-party licenses. Intermediate artifacts are retained for seven days.
 
 The workflow also publishes `install.sh`, `install-agent-skill.sh`, and `nemocua-cli.tar.gz`, with checksums for every asset. The installers use GitHub release downloads. `NEMOCUA_INSTALL_VERSION` and `NEMOCUA_AGENT_SKILL_VERSION` accept a CLI version with or without a leading `v`; pin these when the repository's latest release is a service or agent release. `NEMOCUA_INSTALL_BASE_URL` and `NEMOCUA_AGENT_SKILL_BASE_URL` select a repository-style base URL whose release paths match GitHub. Private releases require an authenticated download outside these public installer scripts. Hosted-site URLs remain placeholders; this branch does not deploy the documentation site.
 
@@ -1081,24 +1043,24 @@ confirmed stale directory and retrying.
 
 Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 
-NVIDIA-authored project code is licensed under the Apache License 2.0; see [LICENSE](LICENSE). Third-party components retain their own license terms.
+NVIDIA-authored project code is licensed under the Apache License 2.0; see [LICENSE](../../LICENSE). Third-party components retain their own license terms.
 
 | Source or collection | Component | License terms | License and notice files |
 | --- | --- | --- | --- |
-| [`agent/`](agent/) | NeMoCUA Python agent source | Apache-2.0 for NVIDIA-authored code; dependencies retain their own terms | [`agent/LICENSE`](agent/LICENSE), [`agent/NOTICE`](agent/NOTICE), and [agent dependency scope](THIRD_PARTY_NOTICES.md#agent-source) |
-| [`hosted_docs/vendor/braces/`](hosted_docs/vendor/braces/) | Locally modified `braces` 3.0.4-nemocua.1 | MIT | [`hosted_docs/vendor/braces/LICENSE`](hosted_docs/vendor/braces/LICENSE) and retained copy [`third_party/licenses/vendor/braces/LICENSE`](third_party/licenses/vendor/braces/LICENSE) |
-| [`hosted_docs/vendor/minimatch/`](hosted_docs/vendor/minimatch/) | Callable compatibility adapter 11.0.4-nemocua.1 for upstream minimatch 11.0.4 | Adapter: Apache-2.0; upstream matcher: BlueOak-1.0.0; brace dependencies: MIT | Adapter terms in [`LICENSE`](LICENSE); upstream license texts and attributions under [`third_party/licenses/npm/`](third_party/licenses/npm/) |
-| [`internal/vmdashboard/assets/vendor/novnc/`](internal/vmdashboard/assets/vendor/novnc/) | noVNC 1.6.0 and incorporated DES code | MPL-2.0, BSD-2-Clause, and BSD-3-Clause | [`LICENSE.txt`](internal/vmdashboard/assets/vendor/novnc/LICENSE.txt), [`LICENSE.MPL-2.0`](internal/vmdashboard/assets/vendor/novnc/docs/LICENSE.MPL-2.0), [`LICENSE.BSD-2-Clause`](internal/vmdashboard/assets/vendor/novnc/docs/LICENSE.BSD-2-Clause), [`LICENSE.BSD-3-Clause`](internal/vmdashboard/assets/vendor/novnc/docs/LICENSE.BSD-3-Clause), and retained copies under [`third_party/licenses/vendor/noVNC/`](third_party/licenses/vendor/noVNC/) |
-| [`internal/vmdashboard/assets/vendor/novnc/lib/vendor/pako/`](internal/vmdashboard/assets/vendor/novnc/lib/vendor/pako/) | pako | MIT | [`internal/vmdashboard/assets/vendor/novnc/lib/vendor/pako/LICENSE`](internal/vmdashboard/assets/vendor/novnc/lib/vendor/pako/LICENSE) and retained copy [`third_party/licenses/vendor/noVNC/LICENSE.pako-MIT`](third_party/licenses/vendor/noVNC/LICENSE.pako-MIT) |
-| Generated noVNC bundle | Babel helpers | MIT | [`internal/vmdashboard/assets/vendor/novnc/licenses/babel/LICENSE`](internal/vmdashboard/assets/vendor/novnc/licenses/babel/LICENSE) and retained copy [`third_party/licenses/vendor/babel/LICENSE`](third_party/licenses/vendor/babel/LICENSE) |
-| Generated noVNC bundle | regenerator-runtime | MIT | [`internal/vmdashboard/assets/vendor/novnc/licenses/regenerator-runtime/LICENSE`](internal/vmdashboard/assets/vendor/novnc/licenses/regenerator-runtime/LICENSE) and retained copy [`third_party/licenses/vendor/regenerator-runtime/LICENSE`](third_party/licenses/vendor/regenerator-runtime/LICENSE) |
-| [`third_party/licenses/go-stdlib/go1.26.10/`](third_party/licenses/go-stdlib/go1.26.10/) | Go 1.26.10 runtime and standard library | BSD-3-Clause and additional permissive notices | [`LICENSE`](third_party/licenses/go-stdlib/go1.26.10/LICENSE), [`PATENTS`](third_party/licenses/go-stdlib/go1.26.10/PATENTS), and [`THIRD_PARTY_NOTICES`](third_party/licenses/go-stdlib/go1.26.10/THIRD_PARTY_NOTICES) |
-| [`third_party/licenses/go/`](third_party/licenses/go/) | Versioned Go modules listed in [`THIRD_PARTY_DEPENDENCIES.csv`](THIRD_PARTY_DEPENDENCIES.csv) | Per component: MIT, BSD-2-Clause, BSD-3-Clause, or Apache-2.0 | Retained `LICENSE`, `LICENSE.txt`, `NOTICE`, `PATENTS`, and license-declaration `README.md` files in the versioned module directories |
-| [`third_party/licenses/npm/`](third_party/licenses/npm/) | `eval`, `format`, `khroma`, `require-like`, minimatch, and its matcher and brace-expansion dependencies | MIT and BlueOak-1.0.0, per component | Retained upstream license files or README declarations in each versioned package directory |
-| [`third_party/licenses/services/`](third_party/licenses/services/FULL_RELEASE_REVIEW.md) | Packages identified in the Linux ARM64, Linux x86-64, and Windows services v0.1.0 archives | Per-component terms, including GPL/LGPL, runtime exceptions, and Microsoft runtime terms | Upstream notices, full artifact inventory, source references, and open license/version/release review items |
-| [`third_party/licenses/agent_image/`](third_party/licenses/agent_image/README.md) | Software added above the Ubuntu 24.04 agent base on Linux AMD64 and ARM64 | Per-component terms for added packages and incorporated code | Added-package inventory, defined licenses, retained notices, exact base/image identities, and in-container source delivery |
+| [`agent/`](../../agent/) | NeMoCUA Python agent source | Apache-2.0 for NVIDIA-authored code; dependencies retain their own terms | [`agent/LICENSE`](../../agent/LICENSE), [`agent/NOTICE`](../../agent/NOTICE), and [agent dependency scope](../../THIRD_PARTY_NOTICES.md#agent-source) |
+| [`hosted_docs/vendor/braces/`](../../hosted_docs/vendor/braces) | Locally modified `braces` 3.0.4-nemocua.1 | MIT | [`hosted_docs/vendor/braces/LICENSE`](../../hosted_docs/vendor/braces/LICENSE) and retained copy [`third_party/licenses/vendor/braces/LICENSE`](../../third_party/licenses/vendor/braces/LICENSE) |
+| [`hosted_docs/vendor/minimatch/`](../../hosted_docs/vendor/minimatch) | Callable compatibility adapter 11.0.4-nemocua.1 for upstream minimatch 11.0.4 | Adapter: Apache-2.0; upstream matcher: BlueOak-1.0.0; brace dependencies: MIT | Adapter terms in [`LICENSE`](../../LICENSE); upstream license texts and attributions under [`third_party/licenses/npm/`](../../third_party/licenses/npm) |
+| [`internal/vmdashboard/assets/vendor/novnc/`](../../internal/vmdashboard/assets/vendor/novnc) | noVNC 1.6.0 and incorporated DES code | MPL-2.0, BSD-2-Clause, and BSD-3-Clause | [`LICENSE.txt`](../../internal/vmdashboard/assets/vendor/novnc/LICENSE.txt), [`LICENSE.MPL-2.0`](../../internal/vmdashboard/assets/vendor/novnc/docs/LICENSE.MPL-2.0), [`LICENSE.BSD-2-Clause`](../../internal/vmdashboard/assets/vendor/novnc/docs/LICENSE.BSD-2-Clause), [`LICENSE.BSD-3-Clause`](../../internal/vmdashboard/assets/vendor/novnc/docs/LICENSE.BSD-3-Clause), and retained copies under [`third_party/licenses/vendor/noVNC/`](../../third_party/licenses/vendor/noVNC) |
+| [`internal/vmdashboard/assets/vendor/novnc/lib/vendor/pako/`](../../internal/vmdashboard/assets/vendor/novnc/lib/vendor/pako) | pako | MIT | [`internal/vmdashboard/assets/vendor/novnc/lib/vendor/pako/LICENSE`](../../internal/vmdashboard/assets/vendor/novnc/lib/vendor/pako/LICENSE) and retained copy [`third_party/licenses/vendor/noVNC/LICENSE.pako-MIT`](../../third_party/licenses/vendor/noVNC/LICENSE.pako-MIT) |
+| Generated noVNC bundle | Babel helpers | MIT | [`internal/vmdashboard/assets/vendor/novnc/licenses/babel/LICENSE`](../../internal/vmdashboard/assets/vendor/novnc/licenses/babel/LICENSE) and retained copy [`third_party/licenses/vendor/babel/LICENSE`](../../third_party/licenses/vendor/babel/LICENSE) |
+| Generated noVNC bundle | regenerator-runtime | MIT | [`internal/vmdashboard/assets/vendor/novnc/licenses/regenerator-runtime/LICENSE`](../../internal/vmdashboard/assets/vendor/novnc/licenses/regenerator-runtime/LICENSE) and retained copy [`third_party/licenses/vendor/regenerator-runtime/LICENSE`](../../third_party/licenses/vendor/regenerator-runtime/LICENSE) |
+| [`third_party/licenses/go-stdlib/go1.26.10/`](../../third_party/licenses/go-stdlib/go1.26.10) | Go 1.26.10 runtime and standard library | BSD-3-Clause and additional permissive notices | [`LICENSE`](../../third_party/licenses/go-stdlib/go1.26.10/LICENSE), [`PATENTS`](../../third_party/licenses/go-stdlib/go1.26.10/PATENTS), and [`THIRD_PARTY_NOTICES`](../../third_party/licenses/go-stdlib/go1.26.10/THIRD_PARTY_NOTICES) |
+| [`third_party/licenses/go/`](../../third_party/licenses/go) | Versioned Go modules listed in [`THIRD_PARTY_DEPENDENCIES.csv`](../../THIRD_PARTY_DEPENDENCIES.csv) | Per component: MIT, BSD-2-Clause, BSD-3-Clause, or Apache-2.0 | Retained `LICENSE`, `LICENSE.txt`, `NOTICE`, `PATENTS`, and license-declaration `README.md` files in the versioned module directories |
+| [`third_party/licenses/npm/`](../../third_party/licenses/npm) | `eval`, `format`, `khroma`, `require-like`, minimatch, and its matcher and brace-expansion dependencies | MIT and BlueOak-1.0.0, per component | Retained upstream license files or README declarations in each versioned package directory |
+| [`third_party/licenses/services/`](../../third_party/licenses/services/FULL_RELEASE_REVIEW.md) | Packages identified in the Linux ARM64, Linux x86-64, and Windows services v0.1.0 archives | Per-component terms, including GPL/LGPL, runtime exceptions, and Microsoft runtime terms | Upstream notices, full artifact inventory, source references, and open license/version/release review items |
+| [`third_party/licenses/agent_image/`](../../third_party/licenses/agent_image/README.md) | Software added above the Ubuntu 24.04 agent base on Linux AMD64 and ARM64 | Per-component terms for added packages and incorporated code | Added-package inventory, defined licenses, retained notices, exact base/image identities, and in-container source delivery |
 
-See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for attribution and distribution scope, [third_party/licenses/README.md](third_party/licenses/README.md) for the retained-license index, and [THIRD_PARTY_NPM_DEPENDENCIES.csv](THIRD_PARTY_NPM_DEPENDENCIES.csv) for the complete documentation dependency inventory. Public-release preparation is tracked in [OPEN_SOURCE_CHECKLIST.md](OPEN_SOURCE_CHECKLIST.md).
+See [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) for attribution and distribution scope, [third_party/licenses/README.md](../../third_party/licenses/README.md) for the retained-license index, and [THIRD_PARTY_NPM_DEPENDENCIES.csv](../../THIRD_PARTY_NPM_DEPENDENCIES.csv) for the complete documentation dependency inventory. Public-release preparation is tracked in [OPEN_SOURCE_CHECKLIST.md](../../OPEN_SOURCE_CHECKLIST.md).
 
 ### Upload files and skills
 
@@ -1137,7 +1099,7 @@ and [Codex skill discovery](https://learn.chatgpt.com/docs/build-skills).
 
 For agent-controlled file and folder transfers between a native sandbox and its
 linked VM, linking starts the relay automatically; follow the
-[VM transfer guide](docs/vm-transfer.md). SSH credentials stay on the CLI host;
+[VM transfer guide](../vm-transfer.md). SSH credentials stay on the CLI host;
 replacing an existing destination requires explicit approval.
 
 ## External materials
@@ -1149,5 +1111,5 @@ Automatic NVIDIA retrievals include [OpenShell releases](https://github.com/NVID
 and [NeMoCUA services release archives](https://github.com/NVIDIA/NemoCUA/releases).
 The agent image build uses `nvcr.io/nvidia/base/ubuntu:24.04` from NVIDIA's registry.
 Configured model providers, MCP servers, and remote services retain their own
-terms. See [agent container publishing evidence](agent/docs/container-publishing.md)
+terms. See [agent container publishing evidence](../../agent/docs/container-publishing.md)
 for the image's base, source delivery, and attribution locations.
