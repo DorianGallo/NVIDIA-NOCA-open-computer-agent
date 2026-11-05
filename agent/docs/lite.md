@@ -1,18 +1,41 @@
 # Lite mode
 
-Lite mode sends direct requests to the target services without a model. An outside
-caller, usually `nemocua task send|view|session` in `nemocua-cli`, decides each
-action. Each command is one process that prints the standard JSON envelope; there
-is no server. Lite needs the `[services]` configuration only, not a model.
+Lite mode lets you drive a target machine's services **directly, without a model**.
+You (or a script, or another agent) decide each action and send it as an HTTP request
+to the target's computer, browser or terminal service. The agent only validates the
+request, sends it and records what happened.
+
+Use Lite mode when you want deterministic control, when you are building your own
+automation on top of NemoCUA, or when you want to test a target machine's services
+without model costs.
+
+Lite needs only the `[services]` section of the agent configuration. It does not need
+a model, a model provider or an API key.
+
+If you use the NemoCUA CLI, you rarely call these commands yourself: `nemocua task send`,
+`nemocua task view` and `nemocua task session` run them inside a sandbox. This page
+describes the underlying `nemocua-agent` commands.
+
+## How it works
+
+- Every command is a separate process. It prints a standard JSON result and exits.
+  There is no server to start or stop.
+- A **session** groups related requests. Only one session can run at a time.
+- Each request goes to one service on the target (`computer`, `browser` or
+  `terminal`), using a route from the list that `lite-tools` prints.
+
+## Commands
 
 | Command | Purpose |
 |---|---|
-| `lite-start [--session-id ID] [--force]` | Start a session. One session runs at a time; `--force` ends the running one as `interrupted`. |
+| `lite-start [--session-id ID] [--force]` | Start a session. `--force` ends a running session and marks it `interrupted`. |
 | `lite-request --service S --method M --path P [--json BODY] [--param k=v]... [--timeout SECONDS]` | Send one request in the running session. |
-| `lite-view` | Capture the desktop, save the PNG and return it with the `state_id` that `/actions` needs. |
+| `lite-view` | Capture the desktop, save the PNG and return it with the `state_id` that action requests need. |
 | `lite-tools` | List the routes Lite requests can use. |
 | `lite-status [--session-id ID] [--limit N]` | Show the running (or latest) session and its recent requests. |
 | `lite-terminate [--status succeeded\|failed\|interrupted]` | End the running session. |
+
+## Example
 
 ```sh
 nemocua-agent lite-start --session-id demo
@@ -22,44 +45,43 @@ nemocua-agent lite-request --service terminal --method POST --path /command/exec
 nemocua-agent lite-terminate
 ```
 
-## Requests
+## Sending requests
 
-- **Routes:** `--path` must be one of the routes listed by `lite-tools` for that
-  service and method. Path parameters such as `/operation/{operation_id}` accept
-  1–128 letters, digits, `_ . : -`. Queries go in `--param`; paths with `?`, `#`,
-  `%`, `\`, `//`, `.` or `..` segments are rejected as `invalid_path`.
-- **Transport:** the configured service URL, CA file, auth header
-  (`services.auth_header`) and bearer token are used, as for agent tasks. Redirects are not followed. `--timeout` (1–600 seconds)
-  overrides `limits.request_timeout_seconds` for one request.
-- **Responses:** `data` holds `status_code`, `headers` (without `set-cookie`) and
-  `body`: parsed JSON, text, or `{"media_type", "base64"}` for binary content, up
-  to 32 MiB. HTTP error statuses are returned as data, not command errors. A
-  timed-out request that changes state may still have run on the target.
+- **Routes.** `--path` must be one of the routes `lite-tools` lists for that service
+  and method. Path parameters such as `/operation/{operation_id}` take 1–128 letters,
+  digits or `_ . : -`. Put query values in `--param`. Paths containing `?`, `#`, `%`,
+  `\`, `//` or `.`/`..` segments are rejected with `invalid_path`.
+- **Connection.** Lite uses the service URL, CA file, auth header
+  (`services.auth_header`) and bearer token from your configuration, the same as
+  agent tasks. Redirects are not followed. `--timeout` (1–600 seconds) overrides
+  `limits.request_timeout_seconds` for one request.
+- **Responses.** The result's `data` holds `status_code`, `headers` (without
+  `set-cookie`) and `body`. The body is parsed JSON, text, or
+  `{"media_type", "base64"}` for binary content, up to 32 MiB. HTTP error statuses
+  are returned as data, not as command errors.
+- **Timeouts.** A request that times out may still have run on the target. Check the
+  target's state before repeating a request that changes something.
 
-## Storage
+## What is stored
 
-Sessions and requests are kept in `state_dir/lite.sqlite3`, separate from
-`tasks.sqlite3`, with `PRAGMA user_version=1`:
+Lite keeps its own database in `<state_dir>/lite.sqlite3`, separate from agent task
+state. It holds sessions and one row per request: time, duration, service, method,
+path, parameters, a redacted request body, status code and any error.
 
-```sql
-CREATE TABLE sessions (id TEXT PRIMARY KEY, status TEXT NOT NULL CHECK (status IN ('running','succeeded','failed','interrupted')), started_at TEXT NOT NULL, ended_at TEXT, replaced_by TEXT)
-CREATE UNIQUE INDEX one_running_session ON sessions(status) WHERE status='running'
-CREATE TABLE requests (seq INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL REFERENCES sessions(id), started_at TEXT NOT NULL, duration_ms INTEGER, service TEXT NOT NULL, method TEXT NOT NULL, path TEXT NOT NULL, params TEXT NOT NULL DEFAULT '[]', body TEXT, status_code INTEGER, error TEXT, artifact TEXT)
-CREATE INDEX session_requests ON requests(session_id, seq)
-```
-
-A request row is written before the call and completed after it, so an
-interrupted call stays visible. Request bodies and query parameters are redacted
-with the audit rules and truncated to 4000 characters; response bodies are not
-stored. Screenshots from `lite-view` are saved as
-`state_dir/lite/<session>/screenshots/<seq>.png`.
+- A row is written before the call and completed after it, so an interrupted call
+  is still visible.
+- Request bodies and query parameters are redacted with the same rules as
+  [audit traces](budgets-and-audit.md#audit-traces) and truncated to 4,000 characters.
+- Response bodies are not stored.
+- Screenshots from `lite-view` are saved to
+  `<state_dir>/lite/<session>/screenshots/<seq>.png`.
 
 ## Errors
 
-Errors use the standard envelope. Exit codes: `2` for caller input
-(`invalid_arguments`, `unknown_route`, `invalid_path`, `invalid_json`,
-`invalid_param`, `missing_service_url`, `session_running`, `session_exists`,
-`no_running_session`, `session_not_found`), `4` for local storage, and `5` for
-target services (`service_timeout`, `service_transport_error`,
-`response_too_large`, screenshot validation errors, and the Computer Interaction
-service's own code when it rejects a `lite-view` screenshot, such as `state_expired`).
+Errors use the standard result envelope. The exit code tells you where the problem is:
+
+| Exit code | Cause | Error codes |
+|---|---|---|
+| `2` | Your input | `invalid_arguments`, `unknown_route`, `invalid_path`, `invalid_json`, `invalid_param`, `missing_service_url`, `session_running`, `session_exists`, `no_running_session`, `session_not_found` |
+| `4` | Local storage | Database or file errors |
+| `5` | The target services | `service_timeout`, `service_transport_error`, `response_too_large`, screenshot validation errors, and the computer service's own code when it rejects a `lite-view` screenshot (for example `state_expired`) |
