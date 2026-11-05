@@ -20,7 +20,8 @@ describes the underlying `nemocua-agent` commands.
 
 - Every command is a separate process. It prints a standard JSON result and exits.
   There is no server to start or stop.
-- A **session** groups related requests. Only one session can run at a time.
+- A **session** groups related requests. Only one session can run at a time. Session IDs
+  are 1–128 letters, digits, `.`, `_` or `-`, starting with a letter or digit.
 - Each request goes to one service on the target (`computer`, `browser` or
   `terminal`), using a route from the list that `lite-tools` prints.
 
@@ -32,7 +33,7 @@ describes the underlying `nemocua-agent` commands.
 | `lite-request --service S --method M --path P [--json BODY] [--param k=v]... [--timeout SECONDS]` | Send one request in the running session. |
 | `lite-view` | Capture the desktop, save the PNG and return it with the `state_id` that action requests need. |
 | `lite-tools` | List the routes Lite requests can use. |
-| `lite-status [--session-id ID] [--limit N]` | Show the running (or latest) session and its recent requests. |
+| `lite-status [--session-id ID] [--limit N]` | Show the running (or latest) session and its recent requests. `--limit` is 1–1000, default 20. |
 | `lite-terminate [--status succeeded\|failed\|interrupted]` | End the running session. |
 
 ## Example
@@ -48,8 +49,8 @@ nemocua-agent lite-terminate
 ## Sending requests
 
 - **Routes.** `--path` must be one of the routes `lite-tools` lists for that service
-  and method. Path parameters such as `/operation/{operation_id}` take 1–128 letters,
-  digits or `_ . : -`. Put query values in `--param`. Paths containing `?`, `#`, `%`,
+  and method. Path parameters such as `/operation/{operation_id}` take 1–128 characters:
+  letters, digits or `_ . : -`, starting with a letter or digit. Put query values in `--param`. Paths containing `?`, `#`, `%`,
   `\`, `//` or `.`/`..` segments are rejected with `invalid_path`.
 - **Connection.** Lite uses the service URL, CA file, auth header
   (`services.auth_header`) and bearer token from your configuration, the same as
@@ -82,6 +83,7 @@ Errors use the standard result envelope. The exit code tells you where the probl
 
 | Exit code | Cause | Error codes |
 |---|---|---|
-| `2` | Your input | `invalid_arguments`, `unknown_route`, `invalid_path`, `invalid_json`, `invalid_param`, `missing_service_url`, `session_running`, `session_exists`, `no_running_session`, `session_not_found` |
-| `4` | Local storage | Database or file errors |
+| `2` | Your input | `invalid_arguments`, `unknown_route`, `invalid_path`, `invalid_json`, `invalid_param`, `invalid_request`, `invalid_status`, `invalid_configuration`, `missing_service_url`, `session_running`, `session_exists`, `no_running_session` (sessions exist but none is running), `session_not_found` (no session database yet, or no such session) |
+| `4` | Local storage | `storage_busy`, `storage_error`, `storage_unavailable`, `unsupported_schema`, and `artifact_write_failed` (a screenshot could not be saved) |
 | `5` | The target services | `service_timeout`, `service_transport_error`, `response_too_large`, screenshot validation errors, and the computer service's own code when it rejects a `lite-view` screenshot (for example `state_expired`) |
+| `130` | Interrupted | You pressed Ctrl-C (`interrupted`). |

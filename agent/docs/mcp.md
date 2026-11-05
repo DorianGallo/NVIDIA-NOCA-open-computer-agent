@@ -68,6 +68,7 @@ servers:
   Streamable HTTP.
 - **Local servers** use `command`, with optional `args` and `cwd`. The executable and
   working directory must exist on the machine running the agent.
+- A server's `summary` can be up to 600 characters.
 - **Names** are 1–40 lowercase letters, digits, underscores or hyphens, starting with a
   letter. A tool's name for the model is `mcp_<server>_<tool>`, which avoids collisions
   across servers.
@@ -87,7 +88,7 @@ Or set it in the agent's TOML file:
 [mcp]
 registry_file = "servers.yaml"   # relative paths resolve against this TOML file
 max_results = 1                  # tools revealed per search (1–10)
-description_limit = 600          # characters of usage description
+description_limit = 600          # characters of usage description (80–600)
 timeout_seconds = 30
 ```
 
@@ -104,7 +105,9 @@ variables in the **agent process**, and the values are read only when a server i
 used. They are never printed by configuration commands and never stored in the
 catalog. Set those variables on the machine or sandbox that runs the agent. Registry
 entries that hold an explicit `authorization` value still work, and the value is
-redacted in configuration output.
+redacted in configuration output. `nemocua mcp add` can also store references to saved
+credentials (`--header-ref`, `--env-ref`, `--authorization-ref`); these are resolved
+only on the host.
 
 The agent reads only the NemoCUA registry and the environment references you name. It
 does not import another client's MCP configuration or browser session.
@@ -119,8 +122,9 @@ nemocua-agent --mcp-registry servers.yaml mcp-check --server docs
 
 This connects, lists the tools, and prints the server name, transport and tool count.
 No tool runs and the full catalog is not printed. From the CLI, use
-`nemocua mcp check docs`, with `--agent-command` for a local agent installation or
-`--sandbox` to check the agent synced into a sandbox.
+`nemocua mcp check docs`, which runs locally and needs no agent installed. Add
+`--sandbox <target>` to check using the registry synced into a sandbox, and `--timeout`
+(1–300 seconds, default 60) to bound the check.
 
 ## When a server fails
 
@@ -131,6 +135,8 @@ available, the HTTP status. It never includes the server's response body or
 credentials, and a missing environment variable is reported by name, never by value.
 The model sees the diagnosis, so it can explain the blocker or ask you for help. The
 next step tries the server again.
+
+Common error codes (the list is not exhaustive):
 
 | Error code | Meaning |
 |---|---|
@@ -164,9 +170,14 @@ actual tool call follow the normal executor [recovery rules](budgets-and-audit.m
 For servers that use OAuth, sign in explicitly from the machine with the browser:
 
 ```sh
-nemocua mcp login   --server <name>
-nemocua mcp logout  --server <name>
+nemocua mcp login  <name>
+nemocua mcp logout <name>
 ```
+
+`login` also accepts `--client-id`, `--scope` (repeatable), `--callback-host`,
+`--callback-port`, `--timeout` (1–1000 seconds, default 300) and `--force`, which
+clears saved credentials first. The agent's own commands are
+`nemocua-agent mcp-login --server <name>` and `mcp-logout --server <name>`.
 
 - A registration holds only public settings: `oauth.client_id`, `oauth.scopes`,
   `oauth.callback_host` and `oauth.callback_port`. If no client ID is configured, the
@@ -198,7 +209,7 @@ connection.
 ```text
 Your machine (macOS / Linux / Windows)
   OAuth store, header and environment references
-  nemocua mcp relay <sandbox>          <- run in the foreground
+  nemocua mcp relay <sandbox>          <- managed service, or foreground if unlinked
         ^
         | managed SSH channel
         |
@@ -209,9 +220,12 @@ Sandbox
 
 How it behaves:
 
-- `nemocua mcp relay <sandbox>` starts the sandbox's managed SSH connection and hosts
-  the MCP connections. Restart it after adding registrations. Stopping it closes the
-  sessions and removes the socket. Without it, calls report `mcp_relay_unavailable`.
+- For a sandbox linked to a VM, the relay runs as a managed background service.
+  `nemocua mcp relay <sandbox>` makes sure it is running, and `nemocua sandbox mcp sync`
+  restarts it. For an unlinked sandbox, run `nemocua mcp relay <sandbox>` in the
+  foreground, which starts the sandbox's managed SSH connection and hosts the MCP
+  connections. Restart it after adding registrations. Stopping it closes the sessions
+  and removes the socket. Without a relay, calls report `mcp_relay_unavailable`.
 - Tokens are never exported to the sandbox. The sandbox exposes an owner-only Unix
   socket, with no TCP listener.
 - Each channel has its own upstream MCP session. Tool discovery, schemas, content,
@@ -245,8 +259,8 @@ user. In that case:
   with no capabilities, core dumps disabled and memory inspection blocked. Requests
   are signed, and the host checks kernel peer credentials, so other processes in the
   sandbox cannot make valid requests.
-- The CLI verifies that the sandbox image is an immutable Linux runtime before it
-  allows the protected launch.
+- On launch, the agent verifies that its interpreter, code and login startup files are
+  owned by root and not writable by the workload, and refuses to start otherwise.
 - A small network helper lives outside the protected process. Treat it as an untrusted
   transport: it can disrupt traffic but cannot forge requests or host replies, because
   it has no signing key.
