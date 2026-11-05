@@ -65,12 +65,6 @@ const config = {
         {to: '/docs/docs/', label: 'Docs', position: 'left'},
         {to: '/docs/architecture', label: 'Architecture', position: 'left'},
         {
-          href: 'http://nemocua.nvidia.com/',
-          label: 'Playground',
-          position: 'right',
-          className: 'navbarPlayground',
-        },
-        {
           href: 'https://docs-migration-pending.invalid/nemocua-cli/releases/latest/checksums.txt',
           label: 'Releases (pending)',
           position: 'right',

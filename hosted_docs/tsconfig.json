@@ -1,7 +1,17 @@
 {
-  "extends": "./node_modules/@docusaurus/tsconfig/tsconfig.json",
   "compilerOptions": {
-    "baseUrl": ".",
+    "allowJs": true,
+    "esModuleInterop": true,
+    "jsx": "preserve",
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "moduleResolution": "bundler",
+    "module": "esnext",
+    "noEmit": true,
+    "skipLibCheck": true,
+    "paths": {
+      "@site/*": ["./*"]
+    },
     "types": [
       "@docusaurus/module-type-aliases",
       "@docusaurus/theme-classic"

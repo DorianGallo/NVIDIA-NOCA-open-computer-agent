@@ -58,14 +58,14 @@ export default function Home(): React.ReactElement {
   const tuiTaskUrl = useBaseUrl('/videos/tui/target-task-run.svg');
   const tuiAdvancedUrl = useBaseUrl('/videos/tui/advanced-mode-tour.svg');
   const {siteConfig} = useDocusaurusContext();
-  const releaseVersion = String(siteConfig.customFields.releaseVersion);
+  const releaseVersion = String(siteConfig.customFields?.releaseVersion ?? '__NEMOCUA_VERSION__');
 
   return (
     <Layout>
       <Head>
         <meta
           name="description"
-          content="NeMoCUA CLI runs agents in OpenShell sandboxes, links them to target machines, and manages inference routes plus persistent task execution."
+          content="NeMoCUA CLI connects agents to desktop, browser, and terminal controls on target machines. OpenShell provides agent sandbox isolation and network policy enforcement."
         />
       </Head>
       <main className="heroPage">
@@ -74,13 +74,12 @@ export default function Home(): React.ReactElement {
             <span className="eyebrow">A desktop for every agent</span>
             <h1 className="heroTitle brandText">Give each agent a desktop it can control.</h1>
             <p className="heroSubtitle">
-              NeMoCUA CLI runs each agent in an OpenShell sandbox on the operator machine, links that
-              sandbox to a target machine, and manages inference routes plus persistent
-              task execution around that connection.
+              Use <code>nemocua-cli</code> to connect a sandboxed agent to a target machine's desktop,
+              browser, and terminal. OpenShell provides agent isolation and network policy enforcement;
+              the CLI manages target setup, sandbox linking, inference routing, and tasks.
             </p>
             <div className="heroActions">
               <a className="primaryButton" href="#install">Install CLI</a>
-              <a className="secondaryButton playgroundButton" href="http://nemocua.nvidia.com/">See how it works</a>
               <a className="secondaryButton" href="#features">Features</a>
               <a className="secondaryButton" href="#requirements">Requirements</a>
               <Link className="secondaryButton" to="/docs/docs/">Docs</Link>
@@ -97,32 +96,33 @@ export default function Home(): React.ReactElement {
           <div className="heroShell">
             <h2 className="sectionTitle brandText">Secured computer use, with easy deployment and observability.</h2>
             <p className="sectionSubtitle">
-              Create or register a target machine, deploy computer-use services there, link OpenShell
-              agent sandboxes to those targets, and keep each visual session observable.
+              Create a Multipass VM or bring your own machine, deploy the controllers, and link
+              your agent sandbox to the target. OpenShell isolates the agent and enforces its network
+              access policy.
             </p>
             <div className="grid3">
-              <Card title="Computer Use Agent">
-                <p>Give sandboxed agents controlled access to a target-machine desktop through screenshots, mouse, and keyboard actions.</p>
+              <Card title="Desktop">
+                <p>Inspect app controls through accessibility (AX) APIs and interact with the desktop.</p>
                 <ul className="featureList">
-                  <li>Multipass VM or BYOVM support</li>
-                  <li>Desktop control services deployment</li>
-                  <li>Sandbox-to-VM linking</li>
+                  <li>Windows UI Automation, Linux AT-SPI, and macOS Accessibility (AX)</li>
+                  <li>Screenshots, mouse, and keyboard control</li>
+                  <li>Linked Multipass VM or bring-your-own target</li>
                 </ul>
               </Card>
-              <Card title="Browser Use Support">
-                <p>Run browser services on the same controlled target when a computer-use task needs web navigation.</p>
+              <Card title="Browser">
+                <p>Automate Chromium on the target through the Chrome DevTools Protocol (CDP).</p>
                 <ul className="featureList">
-                  <li>Pairs browser APIs with desktop context</li>
-                  <li>Runs alongside the computer-use service</li>
-                  <li>Supports repeatable web interactions</li>
+                  <li>Read page content, DOM element state, and screenshots</li>
+                  <li>Navigate tabs, click, type, scroll, and select options</li>
+                  <li>Manage browser sessions and track downloads</li>
                 </ul>
               </Card>
-              <Card title="Terminal Use Support">
-                <p>Use terminal execution when desktop work needs setup, diagnostics, or command-line verification.</p>
+              <Card title="Terminal">
+                <p>Run commands and work with files on the linked target for setup, diagnostics, and verification.</p>
                 <ul className="featureList">
-                  <li>Runs on the linked target</li>
-                  <li>Pairs CLI output with desktop state</li>
-                  <li>Terminal-only BYOVM support where needed</li>
+                  <li>Execute commands over HTTPS; track output and asynchronous operation status</li>
+                  <li>Read and write files; set the shell working directory</li>
+                  <li>Native agents transfer files and folders through a host relay over SFTP/SSH, within task transfer folders</li>
                 </ul>
               </Card>
             </div>
@@ -131,11 +131,7 @@ export default function Home(): React.ReactElement {
 
         <section className="sectionBand sectionAlt" id="tui">
           <div className="heroShell">
-            <h2 className="sectionTitle brandText">Run the operator workflow from the TUI.</h2>
-            <p className="sectionSubtitle">
-              The NeMoCUA TUI brings setup, target-machine links, task runs, logs, inference routes,
-              and local settings into one guided terminal interface.
-            </p>
+            <h2 className="sectionTitle brandText">Manage it all from the TUI.</h2>
             <div className="tuiShowcase">
               <article className="tuiMainVisual">
                 <div className="tuiMediaFrame">
@@ -211,8 +207,7 @@ export default function Home(): React.ReactElement {
           <div className="heroShell">
             <h2 className="sectionTitle brandText">System requirements</h2>
             <p className="sectionSubtitle">
-              NeMoCUA CLI runs on the operator machine and connects agents within OpenShell sandboxes
-              to VM or physical target machines. Install host dependencies before creating sandboxes or registering targets.
+              Install host dependencies before creating sandboxes or registering targets.
             </p>
             <div className="grid3">
               <Card title="Supported platforms">
@@ -225,7 +220,7 @@ export default function Home(): React.ReactElement {
               <Card title="Host dependencies">
                 <ul className="featureList">
                   <li><code>curl</code>, <code>tar</code>, and a POSIX shell for the installer</li>
-                  <li>Docker Engine for OpenShell-managed sandboxes; Colima is recommended on macOS</li>
+                  <li>Docker for OpenShell-managed sandboxes; Docker with Colima is recommended on macOS</li>
                   <li>Network access to release artifacts and container registries</li>
                 </ul>
               </Card>
@@ -265,7 +260,7 @@ curl -LsSf https://docs-migration-pending.invalid/nemocua-cli/install-agent-skil
 nemocua gateway status  # wait for "Connected"`}</CodeBlock>
               </InstallStep>
               <InstallStep step="4" title="Start Inference Management">
-                <p>Use an API key for an accessible provider. Replace the model placeholders with supported IDs; screenshot routes need a vision-capable model. The explicit base URL avoids the internal NVIDIA default.</p>
+                <p>Get an API key from <a href="https://build.nvidia.com/"><code>build.nvidia.com</code></a> or your provider of choice. Set the provider URL and model IDs below to match; screenshot routes need a vision-capable model.</p>
                 <CodeBlock>{`printf 'NVIDIA API key: '
 read -r -s NVIDIA_API_KEY
 printf '\\n'
@@ -273,7 +268,7 @@ export NVIDIA_API_KEY
 nemocua router provider create --name nvidia-prod --type nvidia --base-url https://integrate.api.nvidia.com --from-existing
 nemocua router route add --alias nemocua/planning --provider nvidia-prod --model '<available-vision-model-id>' --timeout 60
 nemocua router route add --alias nemocua/general --provider nvidia-prod --model '<available-vision-model-id>' --timeout 60
-nemocua router start --foreground`}</CodeBlock>
+nemocua router start`}</CodeBlock>
               </InstallStep>
               <InstallStep step="5" title="Prepare a computer-use target">
                 <CodeBlock>{`nemocua vm create  # Create a local Multipass target
@@ -291,13 +286,8 @@ nemocua task start <sandbox> --task-id demo-task --query "open settings"`}</Code
         <section className="sectionBand sectionAlt" id="docs">
           <div className="heroShell">
             <h2 className="sectionTitle brandText">Docs reference</h2>
-            <p className="sectionSubtitle">
-              Exact setup notes for agent sandboxes, Codex runtimes, inference routes, target machines,
-              and local state live in the configuration docs.
-            </p>
             <div className="buttonRow">
               <Link className="primaryButton" to="/docs/docs/">Open docs</Link>
-              <a className="secondaryButton playgroundButton" href="http://nemocua.nvidia.com/">See how it works</a>
               <Link className="secondaryButton" to="/docs/docs/managed">Managed setup</Link>
               <Link className="secondaryButton" to="/docs/docs/agent-skills">Agent Skills</Link>
             </div>
@@ -308,14 +298,14 @@ nemocua task start <sandbox> --task-id demo-task --query "open settings"`}</Code
           <div className="heroShell">
             <h2 className="sectionTitle brandText">Where computer use helps</h2>
             <div className="grid3">
-              <Card title="Desktop validation">
+              <Card title="App automation">
                 <p>Open applications, inspect windows, click through flows, and verify state from the same screen the agent uses.</p>
               </Card>
               <Card title="Browser-in-desktop tasks">
                 <p>Drive web tasks while retaining desktop context for downloads, dialogs, authentication, and external tools.</p>
               </Card>
               <Card title="Remote physical machines">
-                <p>Register physical target machines over SSH and deploy computer-use services where the real workflow already runs.</p>
+                <p>Register physical target machines over SSH and deploy computer-use controllers where the real workflow already runs.</p>
               </Card>
             </div>
           </div>
