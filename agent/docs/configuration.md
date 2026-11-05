@@ -1,7 +1,7 @@
 # Configuration
 
 This page covers the `nemocua-agent` commands and settings. MCP settings are in
-[MCP servers](mcp.md). For a first run, see the
+[MCP servers](guides/mcp.md). For a first run, see the
 [quickstart](../README.md#quickstart).
 
 ## Commands
@@ -22,9 +22,9 @@ nemocua-agent [--config PATH] [--state-dir PATH] [--mcp-registry PATH] <command>
 | `pause`, `stop`, `resume --task-id ID` | Control a task. See [Architecture](architecture.md#commands). |
 | `respond --task-id ID --request-id ID (--answer TEXT \| --decision approve\|deny)` | Answer a question or approve or deny an action. Give exactly one of answer or decision. |
 | `replan --task-id ID --message TEXT` | Give a task new instructions. |
-| `lite-*` | Model-free direct requests. See [Lite mode](lite.md). |
-| `mcp-check`, `mcp-login`, `mcp-logout` | Test and sign in to MCP servers. See [MCP servers](mcp.md). |
-| `mcp-relay`, `mcp-control`, `secure-launch` | Host relay and sandbox plumbing that the NemoCUA CLI runs for you. You normally do not call these. See [MCP servers](mcp.md#linked-sandboxes-and-host-credentials). |
+| `lite-*` | Model-free direct requests. See [Lite mode](guides/lite.md). |
+| `mcp-check`, `mcp-login`, `mcp-logout` | Test and sign in to MCP servers. See [MCP servers](guides/mcp.md). |
+| `mcp-relay`, `mcp-control`, `secure-launch` | Host relay and sandbox plumbing that the NemoCUA CLI runs for you. You normally do not call these. See [MCP servers](guides/mcp.md#linked-sandboxes-and-host-credentials). |
 
 Task and server IDs are 1–128 ASCII letters, digits, dots, underscores or hyphens,
 starting with a letter or digit. Unknown or abbreviated flags are errors.
@@ -132,7 +132,7 @@ do not configure. It can be left out if every role has an entry.
   `temperature`, `reasoning_effort` and `api` (`chat` or `responses`). Anything you
   leave unset is omitted from requests, so the provider's defaults apply. If you set
   both token limits, `context_window` must be larger than `max_output_tokens`.
-  `context_window` is local information used by [context compaction](context-compaction.md);
+  `context_window` is local information used by [context compaction](guides/context-compaction.md);
   it is never sent to the provider.
 - Authentication is optional for endpoints that accept anonymous requests.
 - **Tool schema compatibility.** By default tool schemas are sent in the model SDK's
@@ -188,8 +188,8 @@ default. When you enable it (`enabled = true`), set its `base_url`. Optional set
 | `tool_retries`, `model_retries`, `model_retry_seconds` | 3, 4, 120 | Retry behavior. |
 | `context_compaction_fraction`, `context_compaction_tokens` | off | Context compaction. |
 
-These are explained in [Budgets, retries and audit](budgets-and-audit.md) and
-[Context compaction](context-compaction.md). Limits bound requests, not tokens, cost
+These are explained in [Budgets, retries and audit](guides/budgets-and-audit.md) and
+[Context compaction](guides/context-compaction.md). Limits bound requests, not tokens, cost
 or wall-clock time.
 
 `state_dir` defaults to `~/.nemocua-agent`. In a sandbox or container, mount a

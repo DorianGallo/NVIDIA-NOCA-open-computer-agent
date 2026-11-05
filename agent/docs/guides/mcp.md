@@ -7,7 +7,7 @@ server once, and the planner and executor can find and call its tools during a t
 This page covers how to configure servers, how the agent discovers their tools, how
 calls are approved, and how credentials are kept out of sandboxes. For the CLI
 commands that register servers and run the host relay, see
-[MCP support](../../docs/mcp-support.md).
+[MCP support](../../../docs/mcp-support.md).
 
 ## How tool discovery works
 
@@ -276,7 +276,7 @@ Limits to be aware of:
 
 ## Try it
 
-[`examples/mcp_server.py`](../examples/mcp_server.py) is a small server with
+[`examples/mcp_server.py`](../../examples/mcp_server.py) is a small server with
 arithmetic and weather tools that have deliberately long descriptions, which makes
 discovery easy to see. Run it with `--receipt <path>` to log each call's arguments,
 result and a unique receipt, then compare that log with the saved observation to
@@ -284,7 +284,7 @@ confirm the server really ran the call. The weather reply is demo data. Install 
 script on the machine that runs the agent before registering it, because registry
 sync does not upload it.
 
-[`examples/inventory_mcp_server.py`](../examples/inventory_mcp_server.py) is a POSIX
+[`examples/inventory_mcp_server.py`](../../examples/inventory_mcp_server.py) is a POSIX
 fixture with stock lookup and a locked, durable reservation. Supply its synthetic
 `INVENTORY_DEMO_KEY` through a host environment reference to check that credentials
 stay outside the sandbox.

@@ -27,8 +27,8 @@ sandbox, target machine and model routing, but it also runs on its own.
   The agent can also stop and ask a question when it needs information only you have.
 - **Bring your own models.** Each role (planner, computer, browser, terminal, vision) can use
   a different model through any OpenAI-compatible endpoint. No model weights are bundled.
-- **Extensible.** Add tools from [MCP servers](docs/mcp.md), and use
-  [Lite mode](docs/lite.md) to drive a target directly, with no model at all.
+- **Extensible.** Add tools from [MCP servers](docs/guides/mcp.md), and use
+  [Lite mode](docs/guides/lite.md) to drive a target directly, with no model at all.
 
 See the [architecture overview](docs/architecture.md) for how the pieces fit together.
 
@@ -98,10 +98,10 @@ See [Configuration](docs/configuration.md) for every setting and command.
 
 | Topic | What you will find |
 |---|---|
-| [MCP servers](docs/mcp.md) | Registering MCP servers, tool discovery, approvals and credential handling. |
-| [Budgets, retries and audit](docs/budgets-and-audit.md) | Step and request limits, retry behavior, and the audit trace. |
-| [Context compaction](docs/context-compaction.md) | Keeping long tasks inside the model's context window. |
-| [Lite mode](docs/lite.md) | Model-free, direct requests to the target's services. |
+| [MCP servers](docs/guides/mcp.md) | Registering MCP servers, tool discovery, approvals and credential handling. |
+| [Budgets, retries and audit](docs/guides/budgets-and-audit.md) | Step and request limits, retry behavior, and the audit trace. |
+| [Context compaction](docs/guides/context-compaction.md) | Keeping long tasks inside the model's context window. |
+| [Lite mode](docs/guides/lite.md) | Model-free, direct requests to the target's services. |
 
 **Deployment and compliance**
 

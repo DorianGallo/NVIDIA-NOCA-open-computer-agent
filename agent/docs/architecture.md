@@ -114,8 +114,8 @@ executor gets and what instructions it follows.
 | `browser_use` | Browser sessions: navigation, page content, forms and dropdowns, tabs, clipboard and download checks. Browser steps do not run commands or move files. |
 | `terminal_use` | Commands on the target with operation tracking and cancellation, file operations and transfers, and explicit local files and commands on the agent side. |
 
-Every profile can also use `recall_context` (see [Context compaction](context-compaction.md)),
-`step_details`, the tools of any registered [MCP servers](mcp.md), and the model-visible
+Every profile can also use `recall_context` (see [Context compaction](guides/context-compaction.md)),
+`step_details`, the tools of any registered [MCP servers](guides/mcp.md), and the model-visible
 catalog of skills described below. Planner and assessor are not profiles: planning
 stays with the planner, and verification reuses the relevant profile to gather evidence.
 
@@ -123,7 +123,7 @@ stays with the planner, and verification reuses the relevant profile to gather e
 
 Anything that could change the target needs your approval before it runs: all computer
 actions that are not reads, commands that are not known to be read-only, every
-[MCP tool call](mcp.md#approval-and-results), and any browser call (the first one opens
+[MCP tool call](guides/mcp.md#approval-and-results), and any browser call (the first one opens
 a browser window on the target). Screenshots, accessibility reads, zooms, waits and
 other read-only calls run without asking.
 
@@ -194,7 +194,7 @@ committed progress. On `resume` the agent revalidates the target and earlier res
 Read-only calls are simply answered again. A possibly-changing call whose outcome is
 unknown is marked uncertain and reconciled against the target before anything is
 repeated. Consumed budget carries over; resuming never resets it. See
-[Budgets, retries and audit](budgets-and-audit.md).
+[Budgets, retries and audit](guides/budgets-and-audit.md).
 
 **Configuration is part of a task.** A task remembers the configuration it started with.
 Resuming with different models, services, parser or MCP settings is refused, so a
@@ -214,8 +214,8 @@ assessment separately from your request, and it must be the same when a task res
   Reads are not restricted. See the [README](../README.md#running-in-a-sandbox)
   for running under OpenShell.
 - **Secrets.** API keys and tokens are redacted from configuration output and from
-  [audit events](budgets-and-audit.md#audit-traces). Host credentials for MCP servers stay
-  on the host and never enter the sandbox. See [MCP servers](mcp.md#linked-sandboxes-and-host-credentials).
+  [audit events](guides/budgets-and-audit.md#audit-traces). Host credentials for MCP servers stay
+  on the host and never enter the sandbox. See [MCP servers](guides/mcp.md#linked-sandboxes-and-host-credentials).
 - **TLS.** Service connections verify certificates. Set `ca_file` to trust a private CA.
 - **Bounded work.** Step, prediction and request limits keep a task from running without
   end.
@@ -230,6 +230,6 @@ assessment separately from your request, and it must be the same when a task res
 | `profiles.py`, `interaction.py`, `clients.py`, `visual_tools.py` | Toolsets and service clients. |
 | `mcp*.py` | MCP discovery, relay, OAuth and authorization. |
 | `compaction.py`, `audit.py` | Context compaction, retries and audit events. |
-| `lite.py` | Model-free [Lite mode](lite.md). |
+| `lite.py` | Model-free [Lite mode](guides/lite.md). |
 | `skill_library.py` | Skill loading. |
 | `tests/` | Unit tests with no external dependencies. |

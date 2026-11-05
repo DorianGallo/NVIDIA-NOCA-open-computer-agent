@@ -16,10 +16,10 @@ Each guide covers one capability. Read it when you use that feature.
 
 | Document | Read it to |
 |---|---|
-| [MCP servers](mcp.md) | Add tools from MCP servers, sign in with OAuth, and keep credentials on the host. |
-| [Budgets, retries and audit](budgets-and-audit.md) | Limit work, tune retries and inspect every model and tool exchange. |
-| [Context compaction](context-compaction.md) | Keep long tasks inside the model's context window. |
-| [Lite mode](lite.md) | Control a target directly, without a model. |
+| [MCP servers](guides/mcp.md) | Add tools from MCP servers, sign in with OAuth, and keep credentials on the host. |
+| [Budgets, retries and audit](guides/budgets-and-audit.md) | Limit work, tune retries and inspect every model and tool exchange. |
+| [Context compaction](guides/context-compaction.md) | Keep long tasks inside the model's context window. |
+| [Lite mode](guides/lite.md) | Control a target directly, without a model. |
 
 ## Deployment
 
