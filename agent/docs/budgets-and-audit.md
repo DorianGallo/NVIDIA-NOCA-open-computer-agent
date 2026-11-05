@@ -1,111 +1,172 @@
-# Prediction limits and audit traces
+# Budgets, retries and audit traces
 
-`max_steps` limits attempted plan steps. `max_model_requests` is an optional
-task-wide ceiling on all managed model attempts, disabled by default (`None`).
-Omit it from TOML for uncapped requests; set a positive integer to enforce it.
-Usage is recorded regardless of whether a cap is enabled.
-`max_substeps` is a **per-executor prediction limit**, defaulting to 400. Configure it in TOML or with
-`NEMOCUA_AGENT_LIMITS__MAX_SUBSTEPS`; for example, set it to 30 for shorter runs.
+This page covers three things you can control or inspect when the agent runs:
 
-One substep is one attempted executor model prediction. A prediction proposing
-several tools counts once; final answers, clarification requests and validation
-retries count too. A prediction whose provider attempts all fail still consumes one
-substep; transient failures retried within that prediction (see below) are charged to
-the global request allowance, not as additional substeps. Executing an already
-approved tool after resume consumes no new prediction. Vision calls are recorded
-separately, as are planning and assessment; they consume the global allowance
-only when a global cap is configured.
-These counters are not counts of clicks or tool executions. A benchmark harness
-must distinguish prediction attempts from successful responses and actions.
+1. **Limits** on how much work a task may attempt.
+2. **Retries** when a model provider or a tool fails.
+3. **Audit traces** that show every model and tool exchange.
 
-Concurrent executors use their own caps rather than equal shares of the remaining
-budget. Before each request, the store atomically records global usage and the
-executor substep, enforcing only configured caps. With a global cap, one request
-is retained for planning/completion. Without one, scheduling is not constrained
-by remaining global requests.
-An explicit cap prevents overspending but does not guarantee every branch can finish.
-Exhaustion returns `substep_budget_exhausted` for that step; ordinary orchestration
-failure handling still applies, and it never declares success from exhaustion.
+## Limits
 
-The per-step count is cumulative across pause, approval and fresh-process resume.
-The checkpoint retains the original cap: raising configuration cannot increase a
-running task's allowance; lowering it applies the stricter cap. Failed persistence
-cannot silently reset reserved counts. A crash between reservation and transmission
-may conservatively count an unsent attempt. Older checkpoints without prediction
-counts conservatively use their recorded executor request counts (which may include
-vision). Unknown effects still follow the existing recovery process.
+All limits live in the `[limits]` table of the agent configuration.
 
-## Provider and tool recovery
+| Setting | Default | What it limits |
+|---|---|---|
+| `max_steps` | 400 | Plan steps the task may attempt. |
+| `max_substeps` | 400 | Model predictions **per executor** (see below). |
+| `max_model_requests` | none | Total model requests across the whole task: planner, executor, vision, assessment and compaction summaries. |
 
-Transient provider failures are retried inside the same logical request for the
-planner, assessor, executor, vision and compaction calls. Retryable failures are
-HTTP 408, 409, 425, 429, 500, 502, 503, 504 and 529, connection errors and timeouts.
-Other provider errors, content filtering and rejected output are not retried.
-`model_retries` (default 4, `0` disables) bounds the attempts after the first;
-`model_retry_seconds` (default 120) bounds the time from the first attempt within
-which a retry may still start. Backoff is exponential with jitter, honours a numeric
-`Retry-After` inside that window and is interrupted by task cancellation. Each
-retry reserves a request like the first attempt, so a configured global cap still
-applies, and is recorded as a `model_retry` audit event. The SDK's own provider
-retries remain disabled so that no attempt goes unaccounted. Benchmark prediction
-gating runs once per logical request, so a retry does not consume a harness
-prediction.
+```toml
+[limits]
+max_steps = 100
+max_substeps = 30        # shorter runs
+max_model_requests = 500 # optional; omit for no global cap
+```
 
-Tool failures are classified by effect. Screenshots, accessibility reads, zooms,
-image analysis, archive recall, waits and read-only terminal, browser and
-workspace commands cannot change the target; if one fails, the model receives a
-correction to observe again instead of the step failing, and nothing is marked
-uncertain. Unknown tools and commands count as possibly mutating. A possibly
-mutating call whose outcome is unknown, or a service that reports a possible side
-effect, still ends the step with `uncertain_call_id` and requires reconciliation.
-Rejections before dispatch never leave a call marked uncertain. `tool_retries`
-(default 3) bounds consecutive corrections per tool. When they are exhausted the
-step fails with the last read-failure code (for example `service_transport_error`,
-so unavailable services are still reported) or `tool_retries_exhausted`. Interrupted
-read-only calls are answered in the saved history so the step can resume.
+You can also set `max_substeps` with the environment variable
+`NEMOCUA_AGENT_LIMITS__MAX_SUBSTEPS`.
 
-## Inspecting model and tool exchanges
+### What a substep is
 
-Use the existing event command; no external tracing service is required:
+A substep is one attempted executor model prediction. This is not the same as a click
+or a tool execution:
+
+- A prediction that asks for several tools counts as one substep.
+- Final answers, clarification requests and retries after invalid output count too.
+- A prediction whose provider attempts all fail still uses one substep. Transient
+  failures retried within that prediction are charged to the global request
+  allowance, not as extra substeps.
+- Running a tool that was already approved, after a resume, does not use a new
+  prediction.
+- Vision, planning and assessment calls are tracked separately. They count toward
+  `max_model_requests` only when you set that cap.
+
+If you compare runs, count prediction attempts, successful responses and actions
+separately.
+
+### Running several executors at once
+
+Each concurrent executor has its own `max_substeps` allowance; the remaining budget
+is not split between them. With `max_model_requests` set, one request is kept in
+reserve for planning and completion. Without it, scheduling is not limited by
+remaining requests.
+
+A cap prevents overspending but cannot promise that every branch finishes. When an
+executor runs out, its step ends with `substep_budget_exhausted` and normal failure
+handling applies. The agent never reports success because a budget ran out.
+
+### Limits and resume
+
+Counts carry across pauses, approvals and restarts. The task remembers the limits it
+started with:
+
+- Raising a limit in configuration does not give a running task more allowance.
+- Lowering a limit applies the stricter value.
+- An uncapped task may adopt a `max_model_requests` cap when resumed. A lower cap is
+  checked against everything already used.
+- If the process crashes after a request is reserved but before it is sent, the
+  request may still be counted.
+
+## Retries and recovery
+
+### Model providers
+
+Transient provider failures are retried within the same logical request, for the
+planner, assessor, executor, vision and compaction calls. Retried failures are:
+
+- HTTP 408, 409, 425, 429, 500, 502, 503, 504 and 529
+- connection errors and timeouts
+
+Other errors, content filtering and rejected output are not retried.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `model_retries` | 4 | Retries after the first attempt. `0` disables retries. |
+| `model_retry_seconds` | 120 | A retry may start only within this many seconds of the first attempt. |
+
+Backoff is exponential with jitter, honors a numeric `Retry-After` header within that
+window, and stops when the task is cancelled. Every retry reserves a request like the
+first attempt, so `max_model_requests` still applies, and it is recorded as a
+`model_retry` event. The provider SDK's own retries are turned off so that every
+attempt is accounted for.
+
+### Tools
+
+Tool failures are handled by what the tool could have changed.
+
+- **Read-only tools** (screenshots, accessibility reads, zoom, image analysis,
+  archive recall, waits, and read-only terminal, browser and workspace commands)
+  cannot change the target. If one fails, the model is asked to observe again and the
+  step does not fail.
+- **Possibly mutating tools** are the cautious case. Unknown tools and commands are
+  treated as mutating. If the outcome of such a call is unknown, or a service reports
+  a possible side effect, the step ends with `uncertain_call_id` and the agent
+  reconciles the target's state before continuing.
+- Calls rejected before they are sent are never marked uncertain.
+
+`tool_retries` (default 3) caps consecutive corrections per tool. When they run out,
+the step fails with the last failure code (for example `service_transport_error`) or
+`tool_retries_exhausted`. Read-only calls interrupted by a pause or restart are
+answered in the saved history so the step can resume.
+
+## Audit traces
+
+Every model and tool exchange is recorded in the task's event log. No external
+tracing service is needed. Read it with the `events` command:
 
 ```sh
 nemocua-agent --state-dir ./agent-state events --task-id example --after 0 --limit 1000
 ```
 
-Events with `kind = "audit"` contain UTC timestamps, phase (`planner`, `executor`,
-`vision`, or `assessment`), step ID when applicable, a request ID, and turn number.
-Executor turns are cumulative substep IDs. Planner/vision turn numbers are local
-to their invocation; request IDs distinguish invocations. Tools resumed from a
-checkpoint may have no current request ID; their call ID and substep associate
-them with the original prediction.
+Use the `seq` of the last event as `--after` to fetch the next page. The trace is a
+log you page through, not a token stream.
+
+### What an audit event contains
+
+Events with `kind = "audit"` include:
+
+- a UTC timestamp
+- the phase: `planner`, `executor`, `vision` or `assessment`
+- the step ID, when there is one
+- a request ID and a turn number
+
+Executor turns are cumulative substep numbers. Planner and vision turn numbers are
+local to each invocation, so use the request ID to tell invocations apart. A tool
+resumed from a checkpoint may have no current request ID; its call ID and substep
+link it to the original prediction.
 
 The trace records new request messages and instructions, model responses and usage,
-tool starts/results, validation/provider/tool error types, and executor outcomes.
-Screenshot tool results reference the existing image artifacts; binary request
-content and encrypted reasoning signatures are omitted. Responses and tool events
-are persisted as they arrive, independently of the eventual result checkpoint.
-The original SDK history remains unchanged for continuation. Use the last event's
-`seq` as `--after` to fetch subsequent pages; the trace is not token streaming.
+tool starts and results, validation, provider and tool error types, and executor
+outcomes. Screenshot results point to the saved image artifacts. Binary request
+content and encrypted reasoning signatures are left out. Events are written as they
+happen, independently of the final result.
 
-Configured credentials, sensitive structured fields, bearer credentials, and URL
-credentials/query parameters are filtered from audit events. Error bodies are not
-logged. Free-form task/chat content and screenshots can still contain private data:
-treat the state directory as sensitive, just like its existing recovery histories.
-Audit records are diagnostic; they neither authorize replay nor prove task success.
-If an audit write fails, the run surfaces the failure instead of silently continuing
-without the trace. Persistent storage failure can still prevent complete logging.
+### Privacy
 
-## Benchmark prediction boundary
+Configured credentials, sensitive structured fields, bearer tokens and URL credentials
+or query parameters are filtered out of audit events, and error bodies are not logged.
+Free-form task text, chat content and screenshots can still contain private data, so
+treat the state directory as sensitive, like the task's saved histories.
 
-An embedding harness can supply `Orchestrator(..., before_prediction=callback)`.
-The async callback receives the step ID and runs immediately before each main
-executor request is reserved. Awaiting it lets a harness release one prediction
-at a time without charging the next turn while paused. Cancellation is checked
-again after it returns. Planner, assessment and auxiliary vision requests are
-not gated; their normal task-wide accounting remains unchanged. Direct
-`execute_step` callers can supply the same callback without a step-ID argument.
-The default is `None`, preserving ordinary CLI and service behavior.
+Audit records are for diagnosis. They do not authorize replaying actions and do not
+prove a task succeeded. If an audit write fails, the run reports the failure instead
+of continuing without a trace.
 
-On resume, an existing global cap cannot be removed or raised by changing config.
-An uncapped checkpoint may adopt an explicit cap; a lower cap takes effect against
-all previously consumed requests. Benchmark episode limits remain harness-owned.
+## Controlling predictions from a host program
+
+If you embed the agent in your own program, pass an async callback to the
+orchestrator to pace the executor:
+
+```python
+Orchestrator(..., before_prediction=callback)
+```
+
+The callback receives the step ID and runs just before each main executor request is
+reserved. Awaiting inside it lets you release one prediction at a time, for example to
+pause between turns, without charging a turn while paused. Cancellation is checked
+again after it returns.
+
+Planner, assessment and vision requests are not gated. The callback runs once per
+logical request, so a provider retry does not use another prediction. Calling
+`execute_step` directly accepts the same callback without the step ID argument. The
+default is `None`, which leaves normal CLI and service behavior unchanged.
