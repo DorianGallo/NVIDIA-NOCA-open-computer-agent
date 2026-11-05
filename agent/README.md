@@ -1,49 +1,119 @@
-# nemocua-agent
+# NemoCUA Agent
 
-The agent source lives in `agent/` in the
-[NVIDIA/NemoCUA repository](https://github.com/NVIDIA/NemoCUA/tree/main/agent).
-Run the commands below from `agent/`. See the
-[migration record](docs/repository-migration.md) for source provenance and CI scope.
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue)](LICENSE)
+[![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![Security Policy](https://img.shields.io/badge/Security-Report%20a%20Vulnerability-red)](../SECURITY.md)
 
-NemoCUA's standalone agent, following the [architecture](docs/nemocua-agent-revised-design.md)
-and [implementation checklist](docs/nemocua-agent-refactoring-subtasks.md).
+The NemoCUA agent is a computer-use agent that plans and carries out tasks on a real
+desktop, browser and terminal. You give it a goal in plain language. It breaks the
+goal into steps, runs each step with the right tools on a target machine, checks its
+own work against what you asked for, and saves everything it does so a task can be
+paused, inspected and resumed.
 
-The package provides CLI/configuration validation and a Pydantic AI step executor
-with computer, browser and terminal service tools, plus a local SQLite store.
-The default computer profile uses the new Computer Interaction service with
-state-bound actions and accessibility observations. See the [service migration
-notes](docs/service-update.md) for configuration and the tool comparison.
-`run` connects planning and execution; `list`, `status`, `result` and `events` inspect
-persisted tasks, and `replan` queues new context. `respond` records input for
-suspended tasks; `resume` continues execution and reconciles interrupted work; `pause` and `stop` acknowledge settled work. See the
-[recovery notes](docs/task-7/README.md), [human interaction notes](docs/task-6/README.md), [orchestration notes](docs/task-5/README.md),
-[executor notes](docs/task-3/README.md) and [persistence notes](docs/task-4/README.md).
+The agent lives in [`agent/`](.) of the [NemoCUA repository](https://github.com/NVIDIA/NemoCUA).
+It is usually launched for you by the [NemoCUA CLI](../README.md), which provisions the
+sandbox, target machine and model routing, but it also runs on its own.
 
-Prediction limits and readable model/tool events: [budgets and audit traces](docs/budgets-and-audit.md).
+## How It Works
 
-MCP registration, local BM25 search and deferred tool loading: [MCP discovery](docs/mcp.md).
+- **Plan, act, verify.** A planner turns your request into a typed plan of steps. Executors
+  run the steps, each with one of three toolsets: **computer** (screen, mouse, keyboard),
+  **browser** and **terminal**. Before a task is marked done, an assessor checks every
+  requirement in your request against evidence gathered along the way.
+- **Safe to interrupt.** Task state lives in a local SQLite store. Tasks can be paused,
+  stopped, resumed after a crash, or given new instructions, and actions whose outcome is
+  unknown are reconciled rather than blindly repeated.
+- **You stay in control.** Anything that could change the target pauses for your approval.
+  The agent can also stop and ask a question when it needs information only you have.
+- **Bring your own models.** Each role (planner, computer, browser, terminal, vision) can use
+  a different model through any OpenAI-compatible endpoint. No model weights are bundled.
+- **Extensible.** Add tools from [MCP servers](docs/mcp.md), and use
+  [Lite mode](docs/lite.md) to drive a target directly, with no model at all.
 
-Model-free direct service requests (`lite-start`, `lite-request`, `lite-view`, ...): [Lite mode](docs/lite.md).
+See the [architecture overview](docs/architecture.md) for how the pieces fit together.
 
-Deployment instructions and remaining release gates: [final qualification](docs/task-8/README.md).
+## Quickstart
 
-Requires Python 3.12 or newer. See the [container build and run instructions](docs/container.md)
-for the same package installed in a non-root agent image.
-
-The container uses Ubuntu 24.04 with Ubuntu's Python 3.12 and glibc 2.39.
+You need Python 3.12 or newer, [uv](https://docs.astral.sh/uv/), a model endpoint you can
+reach, and a target machine running the NemoCUA computer, browser and terminal services
+(the [NemoCUA CLI](../README.md) can set one up).
 
 ```sh
+cd agent
 uv sync --locked --no-dev
 uv run --frozen --no-dev nemocua-agent --help
-uv run --frozen --no-dev python -m nemocua_agent --help
-uv run --frozen --no-dev nemocua-agent config
 ```
 
-See [Task 2: usage, configuration and validation](docs/task-2/README.md) and the
-[example configuration](docs/task-2/config.example.toml). Task 1's
-[core contracts](docs/task-1/contracts.md) define the behavior being implemented.
+Create a configuration file. Start from `agent.toml`:
 
-Development checks:
+```toml
+state_dir = "./agent-state"
+
+[models.default]
+model = "your-model"
+base_url = "https://your-model-endpoint.example/v1"
+
+[services]
+base_host = "target.example"
+ca_file = "/path/to/service-ca.pem"
+```
+
+Provide secrets through the environment, then check the configuration and run a task:
+
+```sh
+export NEMOCUA_AGENT_MODELS__DEFAULT__API_KEY="<your-model-api-key>"
+export NEMOCUA_AGENT_SERVICES__AUTH_TOKEN="<your-service-token>"
+
+nemocua-agent --config agent.toml config --check
+nemocua-agent --config agent.toml run --task-id demo \
+  --query "Open the text editor and save a file named hello.txt containing 'hello'" \
+  --mode sequential
+```
+
+By default the task pauses before any action that could change the target, and waits for
+your approval. Answer with `respond` and continue with `resume`, or add `--approve-tools` to
+`run` to pre-approve tool execution for that run. Every command prints one JSON object.
+Follow a task with the same commands:
+
+```sh
+nemocua-agent --config agent.toml status --task-id demo
+nemocua-agent --config agent.toml events --task-id demo --after 0
+nemocua-agent --config agent.toml respond --task-id demo --request-id <id> --decision approve
+nemocua-agent --config agent.toml resume --task-id demo
+```
+
+See [Configuration](docs/configuration.md) for every setting and command.
+
+## Explore Further
+
+| Topic | What you will find |
+|---|---|
+| [Architecture](docs/architecture.md) | Components, task lifecycle, tools, state and recovery. |
+| [Configuration](docs/configuration.md) | Commands, config file, environment variables, models and services. |
+| [Budgets, retries and audit](docs/budgets-and-audit.md) | Step and request limits, retry behavior, and the audit trace. |
+| [Context compaction](docs/context-compaction.md) | Keeping long tasks inside the model's context window. |
+| [MCP servers](docs/mcp.md) | Registering MCP servers, tool discovery, approvals and credential handling. |
+| [Lite mode](docs/lite.md) | Model-free, direct requests to the target's services. |
+| [Container](docs/container.md) | Building and running the agent image. |
+| [Container publishing](docs/container-publishing.md) | Source delivery and license evidence for the image. |
+
+## Running in a sandbox
+
+The agent image is built from [`Dockerfile`](Dockerfile) and published as
+`ghcr.io/nvidia/nemocua`. The NemoCUA CLI creates a sandbox from that image, syncs your
+model and service configuration into it, and starts tasks inside it. See the
+[container guide](docs/container.md) to build and run the image yourself.
+
+When launched inside OpenShell, set `OPENSHELL=true` on the agent process. The local
+command guard keeps its task-specific Landlock write restrictions and delegates
+syscall filtering to OpenShell, which forbids installing another seccomp filter. Only
+the exact value `true` enables this mode. Set the flag for each `run` or `resume`
+process. This mode does not provide the standalone guard's extra descriptor-receive and
+ioctl restrictions, or its guarantee that detached descendants remain in the command's
+process group, so use it only with the trusted OpenShell launcher. Task directories are
+not separate sandboxes.
+
+## Development
 
 ```sh
 uv sync --locked --extra test
@@ -51,29 +121,24 @@ uv run --frozen --extra test python -m unittest discover -s tests -v
 ```
 
 Use Python 3.12 and uv 0.12.7 to match CI. `uv.lock` pins the runtime and test
-dependencies independently of the Go CLI and documentation website. To install
-the package without uv, run `python -m pip install .` in a separate virtual
-environment; that command resolves the ranges in `pyproject.toml`.
+dependencies. To install without uv, run `python -m pip install .` in a separate virtual
+environment; that resolves the ranges in `pyproject.toml`.
 
-The tests use no model account, target service, Docker daemon or enterprise credentials.
-MCP tests start deterministic local fixture servers.
-Installed-wheel and optional legacy comparisons are described in the Task 2 notes.
+The tests need no model account, target machine, Docker daemon or credentials. MCP tests
+start deterministic local servers.
 
-When launched inside OpenShell, set `OPENSHELL=true` on the agent process. The
-local command guard retains task-specific Landlock write restrictions and delegates
-syscall filtering to OpenShell, which forbids installing another seccomp filter.
-Only the exact value `true` enables this mode; standalone behavior is unchanged.
-This mode does not provide the standalone guard's extra descriptor-receive/ioctl
-restrictions or its guarantee that detached descendants remain in the command's
-process group. Use it only with the trusted OpenShell launcher; task directories
-are not equivalent to separate sandboxes. Set the flag for each run/resume process.
+## Community
+
+- **Bugs and feature requests:** [GitHub Issues](https://github.com/NVIDIA/NemoCUA/issues)
+- **Security vulnerabilities:** follow [SECURITY.md](../SECURITY.md). Do not open a public issue.
+- **Contributing:** see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Licenses and build attestations
 
 NVIDIA-authored agent code uses [Apache-2.0](LICENSE), with the retained
 [NOTICE](NOTICE). [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) describes
 dependency notices and the supplemental texts included in the wheel.
-The [migration audit](docs/license-audit.md) records header coverage, attribution
+The [license audit](docs/license-audit.md) records header coverage, attribution
 checks, and the current limits of release signing and attestations.
 
 ```sh
@@ -85,7 +150,6 @@ python scripts/check-licenses.py --wheel dist/nemocua_agent-0.1.0-py3-none-any.w
 ## External materials
 
 NOTICE AND DISCLAIMER: This software automatically retrieves, accesses or interacts with external materials.  Those retrieved materials are not distributed with this software and are governed solely by separate terms, conditions and licenses.  You are solely responsible for finding, reviewing and complying with all applicable terms, conditions, and licenses, and for verifying the security, integrity and suitability of any retrieved materials for your specific use case. This software is provided "AS IS", without warranty of any kind. The author makes no representations or warranties regarding any retrieved materials, and assumes no liability for any losses, damages, liabilities or legal consequences from your use or inability to use this software or any retrieved materials. Use this software and the retrieved materials at your own risk.
-
 
 The image build pulls [NVIDIA-managed Ubuntu 24.04](https://catalog.ngc.nvidia.com/)
 from `nvcr.io/nvidia/base/ubuntu:24.04`. Agent tasks access the model providers,
