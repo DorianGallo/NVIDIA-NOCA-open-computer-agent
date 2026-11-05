@@ -7,8 +7,8 @@
   "platforms": [
     {
       "platform": "linux/arm64",
-      "image_id": "sha256:02812bebd715b8582e881776317bcc7a782c2578d4f29f0d1204a3667a56a1f3",
-      "local_tag": "nemocua-agent:sqlite-review-fix",
+      "image_id": "sha256:08a5ab0354aab36a9540f0abdde5b08d534d5b584ec47c0bf011aba3a7f66b62",
+      "local_tag": "nemocua-agent:ca-review-fix",
       "base_package_count": 92,
       "final_package_count": 128,
       "added_os_packages": 36,
@@ -37,12 +37,12 @@
           "zlib1g"
         ]
       },
-      "notice_sha256": "54b69fb1569d4a07e51179dc96f297002331776d8b7103540648a0ce0db9642b"
+      "notice_sha256": "660fc3c0057167441aa16589f422b4089a035464ad7c70305bad16dd45210b53"
     },
     {
       "platform": "linux/amd64",
-      "image_id": "sha256:70dc82aacf065e9bd8e4f2d56f57a1d8507838036b0d39193fc5dbc6a405d5ff",
-      "local_tag": "nemocua-agent:sqlite-review-fix-amd64",
+      "image_id": "sha256:72a27a7f89d5ff06cdc54d710401ad59da73bb6ebced6ce4d9aba9fd525e96b8",
+      "local_tag": "nemocua-agent:ca-review-fix-amd64",
       "base_package_count": 92,
       "final_package_count": 128,
       "added_os_packages": 36,
@@ -71,7 +71,7 @@
           "zlib1g"
         ]
       },
-      "notice_sha256": "54b69fb1569d4a07e51179dc96f297002331776d8b7103540648a0ce0db9642b"
+      "notice_sha256": "660fc3c0057167441aa16589f422b4089a035464ad7c70305bad16dd45210b53"
     }
   ],
   "source_delivery_status": "Sources and patches delivered inside each inspected final image and validated by check-publishing.py; formal release approval and signing are separate.",

@@ -73,7 +73,8 @@ the build context. From `agent/`:
 
 ```sh
 docker login nvcr.io
-docker build --platform linux/arm64 -t nemocua-agent:review .
+docker build --pull --no-cache-filter build,runtime,source-bundle \
+  --platform linux/arm64 -t nemocua-agent:review .
 docker run --rm --read-only --tmpfs /tmp --entrypoint python nemocua-agent:review \
   /opt/nemocua/build-inputs/scripts/check-publishing.py --bundle-dir /opt/nemocua/open-source
 docker build --platform linux/arm64 --target publishing-artifacts \
@@ -88,10 +89,17 @@ the exact image digest. Regenerate the repository notices and image records
 when the base, APT package versions, or lockfile changes. Builds fail if installed
 package identities no longer match the reviewed registry.
 
+Agent CI pulls the current base tag and rebuilds the `build`, `runtime`, and
+`source-bundle` stages for both trusted PRs and `main`. This forces fresh APT
+installs and source collection. Docker's normal layer cache does not detect APT
+repository updates. The wheel export reuses the build already tested in that job.
+These checks detect package changes before merge when the updates are available
+at PR build time. APT repositories and the base tag can still change between PR
+and `main` builds; these settings do not make those inputs reproducible.
+
 Agent CI requires repository or organization secret `NGC_API_KEY`, with read
-access to this base. The username is the literal `$oauthtoken`. The current
-repository secret listing did not show that secret; a maintainer must configure
-it before container CI can pass. Fork PRs run unit/wheel checks but do not receive
+access to this base. The username is the literal `$oauthtoken`. Configure the
+secret before running container CI. Fork PRs run unit/wheel checks but do not receive
 NVCR credentials or run the authenticated container job.
 
 The GitHub workflow builds and checks images. Publication, signed provenance,
