@@ -352,6 +352,18 @@ class ExecutorTests(unittest.IsolatedAsyncioTestCase):
         )
         return request, history
 
+    async def test_transfer_overwrite_requires_approval_even_with_approve_all(self):
+        from unittest.mock import AsyncMock, patch
+        args = {"direction": "upload", "source": "file", "destination": "file", "overwrite": True}
+        with patch("nemocua_agent.transfer.transfer", new_callable=AsyncMock) as transfer:
+            result = await self.run_step(
+                lambda messages, info: ModelResponse(parts=[ToolCallPart("transfer_artifact", args, "replace")]),
+                approval_required=lambda *args: False,
+            )
+            self.assertEqual(result.status, "awaiting_input", result.error)
+            self.assertTrue(result.human_request.approvals[0]["args"]["overwrite"])
+            transfer.assert_not_awaited()
+
     async def test_approval_blocks_entire_batch_and_resumes_exact_calls(self):
         for protected_first in (True, False):
             for approved in (True, False):

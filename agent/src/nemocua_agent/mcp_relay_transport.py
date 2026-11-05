@@ -128,22 +128,22 @@ class RelayTransport(ClientTransport):
                     group.cancel_scope.cancel()
 
 
-async def control(socket_path, identity, method, **arguments):
+async def control(socket_path, identity, method, *, timeout=20, **arguments):
     async with RelayConnection(socket_path, identity) as connection:
         await connection.send({"op": "control", "method": method, **arguments})
-        payload = await asyncio.wait_for(connection.receive(), 20)
+        payload = await asyncio.wait_for(connection.receive(), timeout)
         if payload.get("op") != "control":
             raise RelayError("mcp_relay_access_denied")
         return payload["result"]
 
 
 def relay_socket(settings):
-    return next((server.relay.socket for server in settings.mcp.servers.values() if server.relay), None)
+    return next((server.relay.socket for server in settings.mcp.servers.values() if server.relay), settings.transfer.relay_socket)
 
 
 async def publish_approvals(settings, request):
     prefixes = tuple(f"mcp_{name}_" for name, server in settings.mcp.servers.items() if server.relay)
-    calls = [call for call in request.approvals if call["tool"].startswith(prefixes)] if prefixes else []
+    calls = [call for call in request.approvals if call["tool"] == "transfer_artifact" or (prefixes and call["tool"].startswith(prefixes))]
     if not calls:
         return
     identity = runtime_identity.get()

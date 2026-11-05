@@ -5,6 +5,15 @@ commit `bdde46e2e40d584b3f801f0d81a712529c1112f4`, on 2026-11-03.
 The import is a tracked-file snapshot. Earlier commits remain in the original
 repository. The original repository was not changed.
 
+On 2026-11-05, the VM transfer and command supervision changes from branch
+`relay-on-host`, commit `b816efd6607b42bd8e4c42f45da10cb3515d134a`, were
+ported into `agent/`. The feature diff starts at source merge base
+`38db11250c89db491bdca1aa943baf224829c0de`. Existing monorepo SPDX headers
+were retained, and new files received Apache-2.0 headers. The branch's OAuth
+timeout adjustment was omitted because this repository already has separate,
+deterministic discovery-timeout and browser-status tests. The missing-relay
+message uses the current `nemocua mcp relay <sandbox>` command.
+
 The import includes the Python package, tests and fixtures, documentation,
 examples, Docker build files, public signing key, security assessments, LICENSE,
 and NOTICE. Local worktrees, Git metadata, build output, credentials, virtual

@@ -6,14 +6,10 @@
 from __future__ import annotations
 
 import asyncio
-import os
-import re
-import shutil
-import signal
 from pathlib import Path
 from typing import Literal
 
-from pydantic_ai import ModelRetry
+from pydantic_ai import ModelRetry, RunContext
 
 from .clients import ServiceClients, ServiceError
 from .task_command import prepare_workspace, run_local_command, task_workspace
@@ -136,89 +132,25 @@ def profile_tools(profile: str, clients: ServiceClients, workspace: Path):
         return await task_command(command, timeout)
 
     async def transfer_artifact(
-        direction: Literal["upload", "download"], local: str, remote: str, timeout: float = 600
+        ctx: RunContext,
+        direction: Literal["upload", "download"], source: str, destination: str,
+        overwrite: bool = False, transfer_id: str | None = None,
     ) -> dict:
-        """Copy a file/directory between the agent workspace and target via SCP/SFTP.
+        """Transfer a file or folder via the host relay; no SSH credentials enter the sandbox.
 
-        Waits for completion; a timeout may leave partial target data. Use an existing
-        target parent directory. Host keys must already be trusted on the agent host.
+        Remote paths are relative to this task's transfer folder on the linked VM.
+        Download destinations are relative to the local task workspace. Existing
+        destinations are never merged; overwrite=True requires explicit approval.
+        Use the returned transfer ID to inspect or resume interrupted transfers.
         """
-        config = clients.settings.transfer
-        if not config.host or not config.username:
-            raise ModelRetry("Configure transfer.host and transfer.username")
-        if not remote or "\x00" in remote or not 0 < timeout <= 3600:
-            raise ModelRetry("Remote path and timeout between 0 and 3600 seconds are required")
-        prepare_workspace(workspace)
-        source = local_path(local)
-        if direction == "upload" and not source.exists():
-            raise ModelRetry("Local source does not exist")
-        if direction == "download":
-            source.parent.mkdir(parents=True, exist_ok=True)
-        executable = shutil.which("scp")
-        if not executable:
-            raise ServiceError("scp_unavailable")
-        args = [
-            executable,
-            "-r",
-            "-P",
-            str(config.port),
-            "-o",
-            "StrictHostKeyChecking=yes",
-            "-o",
-            "ConnectTimeout=30",
-        ]
-        env = dict(os.environ)
-        if config.identity_file:
-            args += ["-i", str(config.identity_file)]
-        if config.password:
-            sshpass = shutil.which("sshpass")
-            if not sshpass:
-                raise ServiceError("sshpass_unavailable")
-            args = [sshpass, "-e", *args]
-            env["SSHPASS"] = config.password.get_secret_value()
-        else:
-            args += ["-o", "BatchMode=yes"]
-        remote = remote.replace("\\", "/")
-        if re.match(r"^[A-Za-z]:/", remote):
-            remote = "/" + remote
-        host = config.host
-        if ":" in host:
-            host = "[" + host + "]"
-        remote_spec = f"{config.username}@{host}:{remote}"
-        args += (
-            ["--", str(source), remote_spec]
-            if direction == "upload"
-            else ["--", remote_spec, str(source)]
-        )
-        process = await asyncio.create_subprocess_exec(
-            *args,
-            env=env,
-            stdout=asyncio.subprocess.DEVNULL,
-            stderr=asyncio.subprocess.DEVNULL,
-            start_new_session=os.name != "nt",
-        )
-        try:
-            await asyncio.wait_for(process.wait(), timeout)
-        except BaseException as exc:
-            if process.returncode is None:
-                if os.name != "nt":
-                    os.killpg(process.pid, signal.SIGKILL)
-                else:
-                    process.kill()
-            await process.wait()
-            if isinstance(exc, asyncio.CancelledError):
-                raise
-            raise ServiceError("transfer_interrupted", uncertain=True) from None
-        if process.returncode != 0:
-            raise ServiceError("transfer_failed", uncertain=True)
-        if direction == "download" and not source.exists():
-            raise ServiceError("missing_transfer_artifact")
-        return {
-            "direction": direction,
-            "local_path": str(source),
-            "target_path": remote,
-            "status": "completed",
-        }
+        from .transfer import transfer
+        return await transfer(clients.settings, workspace, ctx.tool_call_id,
+                              direction, source, destination, overwrite, transfer_id)
+
+    async def transfer_status(transfer_id: str) -> dict:
+        """Inspect a previous transfer without replaying writes."""
+        from .transfer import status
+        return await status(clients.settings, transfer_id)
 
     async def wait(seconds: float = 1) -> dict:
         """Wait briefly for a UI or operation to settle, then obtain a fresh observation."""
@@ -229,9 +161,9 @@ def profile_tools(profile: str, clients: ServiceClients, workspace: Path):
 
     if profile == "computer_use":
         return [clients.interaction.computer, clients.interaction.computer_action,
-                clients.interaction.accessibility, transfer_artifact, wait]
+                clients.interaction.accessibility, transfer_artifact, transfer_status, wait]
     if profile == "browser_use":
         return [clients.browser, wait]
     if profile == "terminal_use":
-        return [clients.terminal, local_file, task_command, local_command, transfer_artifact, wait]
+        return [clients.terminal, local_file, task_command, local_command, transfer_artifact, transfer_status, wait]
     raise ValueError("Unknown execution profile")
