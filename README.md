@@ -6,15 +6,37 @@ NeMoCUA CLI manages the full lifecycle of NeMoCUA Agent sandboxes, pairs them wi
 
 ## Demos
 
-Each demo is a real NemoCUA run, sped up to about three minutes with the steps captioned on screen. Select an image to play the video.
+Each demo is a real NemoCUA run, sped up to about three minutes with the steps captioned on screen.
 
-| | |
-| --- | --- |
-| [![Locate a real street photo](docs/demos/champaign.jpg)](docs/demos/champaign.mp4) | **Find where a photo was taken.** From a single street photo, the agent reads the signs, matches the scene in Google Street View and returns the coordinates. |
-| [![Book a train trip for two](docs/demos/train.jpg)](docs/demos/train.mp4) | **Book a train trip for two.** It plans a multi-leg rail journey on a booking site while following the traveler's constraints on dates, transfers and cost. |
-| [![Rebuild a 3D part from a video](docs/demos/3d-part.jpg)](docs/demos/3d-part.mp4) | **Rebuild a 3D part from a video.** It watches a reference video of a CAD session, then reproduces the part in SolveSpace and saves it. |
-| [![Resolve co-author comments in Overleaf](docs/demos/overleaf.jpg)](docs/demos/overleaf.mp4) | **Resolve co-author comments in Overleaf.** It works through review comments in a shared LaTeX project while other authors are editing. |
-| [![Fix a heart-rate monitor circuit board](docs/demos/circuit-board.jpg)](docs/demos/circuit-board.mp4) | **Fix a heart-rate monitor circuit board.** In KiCad, it adds the missing analog front-end chip, wires it into the schematic and routes the copper on the board. |
+### Find where a photo was taken
+
+From a single street photo, the agent reads the signs, matches the scene in Google Street View and returns the coordinates.
+
+https://github.com/user-attachments/assets/8cd154a8-71b7-4f92-9f50-07876b8655f0
+
+### Book a train trip for two
+
+It plans a multi-leg rail journey on a booking site while following the traveler's constraints on dates, transfers and cost.
+
+https://github.com/user-attachments/assets/da739ef7-cf95-408b-bf85-b91bb732b55d
+
+### Rebuild a 3D part from a video
+
+It watches a reference video of a CAD session, then reproduces the part in SolveSpace and saves it.
+
+https://github.com/user-attachments/assets/bb4b1d4b-ee4a-4f1d-8ef5-3a388094662e
+
+### Resolve co-author comments in Overleaf
+
+It works through review comments in a shared LaTeX project while other authors are editing.
+
+https://github.com/user-attachments/assets/39b2c3c6-46de-4866-8d55-f90cdb7512fe
+
+### Fix a heart-rate monitor circuit board
+
+In KiCad, it adds the missing analog front-end chip, wires it into the schematic and routes the copper on the board.
+
+https://github.com/user-attachments/assets/2b87ab4d-2849-4391-a2aa-ca0aa6e4cf0b
 
 ## GitHub migration status
 
