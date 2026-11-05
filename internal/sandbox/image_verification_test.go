@@ -118,7 +118,7 @@ func TestManagedCreateSignatureFailureDoesNotCreateAndCleansAuth(t *testing.T) {
 }
 
 func TestAWSCreateVerifiesWithoutRegistryCredentials(t *testing.T) {
-	p := &verifiedPackages{digest: "729428182847.dkr.ecr.us-east-2.amazonaws.com/nemocua/agent@sha256:" + strings.Repeat("a", 64)}
+	p := &verifiedPackages{digest: "111122223333.dkr.ecr.us-east-2.amazonaws.com/nemocua/agent@sha256:" + strings.Repeat("a", 64)}
 	manager, _, _ := verificationManager(t, p)
 	var calls int
 	manager.RegistryPreparer = fakeRegistryPreparer{prepareCalls: &calls}

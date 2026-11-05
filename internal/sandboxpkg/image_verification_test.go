@@ -193,7 +193,7 @@ func TestSelectImageDigestRejectsMissingAndWrongRepository(t *testing.T) {
 
 func TestAWSVerificationUsesECRAndMirroredClaims(t *testing.T) {
 	t.Setenv("NEMOCUA_AGENT_SIGNATURE_REPOSITORY", "")
-	repo := "729428182847.dkr.ecr.us-east-2.amazonaws.com/nemocua/agent"
+	repo := "111122223333.dkr.ecr.us-east-2.amazonaws.com/nemocua/agent"
 	ref := repo + "@" + signedTestDigest
 	manager := &Manager{CommandRunner: inspectDigestRunner(ref)}
 	manager.CosignRunner = func(_ context.Context, env map[string]string, args ...string) ([]byte, []byte, error) {

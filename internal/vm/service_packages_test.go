@@ -120,7 +120,7 @@ func TestServicePackageManagerEnsureDownloadsAWSArchiveWithoutNetwork(t *testing
 		CacheDir:     cacheDir,
 		Version:      "0.0.66-dev-v29",
 		AWS:          true,
-		S3BaseURI:    "s3://nemocua-services-729428182847-us-east-2-an/services/",
+		S3BaseURI:    "s3://example-bucket/services/",
 		S3Downloader: downloader,
 	}
 
@@ -132,7 +132,7 @@ func TestServicePackageManagerEnsureDownloadsAWSArchiveWithoutNetwork(t *testing
 		t.Fatalf("EnsureWithProgress() error = %v", err)
 	}
 	wantFileName := "nemocua-services-linux-x86_64-v0.0.66-dev-v29.tar.gz"
-	wantSource := "s3://nemocua-services-729428182847-us-east-2-an/services/" + wantFileName
+	wantSource := "s3://example-bucket/services/" + wantFileName
 	if downloader.source != wantSource {
 		t.Fatalf("S3 source = %q, want %q", downloader.source, wantSource)
 	}

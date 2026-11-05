@@ -42,7 +42,7 @@ var vmCmd = &cobra.Command{
 const (
 	defaultServiceReleaseAPIURL = vm.DefaultServiceReleaseAPIURL
 	servicePackageS3URIEnv      = "NEMOCUA_SERVICE_PACKAGE_S3_BASE_URI"
-	defaultServicePackageS3URI  = "s3://nemocua-services-729428182847-us-east-2-an/services"
+	defaultServicePackageS3URI  = ""
 	defaultSSHPort              = 22
 	loopbackIPv4Address         = "127.0.0.1"
 	passwordStdinFlagName       = "password-stdin"

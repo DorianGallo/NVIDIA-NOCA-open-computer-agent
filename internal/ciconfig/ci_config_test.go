@@ -265,7 +265,7 @@ func TestGitHubMigrationDocsExplainDistribution(t *testing.T) {
 		},
 		"hosted_docs/docs/docs/vm-byovm.md":  {"GitHub", "GH_TOKEN", "GITHUB_TOKEN", ".manifest.json"},
 		"hosted_docs/docs/docs/managed.md":   {"ghcr.io/nvidia/nemocua:latest", "Cosign", "signature"},
-		"hosted_docs/docs/docs/inference.md": {"--base-url https://integrate.api.nvidia.com", "internal Inference Hub"},
+		"hosted_docs/docs/docs/inference.md": {"--base-url https://integrate.api.nvidia.com"},
 	} {
 		t.Run(path, func(t *testing.T) {
 			content, err := os.ReadFile(filepath.Join("..", "..", filepath.FromSlash(path)))

@@ -11,7 +11,7 @@ The GitHub destination is [NVIDIA/NemoCUA](https://github.com/NVIDIA/NemoCUA). T
 | Component | Distribution | Current status |
 | --- | --- | --- |
 | CLI source and issues | NVIDIA/NemoCUA | GitHub destination; public-release approval is still required |
-| Agent source | [`agent/`](agent/) | Python package, tests, container build, and GitHub CI; see the [migration record](agent/docs/repository-migration.md) |
+| Agent source | [`agent/`](agent/) | Python package, tests, container build, and GitHub CI; see the [agent README](agent/README.md) and [agent docs](agent/docs/README.md) |
 | CLI binaries | GitHub Releases, `vX.Y.Z` or `vX.Y.Z-dev-vN` | GitHub Actions builds four platform archives and checksums |
 | VM service packages | GitHub Releases, `services-v<version>` | Signed archive/manifest pairs; private releases need GitHub credentials |
 | Native and Lite agent image | `ghcr.io/nvidia/nemocua` | Signature verification is required; private packages need GHCR access |
@@ -194,7 +194,7 @@ It records the sandbox object and Docker container identities, stops and restart
 
 ### Model Router Clean Start
 
-Configure a model provider available to your account. The NVIDIA example sets the API endpoint explicitly because the default still points to the internal Inference Hub. Replace model and function placeholders before running the commands; choose a vision-capable model for screenshot requests. Steps must be followed in this order:
+Configure a model provider available to your account. The NVIDIA example sets the API endpoint explicitly; use the endpoint for your own account. Replace model and function placeholders before running the commands; choose a vision-capable model for screenshot requests. Steps must be followed in this order:
 
 ```bash
 # 1. Start the managed OpenShell v0.1.4 gateway
@@ -323,7 +323,7 @@ NeMoCUA is a Go/Cobra CLI for operators and external automation. Callers pass co
 
 The CLI manages agent sandboxes through OpenShell and deploys desktop services to Multipass or BYOVM targets over SSH. A linked sandbox calls those services directly over HTTPS; SSH is also used for the operator's noVNC desktop tunnel. Inference calls `http://host.openshell.internal:8090/v1` through OpenShell network enforcement, then the NeMoCUA router selects the upstream provider.
 
-See [docs/cli-protocol-spec.md](docs/cli-protocol-spec.md) for the implemented task protocol, [docs/architecture.svg](docs/architecture.svg) for the architecture diagram, and [docs/architecture.md](docs/architecture.md) for the component-level design.
+See [docs/cli-protocol-spec.md](docs/cli-protocol-spec.md) for the implemented task protocol, [docs/architecture.svg](docs/architecture.svg) for the architecture diagram, [docs/architecture.md](docs/architecture.md) for the CLI's component-level design, and the [agent architecture](agent/docs/architecture.md) for how the agent plans and runs tasks.
 
 ## Commands
 
@@ -604,7 +604,7 @@ These commands appear in `--help`, and this is their current implementation stat
 
 ### Sandbox Modes
 
-By default, native agent images must pass Cosign verification with the CLI's embedded public key before sandbox creation. The build uses the verified manifest digest, even for cached images. Install Cosign first; see [Signed agent setup](docs/signed-agent.md) for registry access, AWS mirrors, and the private-signature transparency-log limitation. For an unsigned local development image, use `--agent-image nemocua-agent:relay-fix --pull-policy never --skip-image-verification`. This records `image_verification_skipped: true` in sandbox metadata.
+By default, native agent images must pass Cosign verification with the CLI's embedded public key before sandbox creation. The build uses the verified manifest digest, even for cached images. Install Cosign first; see [Signed agent setup](docs/signed-agent.md) for registry access, AWS mirrors, and the private-signature transparency-log limitation. For an unsigned local development image, use `--agent-image nemocua-agent:dev --pull-policy never --skip-image-verification`. This records `image_verification_skipped: true` in sandbox metadata.
 
 **Managed (default):** The NeMoCUA Agent runs in an OpenShell-managed sandbox with policy-enforced isolation and uses the desktop services on its linked VM. Open the target desktop with `nemocua vm dashboard <vm>`.
 
@@ -809,14 +809,14 @@ The native agent image comes from the GitHub Container Registry (`ghcr.io`); the
 
 For a deterministic deployment or rollback, create a replacement sandbox with a previously validated version tag, for example `--base-tag v0.0.1 --pull-policy missing`. Use `--pull-policy never` only after verifying that exact image is already cached. Existing sandboxes are not rewritten when defaults change; switching an agent image requires creating a replacement sandbox. Until a newly published Codex tag is selected by the CLI, `sandbox create --codex --pull-policy always` forces the current Codex tag to refresh.
 
-On AWS EC2, set `AWS_ENV=1`. For default `nemocua sandbox create`, AWS mode skips registry login and image pulling, and uses the pre-pulled local image `nemocua-agent:latest`, including for `--lite`. Codex mode retains the local `nemocua/agent:latest` alias. An explicit `--agent-image` uses the selected registry and normal pull policy. For `nemocua vm create` and `nemocua vm add`, it downloads the pinned services archive and its `.manifest.json` sidecar from `s3://nemocua-services-729428182847-us-east-2-an/services` with `aws s3 cp`, using the EC2 instance profile instead of GitHub credentials. The AWS CLI must be installed and the instance role must allow `s3:GetObject` on both files. Copy the original signed manifest to S3 without changing it or renaming the archive. AWS S3 mode requires an explicit services version because the bucket has no latest-version index. Set `NEMOCUA_SERVICE_PACKAGE_S3_BASE_URI` to use another bucket or prefix; the existing `SERVICE_PACKAGE_S3_BASE_URI` and config-file setting remain supported. `AWS_ENV=0`, an unset variable, and all other values select GitHub for VM packages. Sandbox registry behavior is unchanged.
+On AWS EC2, set `AWS_ENV=1`. For default `nemocua sandbox create`, AWS mode skips registry login and image pulling, and uses the pre-pulled local image `nemocua-agent:latest`, including for `--lite`. Codex mode retains the local `nemocua/agent:latest` alias. An explicit `--agent-image` uses the selected registry and normal pull policy. For `nemocua vm create` and `nemocua vm add`, it downloads the pinned services archive and its `.manifest.json` sidecar from the S3 location you configure with `aws s3 cp`, using the EC2 instance profile instead of GitHub credentials. The AWS CLI must be installed and the instance role must allow `s3:GetObject` on both files. Copy the original signed manifest to S3 without changing it or renaming the archive. AWS S3 mode requires an explicit services version because the bucket has no latest-version index, and it has no default bucket: set `NEMOCUA_SERVICE_PACKAGE_S3_BASE_URI` (or `service_package_s3_base_uri` in the config file) to an `s3://` URI; the existing `SERVICE_PACKAGE_S3_BASE_URI` and config-file setting remain supported. `AWS_ENV=0`, an unset variable, and all other values select GitHub for VM packages. Sandbox registry behavior is unchanged.
 
 Example `~/.nemocua/config.yaml`:
 
 ```yaml
 nemocua_services_version: "<optional-service-package-version>"
 service_release_api_url: https://api.github.com/repos/NVIDIA/NemoCUA/releases
-service_package_s3_base_uri: s3://nemocua-services-729428182847-us-east-2-an/services
+service_package_s3_base_uri: s3://<your-bucket>/<prefix>
 ```
 
 Equivalent environment override:
@@ -826,13 +826,13 @@ export NEMOCUA_SERVICES_VERSION=<optional-service-package-version>
 export SERVICE_RELEASE_API_URL=https://api.github.com/repos/NVIDIA/NemoCUA/releases
 # AWS EC2 only:
 export AWS_ENV=1
-export NEMOCUA_SERVICE_PACKAGE_S3_BASE_URI=s3://nemocua-services-729428182847-us-east-2-an/services
+export NEMOCUA_SERVICE_PACKAGE_S3_BASE_URI=s3://<your-bucket>/<prefix>
 ```
 
-For the currently uploaded AWS package:
+For a package you have uploaded to that location:
 
 ```bash
-AWS_ENV=1 nemocua vm create --service-tag 0.0.66-dev-v29
+AWS_ENV=1 nemocua vm create --service-tag <version>
 ```
 
 CLI archives and checksums are published by the GitHub Actions release workflow; see [Release packaging](#release-packaging).
@@ -926,7 +926,7 @@ uv build --wheel
 
 From the repository root, build its container with
 `docker build -f agent/Dockerfile -t nemocua-agent:dev agent`.
-See the [agent README](agent/README.md) for configuration and runtime usage.
+See the [agent README](agent/README.md) for installation and a first run, and the [agent documentation](agent/docs/README.md) for configuration, architecture and feature guides.
 
 ### CI
 

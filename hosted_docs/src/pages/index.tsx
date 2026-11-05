@@ -265,7 +265,7 @@ curl -LsSf https://docs-migration-pending.invalid/nemocua-cli/install-agent-skil
 nemocua gateway status  # wait for "Connected"`}</CodeBlock>
               </InstallStep>
               <InstallStep step="4" title="Start Inference Management">
-                <p>Use an API key for an accessible provider. Replace the model placeholders with supported IDs; screenshot routes need a vision-capable model. The explicit base URL avoids the internal NVIDIA default.</p>
+                <p>Use an API key for an accessible provider. Replace the model placeholders with supported IDs; screenshot routes need a vision-capable model. Set the base URL for your own account.</p>
                 <CodeBlock>{`printf 'NVIDIA API key: '
 read -r -s NVIDIA_API_KEY
 printf '\\n'

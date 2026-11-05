@@ -18,7 +18,7 @@ the real `nemocua_agent` package and `task_command` support installed. The sandb
 must support the native agent's Landlock write guard. No custom model loop or
 replacement tools are installed by this test.
 
-For a private GHCR image, provide Docker credentials with package-read access and keep its signature repository reachable. The checked-in NVIDIA test config still uses the internal Inference Hub; it is not a public API example. Public-only users can select `openai anthropic` with their own provider credentials. The recorded NVIDIA results below describe that internal endpoint and are not a claim that the same model is available through the public NVIDIA API.
+For a private GHCR image, provide Docker credentials with package-read access and keep its signature repository reachable. The checked-in NVIDIA test config uses an NVIDIA-hosted endpoint that may not be available to you; it is not a public API example. Public-only users can select `openai anthropic` with their own provider credentials. The recorded NVIDIA results below describe that endpoint and are not a claim that the same model is available through the public NVIDIA API.
 
 The runner makes real, billable model requests and destroys its test resources.
 Use a clean test account: it refuses an existing managed gateway, tracked

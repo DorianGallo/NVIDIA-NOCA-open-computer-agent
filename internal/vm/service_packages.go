@@ -116,7 +116,7 @@ func (m ServicePackageManager) downloadS3Archive(ctx context.Context, fileName, 
 	baseURI := strings.TrimSpace(m.S3BaseURI)
 	parsed, err := url.Parse(baseURI)
 	if err != nil || parsed.Scheme != "s3" || strings.TrimSpace(parsed.Host) == "" {
-		return fmt.Errorf("service package S3 base URI must be a valid s3:// URI")
+		return fmt.Errorf("service package S3 base URI must be a valid s3:// URI; set NEMOCUA_SERVICE_PACKAGE_S3_BASE_URI or service_package_s3_base_uri")
 	}
 	sourceURI := strings.TrimRight(baseURI, "/") + "/" + fileName
 
