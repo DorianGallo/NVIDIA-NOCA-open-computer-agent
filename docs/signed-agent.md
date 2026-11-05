@@ -98,13 +98,14 @@ and its Cosign signature artifact without changing the signed manifest digest.
 The ECR signature repository must exist, and the instance must have registry
 credentials for it. A local Docker load with no ECR `RepoDigest` is insufficient.
 
-For example, after the signed image and signatures have been mirrored:
+For example, after the signed image and signatures have been mirrored. Set
+`AWS_ACCOUNT_ID` and `AWS_REGION` to the account and region that hold your mirror:
 
 ```bash
-AWS_AGENT_REPO=<account-id>.dkr.ecr.<region>.amazonaws.com/nemocua/agent
-aws ecr get-login-password --region <region> |
-  docker login --username AWS --password-stdin \
-    <account-id>.dkr.ecr.<region>.amazonaws.com
+AWS_ECR_REGISTRY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+AWS_AGENT_REPO="${AWS_ECR_REGISTRY}/nemocua/agent"
+aws ecr get-login-password --region "$AWS_REGION" |
+  docker login --username AWS --password-stdin "$AWS_ECR_REGISTRY"
 docker pull "$AWS_AGENT_REPO:latest"
 docker tag "$AWS_AGENT_REPO:latest" nemocua-agent:latest
 AWS_ENV=1 nemocua sandbox create
