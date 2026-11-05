@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+from tests.fixtures.credential_backend import install_unit_credential_backend
+
 from pathlib import Path
 import asyncio
 from contextlib import asynccontextmanager
@@ -25,6 +27,9 @@ from nemocua_agent.mcp_oauth import (DISCOVERY_KEY, METADATA_COLLECTION, METADAT
                                     PrivateOAuthStore, login_server, logout_server, oauth_provider, open_browser)
 from nemocua_agent.mcp_host import windows_host
 from tests.fixtures.oauth_server import oauth_server
+
+
+install_unit_credential_backend()
 
 
 def browser_visit(url, **kwargs):

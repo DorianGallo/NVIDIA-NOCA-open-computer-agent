@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+from tests.fixtures.credential_backend import install_unit_credential_backend
+
 import copy
 import asyncio
 import json
@@ -19,6 +21,9 @@ from nemocua_agent.mcp_relay_protocol import VERSION, canonical, sign
 from nemocua_agent.mcp_relay_transport import RelayConnection
 from nemocua_agent.mcp_relay_transport import wire_message
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+
+install_unit_credential_backend()
 
 
 @unittest.skipUnless(hasattr(os, "getuid"), "POSIX runtime identity fixture required")

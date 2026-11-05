@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+from tests.fixtures.credential_backend import install_unit_credential_backend, credential_environment
+
 from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
@@ -12,6 +14,9 @@ from unittest.mock import patch
 
 from nemocua_agent.cli import build_parser, main
 from test_config import VALID
+
+
+install_unit_credential_backend()
 
 
 def invoke(args):
@@ -28,7 +33,7 @@ class CommandTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.config = self.root / "agent.toml"
         self.config.write_text(VALID)
-        self.env = patch.dict(os.environ, {}, clear=True)
+        self.env = patch.dict(os.environ, credential_environment(), clear=True)
         self.env.start()
         self.addCleanup(self.env.stop)
 

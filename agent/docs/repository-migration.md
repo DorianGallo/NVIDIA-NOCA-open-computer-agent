@@ -5,6 +5,15 @@ commit `bdde46e2e40d584b3f801f0d81a712529c1112f4`, on 2026-11-03.
 The import is a tracked-file snapshot. Earlier commits remain in the original
 repository. The original repository was not changed.
 
+On 2026-11-05, the credential changes from branch `linux-cred-store`, commit
+`684e47beb3183d869fabf9703571a7a61f30cb37`, were ported into `agent/` from
+source merge base `bdde46e2e40d584b3f801f0d81a712529c1112f4`. This port adds
+host credential references, runtime-file sources, MCP key protection, and their
+tests. Existing SPDX headers and the newer OAuth timeout regression tests are
+retained. New files receive Apache-2.0 headers or a license sidecar. MCP source
+validation also rejects an empty literal Authorization value combined with a
+reference or environment source; empty literals cannot bypass conflict checks.
+
 The import includes the Python package, tests and fixtures, documentation,
 examples, Docker build files, public signing key, security assessments, LICENSE,
 and NOTICE. Local worktrees, Git metadata, build output, credentials, virtual

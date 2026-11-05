@@ -1,0 +1,172 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+"""Host credential adapter and narrow runtime-file delivery.
+
+The trusted host CLI owns the backend protocol. Secrets cross the process boundary
+over stdin/stdout only; provider diagnostics and secret values never enter errors.
+No host vault or credential command is made available to a managed sandbox.
+"""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import stat
+import subprocess
+import sys
+
+from pydantic import SecretStr
+
+REFERENCE = re.compile(r"^ncu1:[a-f0-9]{32}:[a-z][a-z0-9_-]{0,31}:[a-f0-9]{64}:[a-f0-9]{32}$")
+KEY_PREFIX = b"NCU1:"
+MAX_BYTES = 1024 * 1024
+
+
+def _error(code="credential_backend_unavailable"):
+    from .config import ConfigurationError
+    return ConfigurationError(code)
+
+
+def _call(arguments, value=None):
+    command = os.environ.get("NEMOCUA_CREDENTIAL_COMMAND") or shutil.which("nemocua")
+    if not command or not Path(command).is_absolute():
+        raise _error()
+    root = os.environ.get("NEMOCUA_CREDENTIAL_ROOT") or str(Path.home() / ".nemocua")
+    try:
+        result = subprocess.run([command, "credentials", "--root", root, *arguments],
+                                input=value, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                timeout=8, check=False)
+    except (OSError, subprocess.SubprocessError):
+        raise _error() from None
+    if result.returncode:
+        codes = ("credential_missing", "credential_locked", "credential_access_denied",
+                 "credential_corrupt", "credential_conflict", "credential_backend_unsupported")
+        code = next((code for code in codes if code.encode() in result.stderr), None)
+        raise _error(code or "credential_backend_unavailable")
+    if len(result.stdout) > MAX_BYTES:
+        raise _error("credential_corrupt")
+    return result.stdout
+
+
+def read(reference: str) -> bytes:
+    if not REFERENCE.fullmatch(reference):
+        raise _error("credential_corrupt")
+    return _call(["read", reference, "--raw"])
+
+
+def create(family: str, resource: str, value: bytes) -> str:
+    if not value or len(value) > MAX_BYTES:
+        raise _error("credential_corrupt")
+    result = _call(["put", "--family", family, "--resource", resource], value)
+    try:
+        reference = json.loads(result)["reference"]
+        if not isinstance(reference, str) or not REFERENCE.fullmatch(reference):
+            raise ValueError
+        return reference
+    except (ValueError, KeyError, TypeError):
+        raise _error("credential_corrupt") from None
+
+
+def protect_key(value: bytes) -> bytes:
+    import hashlib
+    resource = hashlib.sha256(value).hexdigest()
+    reference = create("mcp-key", resource, value)
+    return KEY_PREFIX + reference.encode("ascii") + b"\n"
+
+
+def retire_key(value: bytes) -> None:
+    """Retire only a key whose owning cache is being removed or lost a race."""
+    if value.startswith(KEY_PREFIX):
+        try:
+            reference = value[len(KEY_PREFIX):].strip().decode("ascii")
+        except UnicodeError:
+            raise _error("credential_corrupt") from None
+        if not REFERENCE.fullmatch(reference):
+            raise _error("credential_corrupt")
+        _call(["delete", reference, "--force"])
+
+
+def unprotect_key(value: bytes) -> bytes:
+    if value.startswith(KEY_PREFIX):
+        try:
+            return read(value[len(KEY_PREFIX):].strip().decode("ascii"))
+        except UnicodeError:
+            raise _error("credential_corrupt") from None
+    if sys.platform == "linux":
+        raise _error("credential_migration_required")
+    return value
+
+
+def read_runtime_file(path: str | Path) -> bytes:
+    path = Path(path).absolute()
+    try:
+        for parent in (path, *path.parents):
+            if parent.is_symlink():
+                raise _error("credential_access_denied")
+        descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+        with os.fdopen(descriptor, "rb") as handle:
+            info = os.fstat(handle.fileno())
+            if (not stat.S_ISREG(info.st_mode) or info.st_mode & 0o077
+                    or (os.name != "nt" and info.st_uid != os.getuid())):
+                raise _error("credential_access_denied")
+            value = handle.read(MAX_BYTES + 1)
+        if not value or len(value) > MAX_BYTES:
+            raise _error("credential_corrupt")
+        if sys.platform == "linux":
+            mounts = []
+            for line in Path("/proc/self/mountinfo").read_text().splitlines():
+                left, _, right = line.partition(" - ")
+                mount = left.split()[4].replace("\\040", " ")
+                if path.is_relative_to(mount):
+                    mounts.append((len(mount), right.split()[0]))
+            if not mounts or max(mounts)[1] not in {"tmpfs", "ramfs"}:
+                raise _error("runtime_credential_requires_memory_filesystem")
+        return value
+    except OSError:
+        raise _error("credential_access_denied") from None
+
+
+def resolve_settings(settings):
+    """Resolve selected sources after parsing; never serialize resolved literals."""
+    sections = [*settings.models.values(), settings.parser, settings.services, settings.transfer]
+    for section in sections:
+        for field in ("api_key", "auth_token", "password"):
+            reference = getattr(section, field + "_ref", None)
+            file = getattr(section, field + "_file", None)
+            if not reference and not file:
+                continue
+            if getattr(section, field, None) is not None or (reference and file):
+                raise _error("credential_source_conflict")
+            value = read(reference) if reference else read_runtime_file(file)
+            try:
+                setattr(section, field, SecretStr(value.decode("utf-8")))
+            except UnicodeError:
+                raise _error("credential_corrupt") from None
+    return settings
+
+
+def resolve_mcp(server):
+    headers = {}
+    environment = {}
+    reference = getattr(server, "authorization_ref", None)
+    if reference:
+        if server.authorization is not None:
+            raise _error("credential_source_conflict")
+        headers["Authorization"] = _text(read(reference))
+    for name, ref in getattr(server, "headers_ref", {}).items():
+        headers[name] = _text(read(ref))
+    for name, ref in getattr(server, "env_ref", {}).items():
+        environment[name] = _text(read(ref))
+    if any("\r" in value or "\n" in value for value in headers.values()):
+        raise _error("credential_invalid_header")
+    return headers, environment
+
+
+def _text(value: bytes) -> str:
+    try:
+        return value.decode("utf-8")
+    except UnicodeError:
+        raise _error("credential_corrupt") from None

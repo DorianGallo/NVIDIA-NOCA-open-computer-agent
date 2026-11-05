@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+from tests.fixtures.credential_backend import install_unit_credential_backend, credential_environment
+
 import asyncio
 from contextlib import asynccontextmanager
 import json
@@ -28,6 +30,9 @@ from tests.test_mcp_oauth import browser_visit
 from tests.test_mcp import rejected_http_server
 
 FIXTURE = Path(__file__).parent / "fixtures/mcp_server.py"
+
+
+install_unit_credential_backend()
 
 
 @asynccontextmanager
@@ -183,7 +188,7 @@ print(json.dumps(launch(settings, arguments)), flush=True)
         settings = Settings(mcp={"servers": {
             "healthy": {"command": sys.executable, "args": [str(FIXTURE)]},
             "broken": {"url": "https://example.invalid/mcp", "headers_env": {"Authorization": "ABSENT_RELAY_ENV"}}}})
-        with patch.dict(os.environ, {}, clear=True):
+        with patch.dict(os.environ, credential_environment(), clear=True):
             async with relay(settings, {"healthy", "broken"}, self.root) as (routed, _, _store):
                 results = await asyncio.gather(check_server(routed, "healthy"), check_server(routed, "broken"), return_exceptions=True)
                 self.assertEqual(results[0]["tool_count"], 4)

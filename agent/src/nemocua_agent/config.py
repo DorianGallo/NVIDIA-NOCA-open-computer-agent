@@ -65,6 +65,8 @@ class ModelSettings(SettingsModel):
     schema_compatibility: Literal["native", "tagged_unions"] = "native"
     base_url: str
     api_key: SecretStr | None = None
+    api_key_ref: str | None = None
+    api_key_file: Path | None = None
     ca_file: Path | None = None
     max_output_tokens: int | None = Field(default=None, gt=0)
     context_window: int | None = Field(default=None, gt=0)
@@ -74,6 +76,7 @@ class ModelSettings(SettingsModel):
     _url = field_validator("base_url")(http_url)
 
     _names = field_validator("model", "profile_model", "reasoning_effort")(nonblank_string)
+    _credential_ref = field_validator("api_key_ref")(nonblank_string)
 
     @model_validator(mode="after")
     def supported_api(self) -> ModelSettings:
@@ -101,8 +104,11 @@ class ServiceSettings(SettingsModel):
     ca_file: Path | None = None
     auth_header: str = "Authorization"
     auth_token: SecretStr | None = None
+    auth_token_ref: str | None = None
+    auth_token_file: Path | None = None
 
     _urls = field_validator("computer_use_url", "browser_url", "terminal_use_url")(http_url)
+    _credential_ref = field_validator("auth_token_ref")(nonblank_string)
 
     @field_validator("base_host")
     @classmethod
@@ -141,11 +147,14 @@ class ParserSettings(SettingsModel):
     model: str = Field(default="lumina/parser", min_length=1)
     base_url: str | None = None
     api_key: SecretStr | None = None
+    api_key_ref: str | None = None
+    api_key_file: Path | None = None
     ca_file: Path | None = None
     timeout_seconds: float = Field(default=30, gt=0, allow_inf_nan=False)
 
     _url = field_validator("base_url")(http_url)
     _model = field_validator("model")(nonblank_string)
+    _credential_ref = field_validator("api_key_ref")(nonblank_string)
 
 
 class TransferSettings(SettingsModel):
@@ -154,6 +163,10 @@ class TransferSettings(SettingsModel):
     port: int = Field(default=22, gt=0, le=65535)
     identity_file: Path | None = None
     password: SecretStr | None = None
+    password_ref: str | None = None
+    password_file: Path | None = None
+
+    _credential_ref = field_validator("password_ref")(nonblank_string)
 
     @field_validator("host")
     @classmethod
@@ -244,6 +257,9 @@ class MCPServerSettings(SettingsModel):
     relay: MCPRelaySettings | None = None
     args: list[str] = Field(default_factory=list)
     cwd: Path | None = None
+    authorization_ref: str | None = None
+    headers_ref: dict[str, str] = Field(default_factory=dict)
+    env_ref: dict[str, str] = Field(default_factory=dict)
     authorization: SecretStr | None = None  # Explicit HTTP authorization for existing registries.
     oauth: MCPOAuthSettings | None = None
     headers_env: dict[str, str] = Field(default_factory=dict)
@@ -253,6 +269,39 @@ class MCPServerSettings(SettingsModel):
 
     _url = field_validator("url")(http_url)
     _nonblank = field_validator("summary", "command")(nonblank_string)
+    _credential_ref = field_validator("authorization_ref")(nonblank_string)
+
+    @model_validator(mode="after")
+    def credential_sources(self):
+        from .credentials import REFERENCE
+        refs = [*self.headers_ref.values(), *self.env_ref.values()]
+        if self.authorization_ref:
+            refs.append(self.authorization_ref)
+        if any(not REFERENCE.fullmatch(ref) for ref in refs):
+            raise ValueError("invalid credential reference")
+        if self.authorization_ref and self.authorization is not None:
+            raise ValueError("conflicting authorization sources")
+        headers = [name.lower() for name in (*self.headers_ref, *self.headers_env)]
+        if self.authorization_ref or self.authorization is not None:
+            headers.append("authorization")
+        if len(headers) != len(set(headers)):
+            raise ValueError("conflicting header credential sources")
+        for name in self.headers_ref:
+            ServiceSettings.valid_header(name)
+        for name in self.env_ref:
+            if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):
+                raise ValueError("invalid subprocess environment variable name")
+        if set(self.headers_ref) & set(self.headers_env) or set(self.env_ref) & set(self.env_vars):
+            raise ValueError("conflicting credential sources")
+        if self.relay and refs:
+            raise ValueError("relay routes cannot contain credential references")
+        if self.command and (self.authorization_ref or self.headers_ref):
+            raise ValueError("HTTP credential references require a URL")
+        if self.url and self.env_ref:
+            raise ValueError("environment credential references require a stdio command")
+        if self.oauth and (self.authorization_ref or any(k.lower() == "authorization" for k in self.headers_ref)):
+            raise ValueError("OAuth cannot be combined with an Authorization reference")
+        return self
 
     @model_validator(mode="after")
     def transport(self) -> MCPServerSettings:
@@ -417,20 +466,21 @@ def load_settings(
             settings.mcp.servers = {**registered.servers, **settings.mcp.servers}
         except (OSError, ValueError, yaml.YAMLError):
             raise ConfigurationError("Invalid MCP registry: expected valid server definitions") from None
-    return settings
+    from .credentials import resolve_settings
+    return resolve_settings(settings)
 
 
 def _resolve_paths(data: dict, base: Path) -> None:
     for key, value in data.items():
-        if isinstance(value, dict) and key not in {"headers_env", "env_vars", "tool_usage"}:
+        if isinstance(value, dict) and key not in {"headers_env", "env_vars", "headers_ref", "env_ref", "tool_usage"}:
             _resolve_paths(value, base)
-        elif key in {"state_dir", "ca_file", "identity_file", "registry_file", "cwd"} and isinstance(value, str):
+        elif key in {"state_dir", "ca_file", "identity_file", "registry_file", "cwd", "api_key_file", "auth_token_file", "password_file"} and isinstance(value, str):
             if not value.strip():
                 raise ConfigurationError(f"{key} must not be blank")
             try:
                 path = Path(value).expanduser()
-                # OAuth must inspect registry ancestors before following links.
+                # Credential readers must inspect the original path's links.
                 path = base / path
-                data[key] = str(path.absolute() if key == "registry_file" else path.resolve())
+                data[key] = str(path.absolute() if key in {"registry_file", "api_key_file", "auth_token_file", "password_file"} else path.resolve())
             except (OSError, ValueError, RuntimeError):
                 raise ConfigurationError(f"Invalid {key} path") from None

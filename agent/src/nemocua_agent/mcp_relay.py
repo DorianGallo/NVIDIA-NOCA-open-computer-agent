@@ -67,6 +67,7 @@ async def upstream(settings, name, http_failures):
     from mcp.client.streamable_http import streamable_http_client
     from .config import ConfigurationError
     from .mcp import _environment, connection_error
+    from .credentials import resolve_mcp
     from .mcp_oauth import oauth_provider
 
     server = settings.mcp.servers[name]
@@ -87,7 +88,7 @@ async def upstream(settings, name, http_failures):
 
     async with AsyncExitStack() as stack:
         if server.url:
-            headers = _environment(server.headers_env)
+            headers = {**_environment(server.headers_env), **resolve_mcp(server)[0]}
             if any("\r" in value or "\n" in value for value in headers.values()):
                 raise ConfigurationError("Invalid MCP header environment value")
             if server.authorization is not None:
@@ -108,7 +109,7 @@ async def upstream(settings, name, http_failures):
             errlog = stack.enter_context(open(os.devnull, "w"))
             streams = await stack.enter_async_context(stdio_client(StdioServerParameters(
                 command=server.command, args=server.args, cwd=server.cwd,
-                env=_environment(server.env_vars)), errlog=errlog))
+                env={**_environment(server.env_vars), **resolve_mcp(server)[1]}), errlog=errlog))
         yield streams[:2]
 
 

@@ -91,13 +91,15 @@ class PrivateOAuthStore:
                 descriptor, temporary = tempfile.mkstemp(dir=self.directory, prefix='.key-')
                 try:
                     with os.fdopen(descriptor, 'wb') as handle:
-                        handle.write(protect_key(Fernet.generate_key()))
+                        protected = protect_key(Fernet.generate_key())
+                        handle.write(protected)
                         handle.flush()
                         os.fsync(handle.fileno())
                     try:
                         os.link(temporary, path)
                     except FileExistsError:
-                        pass
+                        from .credentials import retire_key
+                        retire_key(protected)
                 finally:
                     os.unlink(temporary)
         return Fernet(unprotect_key(self._read(path)))
@@ -147,6 +149,10 @@ class PrivateOAuthStore:
         if linked_path(self.directory):
             raise ConfigurationError("MCP credential directories must not be symbolic links")
         try:
+            key = self.directory / 'key'
+            if key.exists():
+                from .credentials import retire_key
+                retire_key(self._read(key))
             for path in self.directory.iterdir():
                 path.unlink()
             self.directory.rmdir()

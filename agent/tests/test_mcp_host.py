@@ -42,7 +42,8 @@ class MCPHostTests(unittest.TestCase):
             protect.assert_called_once_with(b'key', decrypt=False)
             unprotect_key(b'protected')
             self.assertEqual(protect.call_args.kwargs, {'decrypt': True})
-        with patch('nemocua_agent.mcp_host.windows_host', return_value=False):
+        with patch('nemocua_agent.mcp_host.windows_host', return_value=False), \
+                patch('nemocua_agent.mcp_host.sys.platform', 'darwin'):
             restrict_permissions(path, 0o700)
             path.chmod.assert_called_once_with(0o700)
             self.assertFalse(owner_only_permissions(SimpleNamespace(st_mode=0o644)))

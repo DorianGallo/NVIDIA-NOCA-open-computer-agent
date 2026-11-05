@@ -1,0 +1,153 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from pydantic import ValidationError
+
+from nemocua_agent import credentials
+from nemocua_agent.config import (
+    ConfigurationError, MCPServerSettings, ModelSettings, ParserSettings,
+    ServiceSettings, Settings, TransferSettings, load_settings,
+)
+
+REF = "ncu1:" + "a" * 32 + ":provider:" + "b" * 64 + ":" + "c" * 32
+SCALAR_SOURCES = (
+    (ModelSettings, "models.default", "api_key", {"model": "test", "base_url": "https://example.invalid"}),
+    (ParserSettings, "parser", "api_key", {}),
+    (ServiceSettings, "services", "auth_token", {}),
+    (TransferSettings, "transfer", "password", {}),
+    (MCPServerSettings, "mcp.servers.example", "authorization", {"url": "https://example.invalid/mcp"}),
+)
+
+
+class CredentialTests(unittest.TestCase):
+    @unittest.skipIf(os.name == "nt", "POSIX synthetic CLI fixture")
+    def test_linux_key_adapter_round_trip_and_retirement_through_cli(self):
+        from nemocua_agent import mcp_host
+
+        command = Path(__file__).parent / "fixtures" / "credential_cli.py"
+        with tempfile.TemporaryDirectory(prefix="nemocua-test-vault-") as directory:
+            environment = {"NEMOCUA_CREDENTIAL_COMMAND": str(command.resolve()),
+                           "NEMOCUA_CREDENTIAL_ROOT": directory}
+            with patch.dict(os.environ, environment), patch.object(mcp_host.sys, "platform", "linux"):
+                marker = mcp_host.protect_key(b"synthetic-cache-key")
+                self.assertTrue(marker.startswith(credentials.KEY_PREFIX))
+                self.assertNotIn(b"synthetic-cache-key", marker)
+                self.assertEqual(mcp_host.unprotect_key(marker), b"synthetic-cache-key")
+                credentials.retire_key(marker)
+                with self.assertRaisesRegex(ConfigurationError, "^credential_missing$"):
+                    mcp_host.unprotect_key(marker)
+
+    def test_scalar_references_reject_blank_values(self):
+        for model, section, field, required in SCALAR_SOURCES:
+            for value in ("", " ", "\t\r\n"):
+                with self.subTest(section=section, value=repr(value)):
+                    with self.assertRaisesRegex(ValidationError, "must not be blank"):
+                        model(**required, **{field + "_ref": value})
+
+    def test_scalar_references_accept_none_and_nonblank_values(self):
+        for model, section, field, required in SCALAR_SOURCES:
+            for value in (None, REF):
+                with self.subTest(section=section, value=value):
+                    settings = model(**required, **{field + "_ref": value})
+                    self.assertEqual(getattr(settings, field + "_ref"), value)
+
+    def test_blank_references_cannot_fall_back_to_other_sources(self):
+        with tempfile.TemporaryDirectory() as directory:
+            config = Path(directory) / "agent.toml"
+            with patch.object(credentials, "read") as read, \
+                    patch.object(credentials, "read_runtime_file", return_value=b"unexpected-fallback") as read_file:
+                for model, section, field, required in SCALAR_SOURCES:
+                    fallbacks = (field,) if model is MCPServerSettings else (field, field + "_file")
+                    for fallback in fallbacks:
+                        for source in ("toml", "environment"):
+                            for value in ("", " \t\n"):
+                                with self.subTest(section=section, fallback=fallback, source=source, value=repr(value)):
+                                    data = {**required, fallback: "synthetic-fallback"}
+                                    environ = {}
+                                    if source == "toml":
+                                        data[field + "_ref"] = value
+                                    else:
+                                        key = "NEMOCUA_AGENT_" + section.replace(".", "__").upper() + "__" + field.upper() + "_REF"
+                                        environ[key] = value
+                                    config.write_text(f"[{section}]\n" + "\n".join(f"{key}={json.dumps(item)}" for key, item in data.items()))
+                                    with self.assertRaisesRegex(ConfigurationError, "must not be blank") as caught:
+                                        load_settings(config, environ=environ)
+                                    self.assertNotIn("synthetic-fallback", str(caught.exception))
+                read.assert_not_called()
+                read_file.assert_not_called()
+
+    def test_bridge_passes_values_only_on_stdin_and_returns_reference(self):
+        completed = type("Result", (), {"returncode": 0, "stdout": json.dumps({"reference": REF}).encode(), "stderr": b""})()
+        with patch.dict(os.environ, {"NEMOCUA_CREDENTIAL_COMMAND": "/trusted/nemocua"}), patch("subprocess.run", return_value=completed) as run:
+            self.assertEqual(credentials.create("provider", "id", b"synthetic-secret"), REF)
+            self.assertNotIn("synthetic-secret", repr(run.call_args.args))
+            self.assertEqual(run.call_args.kwargs["input"], b"synthetic-secret")
+
+    def test_backend_diagnostics_are_not_exposed(self):
+        completed = type("Result", (), {"returncode": 1, "stdout": b"", "stderr": b"credential_locked secret-must-not-appear"})()
+        with patch.dict(os.environ, {"NEMOCUA_CREDENTIAL_COMMAND": "/trusted/nemocua"}), patch("subprocess.run", return_value=completed):
+            with self.assertRaisesRegex(ConfigurationError, "^credential_locked$"):
+                credentials.read(REF)
+
+    def test_reference_config_resolves_only_at_runtime_and_masks_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            config = Path(directory) / "agent.toml"
+            config.write_text(f'[models.default]\nmodel="test"\nbase_url="https://example.invalid"\napi_key_ref="{REF}"\n')
+            with patch.object(credentials, "read", return_value=b"secret-from-vault"):
+                settings = load_settings(config, environ={})
+            self.assertEqual(settings.models["default"].api_key.get_secret_value(), "secret-from-vault")
+            self.assertNotIn("secret-from-vault", settings.model_dump_json())
+            self.assertNotIn("secret-from-vault", config.read_text())
+
+    def test_conflicting_sources_fail_instead_of_falling_back(self):
+        settings = Settings(models={"default": {"model": "test", "base_url": "https://example.invalid", "api_key": "literal", "api_key_ref": REF}})
+        with self.assertRaisesRegex(ConfigurationError, "credential_source_conflict"):
+            credentials.resolve_settings(settings)
+
+    def test_empty_mcp_authorization_cannot_override_another_source(self):
+        for extra in ({"authorization_ref": REF}, {"headers_ref": {"Authorization": REF}},
+                      {"headers_env": {"authorization": "TEST_TOKEN"}}):
+            with self.subTest(source=extra), self.assertRaisesRegex(ValidationError, "conflicting"):
+                MCPServerSettings(url="https://example.invalid/mcp", authorization="", **extra)
+
+        # Validate the resolver too if trusted code modifies a parsed model.
+        server = MCPServerSettings(url="https://example.invalid/mcp", authorization_ref=REF)
+        from pydantic import SecretStr
+        server.authorization = SecretStr("")
+        with patch.object(credentials, "read") as read:
+            with self.assertRaisesRegex(ConfigurationError, "^credential_source_conflict$"):
+                credentials.resolve_mcp(server)
+            read.assert_not_called()
+
+    def test_key_marker_resolves_original_key_and_legacy_linux_key_fails(self):
+        with patch.object(credentials, "read", return_value=b"original-key"):
+            self.assertEqual(credentials.unprotect_key(b"NCU1:" + REF.encode() + b"\n"), b"original-key")
+        with patch.object(credentials.sys, "platform", "linux"):
+            with self.assertRaisesRegex(ConfigurationError, "credential_migration_required"):
+                credentials.unprotect_key(b"old-adjacent-key")
+
+    def test_runtime_files_reject_symlinks(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "secret"
+            source.write_bytes(b"private"); source.chmod(0o600)
+            link = Path(directory) / "link"; link.symlink_to(source)
+            with self.assertRaisesRegex(ConfigurationError, "credential_access_denied"):
+                credentials.read_runtime_file(link)
+
+    def test_config_path_normalization_does_not_hide_a_runtime_symlink(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source"
+            source.write_bytes(b"synthetic"); source.chmod(0o600)
+            (root / "link").symlink_to(source)
+            config = root / "agent.toml"
+            config.write_text('[services]\nauth_token_file="link"\n')
+            with self.assertRaisesRegex(ConfigurationError, "credential_access_denied"):
+                load_settings(config, environ={})

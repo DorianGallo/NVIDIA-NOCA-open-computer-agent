@@ -45,13 +45,15 @@ class AuthorizationStore:
             fd, temporary = tempfile.mkstemp(dir=self.directory)
             try:
                 with os.fdopen(fd, "wb") as handle:
-                    handle.write(protect_key(Fernet.generate_key()))
+                    protected = protect_key(Fernet.generate_key())
+                    handle.write(protected)
                     handle.flush()
                     os.fsync(handle.fileno())
                 try:
                     os.link(temporary, key_path)
                 except FileExistsError:
-                    pass
+                    from .credentials import retire_key
+                    retire_key(protected)
             finally:
                 os.unlink(temporary)
         self.private_file(key_path)

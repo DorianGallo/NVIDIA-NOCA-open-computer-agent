@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+from .credentials import resolve_mcp
+
 import asyncio
 
 from collections import Counter
@@ -371,7 +373,8 @@ def server_toolset(name: str, server, settings: Settings, *, auth=None, init_tim
         return CheckedMCPToolset(relay_transport,
                                 process_tool_call=signed_call, **options)
     if server.url:
-        headers = _environment(server.headers_env)
+        reference_headers, _ = resolve_mcp(server)
+        headers = {**_environment(server.headers_env), **reference_headers}
         if any("\r" in value or "\n" in value for value in headers.values()):
             raise ConfigurationError("Invalid MCP header environment value")
         if server.authorization is not None:
@@ -384,7 +387,7 @@ def server_toolset(name: str, server, settings: Settings, *, auth=None, init_tim
                                           httpx_client_factory=http_client_factory), **options)
     return CheckedMCPToolset(StdioTransport(command=server.command, args=server.args,
                                           cwd=str(server.cwd) if server.cwd else None,
-                                          env=_environment(server.env_vars)), **options)
+                                          env={**_environment(server.env_vars), **resolve_mcp(server)[1]}), **options)
 
 
 async def check_server(settings: Settings, name: str) -> dict:

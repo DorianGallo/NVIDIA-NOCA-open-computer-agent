@@ -111,8 +111,16 @@ def _windows_data_protection(value: bytes, *, decrypt: bool):
 
 
 def protect_key(value: bytes):
-    return _windows_data_protection(value, decrypt=False) if windows_host() else value
+    if windows_host():
+        return _windows_data_protection(value, decrypt=False)
+    if sys.platform == 'linux':
+        from .credentials import protect_key as protect
+        return protect(value)
+    return value
 
 
 def unprotect_key(value: bytes):
-    return _windows_data_protection(value, decrypt=True) if windows_host() else value
+    if windows_host():
+        return _windows_data_protection(value, decrypt=True)
+    from .credentials import unprotect_key as unprotect
+    return unprotect(value)
