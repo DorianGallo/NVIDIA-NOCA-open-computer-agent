@@ -33,6 +33,39 @@ fetch = load_script('fetch_native_sources')
 
 @unittest.skipIf(os.name == 'nt', 'requires Bash')
 class NativeBuildLoggingTests(unittest.TestCase):
+    def test_linux_wrapper_selects_native_openssl_after_child_builder_exits(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            scripts, tools, prefix = root / 'scripts', root / 'tools', root / 'native'
+            scripts.mkdir()
+            tools.mkdir()
+            (prefix / 'bin').mkdir(parents=True)
+            wrapper = scripts / 'ci-linux-build.sh'
+            text = (ROOT / 'scripts/ci-linux-build.sh').read_text()
+            text = text.replace('/opt/nemocua-native', str(prefix))
+            text = text.replace('/opt/rh/gcc-toolset-14/root/usr/bin/sudo', str(root / 'unused-sudo'))
+            wrapper.write_text(text)
+            commands = {
+                tools / 'dnf': '#!/bin/sh\nexit 0\n',
+                tools / 'openssl': '#!/bin/sh\necho "wrong OpenSSL executable" >&2\nexit 127\n',
+                prefix / 'bin/openssl': '#!/bin/sh\necho "native OpenSSL fixture"\n',
+            }
+            for path, contents in commands.items():
+                path.write_text(contents)
+                path.chmod(0o700)
+            # A child process cannot select the parent's executable path.
+            (scripts / 'build_secure_linux_runtime.sh').write_text('export PATH="$FIXTURE_PREFIX/bin:$PATH"\n')
+            (root / 'setup.sh').write_text(
+                'set -e\ncommand -v openssl > "$OPENSSL_OBSERVED"\nopenssl version\nexit 23\n'
+            )
+            env = dict(os.environ, PATH=str(tools) + os.pathsep + os.environ['PATH'],
+                       FIXTURE_PREFIX=str(prefix), OPENSSL_OBSERVED=str(root / 'selected-openssl'))
+            result = subprocess.run(['bash', str(wrapper)], env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 23, result.stdout + result.stderr)
+            self.assertEqual((root / 'selected-openssl').read_text().strip(), str(prefix / 'bin/openssl'))
+            self.assertIn('native OpenSSL fixture', result.stdout)
+            self.assertNotIn('wrong OpenSSL executable', result.stderr)
+
     def test_macos_bootstrap_uses_homebrew_python_without_a_hosted_tool_cache(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

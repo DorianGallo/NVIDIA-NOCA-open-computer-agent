@@ -54,8 +54,10 @@ class ServicePackageManifestTests(unittest.TestCase):
             check=False,
             capture_output=True,
         )
-        if generated.returncode != 0:
-            self.skipTest("installed openssl does not support Ed25519")
+        self.assertEqual(
+            generated.returncode, 0,
+            f"OpenSSL Ed25519 key generation failed: {generated.stderr.decode('utf-8', 'replace')}",
+        )
         subprocess.run(
             [
                 "openssl",

@@ -99,6 +99,11 @@ existing glibc compatibility target. These are build environments, not shipped
 agent containers. Do not substitute the agent's Ubuntu base for this target
 without a separate binary compatibility review.
 
+The Linux build selects the patched OpenSSL executable and libraries together
+in the parent shell. It prints the selected executable and version before setup
+and tests. Loader and key-generation errors fail the signing tests; they are not
+treated as unsupported-algorithm skips.
+
 The build uploads archives and separate security evidence as workflow artifacts,
 retained for seven days. Manual builds use `v0.0.0-dev-v<run-id>` archive versions
 and produce unsigned review outputs. Linux and Windows use hosted runners.

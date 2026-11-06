@@ -15,6 +15,9 @@ dnf install -y file gcc gcc-c++ make libffi-devel bash curl git ca-certificates 
     gperf ninja-build freetype-devel
 bash scripts/build_secure_linux_runtime.sh
 export NEMOCUA_NATIVE_PREFIX=/opt/nemocua-native
+# The native builder runs in a child shell; select its CLI here too so it uses
+# the same OpenSSL build as the libraries selected below.
+export PATH="$NEMOCUA_NATIVE_PREFIX/bin:$PATH"
 export LD_LIBRARY_PATH="/opt/nemocua-native/lib:/usr/local/lib:${LD_LIBRARY_PATH:-}"
 export PKG_CONFIG_PATH=/opt/nemocua-native/lib/pkgconfig
 export CPPFLAGS=-I/opt/nemocua-native/include
@@ -23,6 +26,8 @@ export PIP_NO_BINARY=lxml,pillow
 export SKIP_SYSTEM_DEPENDENCIES=1
 export SKIP_PLAYWRIGHT_DEPS=1
 export SKIP_PLAYWRIGHT_BROWSER_INSTALL=1
+command -v openssl
+openssl version
 # The manylinux toolchain can include a stub sudo which setup.sh must not use.
 rm -f /opt/rh/gcc-toolset-14/root/usr/bin/sudo
 bash setup.sh
