@@ -50,6 +50,7 @@ type actionsStep struct {
 }
 
 type releaseTarget struct {
+	Arch   string `yaml:"arch"`
 	GOOS   string `yaml:"goos"`
 	GOARCH string `yaml:"goarch"`
 	Runner string `yaml:"runner"`
@@ -162,16 +163,77 @@ func TestGitHubReleasePublishesAssetsAfterAllBuilds(t *testing.T) {
 		t.Fatalf("release trigger = %#v, want published release", workflow.On["release"])
 	}
 	publish := workflow.Jobs["publish"]
-	if !reflect.DeepEqual(publish.Needs, []string{"build", "controllers"}) {
-		t.Fatalf("publish dependencies = %#v, want build and controllers", publish.Needs)
+	if !reflect.DeepEqual(publish.Needs, []string{"build", "controllers", "agent_publish"}) {
+		t.Fatalf("publish dependencies = %#v, want build, controllers and agent_publish", publish.Needs)
 	}
 	if workflow.Permissions["contents"] != "read" || publish.Permissions["contents"] != "write" {
 		t.Fatal("only the publishing job should have contents write permission")
 	}
 	assertWorkflowFragments(t, actionsJobScript(t, workflow, "publish"), []string{
-		"sha256sum nemocua_*.tar.gz nemocua-cli.tar.gz install.sh install-agent-skill.sh > checksums.txt",
+		"sha256sum nemocua_*.tar.gz nemocua-cli.tar.gz install.sh install-agent-skill.sh agent-image.json > checksums.txt",
 		"tar -czf dist/nemocua-cli.tar.gz", "LICENSE NOTICE", "cp scripts/install.sh scripts/install-agent-skill.sh dist/",
 		"gh release upload", "dist/*.manifest.json", "dist/*checksums.txt", "dist/*.sh",
+	})
+}
+
+func TestGitHubReleaseQualifiesBothNativeAgentImages(t *testing.T) {
+	workflow := readActionsWorkflow(t, "release.yml")
+	agent := workflow.Jobs["agent"]
+	if agent.If != "startsWith(github.event.release.tag_name, 'v')" {
+		t.Fatal("agent image publishing must run only for CLI releases")
+	}
+	want := map[string]string{"amd64": "ubuntu-24.04", "arm64": "ubuntu-24.04-arm"}
+	got := make(map[string]string)
+	for _, target := range agent.Strategy.Matrix.Include {
+		got[target.Arch] = target.Runner
+	}
+	if !reflect.DeepEqual(got, want) || len(agent.Strategy.Matrix.Include) != 2 {
+		t.Fatalf("native agent targets = %#v", got)
+	}
+	assertWorkflowFragments(t, actionsJobScript(t, workflow, "agent"), []string{
+		"docker tag nemocua-agent:release", "docker push", "release-image.py record", "--revision",
+	})
+}
+
+func TestGitHubReleaseSignsImagesBeforePublishingAssets(t *testing.T) {
+	workflow := readActionsWorkflow(t, "release.yml")
+	job := workflow.Jobs["agent_publish"]
+	if !reflect.DeepEqual(job.Needs, []string{"build", "controllers", "agent"}) {
+		t.Fatal("image promotion must wait for CLI, controller and native image builds")
+	}
+	assertWorkflowFragments(t, actionsJobScript(t, workflow, "agent_publish"), []string{
+		"release-image.py publish", "--directory agent-image-digests", "releases/latest", "--latest",
+		`"$RELEASE_PRERELEASE" == false`, `"$RELEASE_TAG" != *-dev-*`,
+	})
+	assertWorkflowFragments(t, workflow.Jobs["publish"].If, []string{"needs.agent_publish.result == 'success'"})
+	for name, build := range workflow.Jobs {
+		for _, step := range build.Steps {
+			if _, ok := step.Env["COSIGN_PRIVATE_KEY"]; ok && name != "agent_publish" {
+				t.Fatal("only the image publishing job may receive the Cosign private key")
+			}
+		}
+	}
+}
+
+func TestAgentCIAndReleasesShareContainerQualification(t *testing.T) {
+	for _, tc := range []struct{ workflow, job string }{{"ci-agent.yml", "container"}, {"release.yml", "agent"}} {
+		workflow := readActionsWorkflow(t, tc.workflow)
+		found := false
+		for _, step := range workflow.Jobs[tc.job].Steps {
+			found = found || step.Uses == "./.github/actions/build-agent-image"
+		}
+		if !found {
+			t.Fatalf("%s must reuse native image qualification", tc.workflow)
+		}
+	}
+	content, err := os.ReadFile(filepath.Join("..", "..", ".github", "actions", "build-agent-image", "action.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertWorkflowFragments(t, string(content), []string{
+		"pull: true", "no-cache-filters: build,runtime,source-bundle", "load: true", "target: wheel",
+		"test_container.py", "check-publishing.py", "--bundle-dir /opt/nemocua/open-source",
+		"NEMOCUA_TEST_INSTALLED=1", "test_release_image.py",
 	})
 }
 

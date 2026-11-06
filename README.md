@@ -984,6 +984,15 @@ manifests, and uploads the archive/manifest pairs plus `controller-checksums.txt
 Configure `SERVICE_PACKAGE_SIGNING_KEY` as a repository Actions secret with the
 existing Ed25519 private PEM key that matches the checked-in public key.
 
+CLI releases also build and test native Linux AMD64 and ARM64 agent images,
+then publish a signed multi-platform image as `ghcr.io/nvidia/nemocua:<release-tag>`.
+The latest stable GitHub Release also updates `latest`; development tags and
+GitHub prereleases do not. CLI asset publication waits for signed image publication.
+The release includes `agent-image.json` with the image and platform digests.
+Configure `COSIGN_PRIVATE_KEY` and `COSIGN_PASSWORD` using the existing key that
+matches `security/cosign.pub`. GHCR uses the workflow's `GITHUB_TOKEN` with package
+write access. See [image publication setup](agent/docs/container-publishing.md#github-release-publication).
+
 For an unsigned review build, run [Build controller packages](.github/workflows/build-controllers.yml)
 with `all`, `linux-amd64`, `linux-arm64`, `windows`, or `macos-arm64`:
 
