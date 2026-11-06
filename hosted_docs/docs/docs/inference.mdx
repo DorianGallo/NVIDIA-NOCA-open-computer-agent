@@ -23,7 +23,7 @@ Native tasks use `nemocua/planning` and `nemocua/general`. Codex uses `nemocua/g
 
 | Provider type | Default base URL | Default key variable |
 | --- | --- | --- |
-| `nvidia` | `https://inference-api.nvidia.com` (internal endpoint) | `NVIDIA_API_KEY` |
+| `nvidia` | `https://inference-api.nvidia.com` | `NVIDIA_API_KEY` |
 | `nvcf` | `https://api.nvcf.nvidia.com` | `NVCF_API_KEY` |
 | `openai` | `https://api.openai.com` | `OPENAI_API_KEY` |
 | `anthropic` | `https://api.anthropic.com` | `ANTHROPIC_API_KEY` |
