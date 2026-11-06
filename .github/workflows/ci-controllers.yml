@@ -55,6 +55,13 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           version: '0.12.7'
+      - name: Select OpenSSL 3 on macOS
+        if: runner.os == 'macOS'
+        run: |
+          brew install openssl@3
+          openssl_bin="$(brew --prefix openssl@3)/bin"
+          "$openssl_bin/openssl" version
+          printf '%s\n' "$openssl_bin" >> "$GITHUB_PATH"
       - name: Install locked runtime and test dependencies
         run: uv pip install --system --require-hashes -r requirements-test.lock
       - name: Check source licenses and import provenance

@@ -21,31 +21,36 @@ func TestControllerExecutableNamesRetainPublishedPackageCompatibility(t *testing
 		"terminal-use-service":         "terminal_controller",
 	} {
 		t.Run(current, func(t *testing.T) {
-			stage := filepath.Join(t.TempDir(), "stage with spaces")
-			if err := os.Mkdir(stage, 0o700); err != nil {
-				t.Fatal(err)
-			}
-			resolve := func() string {
-				t.Helper()
-				script := posixControllerExecutableResolver + "\nstage=$1\ncontroller_executable \"$2\""
-				output, err := exec.Command("/bin/sh", "-c", script, "sh", stage, legacy).CombinedOutput()
-				if err != nil {
-					t.Fatalf("resolve executable: %v: %s", err, output)
-				}
-				return string(output)
-			}
-			if err := os.WriteFile(filepath.Join(stage, legacy), []byte("legacy"), 0o700); err != nil {
-				t.Fatal(err)
-			}
-			if got := resolve(); got != legacy {
-				t.Fatalf("published package executable = %q, want %q", got, legacy)
-			}
-			if err := os.WriteFile(filepath.Join(stage, current), []byte("controller"), 0o700); err != nil {
-				t.Fatal(err)
-			}
-			if got := resolve(); got != current {
-				t.Fatalf("controller package executable = %q, want %q", got, current)
-			}
+			checkControllerExecutableCompatibility(t, legacy, current)
 		})
+	}
+}
+
+func checkControllerExecutableCompatibility(t *testing.T, legacy, current string) {
+	t.Helper()
+	stage := filepath.Join(t.TempDir(), "stage with spaces")
+	if err := os.Mkdir(stage, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	resolve := func() string {
+		t.Helper()
+		script := posixControllerExecutableResolver + "\nstage=$1\ncontroller_executable \"$2\""
+		output, err := exec.Command("/bin/sh", "-c", script, "sh", stage, legacy).CombinedOutput()
+		if err != nil {
+			t.Fatalf("resolve executable: %v: %s", err, output)
+		}
+		return string(output)
+	}
+	if err := os.WriteFile(filepath.Join(stage, legacy), []byte("legacy"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if got := resolve(); got != legacy {
+		t.Fatalf("published package executable = %q, want %q", got, legacy)
+	}
+	if err := os.WriteFile(filepath.Join(stage, current), []byte("controller"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if got := resolve(); got != current {
+		t.Fatalf("controller package executable = %q, want %q", got, current)
 	}
 }

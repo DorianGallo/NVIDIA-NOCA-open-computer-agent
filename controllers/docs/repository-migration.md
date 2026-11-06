@@ -85,6 +85,11 @@ contract and adapter tests on hosted Linux AMD64, Linux ARM64, Windows AMD64,
 and macOS runners. It verifies source notices and the OpenAPI snapshot. It has
 read-only repository permissions and uses no signing key.
 
+The macOS source-test job selects Homebrew OpenSSL 3 through `GITHUB_PATH`.
+Apple's system LibreSSL does not support the `pkeyutl -rawin` command used for
+Ed25519 package manifests. Local macOS test runs also need OpenSSL 3 on `PATH`.
+The native macOS build uses the OpenSSL binary from its patched native prefix.
+
 [Build controller packages](../../.github/workflows/build-controllers.yml) supports
 manual builds for `all`, `linux-amd64`, `linux-arm64`, `windows` (AMD64), and
 `macos-arm64`. It is also called by the release workflow. The build checks patched
