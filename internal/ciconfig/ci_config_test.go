@@ -30,7 +30,11 @@ type actionsJob struct {
 	Needs       []string          `yaml:"needs"`
 	Permissions map[string]string `yaml:"permissions"`
 	Steps       []actionsStep     `yaml:"steps"`
-	Strategy    struct {
+	Concurrency struct {
+		Group            string `yaml:"group"`
+		CancelInProgress bool   `yaml:"cancel-in-progress"`
+	} `yaml:"concurrency"`
+	Strategy struct {
 		Matrix struct {
 			Include []releaseTarget `yaml:"include"`
 		} `yaml:"matrix"`
@@ -235,6 +239,32 @@ func TestGitHubControllerBuildOffersEveryNativePlatformOnDemand(t *testing.T) {
 	}
 	if strings.Contains(string(content), "secrets.") {
 		t.Fatal("on-demand builders must not receive release signing secrets")
+	}
+}
+
+func TestGitHubPRControllerBuildRequiresLabelAndTrustedBranch(t *testing.T) {
+	workflow := readActionsWorkflow(t, "build-controllers-pr.yml")
+	trigger, ok := workflow.On["pull_request"].(map[string]any)
+	if !ok || !reflect.DeepEqual(trigger["types"], []any{"opened", "reopened", "synchronize", "labeled"}) {
+		t.Fatal("PR builds must support label requests and updates to labeled PRs")
+	}
+	if _, ok := workflow.On["pull_request_target"]; ok {
+		t.Fatal("controller PR builds must use the unprivileged pull_request event")
+	}
+	job := workflow.Jobs["controllers"]
+	assertWorkflowFragments(t, job.If, []string{
+		"github.event.pull_request.head.repo.full_name == github.repository &&",
+		"contains(github.event.pull_request.labels.*.name, 'build-controllers') &&",
+		"(github.event.action != 'labeled' || github.event.label.name == 'build-controllers')",
+	})
+	if workflow.Permissions["contents"] != "read" || len(workflow.Permissions) != 1 {
+		t.Fatal("PR controller builds must use read-only repository permissions")
+	}
+	if job.Uses != "./.github/workflows/build-controllers.yml" || !reflect.DeepEqual(job.With, map[string]string{"platform": "all"}) {
+		t.Fatal("PRs must reuse all four native builds with the PR merge ref")
+	}
+	if job.Concurrency.Group != "controllers-pr-${{ github.event.pull_request.number }}" || !job.Concurrency.CancelInProgress {
+		t.Fatal("new labeled PR builds must cancel older builds for that PR")
 	}
 }
 

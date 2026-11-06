@@ -991,6 +991,13 @@ with `all`, `linux-amd64`, `linux-arm64`, `windows`, or `macos-arm64`:
 gh workflow run build-controllers.yml --ref main -f platform=all
 ```
 
+For an on-demand PR build before merge, add the `build-controllers` label to a PR
+from a branch in this repository. The
+[PR build workflow](.github/workflows/build-controllers-pr.yml) builds all four
+platforms against the PR merge commit and rebuilds on new commits while the label
+is present. It uploads unsigned review packages without using release signing
+secrets. See [label setup](controllers/docs/repository-migration.md#continuous-integration-and-builds).
+
 The macOS job uses the self-hosted ARM64 runner. Build archives and security
 evidence are retained as workflow artifacts for seven days. See the
 [controller build and release details](controllers/docs/repository-migration.md#continuous-integration-and-builds).

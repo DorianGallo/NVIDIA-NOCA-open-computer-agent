@@ -115,6 +115,26 @@ For example, start an on-demand build after the workflow is on the selected ref:
 gh workflow run build-controllers.yml --ref main -f platform=all
 ```
 
+For a build before merging, use the
+[PR controller build workflow](../../.github/workflows/build-controllers-pr.yml).
+Create the `build-controllers` repository label once, then add it to the PR:
+
+```sh
+gh label create build-controllers --repo NVIDIA/NemoCUA \
+  --description "Build controller packages for all four platforms" --color 1D76DB
+gh pr edit <PR-number> --repo NVIDIA/NemoCUA --add-label build-controllers
+```
+
+The label starts all four native builds against the PR merge commit. New commits
+and reopening the PR rebuild while the label is present. New builds cancel older
+builds for the same PR; unrelated label changes do not restart or cancel them.
+Remove the label to stop builds on future commits. To retry without a new commit,
+rerun the workflow or remove and reapply the label. These builds use read-only
+permissions, receive no signing secrets, and upload unsigned review archives and
+security evidence. Fork PRs are skipped because the macOS build uses a self-hosted
+runner. This `pull_request` trigger works from the PR branch before the workflow
+is merged into `main`, unlike the manual Actions button.
+
 ## License, source, and release boundaries
 
 NVIDIA-authored files use the monorepo's Apache-2.0 terms. Existing source,
