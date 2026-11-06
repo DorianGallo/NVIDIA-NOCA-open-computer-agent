@@ -4,6 +4,7 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tarfile
 import tempfile
@@ -11,12 +12,54 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
+import yaml
+
 from scripts import controller_release as release
 from scripts import stage_package
 from scripts.service_package_manifest import ManifestError, verify_manifest
 
 
 class ControllerReleaseTests(unittest.TestCase):
+    @unittest.skipIf(os.name == 'nt' or shutil.which('git') is None, 'requires POSIX Git fixture')
+    def test_linux_build_trusts_only_its_checkout_for_signing_metadata(self):
+        workflow = yaml.safe_load((release.ROOT.parent / '.github/workflows/build-controllers.yml').read_text())
+        step = next(s for s in workflow['jobs']['linux']['steps']
+                    if s.get('name') == 'Trust the checkout in the build container')
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            checkout, other = root / 'checkout', root / 'other-checkout'
+            env = dict(os.environ, GITHUB_WORKSPACE=str(checkout),
+                       GIT_CONFIG_GLOBAL=str(root / 'gitconfig'), GIT_CONFIG_NOSYSTEM='1',
+                       GIT_TEST_ASSUME_DIFFERENT_OWNER='1')
+            for path in (checkout, other):
+                subprocess.run(['git', 'init', '--quiet', str(path)], env=env, check=True, capture_output=True)
+            before = subprocess.run(['git', 'rev-parse', '--show-toplevel'], cwd=checkout,
+                                    env=env, capture_output=True, text=True)
+            self.assertNotEqual(before.returncode, 0)
+            self.assertIn('dubious ownership', before.stderr)
+            subprocess.run(['bash', '-e', '-c', step['run']], cwd=checkout, env=env, check=True, capture_output=True)
+            after = subprocess.run(['git', 'rev-parse', '--show-toplevel'], cwd=checkout,
+                                   env=env, capture_output=True, text=True)
+            self.assertEqual(after.returncode, 0, after.stderr)
+            untrusted = subprocess.run(['git', 'rev-parse', '--show-toplevel'], cwd=other,
+                                       env=env, capture_output=True, text=True)
+            self.assertNotEqual(untrusted.returncode, 0)
+            self.assertIn('dubious ownership', untrusted.stderr)
+            trusted = subprocess.check_output(['git', 'config', '--global', '--get-all', 'safe.directory'],
+                                              env=env, text=True).splitlines()
+            self.assertEqual(trusted, [str(checkout)])
+
+    def test_archive_names_match_the_cli_package_contract(self):
+        expected = {
+            'linux-x86_64': 'nemocua-controllers-linux-x86_64-v1.2.3.tar.gz',
+            'linux-arm64': 'nemocua-controllers-linux-arm64-v1.2.3.tar.gz',
+            'windows': 'nemocua-controllers-windows-v1.2.3.zip',
+            'macos-arm64': 'nemocua-controllers-macos-arm64-v1.2.3.tar.gz',
+        }
+        for target, name in expected.items():
+            with self.subTest(target=target):
+                self.assertEqual(release.archive_name(target, 'v1.2.3'), name)
+
     def test_all_and_individual_selections_cover_exactly_the_requested_native_targets(self):
         expected = {
             'all': {'linux-x86_64', 'linux-arm64', 'windows', 'macos-arm64'},

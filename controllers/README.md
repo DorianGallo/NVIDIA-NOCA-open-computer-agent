@@ -24,9 +24,10 @@ Native builds produce `computer_controller`, `browser_controller`, and
 implementation is excluded from the current computer controller executable.
 
 HTTP contracts, authentication settings, ports, and transport-profile IDs remain
-compatible. Published archive names and tags retain the `nemocua-services` and
-`services-v` prefixes. The CLI supports the executable names in both new
-controller builds and existing published packages.
+compatible. Package archives use `nemocua-controllers-<platform>-v<version>`.
+Controller-only release tags use `services-v<version>`; CLI releases use
+`v<version>`. The CLI requires the controller archive name and matching signed
+manifest.
 
 The [controller build workflow](../.github/workflows/build-controllers.yml) supports
 on-demand Linux AMD64, Linux ARM64, Windows AMD64, and macOS ARM64 builds. Select
@@ -228,7 +229,7 @@ Linux, so these are not identical runtime environments.
 python3 -m venv venv                 # Python 3.11+, native arm64 on Apple Silicon
 ./scripts/build_executables.sh      # installs runtime and build dependencies
 ./scripts/package_macos.sh
-# dist/nemocua-services-macos-arm64-v0.0.0-dev-macos.tar.gz
+# dist/nemocua-controllers-macos-arm64-v0.0.0-dev-macos.tar.gz
 ```
 
 The builder also recognizes `.venv`, or `NEMOCUA_BUILD_VENV=/path/to/venv`.

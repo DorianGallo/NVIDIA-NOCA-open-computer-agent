@@ -84,6 +84,16 @@ func TestGitHubReleaseRequiresManifestAssetBeforeDownloadingArchive(t *testing.T
 	assertServicePairAbsent(t, filepath.Join(manager.CacheDir, release.Assets[0].Name))
 }
 
+func TestGitHubServiceReleaseDoesNotSelectLegacyArchiveNames(t *testing.T) {
+	release, _, _ := signedGitHubReleaseFixture(t, "windows", "1.2.3")
+	for i := range release.Assets {
+		release.Assets[i].Name = strings.Replace(release.Assets[i].Name, "nemocua-controllers-", "nemocua-services-", 1)
+	}
+	if _, ok := githubServiceReleaseForPlatform(release, "windows"); ok {
+		t.Fatal("legacy service archive names must not satisfy the controller package lookup")
+	}
+}
+
 func TestGitHubVersionFallsBackToCLIReleaseOnlyWhenServiceTagIsMissing(t *testing.T) {
 	for _, status := range []int{http.StatusNotFound, http.StatusUnauthorized, http.StatusForbidden, http.StatusInternalServerError} {
 		t.Run(http.StatusText(status), func(t *testing.T) {

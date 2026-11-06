@@ -36,7 +36,7 @@ def version(tag):
 def archive_name(target, tag):
     if target not in TARGETS:
         raise ValueError("Unsupported controller target")
-    return f"nemocua-services-{target}-v{version(tag)}" + (".zip" if target == "windows" else ".tar.gz")
+    return f"nemocua-controllers-{target}-v{version(tag)}" + (".zip" if target == "windows" else ".tar.gz")
 
 
 def build_plan(selection, tag):

@@ -62,7 +62,7 @@ class MacOSDeploymentTests(unittest.TestCase):
             result = subprocess.run(["bash", str(root / "scripts/package_macos.sh")],
                                     env=environment, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            with tarfile.open(root / "dist/nemocua-services-macos-arm64-v1.2.3.tar.gz") as archive:
+            with tarfile.open(root / "dist/nemocua-controllers-macos-arm64-v1.2.3.tar.gz") as archive:
                 members = {name.removeprefix("./") for name in archive.getnames()}
             self.assertTrue({"LICENSE", "NOTICE", "THIRD-PARTY.txt", "THIRD_PARTY_NOTICES.md",
                              "third_party/SUMMARY.csv", "third_party/LICENSE_SOURCES.json"} <= members)

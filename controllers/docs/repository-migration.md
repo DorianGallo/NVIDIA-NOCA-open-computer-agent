@@ -63,10 +63,11 @@ The baseline drops the accidentally tracked `.DS_Store` entry and ignores SPDX
 sidecars. The baseline generator accounts for the `controllers/` Git prefix.
 
 Native executables use the three controller package names, with `.exe` on
-Windows. CLI lifecycle checks resolve new executable names within the verified
-stage and also support names in already published service packages. Ownership
-and foreign-listener checks still apply. Archive names, release tags, transport
-manifest keys, authentication settings, ports, and HTTP APIs stay compatible.
+Windows. CLI lifecycle checks resolve executable names within the verified stage.
+Ownership and foreign-listener checks still apply. Archives use
+`nemocua-controllers-<platform>-v<version>` and require the matching signed
+manifest. Older `nemocua-services-*` archives are not selected. Release tags,
+transport manifest keys, authentication settings, ports, and HTTP APIs stay compatible.
 Tests use fake
 platform adapters to check contract behavior. Local HTTPS checks also verify
 that the terminal service denies an unauthenticated health request and accepts
@@ -103,6 +104,9 @@ The Linux build selects the patched OpenSSL executable and libraries together
 in the parent shell. It prints the selected executable and version before setup
 and tests. Loader and key-generation errors fail the signing tests; they are not
 treated as unsupported-algorithm skips.
+Each Linux job also marks only `GITHUB_WORKSPACE` as a Git safe directory in
+the build container, so the signing tests can read commit metadata despite the
+mounted checkout's different owner.
 
 The build uploads archives and separate security evidence as workflow artifacts,
 retained for seven days. Manual builds use `v0.0.0-dev-v<run-id>` archive versions

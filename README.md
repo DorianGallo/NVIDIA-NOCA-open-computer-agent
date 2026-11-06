@@ -800,7 +800,7 @@ Service packages require an Ed25519-signed `<archive-name>.manifest.json` sideca
 
 GitHub Releases and S3 must both contain the archive and its manifest. Missing or invalid signatures stop deployment; unsigned releases are not supported. Old cache entries without valid manifests are removed and downloaded again as signed pairs. No flag disables verification. This check covers new package installations, not an attestation of binaries already installed in a VM or a previously provisioned `nemocua-vm-base`; reprovision those targets from a signed package to establish that baseline.
 
-Controller packages come from [NVIDIA/NemoCUA GitHub Releases](https://github.com/NVIDIA/NemoCUA/releases). Releases can use `services-v<version>` or CLI `v<version>` tags; assets retain the names `nemocua-services-<platform>-v<version>.tar.gz` (Linux/macOS) or `.zip` (Windows), plus the matching `.manifest.json`. Both `--service-tag 0.0.66-dev-v29` and `--service-tag v0.0.66-dev-v29` try `services-v0.0.66-dev-v29` first, then `v0.0.66-dev-v29` if the first tag returns HTTP 404. Explicit versions with valid cached pairs skip GitHub entirely.
+Controller packages come from [NVIDIA/NemoCUA GitHub Releases](https://github.com/NVIDIA/NemoCUA/releases). Releases can use `services-v<version>` or CLI `v<version>` tags; assets are named `nemocua-controllers-<platform>-v<version>.tar.gz` (Linux/macOS) or `.zip` (Windows), plus the matching `.manifest.json`. Both `--service-tag 0.0.66-dev-v29` and `--service-tag v0.0.66-dev-v29` try `services-v0.0.66-dev-v29` first, then `v0.0.66-dev-v29` if the first tag returns HTTP 404. Explicit versions with valid cached pairs skip GitHub entirely.
 
 Public requests start anonymously. A GitHub `401`, `403`, or `404` triggers one retry with `GH_TOKEN`, then `GITHUB_TOKEN`, or the active `gh auth` credential. For private releases, run `gh auth login --hostname github.com` or supply a token through the environment. GitHub CLI lookup uses known installation paths, not the inherited `PATH`. Tokens are sent only to HTTPS `api.github.com` or `github.com` on the default HTTPS port and are removed on redirects to other destinations. Asset API downloads use `Accept: application/octet-stream`. Any advertised GitHub SHA-256 digest is checked in addition to the mandatory signed-manifest verification.
 
@@ -1047,7 +1047,7 @@ Build native Mac artifacts with the services repo's `scripts/build_executables.s
 and `scripts/package_macos.sh`. The controller build workflow runs these checks
 on the native macOS ARM64 runner before the release workflow signs the package manifest.
 For an unpublished build, copy
-`nemocua-services-macos-arm64-v0.0.0-dev-macos.tar.gz` into
+`nemocua-controllers-macos-arm64-v0.0.0-dev-macos.tar.gz` into
 `~/.nemocua/cache/services/` and use `--service-tag v0.0.0-dev-macos`.
 An explicit cached tag avoids remote version lookup, but the cache must also contain its valid signed `.manifest.json` sidecar. Unsigned local builds are not accepted.
 

@@ -28,7 +28,7 @@ class ServicePackageManifestTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.directory = Path(self.temporary.name)
-        self.artifact = self.directory / "nemocua-services-linux-x86_64-v1.2.3.tar.gz"
+        self.artifact = self.directory / "nemocua-controllers-linux-x86_64-v1.2.3.tar.gz"
         self.artifact.write_bytes(b"synthetic service archive\n")
         self.private_key = self.directory / "private.pem"
         self.public_key = self.directory / "public.pem"

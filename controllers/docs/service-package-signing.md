@@ -30,8 +30,8 @@ builder, provide the real artifact and build identity:
 
 ```sh
 python scripts/service_package_manifest.py create \
-  --artifact nemocua-services-linux-x86_64-v1.2.3.tar.gz \
-  --output nemocua-services-linux-x86_64-v1.2.3.tar.gz.manifest.json \
+  --artifact nemocua-controllers-linux-x86_64-v1.2.3.tar.gz \
+  --output nemocua-controllers-linux-x86_64-v1.2.3.tar.gz.manifest.json \
   --private-key /secure/path/service-package-private.pem \
   --version 1.2.3 --platform linux --architecture x86_64 \
   --media-type application/gzip --build-system github-actions \
@@ -43,8 +43,8 @@ python scripts/service_package_manifest.py create \
   --job-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 
 python scripts/service_package_manifest.py verify \
-  --artifact nemocua-services-linux-x86_64-v1.2.3.tar.gz \
-  --manifest nemocua-services-linux-x86_64-v1.2.3.tar.gz.manifest.json \
+  --artifact nemocua-controllers-linux-x86_64-v1.2.3.tar.gz \
+  --manifest nemocua-controllers-linux-x86_64-v1.2.3.tar.gz.manifest.json \
   --public-key /trusted/path/service-package-public.pem
 ```
 
@@ -57,9 +57,9 @@ and `services-v<version>` for the matching artifact version.
 
 Use CLI `v<version>` or controller-only `services-v<version>` GitHub Release tags
 and preserve the existing package names:
-`nemocua-services-linux-{x86_64,arm64}-v<version>.tar.gz`,
-`nemocua-services-windows-v<version>.zip`, and
-`nemocua-services-macos-arm64-v<version>.tar.gz`.
+`nemocua-controllers-linux-{x86_64,arm64}-v<version>.tar.gz`,
+`nemocua-controllers-windows-v<version>.zip`, and
+`nemocua-controllers-macos-arm64-v<version>.tar.gz`.
 Each archive has its own `<archive>.manifest.json` sidecar. Complete native
 qualification, notice/source/relinking review, and release approval before signing.
 
