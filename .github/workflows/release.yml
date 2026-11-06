@@ -19,6 +19,14 @@ env:
   GO_VERSION: 1.26.10
 
 jobs:
+  controllers:
+    if: startsWith(github.event.release.tag_name, 'v') || startsWith(github.event.release.tag_name, 'services-v')
+    name: Build controller release packages
+    uses: ./.github/workflows/build-controllers.yml
+    with:
+      platform: all
+      release_tag: ${{ github.event.release.tag_name }}
+
   build:
     if: startsWith(github.event.release.tag_name, 'v')
     name: Build ${{ matrix.goos }}/${{ matrix.goarch }}
@@ -104,10 +112,14 @@ jobs:
           retention-days: 7
 
   publish:
-    if: startsWith(github.event.release.tag_name, 'v')
+    if: >-
+      always() && needs.controllers.result == 'success' &&
+      (needs.build.result == 'success' ||
+      (needs.build.result == 'skipped' && startsWith(github.event.release.tag_name, 'services-v')))
     name: Publish release assets
     needs:
       - build
+      - controllers
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -118,18 +130,44 @@ jobs:
           ref: ${{ github.event.release.tag_name }}
 
       - name: Download packaged binaries
+        if: needs.build.result == 'success'
         uses: actions/download-artifact@v5
         with:
           pattern: release-*
           path: dist
           merge-multiple: true
 
+      - name: Download controller archives
+        uses: actions/download-artifact@v5
+        with:
+          pattern: controller-release-*
+          path: controller-release
+          merge-multiple: true
+
+      - name: Set up package signing tools
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Sign and verify all controller manifests
+        env:
+          SERVICE_PACKAGE_SIGNING_KEY: ${{ secrets.SERVICE_PACKAGE_SIGNING_KEY }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          python3 controllers/scripts/controller_release.py sign \
+            --tag "$RELEASE_TAG" --directory controller-release \
+            --public-key security/service-package-signing-public.pub
+          mkdir -p dist
+          mv controller-release/* dist/
+
       - name: Package skill and installers
+        if: needs.build.result == 'success'
         run: |
           tar -czf dist/nemocua-cli.tar.gz -C agent_skills/nemocua-cli . -C "${GITHUB_WORKSPACE}" LICENSE NOTICE
           cp scripts/install.sh scripts/install-agent-skill.sh dist/
 
       - name: Generate checksums
+        if: needs.build.result == 'success'
         working-directory: dist
         run: sha256sum nemocua_*.tar.gz nemocua-cli.tar.gz install.sh install-agent-skill.sh > checksums.txt
 
@@ -137,4 +175,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "${RELEASE_TAG}" dist/*.tar.gz dist/checksums.txt dist/install.sh dist/install-agent-skill.sh --clobber --repo "${GITHUB_REPOSITORY}"
+        run: |
+          shopt -s nullglob
+          assets=(dist/*.tar.gz dist/*.zip dist/*.manifest.json dist/*checksums.txt dist/*.sh)
+          gh release upload "${RELEASE_TAG}" "${assets[@]}" --clobber --repo "${GITHUB_REPOSITORY}"

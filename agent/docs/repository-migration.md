@@ -64,7 +64,8 @@ process. A future GitHub release workflow must use a distinct agent tag prefix,
 preserve digest verification and the trusted signing key, and qualify both native
 platforms before publishing. Unprefixed version tags belong to CLI releases.
 
-Services remain outside this repository until their separate migration.
+Controller source is now under `controllers/`; its independent migration and build
+boundaries are recorded in `controllers/docs/repository-migration.md` at repository root.
 
 The [license and attestation audit](license-audit.md) records retained notices,
 added SPDX sidecars, wheel license metadata, and the release-signing boundary.

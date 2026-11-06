@@ -371,9 +371,23 @@ func TestSignedServiceBuildDoesNotRequireASpecificCIProvider(t *testing.T) {
 		t.Fatal("accepted missing build provider")
 	}
 	payload.Build.System = "github-actions"
-	payload.Build.SourceRef = "v1.2.4"
-	if err := validateSignedServiceBuild(payload); err == nil {
-		t.Fatal("accepted inconsistent source ref")
+	for _, tc := range []struct {
+		ref   string
+		valid bool
+	}{
+		{"v1.2.3", true},
+		{"services-v1.2.3", true},
+		{"v1.2.4", false},
+		{"services-v1.2.4", false},
+		{"services-v1.2.3-extra", false},
+		{"cli-v1.2.3", false},
+	} {
+		t.Run(tc.ref, func(t *testing.T) {
+			payload.Build.SourceRef = tc.ref
+			if err := validateSignedServiceBuild(payload); (err == nil) != tc.valid {
+				t.Fatalf("source ref %q: error = %v, want valid = %v", tc.ref, err, tc.valid)
+			}
+		})
 	}
 }
 

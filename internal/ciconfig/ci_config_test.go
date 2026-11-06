@@ -23,6 +23,8 @@ type actionsWorkflow struct {
 }
 
 type actionsJob struct {
+	Uses        string            `yaml:"uses"`
+	With        map[string]string `yaml:"with"`
 	If          string            `yaml:"if"`
 	RunsOn      any               `yaml:"runs-on"`
 	Needs       []string          `yaml:"needs"`
@@ -36,10 +38,11 @@ type actionsJob struct {
 }
 
 type actionsStep struct {
-	Name string `yaml:"name"`
-	If   string `yaml:"if"`
-	Uses string `yaml:"uses"`
-	Run  string `yaml:"run"`
+	Env  map[string]string `yaml:"env"`
+	Name string            `yaml:"name"`
+	If   string            `yaml:"if"`
+	Uses string            `yaml:"uses"`
+	Run  string            `yaml:"run"`
 }
 
 type releaseTarget struct {
@@ -155,8 +158,8 @@ func TestGitHubReleasePublishesAssetsAfterAllBuilds(t *testing.T) {
 		t.Fatalf("release trigger = %#v, want published release", workflow.On["release"])
 	}
 	publish := workflow.Jobs["publish"]
-	if !reflect.DeepEqual(publish.Needs, []string{"build"}) {
-		t.Fatalf("publish dependencies = %#v, want build", publish.Needs)
+	if !reflect.DeepEqual(publish.Needs, []string{"build", "controllers"}) {
+		t.Fatalf("publish dependencies = %#v, want build and controllers", publish.Needs)
 	}
 	if workflow.Permissions["contents"] != "read" || publish.Permissions["contents"] != "write" {
 		t.Fatal("only the publishing job should have contents write permission")
@@ -164,8 +167,75 @@ func TestGitHubReleasePublishesAssetsAfterAllBuilds(t *testing.T) {
 	assertWorkflowFragments(t, actionsJobScript(t, workflow, "publish"), []string{
 		"sha256sum nemocua_*.tar.gz nemocua-cli.tar.gz install.sh install-agent-skill.sh > checksums.txt",
 		"tar -czf dist/nemocua-cli.tar.gz", "LICENSE NOTICE", "cp scripts/install.sh scripts/install-agent-skill.sh dist/",
-		"gh release upload", "dist/checksums.txt", "dist/install.sh", "dist/install-agent-skill.sh",
+		"gh release upload", "dist/*.manifest.json", "dist/*checksums.txt", "dist/*.sh",
 	})
+}
+
+func TestGitHubReleaseBuildsAndSignsControllerPackages(t *testing.T) {
+	workflow := readActionsWorkflow(t, "release.yml")
+	controllers := workflow.Jobs["controllers"]
+	if controllers.Uses != "./.github/workflows/build-controllers.yml" || controllers.With["platform"] != "all" {
+		t.Fatal("release must call the controller builder for all platforms")
+	}
+	if controllers.With["release_tag"] != "${{ github.event.release.tag_name }}" {
+		t.Fatal("controllers must build the release tag")
+	}
+	assertWorkflowFragments(t, controllers.If, []string{"'v'", "'services-v'"})
+	assertWorkflowFragments(t, workflow.Jobs["publish"].If, []string{
+		"always()", "needs.controllers.result == 'success'", "needs.build.result == 'success'",
+		"needs.build.result == 'skipped'", "'services-v'",
+	})
+	assertWorkflowFragments(t, actionsJobScript(t, workflow, "publish"), []string{
+		"controller_release.py sign", "security/service-package-signing-public.pub", "--public-key",
+	})
+	for jobName, job := range workflow.Jobs {
+		for _, step := range job.Steps {
+			if _, hasKey := step.Env["SERVICE_PACKAGE_SIGNING_KEY"]; hasKey && jobName != "publish" {
+				t.Fatal("only the publishing job may receive the package signing key")
+			}
+		}
+	}
+}
+
+func TestGitHubControllerBuildOffersEveryNativePlatformOnDemand(t *testing.T) {
+	content, err := os.ReadFile(filepath.Join("..", "..", ".github", "workflows", "build-controllers.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// This workflow uses a dynamic matrix, unlike the CLI release matrix.
+	var workflow struct {
+		On map[string]struct {
+			Inputs map[string]struct {
+				Options []string `yaml:"options"`
+			} `yaml:"inputs"`
+		} `yaml:"on"`
+		Jobs map[string]struct {
+			RunsOn any           `yaml:"runs-on"`
+			Steps  []actionsStep `yaml:"steps"`
+		} `yaml:"jobs"`
+	}
+	if err := yaml.Unmarshal(content, &workflow); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"all", "linux-amd64", "linux-arm64", "windows", "macos-arm64"}
+	if !reflect.DeepEqual(workflow.On["workflow_dispatch"].Inputs["platform"].Options, want) {
+		t.Fatal("manual builds must offer all four native platforms and an all option")
+	}
+	if _, ok := workflow.On["workflow_call"]; !ok {
+		t.Fatal("controller builder must support release workflow reuse")
+	}
+	if !reflect.DeepEqual(workflow.Jobs["macos"].RunsOn, []any{"self-hosted", "macOS", "ARM64"}) {
+		t.Fatal("macOS controllers require the native ARM64 runner")
+	}
+	for _, jobName := range []string{"linux", "windows", "macos"} {
+		job, ok := workflow.Jobs[jobName]
+		if !ok || len(job.Steps) == 0 {
+			t.Fatalf("missing native build job %s", jobName)
+		}
+	}
+	if strings.Contains(string(content), "secrets.") {
+		t.Fatal("on-demand builders must not receive release signing secrets")
+	}
 }
 
 func TestGitHubCLIReleaseTagRuleAcceptsStableAndDevBuildTags(t *testing.T) {
