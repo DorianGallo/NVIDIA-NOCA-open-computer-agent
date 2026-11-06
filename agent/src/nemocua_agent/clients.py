@@ -195,7 +195,7 @@ class ServiceClients:
         if not settings.enabled or not settings.base_url:
             raise ServiceError("parser_not_configured")
         headers = model_headers(settings.base_url, settings.model) or {
-            "X-Lumina-Model": settings.model
+            "X-Model-Id": settings.model
         }
         if settings.api_key:
             headers["Authorization"] = "Bearer " + settings.api_key.get_secret_value()

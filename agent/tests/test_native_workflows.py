@@ -56,7 +56,7 @@ class NativeWorkflowTests(unittest.TestCase):
             "print(json.dumps({'hostname':socket.gethostname(),'file_count':len(list(p.iterdir()))}))", target))
         start = datetime.datetime.now(datetime.timezone.utc)
         query = (
-            "Complete NVLumina's system-information collection workflow. Plan three separate independent "
+            "Complete the system-information collection workflow. Plan three separate independent "
             "terminal_use collection steps: current UTC date/time (ISO 8601), system hostname, and count "
             f"of regular files directly inside {target}. Then a dependent terminal_use summary step must "
             "consume all three results, without recollecting them, and write a JSON object with keys "
