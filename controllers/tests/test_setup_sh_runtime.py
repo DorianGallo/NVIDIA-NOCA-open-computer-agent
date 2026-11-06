@@ -23,6 +23,47 @@ LINUX_PYINSTALLER_SPECS = (
 
 class SetupShellRuntimeTests(unittest.TestCase):
     @unittest.skipIf(os.name == 'nt', 'requires POSIX shell fixtures')
+    def test_browser_skip_avoids_user_lookup_and_cache_ownership_in_root_container(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ('browser_controller', 'computer_controller', 'terminal_controller', 'bin'):
+                (root / name).mkdir()
+            setup = root / 'setup.sh'
+            # Simulate a root job on any test host; do not change the host UID.
+            setup.write_text(SETUP_SH.read_text().replace('$EUID', '${FIXTURE_EUID}'))
+            python = root / 'bin/python3.11'
+            python.write_text('''#!/bin/bash
+if [ "$1" = --version ]; then
+    echo 'Python 3.11.18'
+elif [ "$1" = -m ] && [ "$2" = venv ]; then
+    /bin/mkdir -p venv/bin
+    printf 'export VIRTUAL_ENV="$PWD/venv"\\n' > venv/bin/activate
+else
+    exit 93
+fi
+''')
+            python.chmod(0o755)
+            (root / 'bin/python').write_bytes(python.read_bytes())
+            (root / 'bin/python').chmod(0o755)
+            pip = root / 'bin/pip'
+            pip.write_text('#!/bin/bash\nprintf "%s\\n" "$*" > "$PIP_MARKER"\nexit 77\n')
+            pip.chmod(0o755)
+            for name in ('mkdir', 'chown', 'getent', 'id'):
+                command = root / 'bin' / name
+                command.write_text('#!/bin/bash\nprintf "%s\\n" "$0 $*" >> "$CACHE_CALLS"\nexit 91\n')
+                command.chmod(0o755)
+            marker, calls = root / 'pip-marker', root / 'cache-calls'
+            env = dict(os.environ, PATH=str(root / 'bin') + os.pathsep + os.environ['PATH'],
+                       SKIP_SYSTEM_DEPENDENCIES='1', SKIP_PLAYWRIGHT_BROWSER_INSTALL='1',
+                       HOME='/github/home', USER='', LOGNAME='', SUDO_USER='', FIXTURE_EUID='0',
+                       PIP_MARKER=str(marker), CACHE_CALLS=str(calls))
+            result = subprocess.run(['bash', '-c', 'OSTYPE=linux-gnu; source "$1"', '_', str(setup)],
+                                    cwd=root, env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 77, result.stdout + result.stderr)
+            self.assertIn('install --upgrade pip', marker.read_text())
+            self.assertFalse(calls.exists(), calls.read_text() if calls.exists() else '')
+
+    @unittest.skipIf(os.name == 'nt', 'requires POSIX shell fixtures')
     def test_preinstalled_setup_skips_package_managers_before_creating_venv(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

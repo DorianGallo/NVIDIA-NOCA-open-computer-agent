@@ -454,6 +454,10 @@ else
     export TMPDIR="${TMPDIR:-/tmp}"
     export TEMP="${TEMP:-/tmp}"
     export TMP="${TMP:-/tmp}"
+
+    if [ -n "${SKIP_PLAYWRIGHT_BROWSER_INSTALL:-}" ]; then
+        echo "Skipping Playwright cache setup; browser installation is disabled."
+    else
     
     # Detect actual user home directory (important when running with sudo)
     echo "Detecting user context..."
@@ -502,6 +506,7 @@ else
         # Regular user - just create the directory
         mkdir -p "$PLAYWRIGHT_BROWSERS_PATH"
     fi
+    fi  # SKIP_PLAYWRIGHT_BROWSER_INSTALL
 fi
 
 

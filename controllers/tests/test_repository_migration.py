@@ -4,6 +4,7 @@
 """Check monorepo source setup paths and delivered attribution."""
 
 from email.message import Message
+import json
 from pathlib import Path
 import shutil
 import tempfile
@@ -48,6 +49,39 @@ class RepositoryLayoutTests(unittest.TestCase):
 
 
 class PackageNoticeTests(unittest.TestCase):
+    def test_notices_use_utf8_with_a_legacy_windows_default_encoding(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            relative = Path('example.dist-info/licenses/LICENSE.日本語')
+            source = root / relative
+            source.parent.mkdir(parents=True)
+            original = 'Copyright 示例 Author\nMIT license fixture\n'.encode('utf-8') + b'Legacy byte: \xff\n'
+            source.write_bytes(original)
+            metadata = Message()
+            metadata['Name'] = 'example'
+            metadata['License-Expression'] = 'MIT'
+            distribution = SimpleNamespace(metadata=metadata, version='1.0', files=[relative],
+                                            locate_file=lambda item: root / item)
+            output = root / 'output'
+            output.mkdir()
+            original_open = Path.open
+
+            def legacy_open(path, mode='r', buffering=-1, encoding=None, errors=None, newline=None):
+                if 'b' not in mode and encoding in (None, 'locale'):
+                    encoding = 'cp1252'
+                return original_open(path, mode, buffering, encoding, errors, newline)
+
+            with patch.object(stage_package.importlib.metadata, 'distributions', return_value=[distribution]), \
+                    patch.object(Path, 'open', legacy_open):
+                stage_package.collect_notices(output)
+            retained = output / 'third_party/licenses/example@1.0' / relative
+            self.assertEqual(retained.read_bytes(), original)
+            self.assertIn('Copyright 示例 Author', (output / 'THIRD-PARTY.txt').read_text(encoding='utf-8'))
+            self.assertIn('Legacy byte: \ufffd', (output / 'THIRD-PARTY.txt').read_text(encoding='utf-8'))
+            self.assertIn(relative.name, (output / 'third_party/SUMMARY.csv').read_text(encoding='utf-8'))
+            records = json.loads((output / 'third_party/LICENSE_SOURCES.json').read_text(encoding='utf-8'))
+            self.assertEqual(records[0]['path'], str(retained.relative_to(output)))
+
     def test_staging_preserves_the_upstream_notice_and_records_its_location(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

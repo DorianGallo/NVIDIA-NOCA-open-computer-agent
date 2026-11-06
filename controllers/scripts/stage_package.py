@@ -66,12 +66,12 @@ def collect_notices(output):
                         "LicenseFileLocation": "; ".join(files), "Scope": "Build environment; runtime presence and full source delivery need release review"})
     directory = output / "third_party"
     directory.mkdir(exist_ok=True)
-    with (directory / "SUMMARY.csv").open("w", newline="") as stream:
+    with (directory / "SUMMARY.csv").open("w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=list(entries[0]) if entries else [], lineterminator="\n")
         writer.writeheader()
         writer.writerows(entries)
-    (directory / "LICENSE_SOURCES.json").write_text(json.dumps(records, indent=2) + "\n")
-    (output / "THIRD-PARTY.txt").write_text("".join(text))
+    (directory / "LICENSE_SOURCES.json").write_text(json.dumps(records, indent=2) + "\n", encoding="utf-8")
+    (output / "THIRD-PARTY.txt").write_text("".join(text), encoding="utf-8")
 
 
 def stage(platform, output):
