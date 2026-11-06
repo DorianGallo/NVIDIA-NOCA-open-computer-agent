@@ -136,9 +136,9 @@ def read_runtime_file(path: str | Path) -> bytes:
 
 def resolve_settings(settings):
     """Resolve selected sources after parsing; never serialize resolved literals."""
-    sections = [*settings.models.values(), settings.parser, settings.services, settings.transfer]
+    sections = [*settings.models.values(), settings.parser, settings.services]
     for section in sections:
-        for field in ("api_key", "auth_token", "password"):
+        for field in ("api_key", "auth_token"):
             reference = getattr(section, field + "_ref", None)
             file = getattr(section, field + "_file", None)
             if not reference and not file:
@@ -155,6 +155,11 @@ def resolve_settings(settings):
 
 def resolve_mcp(server):
     """Resolve MCP header and environment references without mixing sources."""
+    names = [name.lower() for name in (*server.headers_ref, *server.headers_env)]
+    if server.authorization_ref or server.authorization is not None:
+        names.append('authorization')
+    if len(names) != len(set(names)):
+        raise _error("credential_source_conflict")
     headers = {}
     environment = {}
     reference = getattr(server, "authorization_ref", None)

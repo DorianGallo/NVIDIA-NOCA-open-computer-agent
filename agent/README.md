@@ -25,6 +25,8 @@ MCP registration, local BM25 search and deferred tool loading: [MCP discovery](d
 
 Linux saved credential references, runtime delivery, and migration: [credential storage](docs/credential-storage.md).
 
+VM file transfers through the host relay: [host VM transfers](docs/host-vm-transfer.md).
+
 Model-free direct service requests (`lite-start`, `lite-request`, `lite-view`, ...): [Lite mode](docs/lite.md).
 
 Deployment instructions and remaining release gates: [final qualification](docs/task-8/README.md).
@@ -65,9 +67,10 @@ When launched inside OpenShell, set `OPENSHELL=true` on the agent process. The
 local command guard retains task-specific Landlock write restrictions and delegates
 syscall filtering to OpenShell, which forbids installing another seccomp filter.
 Only the exact value `true` enables this mode; standalone behavior is unchanged.
-This mode does not provide the standalone guard's extra descriptor-receive/ioctl
-restrictions or its guarantee that detached descendants remain in the command's
-process group. Use it only with the trusted OpenShell launcher; task directories
+This mode delegates descriptor-receive/ioctl restrictions to OpenShell. Linux
+commands use a subreaper supervisor to clean up descendants after completion,
+timeout, cancellation, or agent exit, including descendants that create a new
+session. Use this mode only with the trusted OpenShell launcher; task directories
 are not equivalent to separate sandboxes. Set the flag for each run/resume process.
 
 ## Licenses and build attestations

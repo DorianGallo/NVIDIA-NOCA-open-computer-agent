@@ -12,7 +12,7 @@ managed sandbox: *_file --> owned tmpfs file --> SecretStr in runtime memory
                  receives no host vault or credential command
 ```
 
-Model and parser settings accept `api_key_ref` or `api_key_file`; services accept `auth_token_ref` or `auth_token_file`; transfer settings accept `password_ref` or `password_file`. Each conflicts with its corresponding literal source and with the other reference/file source. Failed resolution never falls back to a different source. Configuration serialization masks resolved values.
+Model and parser settings accept `api_key_ref` or `api_key_file`; services accept `auth_token_ref` or `auth_token_file`. Each conflicts with its corresponding literal source and with the other reference/file source. Failed resolution never falls back to a different source. Configuration serialization masks resolved values. VM transfer authentication stays on the host relay; agent transfer settings contain only `relay_socket` and do not accept SSH passwords or credential references.
 
 `NEMOCUA_CREDENTIAL_ROOT` selects the host metadata root. `NEMOCUA_CREDENTIAL_COMMAND` may select an absolute trusted CLI executable. The CLI automatically binds its own executable when launching host companion agents. Neither grants sandbox access to the host store. Managed linking delivers the sandbox's service token over stdin, saves only an `auth_token_file` path, and removes it on unlink. Linux runtime files require owner-only permissions, regular-file ownership, no symlinks, and a tmpfs/ramfs mount.
 

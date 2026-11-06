@@ -21,12 +21,59 @@ SCALAR_SOURCES = (
     (ModelSettings, "models.default", "api_key", {"model": "test", "base_url": "https://example.invalid"}),
     (ParserSettings, "parser", "api_key", {}),
     (ServiceSettings, "services", "auth_token", {}),
-    (TransferSettings, "transfer", "password", {}),
     (MCPServerSettings, "mcp.servers.example", "authorization", {"url": "https://example.invalid/mcp"}),
 )
 
 
 class CredentialTests(unittest.TestCase):
+    def test_transfer_authentication_remains_on_the_host_relay(self):
+        """Keep legacy SSH credentials out of the merged agent transfer settings."""
+        for field, value in {"host": "vm.example", "username": "user", "port": 22,
+                             "identity_file": "identity", "password": "synthetic",
+                             "password_ref": REF, "password_file": "secret"}.items():
+            with self.subTest(field=field), self.assertRaises(ValidationError):
+                TransferSettings(**{field: value})
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            config = root / 'agent.toml'
+            config.write_text('[transfer]\nrelay_socket="relay/socket"\n'
+                              '[models.default]\nmodel="test"\nbase_url="https://example.invalid"\n'
+                              f'api_key_ref="{REF}"\n')
+            with patch.object(credentials, 'read', return_value=b'synthetic-key'):
+                settings = load_settings(config, environ={})
+            self.assertEqual(settings.transfer.relay_socket, (root / 'relay/socket').resolve())
+            self.assertEqual(settings.models['default'].api_key.get_secret_value(), 'synthetic-key')
+
+    def test_mutated_header_collisions_fail_before_credential_resolution(self):
+        """Reject ambiguous headers from modified settings before fetching secrets."""
+        from nemocua_agent.mcp import server_toolset
+
+        for sources in (
+            {"headers_ref": {"Authorization": REF}, "headers_env": {"authorization": "TOKEN"}},
+            {"headers_ref": {"X-Key": REF, "x-key": REF}},
+            {"headers_env": {"X-Key": "ONE", "x-key": "TWO"}},
+            {"authorization_ref": REF, "headers_env": {"Authorization": "TOKEN"}},
+        ):
+            with self.subTest(sources=sources):
+                server = MCPServerSettings(url="https://example.invalid/mcp")
+                for field, value in sources.items():
+                    setattr(server, field, value)
+                with patch.object(credentials, 'read', return_value=b'synthetic') as read, \
+                        patch.dict(os.environ, {name: 'synthetic' for name in ('TOKEN', 'ONE', 'TWO')}):
+                    for resolve in (lambda: credentials.resolve_mcp(server),
+                                    lambda: server_toolset('documents', server, Settings())):
+                        with self.assertRaisesRegex(ConfigurationError, '^credential_source_conflict$'):
+                            resolve()
+                    read.assert_not_called()
+
+    def test_ambiguous_transports_report_the_transport_conflict(self):
+        """Reject multiple transports before diagnosing credential compatibility."""
+        for sources in ({"authorization_ref": REF}, {"headers_ref": {"Authorization": REF}},
+                        {"env_ref": {"TOKEN": REF}}):
+            with self.subTest(sources=sources), self.assertRaisesRegex(
+                    ValidationError, 'configure exactly one of url, command or relay'):
+                MCPServerSettings(url="https://example.invalid/mcp", command='python', **sources)
+
     @unittest.skipIf(os.name == "nt", "POSIX synthetic CLI fixture")
     def test_linux_key_adapter_round_trip_and_retirement_through_cli(self):
         from nemocua_agent import mcp_host

@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 import os
-from ipaddress import IPv6Address
 from pathlib import Path
 import re
 import tomllib
@@ -158,35 +157,7 @@ class ParserSettings(SettingsModel):
 
 
 class TransferSettings(SettingsModel):
-    host: str | None = None
-    username: str | None = None
-    port: int = Field(default=22, gt=0, le=65535)
-    identity_file: Path | None = None
-    password: SecretStr | None = None
-    password_ref: str | None = None
-    password_file: Path | None = None
-
-    _credential_ref = field_validator("password_ref")(nonblank_string)
-
-    @field_validator("host")
-    @classmethod
-    def ssh_host(cls, value: str | None) -> str | None:
-        if value is not None:
-            if ":" in value:
-                try:
-                    IPv6Address(value)
-                except ValueError:
-                    raise ValueError("expected an unbracketed IPv6 address; configure port separately") from None
-            elif not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", value):
-                raise ValueError("expected an SSH host without whitespace/options")
-        return value
-
-    @field_validator("username")
-    @classmethod
-    def ssh_username(cls, value: str | None) -> str | None:
-        if value is not None and not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", value):
-            raise ValueError("expected an SSH username without colons, whitespace or options")
-        return value
+    relay_socket: Path = Path("/sandbox/.nemocua/mcp/relay/socket")
 
 
 class Limits(SettingsModel):
@@ -272,6 +243,35 @@ class MCPServerSettings(SettingsModel):
     _credential_ref = field_validator("authorization_ref")(nonblank_string)
 
     @model_validator(mode="after")
+    def transport(self) -> MCPServerSettings:
+        """Validate transport selection and its compatible configuration fields."""
+        if sum(bool(value) for value in (self.url, self.command, self.relay)) != 1:
+            raise ValueError("configure exactly one of url, command or relay")
+        if self.relay and (self.args or self.cwd or self.authorization or self.oauth or self.headers_env or self.env_vars):
+            raise ValueError("relay routes contain only public connection metadata")
+        if self.url and (self.args or self.cwd or self.env_vars):
+            raise ValueError("args, cwd and env_vars require a stdio command")
+        if self.command and (self.authorization or self.headers_env or self.oauth):
+            raise ValueError("authorization and headers_env require an HTTP URL")
+        if self.oauth:
+            parsed = urlsplit(self.url)
+            if parsed.scheme != "https" and parsed.hostname not in ("127.0.0.1", "::1", "localhost"):
+                raise ValueError("OAuth requires HTTPS or a loopback HTTP endpoint")
+            if self.authorization or any(header.lower() == "authorization" for header in self.headers_env):
+                raise ValueError("OAuth cannot be combined with an Authorization header")
+        for name in (*self.env_vars.values(), *self.headers_env.values()):
+            if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):
+                raise ValueError("environment references must name an environment variable")
+        for header in self.headers_env:
+            ServiceSettings.valid_header(header)
+        for name in self.env_vars:
+            if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):
+                raise ValueError("invalid subprocess environment variable name")
+        if any(not value.strip() or len(value) > 600 for value in self.tool_usage.values()):
+            raise ValueError("tool_usage must contain 1..600 characters per tool")
+        return self
+
+    @model_validator(mode="after")
     def credential_sources(self):
         """Validate references and reject conflicting or incompatible sources."""
         from .credentials import REFERENCE
@@ -302,34 +302,6 @@ class MCPServerSettings(SettingsModel):
             raise ValueError("environment credential references require a stdio command")
         if self.oauth and (self.authorization_ref or any(k.lower() == "authorization" for k in self.headers_ref)):
             raise ValueError("OAuth cannot be combined with an Authorization reference")
-        return self
-
-    @model_validator(mode="after")
-    def transport(self) -> MCPServerSettings:
-        if sum(bool(value) for value in (self.url, self.command, self.relay)) != 1:
-            raise ValueError("configure exactly one of url, command or relay")
-        if self.relay and (self.args or self.cwd or self.authorization or self.oauth or self.headers_env or self.env_vars):
-            raise ValueError("relay routes contain only public connection metadata")
-        if self.url and (self.args or self.cwd or self.env_vars):
-            raise ValueError("args, cwd and env_vars require a stdio command")
-        if self.command and (self.authorization or self.headers_env or self.oauth):
-            raise ValueError("authorization and headers_env require an HTTP URL")
-        if self.oauth:
-            parsed = urlsplit(self.url)
-            if parsed.scheme != "https" and parsed.hostname not in ("127.0.0.1", "::1", "localhost"):
-                raise ValueError("OAuth requires HTTPS or a loopback HTTP endpoint")
-            if self.authorization or any(header.lower() == "authorization" for header in self.headers_env):
-                raise ValueError("OAuth cannot be combined with an Authorization header")
-        for name in (*self.env_vars.values(), *self.headers_env.values()):
-            if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):
-                raise ValueError("environment references must name an environment variable")
-        for header in self.headers_env:
-            ServiceSettings.valid_header(header)
-        for name in self.env_vars:
-            if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):
-                raise ValueError("invalid subprocess environment variable name")
-        if any(not value.strip() or len(value) > 600 for value in self.tool_usage.values()):
-            raise ValueError("tool_usage must contain 1..600 characters per tool")
         return self
 
 
@@ -448,8 +420,6 @@ def load_settings(
     paths.extend(model.ca_file for model in settings.models.values())
     if any(path is not None and not path.is_file() for path in paths):
         raise ConfigurationError("Configured CA file must exist and be a regular file")
-    if settings.transfer.identity_file is not None and not settings.transfer.identity_file.is_file():
-        raise ConfigurationError("Configured SSH identity_file must be an existing file")
     if settings.state_dir.exists() and not settings.state_dir.is_dir():
         raise ConfigurationError("state_dir must be a directory")
     if settings.mcp.registry_file is not None:
@@ -476,13 +446,13 @@ def _resolve_paths(data: dict, base: Path) -> None:
     for key, value in data.items():
         if isinstance(value, dict) and key not in {"headers_env", "env_vars", "headers_ref", "env_ref", "tool_usage"}:
             _resolve_paths(value, base)
-        elif key in {"state_dir", "ca_file", "identity_file", "registry_file", "cwd", "api_key_file", "auth_token_file", "password_file"} and isinstance(value, str):
+        elif key in {"state_dir", "ca_file", "relay_socket", "registry_file", "cwd", "api_key_file", "auth_token_file"} and isinstance(value, str):
             if not value.strip():
                 raise ConfigurationError(f"{key} must not be blank")
             try:
                 path = Path(value).expanduser()
                 # Credential readers must inspect the original path's links.
                 path = base / path
-                data[key] = str(path.absolute() if key in {"registry_file", "api_key_file", "auth_token_file", "password_file"} else path.resolve())
+                data[key] = str(path.absolute() if key in {"registry_file", "api_key_file", "auth_token_file"} else path.resolve())
             except (OSError, ValueError, RuntimeError):
                 raise ConfigurationError(f"Invalid {key} path") from None
