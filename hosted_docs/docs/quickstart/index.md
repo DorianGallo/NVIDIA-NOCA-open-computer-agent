@@ -73,7 +73,7 @@ Server: https://127.0.0.1:8080
 
 ## 5. Configure the Inference Router
 
-Use an API key for a model provider you can access. The example below uses the NVIDIA API endpoint with an explicit base URL. Use the endpoint for your own account.
+Use an API key for a model provider you can access. The example below uses the NVIDIA API endpoint with an explicit base URL. The default `nvidia` provider URL still points to NVIDIA's internal Inference Hub, so do not omit the override for this setup.
 
 Read the key without putting it in shell history:
 

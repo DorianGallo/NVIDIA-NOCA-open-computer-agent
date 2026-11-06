@@ -127,7 +127,7 @@ actions that are not reads, commands that are not known to be read-only, every
 a browser window on the target). Screenshots, accessibility reads, zooms, waits and
 other read-only calls run without asking.
 
-You can pre-approve tool execution for a whole run with `run --approve-tools`. The one
+You can pre-approve tool execution for a whole task with `run --approve-tools`; the choice is saved with the task and applies after `resume`. The one
 exception is a file transfer that replaces an existing destination (`overwrite`), which
 always needs an explicit approval. Otherwise,
 an approval covers only the exact action and arguments that were proposed. A denied or

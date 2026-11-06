@@ -41,8 +41,11 @@ reach, and a target machine running the NemoCUA computer, browser and terminal s
 ```sh
 cd agent
 uv sync --locked --no-dev
-uv run --frozen --no-dev nemocua-agent --help
+source .venv/bin/activate   # puts nemocua-agent on your PATH
+nemocua-agent --help
 ```
+
+(Without activating, prefix each `nemocua-agent` command below with `uv run --frozen --no-dev`.)
 
 Create a file named `agent.toml`. Replace the `ca_file` path with your service CA, or
 leave that line out if the services use a publicly trusted certificate:
@@ -73,8 +76,8 @@ nemocua-agent --config agent.toml run --task-id demo \
 
 By default the task pauses before any action that could change the target, and waits for
 your approval. Answer with `respond` and continue with `resume`, or add `--approve-tools` to
-`run` to pre-approve tool execution for that run. Transfers that overwrite an existing file
-still ask. Every command prints one JSON object.
+`run` to pre-approve tool execution for the whole task. The choice is saved with the task, so
+`resume` keeps it. Transfers that overwrite an existing file still ask. Every command prints one JSON object.
 Follow a task with the same commands:
 
 ```sh

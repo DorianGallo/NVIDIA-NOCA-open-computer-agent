@@ -140,7 +140,7 @@ flowchart TB
   agent["Sandbox agent<br>model alias: nemocua/planning<br>header: X-Model-Id"]
   openshell["OpenShell network policy<br>binary, destination, HTTP rules"]
   router["Inference router<br>Go proxy on :8090<br>alias lookup in router.yaml"]
-  upstream["Upstream providers<br>NVIDIA-hosted, NVCF, OpenAI-compatible, local"]
+  upstream["Upstream providers<br>NVIDIA Inference Hub, NVCF, OpenAI-compatible, local"]
 
   agent --> openshell --> router --> upstream
 
@@ -246,7 +246,7 @@ OpenShell grants network access; the router selects an upstream per request. The
 
 ### The Solution: Inference Router
 
-Use a provider and model IDs available to your account. The NVIDIA examples below set the endpoint explicitly; use the endpoint for your own account. Replace the model placeholders before running them; screenshot requests need a vision-capable model.
+Use a provider and model IDs available to your account. The NVIDIA examples below override the internal default endpoint. Replace the model placeholders before running them; screenshot requests need a vision-capable model. The default endpoint reference remains unchanged because it describes current code, not the public setup.
 
 A lite, config-driven Go HTTP proxy that presents a single OpenAI-compatible endpoint to OpenShell while routing requests to multiple upstream models based on the `model` alias in the request.
 
@@ -299,7 +299,7 @@ providers:
 
 ### Provider Types
 
-- **NVIDIA-hosted inference** — credentials sourced from `NVIDIA_API_KEY`
+- **NVIDIA internal Inference Hub** — credentials sourced from `NVIDIA_API_KEY`
 - **NVIDIA Cloud Functions** — credentials sourced from `NVCF_API_KEY`
 - **OpenAI-compatible** — arbitrary base URL plus API key
 - **Anthropic** — credentials sourced from `ANTHROPIC_API_KEY`

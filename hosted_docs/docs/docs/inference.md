@@ -6,7 +6,7 @@ description: Configure provider records, route aliases, parser-capability routes
 
 ## Clean start
 
-Use an API key and model IDs available to your account. This example sets the NVIDIA API endpoint explicitly with `--base-url`; use the endpoint for your own account. Replace the model placeholders before running the commands, and use a vision-capable model for screenshot requests.
+Use an API key and model IDs available to your account. This example sets the NVIDIA API endpoint explicitly. The default `nvidia` provider URL still points to NVIDIA's internal Inference Hub; public users must set `--base-url`. Replace the model placeholders before running the commands, and use a vision-capable model for screenshot requests.
 
 ```bash
 nemocua gateway start
