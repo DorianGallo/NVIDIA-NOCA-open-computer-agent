@@ -102,6 +102,7 @@ See [Configuration](docs/configuration.md) for every setting and command.
 | [Budgets, retries and audit](docs/guides/budgets-and-audit.md) | Step and request limits, retry behavior, and the audit trace. |
 | [Context compaction](docs/guides/context-compaction.md) | Keeping long tasks inside the model's context window. |
 | [Lite mode](docs/guides/lite.md) | Model-free, direct requests to the target's services. |
+| [Host VM transfers](docs/guides/host-vm-transfer.md) | Moving files between the sandbox and the linked VM. |
 
 **Deployment and compliance**
 
@@ -123,10 +124,10 @@ When launched inside OpenShell, set `OPENSHELL=true` on the agent process. The l
 command guard keeps its task-specific Landlock write restrictions and delegates
 syscall filtering to OpenShell, which forbids installing another seccomp filter. Only
 the exact value `true` enables this mode. Set the flag for each `run` or `resume`
-process. This mode does not provide the standalone guard's extra descriptor-receive and
-ioctl restrictions, or its guarantee that detached descendants remain in the command's
-process group, so use it only with the trusted OpenShell launcher. Task directories are
-not separate sandboxes.
+process. This mode delegates descriptor-receive and ioctl restrictions to OpenShell. On Linux, a
+subreaper supervisor cleans up a command's descendants after completion, timeout,
+cancellation or agent exit, including descendants that start a new session. Use it only
+with the trusted OpenShell launcher. Task directories are not separate sandboxes.
 
 ## Development
 

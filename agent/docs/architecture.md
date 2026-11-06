@@ -110,9 +110,9 @@ executor gets and what instructions it follows.
 
 | Profile | Tools |
 |---|---|
-| `computer_use` | Screenshots and zoom, mouse and keyboard actions (click, drag, scroll, type), clipboard, and accessibility information, through the target's computer service. Actions are tied to the screen state the model last saw, so a stale action is rejected instead of landing in the wrong place. |
+| `computer_use` | Screenshots and zoom, mouse and keyboard actions (click, drag, scroll, type), clipboard, file transfers and accessibility information, through the target's computer service. Actions are tied to the screen state the model last saw, so a stale action is rejected instead of landing in the wrong place. |
 | `browser_use` | Browser sessions: navigation, page content, forms and dropdowns, tabs, clipboard and download checks. Browser steps do not run commands or move files. |
-| `terminal_use` | Commands on the target with operation tracking and cancellation, file operations and transfers, and explicit local files and commands on the agent side. |
+| `terminal_use` | Commands on the target with operation tracking and cancellation, file operations, [file transfers](guides/host-vm-transfer.md), and explicit local files and commands on the agent side. |
 
 Every profile can also use `recall_context` (see [Context compaction](guides/context-compaction.md)),
 `step_details`, the tools of any registered [MCP servers](guides/mcp.md), and the model-visible
@@ -211,7 +211,8 @@ assessment separately from your request, and it must be the same when a task res
 - **Approvals** gate anything that can change the target (see above).
 - **Write guard.** File writes by commands the agent runs on its own side are limited to
   the active task's directory (plus `/dev/null` and `/dev/shm`) using Linux Landlock.
-  Reads are not restricted. See the [README](../README.md#running-in-a-sandbox)
+  Reads are not restricted. On Linux, a small supervisor process cleans up a command's
+  descendants when it finishes, times out or is cancelled. See the [README](../README.md#running-in-a-sandbox)
   for running under OpenShell.
 - **Secrets.** API keys and tokens are redacted from configuration output and from
   [audit events](guides/budgets-and-audit.md#audit-traces). Host credentials for MCP servers stay
@@ -227,7 +228,7 @@ assessment separately from your request, and it must be the same when a task res
 | `src/nemocua_agent/cli.py`, `config.py` | Commands, configuration loading and validation. |
 | `orchestrator.py`, `planner.py`, `executor.py` | Lifecycle, planning and assessment, and step execution. |
 | `store.py`, `ledger.py` | Persistence, and the compact step ledger. |
-| `profiles.py`, `interaction.py`, `clients.py`, `visual_tools.py` | Toolsets and service clients. |
+| `profiles.py`, `interaction.py`, `clients.py`, `visual_tools.py`, `transfer.py` | Toolsets, service clients and host-relayed file transfers. |
 | `mcp*.py` | MCP discovery, relay, OAuth and authorization. |
 | `compaction.py`, `audit.py` | Context compaction, retries and audit events. |
 | `lite.py` | Model-free [Lite mode](guides/lite.md). |

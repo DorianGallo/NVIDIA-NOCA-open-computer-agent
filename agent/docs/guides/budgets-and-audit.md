@@ -95,7 +95,7 @@ attempt is accounted for.
 Tool failures are handled by what the tool could have changed.
 
 - **Read-only tools** (screenshots, accessibility reads, zoom, image analysis,
-  archive recall, step details, tool search and capability loading, waits, and
+  archive recall, step details, transfer status, tool search and capability loading, waits, and
   read-only terminal, browser and local-file operations such as reading, listing and
   existence checks) cannot change the target. Running a command with the agent's
   `task_command` tool is not read-only. If one fails, the model is asked to observe again and the

@@ -48,6 +48,16 @@ class UnsupportedPlatformTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaisesRegex(ServiceError, 'task_write_guard_unavailable'):
                 await run_local_command(Path('/state/a'), 'echo unsafe', 1)
 
+    async def test_failed_guard_reports_underlying_error(self):
+        from nemocua_agent import _write_guard
+        captured = StringIO()
+        with (patch.object(sys, 'argv', ['guard', '/tmp', 'command', 'echo unsafe']),
+              patch.object(_write_guard, 'restrict_writes', side_effect=OSError(1, 'Landlock restrict_self')),
+              redirect_stderr(captured)):
+            self.assertEqual(_write_guard.main(), 125)
+        self.assertIn('Landlock restrict_self', captured.getvalue())
+        self.assertIn('[Errno 1]', captured.getvalue())
+
     async def test_failed_guard_never_executes_command(self):
         from nemocua_agent import _write_guard
         with (patch.object(sys, 'argv', ['guard', '/tmp', 'command', 'echo unsafe']),

@@ -163,9 +163,18 @@ to set up a VM and its services.
 
 ## File transfers and skills
 
-Transfers to and from the target use SSH. Configure them in a `[transfer]` table with
-`host`, `username`, `port` (default 22), `identity_file` and `password`. Host-key
-verification stays on, so the host must already be in `known_hosts`.
+Transfers between the sandbox and the linked VM go through the host relay. The host owns
+the SSH credentials and verifies host keys, so the agent's `[transfer]` table holds only the
+relay socket path:
+
+```toml
+[transfer]
+relay_socket = "/sandbox/.nemocua/mcp/relay/socket"
+```
+
+`NEMOCUA_AGENT_TRANSFER__RELAY_SOCKET` sets the same path. The older `host`, `username`,
+`port`, `identity_file` and `password` settings are no longer accepted. See
+[Host VM transfers](guides/host-vm-transfer.md).
 
 `[skills] enabled` (default `true`) lets executors see and load the skill catalog. See
 [Skills](architecture.md#skills).

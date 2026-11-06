@@ -20,6 +20,7 @@ Each guide covers one capability. Read it when you use that feature.
 | [Budgets, retries and audit](guides/budgets-and-audit.md) | Limit work, tune retries and inspect every model and tool exchange. |
 | [Context compaction](guides/context-compaction.md) | Keep long tasks inside the model's context window. |
 | [Lite mode](guides/lite.md) | Control a target directly, without a model. |
+| [Host VM transfers](guides/host-vm-transfer.md) | Move files between the sandbox and the linked VM through the host relay. |
 
 ## Deployment
 
