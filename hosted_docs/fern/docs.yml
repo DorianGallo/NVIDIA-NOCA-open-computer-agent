@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://schema.buildwithfern.dev/docs-yml.json
 # Local preview only until the private Fern instance is provisioned.
 instances:
-  - url: nvidia-authed-nemocua.docs.buildwithfern.com/nemocua
+  - url: nvidia-nemocua.docs.buildwithfern.com/nemocua
     # Reserved production destination; requires NVIDIA's domain review before use.
     custom-domain: docs.nvidia.com/nemocua
     multi-source: true
