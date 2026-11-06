@@ -103,7 +103,11 @@ The build uploads archives and separate security evidence as workflow artifacts,
 retained for seven days. Manual builds use `v0.0.0-dev-v<run-id>` archive versions
 and produce unsigned review outputs. Linux and Windows use hosted runners.
 macOS uses the self-hosted runner with labels `self-hosted`, `macOS`, `ARM64`.
-Its build compiles the pinned native sources, checks the libraries loaded by
+The native macOS job bootstraps with Homebrew `python@3.12`, using its explicit
+executable path. It does not use `actions/setup-python` or require the hosted
+runner's `/Users/runner` directory. The distributed runtime is still built from
+the pinned Python source. Its build compiles the pinned native sources, checks
+the libraries loaded by
 Python, and checks the native libraries embedded in each executable. Mach-O
 architecture and code-signature checks run before packaging. These checks do
 not qualify real desktop accessibility or input. No GitLab pipeline or Pages

@@ -11,6 +11,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 import os
+import shutil
 import struct
 import subprocess
 import sys
@@ -32,6 +33,42 @@ fetch = load_script('fetch_native_sources')
 
 @unittest.skipIf(os.name == 'nt', 'requires Bash')
 class NativeBuildLoggingTests(unittest.TestCase):
+    def test_macos_bootstrap_uses_homebrew_python_without_a_hosted_tool_cache(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            scripts, tools = root / 'scripts', root / 'tools'
+            scripts.mkdir()
+            tools.mkdir()
+            bootstrap = root / 'Homebrew Python with spaces/bin/python3.12'
+            bootstrap.parent.mkdir(parents=True)
+            commands = {
+                tools / 'uname': '#!/bin/sh\nif [ "$1" = -s ]; then echo Darwin; else echo arm64; fi\n',
+                tools / 'brew': (
+                    '#!/bin/sh\n'
+                    'if [ "$1" = install ]; then printf "%s\\n" "$*" > "$BREW_REQUEST"; exit 0; fi\n'
+                    'if [ "$2" = python@3.12 ]; then printf "%s\\n" "$BOOTSTRAP_PREFIX"; '
+                    'else printf "%s\\n" "$FIXTURE_ROOT"; fi\n'
+                ),
+                tools / 'pkg-config': '#!/bin/sh\nexit 0\n',
+                bootstrap: '#!/bin/sh\n[ "$1" = --version ] || exit 1\necho "Homebrew bootstrap Python"\n',
+            }
+            for path, text in commands.items():
+                path.write_text(text)
+                path.chmod(0o700)
+            wrapper = scripts / 'ci-macos-build.sh'
+            shutil.copyfile(ROOT / 'scripts/ci-macos-build.sh', wrapper)
+            (scripts / 'build_secure_macos_runtime.sh').write_text(
+                'printf "%s\\n" "$NEMOCUA_BOOTSTRAP_PYTHON" > "$BOOTSTRAP_OBSERVED"\nexit 23\n'
+            )
+            env = dict(os.environ, PATH=str(tools) + os.pathsep + os.environ['PATH'],
+                       FIXTURE_ROOT=str(root), BOOTSTRAP_PREFIX=str(bootstrap.parent.parent),
+                       BREW_REQUEST=str(root / 'brew-request'), BOOTSTRAP_OBSERVED=str(root / 'bootstrap-path'))
+            result = subprocess.run(['bash', str(wrapper)], env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 23, result.stdout + result.stderr)
+            self.assertEqual((root / 'bootstrap-path').read_text().strip(), str(bootstrap))
+            self.assertIn('Homebrew bootstrap Python', result.stdout)
+            self.assertIn('python@3.12', (root / 'brew-request').read_text())
+
     def test_large_native_build_failure_keeps_full_log_and_bounds_console_output(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
