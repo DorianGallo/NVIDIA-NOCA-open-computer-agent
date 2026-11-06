@@ -1,0 +1,70 @@
+navigation:
+  - section: About NVIDIA NeMoCUA
+    skip-slug: true
+    contents:
+      - page: Overview
+        path: ./overview.mdx
+        slug: docs/overview
+      - page: Installation
+        path: ./quickstart/installation.mdx
+        slug: docs/quickstart/installation
+      - page: Quickstart
+        path: ./quickstart/index.mdx
+        slug: docs/quickstart
+      - page: Architecture
+        path: ./architecture/index.mdx
+        slug: docs/architecture
+  - section: Using NeMoCUA
+    skip-slug: true
+    contents:
+      - page: Agent sandboxes
+        path: ./docs/managed.mdx
+        slug: docs/docs/managed
+      - page: Target machines
+        path: ./docs/vm-byovm.mdx
+        slug: docs/docs/vm-byovm
+      - page: Tasks
+        path: ./cua-task-management/index.mdx
+        slug: docs/cua-task-management
+      - page: Inference
+        path: ./docs/inference.mdx
+        slug: docs/docs/inference
+      - page: MCP
+        path: ./docs/mcp.mdx
+        slug: docs/docs/mcp
+      - page: TUI
+        path: ./docs/tui.mdx
+        slug: docs/docs/tui
+      - page: Agent Skills
+        path: ./docs/agent-skills.mdx
+        slug: docs/docs/agent-skills
+  - section: How It Works
+    skip-slug: true
+    contents:
+      - page: Overview
+        path: ./how-it-works/index.mdx
+        slug: docs/how-it-works
+  - section: Reference
+    skip-slug: true
+    contents:
+      - page: Topic Map
+        path: ./docs/index.mdx
+        slug: docs/docs
+      - page: CLI Reference
+        path: ./docs/cli-reference.mdx
+        slug: docs/docs/cli-reference
+      - page: Configuration
+        path: ./docs/configuration.mdx
+        slug: docs/docs/configuration
+      - page: Actions and Tools
+        path: ./docs/actions.mdx
+        slug: docs/docs/actions
+      - page: Credentials
+        path: ./docs/credentials.mdx
+        slug: docs/docs/credentials
+      - page: Local State
+        path: ./docs/local-state.mdx
+        slug: docs/docs/local-state
+      - page: Diagnostics and Recovery
+        path: ./docs/diagnostics.mdx
+        slug: docs/docs/diagnostics

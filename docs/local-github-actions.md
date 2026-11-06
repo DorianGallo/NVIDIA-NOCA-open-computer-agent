@@ -6,7 +6,7 @@
 
 - Docker Engine, Docker Desktop, Colima, or another Docker-compatible daemon.
 - `act` 0.2.89 or newer.
-- At least 4 CPUs and 4 GB of memory available to the Docker VM. The Docusaurus production build can fail or stall with a smaller limit.
+- At least 4 CPUs and 4 GB of memory available to the Docker VM.
 
 On macOS with Homebrew and Colima:
 

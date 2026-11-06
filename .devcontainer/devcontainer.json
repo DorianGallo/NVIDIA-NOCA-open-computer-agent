@@ -9,7 +9,7 @@
   },
   "features": {
     "ghcr.io/devcontainers/features/node:1": {
-      "version": "20"
+      "version": "22"
     },
     "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {
       "moby": true,
@@ -31,7 +31,7 @@
     "cpus": 4,
     "memory": "4gb"
   },
-  "postCreateCommand": "go mod download && npm --prefix hosted_docs ci",
+  "postCreateCommand": "go mod download && npm --prefix hosted_docs ci && npm install -g pnpm@10.11.0",
   "forwardPorts": [3000],
   "portsAttributes": {
     "3000": {

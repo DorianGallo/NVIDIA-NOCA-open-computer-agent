@@ -1,0 +1,1399 @@
+---
+title: CLI Reference
+description: Public command syntax, options, defaults, and runtime restrictions.
+---
+
+Commands below are grouped by resource. Angle-bracket values are required positional arguments; bracketed arguments are optional. `stringArray` flags are repeatable. Boolean flags default to false unless stated otherwise. Unset string and numeric options use the documented command behavior; absence is not necessarily equivalent to an explicitly supplied zero.
+
+## Global options
+
+| Option | Meaning |
+| --- | --- |
+| `--config <path>` | Host CLI YAML, default `~/.nemocua/config.yaml`; does not select agent TOML or router state |
+| `--output`, `-o` | `text` or `json`, default `text`; some task/request commands always return structured JSON |
+| `--verbose`, `-v` | Verbose output |
+| `--help`, `-h` | Help for the selected command |
+
+`nemocua help [command]` displays command help. See [Agent sandboxes](/docs/docs/managed#choose-a-runtime) for runtime support, [Configuration](/docs/docs/configuration) for setting precedence, and [Actions and Tools](/docs/docs/actions) for controller contracts.
+
+## sandbox
+
+Manage sandboxes (provisioning, lifecycle, task execution)
+
+```text
+nemocua sandbox [command]
+```
+
+Subcommands: `create`, `destroy`, `edit`, `info`, `link`, `list`, `log`, `mcp`, `model`, `skill`, `status`, `tools`, `unlink`, `upload`.
+
+### sandbox create
+
+Create an agent sandbox. Register and link a target separately.
+
+```text
+nemocua sandbox create [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--agent-image string` | NemoCUA agent image repository or full tag/digest reference |
+| `--base-tag string` | Agent image tag; defaults to latest |
+| `--byovm string` | Unsupported; use vm add and sandbox link. |
+| `--codex` | Use the Codex sandbox image |
+| `--lite` | Create a Lite sandbox for local coding agents to send direct controller requests (task view, send and session) |
+| `--name string` | Exact sandbox name (lowercase letters, digits, and hyphens; maximum 19 characters) |
+| `--parser` | Enable screenshot parser for the sandbox agent |
+| `--pull-policy string` | Sandbox image pull policy: always, missing, or never (default: always for latest, missing for versioned tags) |
+| `--skip-image-verification` | Skip agent image signature verification for this creation (allows unsigned development images) |
+
+`--byovm` is unsupported. `--codex` rejects `--lite`, `--base-tag`, and parser flags. A tagged or digest-qualified `--agent-image` rejects `--base-tag`; a bare repository can be combined with a tag. Native and Lite verify image signatures unless explicitly bypassed. Selecting the Codex image tag requires `--codex`.
+
+### sandbox destroy
+
+Destroy the sandbox instance and its filesystem; retain the registered target machine.
+
+```text
+nemocua sandbox destroy <target> [flags]
+```
+
+### sandbox edit
+
+Update sandbox interface flags
+
+```text
+nemocua sandbox edit <target> [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--lite string` | Unsupported after creation; select Lite mode with sandbox create |
+| `--no-parser` | Disable screenshot parser for the sandbox agent |
+| `--parser` | Enable screenshot parser for the sandbox agent |
+
+Specify `--parser` or `--no-parser`, not both. Codex rejects parser edits. `--lite` is unsupported after creation.
+
+### sandbox info
+
+Show sandbox config and interface mode
+
+```text
+nemocua sandbox info <target> [flags]
+```
+
+### sandbox link
+
+Link a sandbox to a registered VM
+
+```text
+nemocua sandbox link <sandbox> <vm> [flags]
+```
+
+### sandbox list
+
+List all sandboxes with their states
+
+```text
+nemocua sandbox list [flags]
+```
+
+### sandbox log
+
+Open the interactive sandbox log viewer. With --tail, print the most recent container log lines without starting another TUI.
+
+```text
+nemocua sandbox log <target> [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--tail int` | Print the most recent N container log lines without opening the interactive viewer |
+
+Without `--tail`, open the interactive viewer. `--tail` prints container stdout/stderr; task events are a separate persisted stream.
+
+### sandbox mcp
+
+Manage local MCP access for sandboxes
+
+```text
+nemocua sandbox mcp [command]
+```
+
+Subcommands: `sync`.
+
+### sandbox mcp sync
+
+Synchronize local MCP policy and discovery
+
+```text
+nemocua sandbox mcp sync <target> [flags]
+```
+
+### sandbox model
+
+Unsupported. Configure model aliases through router routes.
+
+```text
+nemocua sandbox model <target> [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--list` | List current model aliases |
+| `--set stringArray` | Set model alias (alias=provider/model) |
+
+### sandbox skill
+
+Manage skills in a sandbox
+
+```text
+nemocua sandbox skill [command]
+```
+
+Subcommands: `upload`.
+
+### sandbox skill upload
+
+Upload a directory containing SKILL.md and optional resources. Uploads are rejected if the destination already exists; directory contents are not merged. Start a separate agent task to load changes.
+
+```text
+nemocua sandbox skill upload <target> <skill-directory> [flags]
+```
+
+### sandbox status
+
+Show the current sandbox state and interface
+
+```text
+nemocua sandbox status <target> [flags]
+```
+
+### sandbox tools
+
+List tools reported by the sandbox runtime
+
+```text
+nemocua sandbox tools <target> [flags]
+```
+
+Supported for Lite route discovery and the Codex tool catalog; unsupported for autonomous native sandboxes.
+
+### sandbox unlink
+
+Remove a sandbox's linked VM
+
+```text
+nemocua sandbox unlink <sandbox> [flags]
+```
+
+### sandbox upload
+
+Upload a file or directory through OpenShell. For directory uploads, destination is the parent directory: the source directory name is appended. Uploads are rejected if the destination already exists; directory contents are not merged.
+
+```text
+nemocua sandbox upload <target> <local-path> [destination] [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--no-git-ignore` | Include files excluded by .gitignore |
+
+A directory destination is a parent path; the source basename is appended. Existing destinations are rejected. Uploads do not merge directories.
+
+## gateway
+
+Manage the OpenShell gateway used by NeMoCUA
+
+```text
+nemocua gateway [command]
+```
+
+Subcommands: `destroy`, `info`, `select`, `start`, `status`, `stop`.
+
+### gateway destroy
+
+Destroy the NeMoCUA-managed OpenShell gateway
+
+```text
+nemocua gateway destroy [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--yes` | confirm destructive gateway or sandbox removal |
+
+Deletes all sandboxes hosted by the managed gateway across workspaces and removes gateway state. The versioned binary cache remains.
+
+### gateway info
+
+Show managed gateway details
+
+```text
+nemocua gateway info [flags]
+```
+
+### gateway select
+
+Restore and select the managed OpenShell gateway
+
+```text
+nemocua gateway select <gateway> [flags]
+```
+
+### gateway start
+
+Start the OpenShell gateway
+
+```text
+nemocua gateway start [flags]
+```
+
+### gateway status
+
+Show gateway status and information
+
+```text
+nemocua gateway status [flags]
+```
+
+### gateway stop
+
+Stop the NeMoCUA-managed OpenShell gateway
+
+```text
+nemocua gateway stop [flags]
+```
+
+## vm
+
+Manage local and BYOVM machines
+
+```text
+nemocua vm [command]
+```
+
+Subcommands: `add`, `create`, `credentials`, `dashboard`, `destroy`, `list`, `remove`, `services`, `test`, `trust`, `tunnel`.
+
+### vm add
+
+Register an existing Multipass VM or external machine
+
+```text
+nemocua vm add [flags]
+nemocua vm add [command]
+```
+
+Subcommands: `local`.
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--host string` | Host or IP address (required for --kind=byovm) |
+| `--instance string` | Multipass instance name (required for --kind=multipass) |
+| `--kind string` | VM kind (byovm\|multipass); defaults to byovm in non-interactive mode. Multipass add only provisions desktop access; use byovm to deploy NeMoCUA controllers |
+| `--name string` | Display name for the VM (required in non-interactive mode) |
+| `--os string` | Target OS (e.g. ubuntu-24.04, windows); default ubuntu-24.04 |
+| `--password-stdin` | Read SSH password from stdin (required in non-interactive mode) |
+| `--port int` | SSH port (default 22) |
+| `--service-tag string` | NeMoCUA controller package tag (e.g. v0.0.6); overrides configured version |
+| `--user string` | SSH username (required in non-interactive mode) |
+
+No flags opens interactive setup. Unattended setup requires name, user, password stdin, and host (BYOVM) or instance (Multipass). Multipass registration provisions desktop access only.
+
+### vm add local
+
+Register this machine and provision cached/downloaded controllers without SSH
+
+```text
+nemocua vm add local [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--host string` | Override the automatically detected controller address advertised to sandboxes |
+| `--name string` | Name for this machine in the VM registry (default "local") |
+| `--service-tag string` | NeMoCUA controller package tag; uses the usual cache/download flow |
+
+Registers the operator machine without SSH. The advertised host must be reachable from the sandbox.
+
+### vm create
+
+Create and provision a local Multipass VM
+
+```text
+nemocua vm create [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--service-tag string` | NeMoCUA controller package tag (e.g. v0.0.6); overrides configured version |
+
+### vm credentials
+
+Print stored VM connection credentials
+
+```text
+nemocua vm credentials <name> [flags]
+```
+
+### vm dashboard
+
+Start a local web dashboard for registered VM desktops
+
+```text
+nemocua vm dashboard [flags]
+```
+
+### vm destroy
+
+Delete a Multipass VM and remove it from the registry
+
+```text
+nemocua vm destroy <name> [flags]
+```
+
+Deletes managed Multipass instances; external targets are not deleted.
+
+### vm list
+
+List registered VMs
+
+```text
+nemocua vm list [flags]
+```
+
+### vm remove
+
+Remove a VM from the local registry
+
+```text
+nemocua vm remove <name> [flags]
+```
+
+Unlinks associated sandboxes, removes registration and local trust/credential state, and leaves the target machine intact.
+
+### vm services
+
+Inspect and control the NeMoCUA controller bundle on a VM
+
+```text
+nemocua vm services [command]
+```
+
+Subcommands: `restart`, `start`, `status`, `stop`.
+
+### vm services restart
+
+Safely stop and start VM controllers without rotating credentials
+
+```text
+nemocua vm services restart <name> [flags]
+```
+
+### vm services start
+
+Start the active NeMoCUA controller bundle without rotating credentials
+
+```text
+nemocua vm services start <name> [flags]
+```
+
+### vm services status
+
+Show process ownership and authenticated health for VM controllers
+
+```text
+nemocua vm services status <name> [flags]
+```
+
+### vm services stop
+
+Stop only controller processes owned by the active NeMoCUA package
+
+```text
+nemocua vm services stop <name> [flags]
+```
+
+### vm test
+
+Validate SSH connectivity, or controller health for a local target
+
+```text
+nemocua vm test <name> [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--ssh-details` | Report negotiated SSH algorithms and the verified host-key fingerprint |
+
+### vm trust
+
+Pin an SSH host public key obtained through a trusted channel
+
+```text
+nemocua vm trust [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--host string` | SSH host or IP address (use an unbracketed IPv6 address) |
+| `--host-key-file string` | File containing one trusted SSH host public key (not a private key) |
+| `--port int` | SSH port (default 22) |
+
+### vm tunnel
+
+Forward a VM noVNC desktop to localhost
+
+```text
+nemocua vm tunnel <name> [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--local-host string` | local tunnel bind host (default "127.0.0.1") |
+| `--local-port int` | local tunnel bind port |
+| `--remote-port int` | remote noVNC port (default 6080) |
+
+## task
+
+Manage persisted harness tasks and Lite controller requests
+
+```text
+nemocua task [command]
+```
+
+Subcommands: `destroy`, `events`, `feedback`, `inject`, `list`, `logs`, `pause`, `plan`, `respond`, `result`, `send`, `session`, `start`, `status`, `stop`, `view`.
+
+### task destroy
+
+Unsupported for native and Codex runtimes.
+
+```text
+nemocua task destroy <target> [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--task-id string` | Stable harness task identifier (required) |
+
+### task events
+
+Read persisted task events. --task-id is required. If --limit is provided, it must be a positive integer.
+
+```text
+nemocua task events <target> --task-id <id> [--limit N] [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--limit int` | Return only the most recent N events (must be positive if provided) |
+| `--task-id string` | Stable harness task identifier (required) |
+
+### task feedback
+
+Inspect persisted feedback requests
+
+```text
+nemocua task feedback [command]
+```
+
+Subcommands: `list`, `show`.
+
+### task feedback list
+
+List feedback requests for a task
+
+```text
+nemocua task feedback list <target> [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--task-id string` | Stable harness task identifier (required) |
+
+### task feedback show
+
+Show a specific feedback request using required task and request IDs
+
+```text
+nemocua task feedback show <target> --task-id <id> --request-id <id> [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--request-id string` | Feedback request ID (required) |
+| `--task-id string` | Stable harness task identifier (required) |
+
+### task inject
+
+Inject a required user correction message and trigger replanning
+
+```text
+nemocua task inject <target> --task-id <id> --message "..." [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--message string` | Injected user correction (required) |
+| `--task-id string` | Stable harness task identifier (required) |
+
+### task list
+
+List persisted tasks for a target
+
+```text
+nemocua task list <target> [flags]
+```
+
+### task logs
+
+Read raw sandbox task logs. --task-id is required. If --limit is provided, it must be a positive integer.
+
+```text
+nemocua task logs <target> --task-id <id> [--limit N] [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--limit int` | Return only the most recent N lines (must be positive if provided) |
+| `--task-id string` | Stable harness task identifier (required) |
+
+### task pause
+
+Pause a running task cooperatively
+
+```text
+nemocua task pause <target> [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--task-id string` | Stable harness task identifier (required) |
+
+### task plan
+
+Inspect persisted task plans
+
+```text
+nemocua task plan [command]
+```
+
+Subcommands: `list`, `show`.
+
+### task plan list
+
+Unsupported for native and Codex runtimes.
+
+```text
+nemocua task plan list <target> [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--task-id string` | Stable harness task identifier (required) |
+
+### task plan show
+
+Unsupported for native and Codex runtimes.
+
+```text
+nemocua task plan show <target> --task-id <id> (--latest | --version <v>) [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--latest` | Show the latest plan (exactly one of --latest or --version is required) |
+| `--task-id string` | Stable harness task identifier (required) |
+| `--version string` | Specific plan version to show (exactly one of --latest or --version is required) |
+
+### task respond
+
+Answer a pending request with text or a tool approval decision
+
+```text
+nemocua task respond <target> --task-id <id> --request-id <id> [--message "..." | --decision approve|deny] [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--decision string` | Agent tool approval decision: approve or deny |
+| `--message string` | Human response message |
+| `--request-id string` | Feedback request ID (required) |
+| `--task-id string` | Stable harness task identifier (required) |
+
+Use a message for input requests or an approve/deny decision for tool approvals. Inspect pending approvals through task status.
+
+### task result
+
+Read persisted task result
+
+```text
+nemocua task result <target> [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--task-id string` | Stable harness task identifier (required) |
+
+### task send
+
+Execute one controller request selected by a local coding agent in the running Lite session. Paths must be routes listed by `nemocua sandbox tools`. This command does not use --task-id or persisted harness task state.
+
+```text
+nemocua task send <target> --service <computer|browser|terminal> --method <GET|POST|DELETE> --path <service-path> [--json '<body>'] [--param key=value]... [--timeout <seconds>] [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--json string` | JSON request body for the Lite controller request |
+| `--method string` | HTTP method for the Lite controller request (GET\|POST\|DELETE) |
+| `--param stringArray` | Query parameter for the Lite controller request (key=value); may be repeated |
+| `--path string` | Lite controller endpoint path |
+| `--service string` | Lite controller group (computer\|browser\|terminal) |
+| `--timeout int` | Seconds to wait for the controller response (1..600; default 60) |
+
+Lite only. Requires a running session and linked target. Use an allowed route and inspect the returned HTTP status. `--action` is deprecated and rejected; use explicit controller, method, path, and body options.
+
+### task session
+
+Manage sessions in which local coding agents inspect and control a linked target
+
+```text
+nemocua task session [command]
+```
+
+Subcommands: `start`, `status`, `terminate`.
+
+### task session start
+
+Start a Lite session for a target. If --session-id is omitted, Lite mode generates one. Use --force to replace an existing running Lite session.
+
+```text
+nemocua task session start <target> [--session-id <id>] [--force] [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--force` | Replace an existing running Lite session before starting the replacement session |
+| `--session-id string` | Lite session identifier; generated by Lite mode when omitted |
+
+### task session status
+
+Show the running Lite session, or the given or most recent one, with its recent requests.
+
+```text
+nemocua task session status <target> [--session-id <id>] [--limit <n>] [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--limit int` | Number of recent requests to show (1..1000) (default 20) |
+| `--session-id string` | Lite session identifier; defaults to the running or most recent session |
+
+Lite only. This inspection does not require a target link.
+
+### task session terminate
+
+Terminate the running Lite session and record its final status.
+
+```text
+nemocua task session terminate <target> [--status succeeded|failed|interrupted] [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--status string` | Lite session final status (succeeded\|failed\|interrupted) (default "succeeded") |
+
+### task start
+
+Start a persisted harness task. Use --query when creating a task creation, and omit --query when resuming an existing task with the same --task-id.
+
+```text
+nemocua task start <target> --task-id <id> [--query "..."] [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--approve-tools` | Pre-approve ordinary tools when creating a native task; unavailable for Codex, which runs without approval prompts by default |
+| `--query string` | Task description (required for task creation, omit for resume) |
+| `--task-id string` | Stable harness task identifier (required) |
+
+`--query` creates a task with an unused ID; omit it to resume. Completed, failed, and stopped tasks cannot resume. Codex rejects any explicit `--approve-tools`. Lite uses sessions instead.
+
+### task status
+
+Query persisted task state
+
+```text
+nemocua task status <target> [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--task-id string` | Stable harness task identifier (required) |
+
+### task stop
+
+Stop a running task cooperatively
+
+```text
+nemocua task stop <target> [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--task-id string` | Stable harness task identifier (required) |
+
+### task view
+
+Capture a desktop screenshot in the running Lite session. The result includes the saved image and the state_id that computer /actions requests need. This command does not use --task-id or persisted harness task state.
+
+```text
+nemocua task view <target> [flags]
+```
+
+## transfer
+
+Inspect host-managed file and folder transfers
+
+```text
+nemocua transfer [command]
+```
+
+Subcommands: `list`, `status`.
+
+### transfer list
+
+Inspect host transfer records for a sandbox, optionally filtered by task.
+
+```text
+nemocua transfer list <sandbox> [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--task-id string` | Filter by task ID |
+
+### transfer status
+
+Inspect a transfer by ID within a sandbox.
+
+```text
+nemocua transfer status <sandbox> [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--task-id string` | Filter by task ID |
+| `--transfer-id string` | Transfer ID |
+
+## router
+
+Manage the NeMoCUA Model Router
+
+```text
+nemocua router [command]
+```
+
+Subcommands: `probe`, `provider`, `route`, `start`, `status`, `stop`.
+
+### router probe
+
+Verify host-local router reachability from a sandbox
+
+```text
+nemocua router probe <sandbox-id> [flags]
+```
+
+Checks sandbox-to-router access with a built-in response; does not validate the upstream provider or model.
+
+### router provider
+
+Manage upstream provider credentials
+
+```text
+nemocua router provider [command]
+```
+
+Subcommands: `create`, `delete`, `list`, `update`.
+
+### router provider create
+
+Create upstream provider credentials
+
+```text
+nemocua router provider create [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--api-key-env string` | Environment variable name for API key (default derived from type) |
+| `--api-key-ref string` | Saved credential reference |
+| `--api-key-stdin` | Read API key from stdin (process environment only; never written to disk) |
+| `--base-url string` | Base URL override (default derived from type; required for local) |
+| `--from-existing` | Validate that the API key env var is already set |
+| `--name string` | Provider name |
+| `--type string` | Provider type (nvidia\|nvcf\|openai\|anthropic\|local) |
+
+### router provider delete
+
+Remove provider credentials
+
+```text
+nemocua router provider delete <name> [flags]
+```
+
+### router provider list
+
+List configured providers
+
+```text
+nemocua router provider list [flags]
+```
+
+### router provider update
+
+Update an existing provider's configuration
+
+```text
+nemocua router provider update <name> [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--api-key-env string` | Environment variable name for API key |
+| `--api-key-ref string` | Saved credential reference |
+| `--api-key-stdin` | Read API key from stdin (process environment only; never written to disk) |
+| `--base-url string` | Base URL override |
+| `--type string` | Provider type (nvidia\|nvcf\|openai\|anthropic\|local) |
+
+### router route
+
+Manage model alias routes
+
+```text
+nemocua router route [command]
+```
+
+Subcommands: `add`, `list`, `remove`, `update`.
+
+### router route add
+
+Add a model alias route
+
+```text
+nemocua router route add [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--alias string` | Model alias (e.g. nemocua/planning) |
+| `--capability string` | Route capability (chat\|parser) (default "chat") |
+| `--model string` | Upstream model ID |
+| `--provider string` | Upstream provider name |
+| `--timeout int` | Per-request timeout in seconds (default 60) |
+
+### router route list
+
+List all alias-to-model mappings
+
+```text
+nemocua router route list [flags]
+```
+
+### router route remove
+
+Remove a model alias route
+
+```text
+nemocua router route remove <alias> [flags]
+```
+
+### router route update
+
+Update an existing model alias route
+
+```text
+nemocua router route update <alias> [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--alias string` | Replacement model alias (defaults to the current alias) |
+| `--capability string` | Route capability (chat\|parser) |
+| `--model string` | Upstream model ID |
+| `--provider string` | Upstream provider name |
+| `--timeout int` | Per-request timeout in seconds |
+
+### router start
+
+Start the NeMoCUA Model Router
+
+```text
+nemocua router start [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--foreground` | Run router in the foreground |
+
+### router status
+
+Show router health and active route table
+
+```text
+nemocua router status [flags]
+```
+
+### router stop
+
+Stop the NeMoCUA Model Router
+
+```text
+nemocua router stop [flags]
+```
+
+## guardrail
+
+Manage the local NeMo Guardrails input-check service
+
+```text
+nemocua guardrail [command]
+```
+
+Subcommands: `configure`, `disable`, `enable`, `setup`, `start`, `status`, `stop`.
+
+### guardrail configure
+
+Configure the Guardrails model endpoint and API key
+
+```text
+nemocua guardrail configure [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--api-key-env string` | Environment variable holding the API key |
+| `--api-key-stdin` | Read stdin and persist using protected storage on Linux or private file-backed storage where supported. |
+| `--endpoint string` | Direct OpenAI-compatible API base URL, including /v1 |
+| `--model string` | Safety model ID |
+| `--port int` | Guardrails server port (default 8000) |
+| `--timeout-seconds int` | Router input-check timeout in seconds |
+
+Requires the Guardrails service to be stopped. Its endpoint is a direct API base including `/v1`.
+
+### guardrail disable
+
+Disable router input checks
+
+```text
+nemocua guardrail disable [flags]
+```
+
+### guardrail enable
+
+Enable router input checks after verifying Guardrails
+
+```text
+nemocua guardrail enable [flags]
+```
+
+### guardrail setup
+
+Build the Python 3.12 Guardrails image and install its policy
+
+```text
+nemocua guardrail setup [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--python string` | Deprecated; only python3.12 is accepted (Python runs inside Docker) |
+
+### guardrail start
+
+Start Guardrails and enable router input checks
+
+```text
+nemocua guardrail start [flags]
+```
+
+### guardrail status
+
+Show Guardrails service and router policy status
+
+```text
+nemocua guardrail status [flags]
+```
+
+### guardrail stop
+
+Stop managed Guardrails (router remains fail-closed)
+
+```text
+nemocua guardrail stop [flags]
+```
+
+Leaves router input checks enabled. Protected requests fail closed while the service is unavailable.
+
+## mcp
+
+Register and inspect MCP servers
+
+```text
+nemocua mcp [flags]
+nemocua mcp [command]
+```
+
+Subcommands: `add`, `audit`, `check`, `list`, `login`, `logout`, `relay`, `remove`.
+
+### mcp add
+
+Register an MCP server with a short capability summary
+
+```text
+nemocua mcp add <name> [-- <stdio arguments...>] [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--authorization-ref string` | Saved complete Authorization header reference; resolved only on the host |
+| `--command string` | Stdio executable available on the selected execution host |
+| `--cwd string` | Stdio working directory on the selected execution host |
+| `--env-ref stringArray` | Stdio KEY=CREDENTIAL_REFERENCE; repeatable |
+| `--env-var stringArray` | Stdio KEY=ENV_VAR reference; repeatable |
+| `--execution-host string` | Execution location: auto keeps credentials/loopback servers on host; host or agent overrides (default "auto") |
+| `--header-env stringArray` | HTTP HEADER=ENV_VAR reference; repeatable |
+| `--header-ref stringArray` | HTTP HEADER=CREDENTIAL_REFERENCE; repeatable |
+| `--oauth` | Use MCP OAuth authentication (login runs on this host) |
+| `--oauth-callback-host string` | Loopback callback host: localhost, 127.0.0.1 or ::1 |
+| `--oauth-callback-port int` | Loopback callback port; 0 chooses an available port |
+| `--oauth-client-id string` | Approved pre-registered OAuth client ID; otherwise use dynamic registration |
+| `--oauth-scope stringArray` | OAuth scope to request; repeatable |
+| `--registry string` | Registry path (defaults to ~/.nemocua/mcp/servers.yaml) |
+| `--replace` | Replace an existing registration |
+| `--summary string` | Capability summary included in context, up to 600 characters |
+| `--url string` | Streamable HTTP URL (or an SSE URL ending in /sse) |
+
+Choose URL or stdio command, supply a summary, and put stdio arguments after `--`. Saved references require host execution.
+
+### mcp audit
+
+Inspect host-verified MCP approvals and execution outcomes
+
+```text
+nemocua mcp audit <sandbox> --task-id <id> [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--task-id string` | Task identifier |
+
+### mcp check
+
+Check one MCP connection and catalog without a model or tool call
+
+```text
+nemocua mcp check <name> [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--registry string` | Registry path (defaults to ~/.nemocua/mcp/servers.yaml) |
+| `--sandbox string` | Check on a native-agent sandbox using its synced registry |
+| `--timeout int` | Connection-check timeout in seconds, 1..300 (default 60) |
+
+### mcp list
+
+List registered MCP servers without connecting
+
+```text
+nemocua mcp list [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--registry string` | Registry path (defaults to ~/.nemocua/mcp/servers.yaml) |
+
+### mcp login
+
+Authenticate an MCP server in this host's browser
+
+```text
+nemocua mcp login <name> [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--callback-host string` | Loopback callback host: localhost, 127.0.0.1 or ::1 (default "127.0.0.1") |
+| `--callback-port int` | Loopback callback port; 0 chooses an available port |
+| `--client-id string` | OAuth client ID if the server requires a pre-registered client |
+| `--force` | Clear this registration's saved credentials before sign-in |
+| `--registry string` | Registry path (defaults to ~/.nemocua/mcp/servers.yaml) |
+| `--scope stringArray` | OAuth scope to request; repeatable |
+| `--timeout int` | Seconds to complete browser sign-in, 1..1000 (default 300) |
+
+### mcp logout
+
+Clear this host's saved MCP OAuth credentials
+
+```text
+nemocua mcp logout <name> [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--registry string` | Registry path (defaults to ~/.nemocua/mcp/servers.yaml) |
+
+### mcp relay
+
+Ensure a linked sandbox's relay, or serve MCP in the foreground for an unlinked sandbox
+
+```text
+nemocua mcp relay <sandbox> [flags]
+```
+
+Native autonomous sandboxes only. Ensures a managed worker when linked; serves foreground MCP discovery when unlinked. Uses the default registry.
+
+### mcp remove
+
+Remove an MCP registration
+
+```text
+nemocua mcp remove <name> [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--registry string` | Registry path (defaults to ~/.nemocua/mcp/servers.yaml) |
+
+## agent-skill
+
+Install NeMoCUA Agent Skills
+
+```text
+nemocua agent-skill [flags]
+nemocua agent-skill [command]
+```
+
+Subcommands: `install`, `uninstall`.
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--agent string` | agent target (all\|codex\|claude\|agents) (default "all") |
+| `--dry-run` | show changes without writing files |
+
+### agent-skill install
+
+Install the NeMoCUA CLI skill for local agents
+
+```text
+nemocua agent-skill install [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--agent string` | agent target (all\|codex\|claude\|agents) (default "all") |
+| `--dry-run` | show changes without writing files |
+
+### agent-skill uninstall
+
+Uninstall the NeMoCUA CLI skill from local agents
+
+```text
+nemocua agent-skill uninstall [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--agent string` | agent target (all\|codex\|claude\|agents) (default "all") |
+| `--dry-run` | show changes without writing files |
+
+## credentials
+
+Manage Linux saved credentials and explicit migration
+
+```text
+nemocua credentials [command]
+```
+
+Subcommands: `configure`, `delete`, `doctor`, `generations`, `inspect`, `migrate`, `prepare-gateway`, `put`, `read`, `retire-service-tokens`.
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.nemocua") |
+
+### credentials configure
+
+Select the Linux protected credential backend.
+
+```text
+nemocua credentials configure [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--backend string` | secret-service or systemd; existing stores cannot be silently switched (default "secret-service") |
+| `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.nemocua") |
+
+### credentials delete
+
+Retire a generation after updating its consumers
+
+```text
+nemocua credentials delete <reference> [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--force` | Explicitly retire despite local references; caller must first retire external and remote consumers |
+| `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.nemocua") |
+
+Local reference checks apply unless forced. Verify external and remote consumers before retirement.
+
+### credentials doctor
+
+Check protected-store availability and encryption/decryption.
+
+```text
+nemocua credentials doctor [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.nemocua") |
+
+### credentials generations
+
+List non-secret recovery records, including interrupted writes
+
+```text
+nemocua credentials generations [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.nemocua") |
+
+### credentials inspect
+
+Inspect known credential persistence and migration evidence.
+
+```text
+nemocua credentials inspect [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--agent-config string` | Explicit agent TOML to inspect |
+| `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.nemocua") |
+
+Aliases: `inspect`, `migration-status`.
+
+### credentials migrate
+
+Migrate known application credentials with verified encrypted recovery copies
+
+```text
+nemocua credentials migrate [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--agent-config string` | Explicit agent TOML to migrate; no arbitrary file discovery |
+| `--dry-run` | Inspect known credential sources without revealing values or changing files |
+| `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.nemocua") |
+
+### credentials prepare-gateway
+
+Restore protected gateway runtime keys before service start
+
+```text
+nemocua credentials prepare-gateway [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--manifest string` | Owned gateway manifest path |
+| `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.nemocua") |
+
+### credentials put
+
+Read a secret from stdin; print only its created reference
+
+```text
+nemocua credentials put [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--family string` | Credential family (default "provider") |
+| `--resource string` | Stable resource ID |
+| `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.nemocua") |
+
+### credentials read
+
+Explicitly reveal a saved credential to stdout
+
+```text
+nemocua credentials read <reference> [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--raw` | Reveal raw secret bytes; intended for an explicit reveal or a trusted process pipe |
+| `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.nemocua") |
+
+Requires `--raw` and reveals secret bytes to stdout.
+
+### credentials retire-service-tokens
+
+Remove previous remote controller token verifiers after clients are updated
+
+```text
+nemocua credentials retire-service-tokens <vm> [flags]
+```
+
+| Option and type | Meaning and default |
+| --- | --- |
+| `--clients-updated` | Confirm dependent clients have been updated and verified with the active token |
+| `--root string` | Credential metadata root (never contains plaintext secrets) (default "~/.nemocua") |
+
+## actions
+
+Print the computer, browser, and terminal action catalog.
+
+```text
+nemocua actions [flags]
+```
+
+## tui
+
+Interactive terminal UI for sandboxes, VMs, tasks, inference routing, logs, and settings.
+
+```text
+nemocua tui [flags]
+```
+
+## version
+
+Print CLI version
+
+```text
+nemocua version [flags]
+```
+
+## status
+
+Unimplemented. Use gateway, router, sandbox, and target status commands.
+
+```text
+nemocua status [flags]
+```
+
+## upgrade
+
+Unimplemented. Install a release archive using the installation procedure.
+
+```text
+nemocua upgrade [flags]
+```
+

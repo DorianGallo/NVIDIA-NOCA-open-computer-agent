@@ -930,7 +930,7 @@ See the [agent README](agent/README.md) for configuration and runtime usage.
 
 ### CI
 
-[GitHub Actions CI](.github/workflows/ci.yml) runs on pushes to `main`, pull requests, and manual dispatch. It uses Go `1.26.10` for tests, vet, build, vulnerability checks, lint, and a cognitive-complexity limit of 15. The Node.js 20 documentation job runs a clean install, audit, regression checks, and production build; it does not deploy the site.
+[GitHub Actions CI](.github/workflows/ci.yml) runs on pushes to `main`, pull requests, and manual dispatch. It uses Go `1.26.10` for tests, vet, build, vulnerability checks, lint, and a cognitive-complexity limit of 15. The Node.js 22 documentation job runs a clean install and Fern configuration, MDX, and strict internal link checks; it does not deploy the site.
 
 [Agent CI](.github/workflows/ci-agent.yml) checks agent changes independently.
 It runs source and installed-wheel tests, plus native Linux AMD64 and ARM64
@@ -958,9 +958,9 @@ go test -covermode=atomic -coverprofile=test-results/coverage.out ./...
 go tool cover -func=test-results/coverage.out
 ```
 
-Run the docs checks in `hosted_docs`: `npm ci`, `npm run audit:ci`, `npm run check:braces-depth`, `npm run check:fast-uri-host`, `npm run check:image-size-parsers`, `npm run check:deepmerge-prototype`, `npm run check:webpack-path-traversal`, `npm run check:serve-handler-globs`, and `npm run build`.
+Run the Fern docs checks in `hosted_docs` with Node.js 22 or newer: `npm ci` and `npm run build`. This validates configuration, MDX, and internal links without publishing.
 
-To preview the built site locally, run `npm run serve -- --host 127.0.0.1 --port 4174` in `hosted_docs`, then open `http://127.0.0.1:4174/NemoCUA/explorer/`. Press `Ctrl+C` to stop the server.
+To preview locally, install pnpm on your PATH, run `npm start` in `hosted_docs`, and open `http://localhost:3000/nemocua`. Press `Ctrl+C` to stop the server. See [the Fern setup guide](hosted_docs/README.md) for private hosting, password protection, and shared NVIDIA theme access.
 
 ### Release packaging
 
@@ -1048,8 +1048,6 @@ NVIDIA-authored project code is licensed under the Apache License 2.0; see [LICE
 | Source or collection | Component | License terms | License and notice files |
 | --- | --- | --- | --- |
 | [`agent/`](agent/) | NeMoCUA Python agent source | Apache-2.0 for NVIDIA-authored code; dependencies retain their own terms | [`agent/LICENSE`](agent/LICENSE), [`agent/NOTICE`](agent/NOTICE), and [agent dependency scope](THIRD_PARTY_NOTICES.md#agent-source) |
-| [`hosted_docs/vendor/braces/`](hosted_docs/vendor/braces/) | Locally modified `braces` 3.0.4-nemocua.1 | MIT | [`hosted_docs/vendor/braces/LICENSE`](hosted_docs/vendor/braces/LICENSE) and retained copy [`third_party/licenses/vendor/braces/LICENSE`](third_party/licenses/vendor/braces/LICENSE) |
-| [`hosted_docs/vendor/minimatch/`](hosted_docs/vendor/minimatch/) | Callable compatibility adapter 11.0.4-nemocua.1 for upstream minimatch 11.0.4 | Adapter: Apache-2.0; upstream matcher: BlueOak-1.0.0; brace dependencies: MIT | Adapter terms in [`LICENSE`](LICENSE); upstream license texts and attributions under [`third_party/licenses/npm/`](third_party/licenses/npm/) |
 | [`internal/vmdashboard/assets/vendor/novnc/`](internal/vmdashboard/assets/vendor/novnc/) | noVNC 1.6.0 and incorporated DES code | MPL-2.0, BSD-2-Clause, and BSD-3-Clause | [`LICENSE.txt`](internal/vmdashboard/assets/vendor/novnc/LICENSE.txt), [`LICENSE.MPL-2.0`](internal/vmdashboard/assets/vendor/novnc/docs/LICENSE.MPL-2.0), [`LICENSE.BSD-2-Clause`](internal/vmdashboard/assets/vendor/novnc/docs/LICENSE.BSD-2-Clause), [`LICENSE.BSD-3-Clause`](internal/vmdashboard/assets/vendor/novnc/docs/LICENSE.BSD-3-Clause), and retained copies under [`third_party/licenses/vendor/noVNC/`](third_party/licenses/vendor/noVNC/) |
 | [`internal/vmdashboard/assets/vendor/novnc/lib/vendor/pako/`](internal/vmdashboard/assets/vendor/novnc/lib/vendor/pako/) | pako | MIT | [`internal/vmdashboard/assets/vendor/novnc/lib/vendor/pako/LICENSE`](internal/vmdashboard/assets/vendor/novnc/lib/vendor/pako/LICENSE) and retained copy [`third_party/licenses/vendor/noVNC/LICENSE.pako-MIT`](third_party/licenses/vendor/noVNC/LICENSE.pako-MIT) |
 | Generated noVNC bundle | Babel helpers | MIT | [`internal/vmdashboard/assets/vendor/novnc/licenses/babel/LICENSE`](internal/vmdashboard/assets/vendor/novnc/licenses/babel/LICENSE) and retained copy [`third_party/licenses/vendor/babel/LICENSE`](third_party/licenses/vendor/babel/LICENSE) |

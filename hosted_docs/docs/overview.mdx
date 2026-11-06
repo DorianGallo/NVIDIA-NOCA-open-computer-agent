@@ -1,0 +1,60 @@
+---
+title: About NVIDIA NeMoCUA
+description: Connect sandboxed agents to desktop, browser, and terminal controllers with NVIDIA NeMoCUA.
+max-toc-depth: 2
+---
+
+Use `nemocua` to connect an agent to a target machine's desktop, browser, and terminal. OpenShell isolates the agent and enforces network access policies; NeMoCUA manages target setup, sandbox linking, inference routing, and tasks.
+
+**Start here:** [Install the CLI](/docs/quickstart/installation) · [Run your first task](/docs/quickstart) · [Use the TUI](/docs/docs/tui)
+
+<video
+  src="../assets/videos/nemocua.mp4"
+  controls
+  autoPlay
+  muted
+  loop
+  playsInline
+  preload="metadata"
+  width="100%"
+  aria-label="NVIDIA NeMoCUA CLI demo"
+/>
+
+## Give each agent a desktop it can control
+
+Create a Multipass VM or register an existing VM or physical machine, then link it to an OpenShell sandbox. Controllers on the target let the sandboxed agent inspect and operate that machine.
+
+| Controller | Capabilities | Interface |
+| --- | --- | --- |
+| **Desktop** | Inspect app controls, capture screenshots, and use the mouse and keyboard | Windows UI Automation, Linux AT-SPI, or macOS Accessibility (AX) |
+| **Browser** | Inspect page content and DOM state, interact with tabs, capture screenshots, and track downloads | Chromium through the Chrome DevTools Protocol (CDP) |
+| **Terminal** | Run commands, track output and asynchronous status, and read or write files | Persistent shell process: PowerShell on Windows, Bash on Linux/macOS |
+
+**Linux desktop control requires an X11 session. Wayland is not currently supported.**
+
+[Lite mode](/docs/docs/managed#lite) allows local coding agents to automate tasks on a linked target. The local coding agent interprets observations and chooses actions; Lite executes its computer, browser, and terminal requests.
+
+Native agents can also transfer files and folders through a host relay over SFTP/SSH, within task transfer folders. See [Target machines](/docs/docs/vm-byovm) for setup and linking.
+
+## Common use cases
+
+- **Operate remote machines:** Control VMs and physical machines from one CLI or TUI.
+- **Test desktop apps:** Run QA workflows across apps and agents.
+- **Complete browser workflows:** Work across web pages, desktop dialogs, and downloaded files.
+
+## Before you start
+
+| Requirement | Details |
+| --- | --- |
+| Operator platform | Linux or macOS, on amd64 or arm64; Windows through WSL2 using the Linux CLI |
+| Sandbox runtime | Docker; Docker with Colima is recommended on macOS |
+| Target machine | Multipass for local VM creation, or an existing machine with SSH access; registration currently supports password authentication |
+| Model provider | Get an API key from [`build.nvidia.com`](https://build.nvidia.com/) or your provider of choice; screenshot routes require a vision-capable model |
+
+The [Installation guide](/docs/quickstart/installation) covers dependencies. Follow the [Quickstart](/docs/quickstart) to configure the gateway, inference routes, and a linked target.
+
+## Next steps
+
+- [Run your first task](/docs/quickstart) with a linked sandbox and target.
+- [Understand the architecture](/docs/architecture) and how OpenShell, targets, and inference fit together.
+- [Download a release](https://github.com/NVIDIA/NemoCUA/releases) from GitHub (external).

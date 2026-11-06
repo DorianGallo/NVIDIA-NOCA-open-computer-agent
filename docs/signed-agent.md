@@ -136,7 +136,7 @@ verification policy, not a Docker or OpenShell requirement: `verifyAgentBaseImag
 returns before calling Cosign whenever the selected runtime is not `native`.
 `--codex` selects `codex`; `--lite` selects `native`. This exemption predates the
 OpenShell v0.1.4 migration. An explicit Codex image digest pins its contents but
-does not authenticate its publisher. See the [Codex documentation](../hosted_docs/docs/docs/codex.md)
+does not authenticate its publisher. See the [Codex documentation](../hosted_docs/docs/docs/codex.mdx)
 for the supported image and runtime configuration. Existing sandboxes are not
 retroactively verified or migrated. Create a replacement sandbox to use the
 signed native image.

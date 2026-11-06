@@ -100,13 +100,12 @@ Microsoft Dev Containers Go image,2.2.2-1.26-bookworm,MIT and included Debian co
 Dev Containers Node.js feature,1.7.1,MIT
 Dev Containers Docker-outside-of-Docker feature,1.10.0,MIT
 Dev Containers GitHub CLI feature,1.1.2,MIT
-braces,3.0.4-nemocua.1 (locally modified),MIT
 NeMo Guardrails (nemoguardrails[server]),0.24.1,Apache-2.0
 CPython (Guardrails container),3.12 (patch version unpinned),Python-2.0 AND incorporated software licenses
 CPython (VM and sandbox runtime),Unpinned,Python-2.0 AND incorporated software licenses
 AWS CLI,Unpinned,Apache-2.0
 Sigstore Cosign,Unpinned,Apache-2.0
-Node.js,20 (CI; Dev Container version unpinned),MIT AND included third-party licenses
+Node.js,22 (CI and Dev Container),MIT AND included third-party licenses
 GitHub CLI,Unpinned,MIT
 golangci-lint,2.11.3,GPL-3.0
 gocognit,1.2.1,MIT

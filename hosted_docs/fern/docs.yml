@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=https://schema.buildwithfern.dev/docs-yml.json
+# Local preview only until the private Fern instance is provisioned.
+instances:
+  - url: nvidia-authed-nemocua.docs.buildwithfern.com/nemocua
+    # Reserved production destination; requires NVIDIA's domain review before use.
+    custom-domain: docs.nvidia.com/nemocua
+    multi-source: true
+
+title: NeMoCUA
+global-theme: nvidia
+logo:
+  right-text: NeMoCUA
+navbar-links:
+  - type: github
+    value: https://github.com/NVIDIA/NemoCUA
+
+check:
+  rules:
+    broken-links: error
+
+versions:
+  - display-name: Latest
+    path: ../docs/index.yml
+    slug: latest
+
+redirects:
+  - source: /nemocua/latest/docs/docs/codex
+    destination: /nemocua/latest/docs/docs/managed#codex
+  - source: /nemocua/latest/docs/docs/lite
+    destination: /nemocua/latest/docs/docs/managed#lite
