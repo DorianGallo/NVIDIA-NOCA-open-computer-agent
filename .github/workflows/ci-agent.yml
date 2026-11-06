@@ -167,6 +167,6 @@ jobs:
 
       - name: Native runtime and installed package tests
         run: |
-          tar -cf - tests | docker run --rm -i --init --read-only --tmpfs /tmp \
+          tar -cf - tests | docker run --rm -i --init --read-only --tmpfs /tmp:rw,exec,nosuid,nodev \
             -e NEMOCUA_TEST_INSTALLED=1 --entrypoint /bin/bash nemocua-agent:ci -ec \
             'mkdir /tmp/verification; tar -xf - -C /tmp/verification; cd /tmp/verification; python -B -m unittest discover -s tests -q'
