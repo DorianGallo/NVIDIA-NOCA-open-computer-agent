@@ -125,7 +125,7 @@ Linux AMD64/ARM64 with **Landlock ABI 3+** and `libseccomp.so.2` is required. Th
 image installs libseccomp. These restrictions need no privileges or relaxed Docker
 security options, and never fall back to unrestricted execution. Hosts or outer
 sandbox policies that block the required kernel calls cause tool execution to
-fail with `task_write_guard_unavailable`; read-only `local_file` operations remain
+fail with `task_write_guard_unavailable` and the reason the guard could not start; read-only `local_file` operations remain
 available. The deployment sandbox still owns network and broader resource policy.
 
 Landlock does not mediate all metadata writes. The command guard therefore denies
@@ -133,7 +133,9 @@ chmod/chown, explicit timestamp changes, xattr changes and device ioctls, includ
 inside the task directory. Run scripts with `bash script.sh` or `python script.py`.
 Shell-created files, directories and normal content operations remain supported.
 Commands have a timeout (maximum one hour), a 1 MiB output limit per stream, and
-process-group cleanup. These are restrictions on the tools' child processes;
+descendant cleanup: on Linux a small supervisor reaps leftover child processes after the
+command finishes, times out or is cancelled, or if the agent exits, including children
+that start their own session. These are restrictions on the tools' child processes;
 ordinary `docker exec` sessions and the orchestrator itself are not restricted by
 the tool guard.
 

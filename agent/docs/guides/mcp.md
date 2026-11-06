@@ -225,7 +225,9 @@ How it behaves:
   restarts it. For an unlinked sandbox, run `nemocua mcp relay <sandbox>` in the
   foreground, which starts the sandbox's managed SSH connection and hosts the MCP
   connections. Restart it after adding registrations. Stopping it closes the sessions
-  and removes the socket. Without a relay, calls report `mcp_relay_unavailable`.
+  and removes the socket. Without a relay, calls report `mcp_relay_unavailable`. The same relay carries
+  [VM file transfers](host-vm-transfer.md), so a linked sandbox uses it even when no MCP
+  servers are registered.
 - Tokens are never exported to the sandbox. The sandbox exposes an owner-only Unix
   socket, with no TCP listener.
 - Each channel has its own upstream MCP session. Tool discovery, schemas, content,
@@ -242,6 +244,7 @@ Approval is recorded on the host, not in the sandbox. A host-side ledger binds e
 approval to the exact sandbox, task, server registration, tool schema and arguments:
 
 - Approval applies only to that exact call. Changing the arguments needs a new approval.
+- File transfers (`transfer_artifact`) are authorized through the same host-side approval.
 - Denials and outcomes are saved and can be reviewed with `nemocua mcp audit`.
 - A completed call that is retried returns the saved response. A call whose dispatch
   was ambiguous becomes `unknown` and is never retried automatically.

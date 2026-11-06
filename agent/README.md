@@ -73,7 +73,8 @@ nemocua-agent --config agent.toml run --task-id demo \
 
 By default the task pauses before any action that could change the target, and waits for
 your approval. Answer with `respond` and continue with `resume`, or add `--approve-tools` to
-`run` to pre-approve tool execution for that run. Every command prints one JSON object.
+`run` to pre-approve tool execution for that run. Transfers that overwrite an existing file
+still ask. Every command prints one JSON object.
 Follow a task with the same commands:
 
 ```sh

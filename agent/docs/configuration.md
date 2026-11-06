@@ -15,7 +15,7 @@ nemocua-agent [--config PATH] [--state-dir PATH] [--mcp-registry PATH] <command>
 | Command | Purpose |
 |---|---|
 | `config` | Show the resolved configuration with secrets redacted. Add `--check` to also verify that model and service settings are complete and the state directory is usable. Offline; creates nothing. |
-| `run --task-id ID --query TEXT --mode sequential\|parallel [--approve-tools]` | Create and run a task. A query and a mode are required; there is no default objective. Without `--approve-tools`, actions that could change the target pause for your approval. With it, tool execution is pre-approved for this run. |
+| `run --task-id ID --query TEXT --mode sequential\|parallel [--approve-tools]` | Create and run a task. A query and a mode are required; there is no default objective. Without `--approve-tools`, actions that could change the target pause for your approval. With it, tool execution is pre-approved for this run, except file transfers that overwrite an existing destination. |
 | `list` | List saved tasks without running anything. |
 | `status`, `result --task-id ID` | Show a task's progress or final result. |
 | `events --task-id ID [--after N] [--limit N]` | Page through the event log. `--after` is an exclusive sequence number; `--limit` is 1–1000. |
