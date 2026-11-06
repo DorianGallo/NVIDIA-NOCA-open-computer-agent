@@ -14,6 +14,7 @@ import tempfile
 
 
 def install_unit_credential_backend():
+    """Install an isolated synthetic backend for ordinary Linux unit tests."""
     if sys.platform != "linux" or os.environ.get("NEMOCUA_CREDENTIAL_COMMAND"):
         return
     directory = tempfile.TemporaryDirectory(prefix="nemocua-test-vault-")

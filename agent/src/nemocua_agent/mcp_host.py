@@ -111,6 +111,7 @@ def _windows_data_protection(value: bytes, *, decrypt: bool):
 
 
 def protect_key(value: bytes):
+    """Protect cache keys with DPAPI or the configured Linux credential store."""
     if windows_host():
         return _windows_data_protection(value, decrypt=False)
     if sys.platform == 'linux':
@@ -120,6 +121,7 @@ def protect_key(value: bytes):
 
 
 def unprotect_key(value: bytes):
+    """Recover a cache key through the protection adapter for the current host."""
     if windows_host():
         return _windows_data_protection(value, decrypt=True)
     from .credentials import unprotect_key as unprotect

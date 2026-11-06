@@ -45,6 +45,7 @@ class CredentialTests(unittest.TestCase):
                     mcp_host.unprotect_key(marker)
 
     def test_scalar_references_reject_blank_values(self):
+        """Reject blank references for every supported scalar credential source."""
         for model, section, field, required in SCALAR_SOURCES:
             for value in ("", " ", "\t\r\n"):
                 with self.subTest(section=section, value=repr(value)):
@@ -52,6 +53,7 @@ class CredentialTests(unittest.TestCase):
                         model(**required, **{field + "_ref": value})
 
     def test_scalar_references_accept_none_and_nonblank_values(self):
+        """Accept absent or nonblank references across credential settings."""
         for model, section, field, required in SCALAR_SOURCES:
             for value in (None, REF):
                 with self.subTest(section=section, value=value):
@@ -59,6 +61,7 @@ class CredentialTests(unittest.TestCase):
                     self.assertEqual(getattr(settings, field + "_ref"), value)
 
     def test_blank_references_cannot_fall_back_to_other_sources(self):
+        """Prevent blank references from selecting literal or file credentials."""
         with tempfile.TemporaryDirectory() as directory:
             config = Path(directory) / "agent.toml"
             with patch.object(credentials, "read") as read, \
@@ -112,6 +115,7 @@ class CredentialTests(unittest.TestCase):
             credentials.resolve_settings(settings)
 
     def test_empty_mcp_authorization_cannot_override_another_source(self):
+        """Reject empty Authorization literals that conflict with another source."""
         for extra in ({"authorization_ref": REF}, {"headers_ref": {"Authorization": REF}},
                       {"headers_env": {"authorization": "TEST_TOKEN"}}):
             with self.subTest(source=extra), self.assertRaisesRegex(ValidationError, "conflicting"):

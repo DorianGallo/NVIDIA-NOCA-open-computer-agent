@@ -15,6 +15,7 @@ import uuid
 
 
 def main():
+    """Run the synthetic credential CLI against an explicitly isolated test vault."""
     parser = argparse.ArgumentParser()
     parser.add_argument("group", choices=["credentials"])
     parser.add_argument("--root", required=True)

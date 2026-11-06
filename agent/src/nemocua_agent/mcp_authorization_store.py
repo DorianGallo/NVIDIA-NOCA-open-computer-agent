@@ -23,6 +23,7 @@ from .mcp_relay_protocol import RelayError, canonical, digest, public_key, stric
 
 class AuthorizationStore:
     def __init__(self, registry):
+        """Open a private authorization database and atomically initialize its keys."""
         if registry is None:
             raise RelayError("mcp_relay_configuration_error")
         parent = Path(registry).absolute().parent

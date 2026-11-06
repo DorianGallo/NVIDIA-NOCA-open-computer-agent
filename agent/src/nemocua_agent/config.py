@@ -273,6 +273,7 @@ class MCPServerSettings(SettingsModel):
 
     @model_validator(mode="after")
     def credential_sources(self):
+        """Validate references and reject conflicting or incompatible sources."""
         from .credentials import REFERENCE
         refs = [*self.headers_ref.values(), *self.env_ref.values()]
         if self.authorization_ref:
@@ -471,6 +472,7 @@ def load_settings(
 
 
 def _resolve_paths(data: dict, base: Path) -> None:
+    """Normalize configured paths while retaining links for credential inspection."""
     for key, value in data.items():
         if isinstance(value, dict) and key not in {"headers_env", "env_vars", "headers_ref", "env_ref", "tool_usage"}:
             _resolve_paths(value, base)

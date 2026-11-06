@@ -31,6 +31,7 @@ def _error(code="credential_backend_unavailable"):
 
 
 def _call(arguments, value=None):
+    """Invoke the trusted CLI without exposing secret values or provider errors."""
     command = os.environ.get("NEMOCUA_CREDENTIAL_COMMAND") or shutil.which("nemocua")
     if not command or not Path(command).is_absolute():
         raise _error()
@@ -52,12 +53,14 @@ def _call(arguments, value=None):
 
 
 def read(reference: str) -> bytes:
+    """Resolve a validated credential reference to its original secret bytes."""
     if not REFERENCE.fullmatch(reference):
         raise _error("credential_corrupt")
     return _call(["read", reference, "--raw"])
 
 
 def create(family: str, resource: str, value: bytes) -> str:
+    """Store secret bytes through the host CLI and validate its returned reference."""
     if not value or len(value) > MAX_BYTES:
         raise _error("credential_corrupt")
     result = _call(["put", "--family", family, "--resource", resource], value)
@@ -90,6 +93,7 @@ def retire_key(value: bytes) -> None:
 
 
 def unprotect_key(value: bytes) -> bytes:
+    """Resolve protected key markers and reject legacy raw Linux cache keys."""
     if value.startswith(KEY_PREFIX):
         try:
             return read(value[len(KEY_PREFIX):].strip().decode("ascii"))
@@ -101,6 +105,7 @@ def unprotect_key(value: bytes) -> bytes:
 
 
 def read_runtime_file(path: str | Path) -> bytes:
+    """Read an owned private file, requiring a memory filesystem on Linux."""
     path = Path(path).absolute()
     try:
         for parent in (path, *path.parents):
@@ -149,6 +154,7 @@ def resolve_settings(settings):
 
 
 def resolve_mcp(server):
+    """Resolve MCP header and environment references without mixing sources."""
     headers = {}
     environment = {}
     reference = getattr(server, "authorization_ref", None)
@@ -166,6 +172,7 @@ def resolve_mcp(server):
 
 
 def _text(value: bytes) -> str:
+    """Decode credential bytes as UTF-8 with sanitized failure reporting."""
     try:
         return value.decode("utf-8")
     except UnicodeError:

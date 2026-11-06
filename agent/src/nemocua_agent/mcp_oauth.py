@@ -84,6 +84,7 @@ class PrivateOAuthStore:
             return handle.read()
 
     def _cipher(self, create=False):
+        """Open the cache cipher, atomically creating a protected key if needed."""
         path = self.directory / 'key'
         if create:
             self._private_directory()
@@ -105,6 +106,7 @@ class PrivateOAuthStore:
         return Fernet(unprotect_key(self._read(path)))
 
     async def get(self, key, *, collection=None):
+        """Decrypt an unexpired record and explain how to reset a retired key."""
         path = self._path(key, collection)
         if not path.exists():
             return None
@@ -113,10 +115,14 @@ class PrivateOAuthStore:
             if payload['expiry'] is not None and payload['expiry'] <= time.time():
                 return None
             return payload['value']
-        except (OSError, InvalidToken, ValueError, KeyError):
-            raise ConfigurationError("Cannot read the local MCP credential store") from None
+        except (OSError, InvalidToken, ValueError, KeyError) as error:
+            message = "Cannot read the local MCP credential store"
+            if isinstance(error, ConfigurationError) and str(error) == 'credential_missing':
+                message += "; retry mcp-login --force to reset saved credentials"
+            raise ConfigurationError(message) from None
 
     async def put(self, key, value, *, collection=None, ttl=None):
+        """Atomically encrypt a record and report recovery for a retired key."""
         try:
             cipher = self._cipher(create=True)
             payload = json.dumps({'value': dict(value), 'expiry': time.time() + float(ttl) if ttl is not None else None}).encode()
@@ -130,8 +136,11 @@ class PrivateOAuthStore:
             finally:
                 if os.path.exists(temporary):
                     os.unlink(temporary)
-        except (OSError, ValueError):
-            raise ConfigurationError("Cannot save the local MCP credential store") from None
+        except (OSError, ValueError) as error:
+            message = "Cannot save the local MCP credential store"
+            if isinstance(error, ConfigurationError) and str(error) == 'credential_missing':
+                message += "; retry mcp-login --force to reset saved credentials"
+            raise ConfigurationError(message) from None
 
     async def delete(self, key, *, collection=None):
         path = self._path(key, collection)
@@ -144,6 +153,7 @@ class PrivateOAuthStore:
             raise ConfigurationError("Cannot clear the local MCP credential store") from None
 
     def clear(self):
+        """Retire the key and remove cache files; interrupted cleanup can be retried."""
         if not self.directory.exists():
             return
         if linked_path(self.directory):

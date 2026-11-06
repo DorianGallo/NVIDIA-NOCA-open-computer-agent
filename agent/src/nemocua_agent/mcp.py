@@ -287,6 +287,7 @@ def _environment(references):
 
 
 def server_toolset(name: str, server, settings: Settings, *, auth=None, init_timeout=None):
+    """Build an SDK toolset for the configured transport with safe diagnostics."""
     from fastmcp.client.transports import SSETransport, StdioTransport, StreamableHttpTransport
     from pydantic_ai.mcp import MCPToolset
 
