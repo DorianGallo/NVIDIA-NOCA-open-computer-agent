@@ -19,6 +19,9 @@ exec >"$BUILD_LOG" 2>&1
 
 finish_native_build() {
     local build_status=$?
+    if [ -f "$BUILD_ROOT/python/config.log" ]; then
+        cp "$BUILD_ROOT/python/config.log" "$REPO_ROOT/build/logs/macos-python-configure.log" || true
+    fi
     if [ "$build_status" -ne 0 ]; then
         printf 'Native build failed (exit %s). Last 80 log lines; full log: %s\n' \
             "$build_status" "$BUILD_LOG" >&3
@@ -122,8 +125,16 @@ python_options=()
 if [ "${NEMOCUA_PYTHON_OPTIMIZATIONS:-1}" = 1 ]; then
     python_options+=(--enable-optimizations)
 fi
+# Python 3.11's automatic rpath uses -Wl,-rpath=..., which Apple ld rejects.
+# LDFLAGS already supplies the valid macOS form: -Wl,-rpath,<directory>.
 ./configure --enable-shared "${python_options[@]}" --prefix="$PREFIX/python" \
-    --with-openssl="$PREFIX" --with-openssl-rpath=auto --with-system-expat
+    --with-openssl="$PREFIX" --with-openssl-rpath=no --with-system-expat
+for module in _ssl _hashlib; do
+    if ! grep -Eq "^${module}[[:space:]]" Modules/Setup.stdlib; then
+        echo "Python configure disabled required module $module; see macos-python-configure.log" >&2
+        exit 1
+    fi
+done
 make -j"$JOBS"
 make altinstall
 ln -sf python3.11 "$PREFIX/python/bin/python3"

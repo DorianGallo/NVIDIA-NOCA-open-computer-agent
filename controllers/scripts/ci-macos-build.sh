@@ -23,7 +23,7 @@ export SKIP_SYSTEM_DEPENDENCIES=1
 export SKIP_PLAYWRIGHT_BROWSER_INSTALL=1
 export SKIP_PLAYWRIGHT_DEPS=1
 bash setup.sh
-venv/bin/python -m pip install -r computer_controller/requirements-test.txt PyYAML
+venv/bin/python -m pip install -r requirements-test.txt
 venv/bin/python -m unittest discover -s tests -p 'test*.py' -v
 venv/bin/python -m unittest discover -s computer_controller/tests -p 'test*.py' -v
 venv/bin/python -m computer_controller.scripts.generate_openapi --check

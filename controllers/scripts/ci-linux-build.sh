@@ -26,7 +26,7 @@ export SKIP_PLAYWRIGHT_BROWSER_INSTALL=1
 # The manylinux toolchain can include a stub sudo which setup.sh must not use.
 rm -f /opt/rh/gcc-toolset-14/root/usr/bin/sudo
 bash setup.sh
-venv/bin/python -m pip install -r computer_controller/requirements-test.txt PyYAML
+venv/bin/python -m pip install -r requirements-test.txt
 venv/bin/python -m unittest discover -s tests -p 'test*.py' -v
 venv/bin/python -m unittest discover -s computer_controller/tests -p 'test*.py' -v
 venv/bin/python -m computer_controller.scripts.generate_openapi --check

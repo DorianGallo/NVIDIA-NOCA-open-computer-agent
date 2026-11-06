@@ -113,6 +113,12 @@ architecture and code-signature checks run before packaging. These checks do
 not qualify real desktop accessibility or input. No GitLab pipeline or Pages
 deployment is imported.
 
+The Python build uses the macOS runtime-path flag already set in `LDFLAGS`.
+Python 3.11's automatic OpenSSL runtime-path flag is disabled because Apple ld
+rejects its `-rpath=...` syntax. Configuration must enable both `_ssl` and
+`_hashlib` before compilation starts. The configure log is retained with the
+native build logs in the security evidence artifact.
+
 For example, start an on-demand build after the workflow is on the selected ref:
 
 ```sh
