@@ -49,7 +49,6 @@ type releaseTarget struct {
 }
 
 const repositoryURL = "https://github.com/NVIDIA/NemoCUA"
-const docsPlaceholderURL = "https://docs-migration-pending.invalid/nemocua-cli"
 
 func TestGitHubCIRunsGoAndDocumentationChecks(t *testing.T) {
 	workflow := readActionsWorkflow(t, "ci.yml")
@@ -68,8 +67,7 @@ func TestGitHubCIRunsGoAndDocumentationChecks(t *testing.T) {
 		"-test -over 15", "git ls-files '*.go'",
 	})
 	assertWorkflowFragments(t, actionsJobScript(t, workflow, "docs"), []string{
-		"npm ci", "npm run audit:ci", "npm run check:braces-depth",
-		"npm run check:fast-uri-host", "npm run check:image-size-parsers", "npm run build",
+		"npm ci", "npm run build",
 	})
 	var uses []string
 	for _, step := range workflow.Jobs["go"].Steps {
@@ -197,10 +195,11 @@ func TestGitHubCLIReleaseTagRuleAcceptsStableAndDevBuildTags(t *testing.T) {
 
 func TestHostedDocsLinkToGitHubRepository(t *testing.T) {
 	for _, path := range []string{
-		"src/pages/index.tsx",
-		"docs/docs/vm-byovm.md",
-		"docs/quickstart/index.md",
-		"docs/quickstart/installation.md",
+		"docs/overview.mdx",
+		"fern/docs.yml",
+		"docs/docs/vm-byovm.mdx",
+		"docs/quickstart/index.mdx",
+		"docs/quickstart/installation.mdx",
 	} {
 		t.Run(path, func(t *testing.T) {
 			content, err := os.ReadFile(filepath.Join("..", "..", "hosted_docs", filepath.FromSlash(path)))
@@ -214,48 +213,62 @@ func TestHostedDocsLinkToGitHubRepository(t *testing.T) {
 	}
 }
 
-func TestHostedDocsContentUsesMigrationPlaceholders(t *testing.T) {
-	indexPath := filepath.Join("..", "..", "hosted_docs", "src", "pages", "index.tsx")
-	indexContent, err := os.ReadFile(indexPath)
-	if err != nil {
-		t.Fatalf("ReadFile(%q) error = %v", indexPath, err)
+func TestFernDocsCommandsValidateConfigurationMDXAndLinks(t *testing.T) {
+	var pkg struct {
+		Scripts         map[string]string `json:"scripts"`
+		DevDependencies map[string]string `json:"devDependencies"`
 	}
-	index := string(indexContent)
-	for _, want := range []string{
-		docsPlaceholderURL,
-		"curl -LsSf " + docsPlaceholderURL + "/install.sh | sh",
-		"placeholders pending GitHub migration",
-		"https://github.com/NVIDIA/NemoCUA/releases",
-		"--base-url https://integrate.api.nvidia.com",
-		"NeMoCUA CLI",
-		"A desktop for every agent",
-		"Give each agent a desktop it can control.",
-		"OpenShell",
-		"Docs",
-		"installStack",
-		"Computer Use Agent",
-		"/videos/nemocua.mp4",
-		"install-agent-skill.sh",
-		"nemocua agent-skill install",
-		"/docs/docs/agent-skills",
-		"Computer use demo",
-		"BYOVM",
-		"Inference Management",
-		"Linux amd64",
-		"Linux arm64",
-		"macOS Intel",
-		"macOS Apple Silicon",
+	content := readRepositoryFile(t, "hosted_docs/package.json")
+	if err := json.Unmarshal([]byte(content), &pkg); err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]string{
+		"start":       "fern docs dev --port 3000",
+		"check":       "fern check --local",
+		"check:mdx":   "fern docs md check",
+		"check:links": "fern docs broken-links --strict",
+		"build":       "npm run check && npm run check:mdx && npm run check:links",
 	} {
-		if !strings.Contains(index, want) {
-			t.Fatalf("hosted_docs/src/pages/index.tsx missing %q", want)
+		if pkg.Scripts[name] != want {
+			t.Errorf("docs script %q = %q, want %q", name, pkg.Scripts[name], want)
 		}
 	}
-	if strings.Contains(index, "Agentic task automation") {
-		t.Fatal("hosted docs homepage should focus on computer use, not generic agentic task automation")
+	var config struct {
+		Version string `json:"version"`
+	}
+	if err := json.Unmarshal([]byte(readRepositoryFile(t, "hosted_docs/fern/fern.config.json")), &config); err != nil {
+		t.Fatal(err)
+	}
+	if !regexp.MustCompile(`^\d+\.\d+\.\d+$`).MatchString(config.Version) || pkg.DevDependencies["fern-api"] != config.Version {
+		t.Fatal("Fern configuration and npm manifest must pin the same exact CLI version")
 	}
 }
 
-func TestGitHubMigrationDocsExplainDistribution(t *testing.T) {
+func TestHostedDocsExplainInstallationAndComputerUse(t *testing.T) {
+	for path, fragments := range map[string][]string{
+		"hosted_docs/docs/overview.mdx": {
+			"/docs/quickstart/installation", "/docs/quickstart", "/docs/docs/tui",
+			"OpenShell", "Desktop", "Browser", "Terminal", "Chrome DevTools Protocol",
+			"../assets/videos/nemocua.mp4", repositoryURL + "/releases",
+		},
+		"hosted_docs/docs/quickstart/installation.mdx": {
+			"nemocua_<version>_<os>_<arch>.tar.gz", "checksums.txt", "nemocua version",
+			"Linux amd64", "Linux arm64", "macOS Intel", "macOS Apple Silicon",
+			"nemocua agent-skill install", "/docs/docs/agent-skills",
+		},
+	} {
+		t.Run(path, func(t *testing.T) {
+			content := readRepositoryFile(t, path)
+			for _, fragment := range fragments {
+				if !strings.Contains(content, fragment) {
+					t.Errorf("%s missing %q", path, fragment)
+				}
+			}
+		})
+	}
+}
+
+func TestGitHubDocsExplainDistribution(t *testing.T) {
 	for path, fragments := range map[string][]string{
 		"README.md": {
 			"git clone https://github.com/NVIDIA/NemoCUA.git",
@@ -263,9 +276,9 @@ func TestGitHubMigrationDocsExplainDistribution(t *testing.T) {
 			"services-v<version>",
 			"ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1",
 		},
-		"hosted_docs/docs/docs/vm-byovm.md":  {"GitHub", "GH_TOKEN", "GITHUB_TOKEN", ".manifest.json"},
-		"hosted_docs/docs/docs/managed.md":   {"ghcr.io/nvidia/nemocua:latest", "Cosign", "signature"},
-		"hosted_docs/docs/docs/inference.md": {"--base-url https://integrate.api.nvidia.com", "internal Inference Hub"},
+		"hosted_docs/docs/docs/vm-byovm.mdx":  {"GitHub", "--service-tag", ".manifest.json", "verifies"},
+		"hosted_docs/docs/docs/managed.mdx":   {"ghcr.io/nvidia/nemocua:latest", "Cosign", "signature"},
+		"hosted_docs/docs/docs/inference.mdx": {"--base-url https://integrate.api.nvidia.com", "For public NVIDIA API access"},
 	} {
 		t.Run(path, func(t *testing.T) {
 			content, err := os.ReadFile(filepath.Join("..", "..", filepath.FromSlash(path)))
@@ -274,7 +287,7 @@ func TestGitHubMigrationDocsExplainDistribution(t *testing.T) {
 			}
 			for _, fragment := range fragments {
 				if !strings.Contains(string(content), fragment) {
-					t.Errorf("migration docs missing %q", fragment)
+					t.Errorf("distribution docs missing %q", fragment)
 				}
 			}
 		})
@@ -331,7 +344,7 @@ func TestAgentSkillInstallerScriptDocumentsPublishedSkill(t *testing.T) {
 }
 
 func TestAgentSkillsConfigurationPageDocumentsInstallFlow(t *testing.T) {
-	path := filepath.Join("..", "..", "hosted_docs", "docs", "docs", "agent-skills.md")
+	path := filepath.Join("..", "..", "hosted_docs", "docs", "docs", "agent-skills.mdx")
 	content, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("ReadFile(%q) error = %v", path, err)
@@ -340,12 +353,15 @@ func TestAgentSkillsConfigurationPageDocumentsInstallFlow(t *testing.T) {
 	for _, want := range []string{
 		"Agent Skills",
 		"nemocua agent-skill install",
-		"install-agent-skill.sh",
+		"--agent codex",
+		"--dry-run",
 		"~/.codex/skills/nemocua-cli",
+		"~/.claude/skills/nemocua-cli",
+		"~/.agents/skills/nemocua-cli",
 		"nemocua agent-skill uninstall",
 	} {
 		if !strings.Contains(page, want) {
-			t.Fatalf("hosted_docs/docs/docs/agent-skills.md missing %q", want)
+			t.Fatalf("hosted_docs/docs/docs/agent-skills.mdx missing %q", want)
 		}
 	}
 }
@@ -384,4 +400,13 @@ func assertWorkflowFragments(t *testing.T, content string, fragments []string) {
 			t.Fatalf("workflow missing %q", fragment)
 		}
 	}
+}
+
+func readRepositoryFile(t *testing.T, path string) string {
+	t.Helper()
+	content, err := os.ReadFile(filepath.Join("..", "..", filepath.FromSlash(path)))
+	if err != nil {
+		t.Fatalf("read %s: %v", path, err)
+	}
+	return string(content)
 }
