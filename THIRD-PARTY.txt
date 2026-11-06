@@ -13,7 +13,7 @@ python: anyio 4.16.0 — MIT
 python: attrs 26.1.0 — MIT
 python: Authlib 1.9.3 — BSD-3-Clause
 python: beartype 0.23.1 — MIT
-ubuntu: ca-certificates 20260816ubuntu0.24.04.1 — LicenseRef-Ubuntu-ca-certificates-20260816ubuntu0.24.04.1
+ubuntu: ca-certificates 20260816ubuntu0.24.04.2 — LicenseRef-Ubuntu-ca-certificates-20260816ubuntu0.24.04.2
 python: cachetools 7.2.8 — MIT
 python: caio 0.12.10 — Apache-2.0
 python: certifi 2026.10.23 — MPL-2.0
@@ -51,7 +51,7 @@ ubuntu: libpython3.12-minimal 3.12.3-1ubuntu0.17 — LicenseRef-Ubuntu-python3.1
 ubuntu: libpython3.12-stdlib 3.12.3-1ubuntu0.17 — LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.17
 ubuntu: libpython3-stdlib 3.12.3-0ubuntu2.1 — LicenseRef-Ubuntu-python3-defaults-3.12.3-0ubuntu2.1
 ubuntu: libreadline8t64 8.2-4build1 — LicenseRef-Ubuntu-readline-8.2-4build1
-ubuntu: libsqlite3-0 3.45.1-1ubuntu2.8 — LicenseRef-Ubuntu-sqlite3-3.45.1-1ubuntu2.8
+ubuntu: libsqlite3-0 3.45.1-1ubuntu2.9 — LicenseRef-Ubuntu-sqlite3-3.45.1-1ubuntu2.9
 python: logfire-api 5.4.0 — MIT
 python: markdown-it-py 4.2.0 — MIT
 python: mcp 2.3.0 — MIT
@@ -1020,7 +1020,7 @@ License: GPL-2+
 
 
 ========================================================================
-LicenseRef-Ubuntu-ca-certificates-20260816ubuntu0.24.04.1
+LicenseRef-Ubuntu-ca-certificates-20260816ubuntu0.24.04.2
 ========================================================================
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Source: http://ftp.debian.org/debian/pool/main/c/ca-certificates/
@@ -5084,7 +5084,7 @@ License: GPL-3
 
 
 ========================================================================
-LicenseRef-Ubuntu-sqlite3-3.45.1-1ubuntu2.8
+LicenseRef-Ubuntu-sqlite3-3.45.1-1ubuntu2.9
 ========================================================================
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: sqlite3
@@ -45454,7 +45454,7 @@ Public License instead of this License.
 
 
 ========================================================================
-Source archive ca-certificates-20260816ubuntu0.24.04.1: ca-certificates-20260601~24.04.1/examples/ca-certificates-local/debian/copyright
+Source archive ca-certificates-20260816ubuntu0.24.04.2: ca-certificates-20260816ubuntu0.24.04.1/examples/ca-certificates-local/debian/copyright
 ========================================================================
 Format: http://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 
@@ -53204,7 +53204,7 @@ Public License instead of this License.  But first, please read
 
 
 ========================================================================
-Source archive sqlite3-3.45.1-1ubuntu2.8: www/copyright-release.pdf
+Source archive sqlite3-3.45.1-1ubuntu2.9: www/copyright-release.pdf
 ========================================================================
 %PDF-1.2
 %Çì¢
@@ -53293,7 +53293,7 @@ startxref
 
 
 ========================================================================
-Source archive sqlite3-3.45.1-1ubuntu2.8: www/copyright.html
+Source archive sqlite3-3.45.1-1ubuntu2.9: www/copyright.html
 ========================================================================
 <!DOCTYPE html>
 <html><head>
@@ -53537,7 +53537,7 @@ from scratch.
 
 
 ========================================================================
-Source archive sqlite3-3.45.1-1ubuntu2.8: www/copyright-release.html
+Source archive sqlite3-3.45.1-1ubuntu2.9: www/copyright-release.html
 ========================================================================
 <html>
 <title>SQLite Copyright Release Template</title>
@@ -53652,7 +53652,7 @@ Name (printed):
 
 
 ========================================================================
-Source archive sqlite3-3.45.1-1ubuntu2.8: sqlite3-3.45.1/LICENSE.md
+Source archive sqlite3-3.45.1-1ubuntu2.9: sqlite3-3.45.1/LICENSE.md
 ========================================================================
 The author disclaims copyright to this source code.  In place of
 a legal notice, here is a blessing:
@@ -53663,7 +53663,7 @@ a legal notice, here is a blessing:
 
 
 ========================================================================
-Source archive sqlite3-3.45.1-1ubuntu2.8: sqlite3-3.45.1/autoconf/tea/license.terms
+Source archive sqlite3-3.45.1-1ubuntu2.9: sqlite3-3.45.1/autoconf/tea/license.terms
 ========================================================================
 The author disclaims copyright to this source code.  In place of
 a legal notice, here is a blessing:

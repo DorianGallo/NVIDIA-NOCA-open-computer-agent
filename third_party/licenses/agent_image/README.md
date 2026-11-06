@@ -13,7 +13,7 @@ nvcr.io/nvidia/base/ubuntu:24.04
 Ubuntu 24.04 approval reference: Bug 4960044. [IMAGE.json](IMAGE.json) records
 local image IDs, the exact inspected base digest, and platform counts. The
 Dockerfile now uses the `24.04` tag; these records describe the last verified
-builds. Regenerate them when the tag resolves to a different base. These are
+builds. Regenerate them when the base or added package versions change. These are
 test builds, not signed releases.
 
 Each platform adds 36 Ubuntu packages and 64 runtime Python distributions, with
@@ -60,3 +60,9 @@ locations and checks, and [GPL/LGPL usage](../../../agent/compliance/COPYLEFT_US
 for use, linking and NVIDIA software connections. Regenerate these records for
 the exact released images. Package/version drift fails the build's review check.
 Release approval and signing remain separate steps.
+
+The 2026-11-05 refresh includes `ca-certificates 20260816ubuntu0.24.04.2`.
+Generated AOM 3.14.1 source archives also have new archive hashes. Comparison
+with the prior reviewed archive confirmed identical paths, file contents,
+modes, and links for all 1,523 entries; archive metadata differs. The source
+index records the exact archive bytes delivered on each platform.

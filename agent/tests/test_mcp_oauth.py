@@ -3,6 +3,7 @@
 
 from pathlib import Path
 import asyncio
+from contextlib import asynccontextmanager
 import errno
 import hashlib
 import json
@@ -465,20 +466,47 @@ class MCPOAuthTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(good.status_code, 200)
                 self.assertEqual((await callback.result).code, 'valid')
 
-    async def test_missing_client_and_timeout_are_safe(self):
+    async def test_missing_client_is_safe(self):
         with oauth_server(dynamic=False) as (endpoint, _):
             settings = self.settings(endpoint)
             with patch('nemocua_agent.mcp_oauth.open_browser', side_effect=AssertionError('unsupported registration opened a browser')), self.assertRaises(MCPConnectionError) as caught:
-                await login_server(settings, 'documents', timeout=2)
+                await login_server(settings, 'documents', timeout=10)
             self.assertEqual(caught.exception.code, 'mcp_oauth_client_id_required')
-        with oauth_server() as (endpoint, _):
-            settings = self.settings(endpoint, client_id='custom-client')
-            events = []
-            with patch('nemocua_agent.mcp_oauth.open_browser', return_value=False), self.assertRaises(MCPConnectionError) as caught:
-                await login_server(settings, 'documents', timeout=0.1, progress=events.append)
-            self.assertEqual(caught.exception.code, 'mcp_oauth_timeout')
-            self.assertEqual(events[-1], {'event': 'mcp_oauth_browser_status', 'opened': False})
-            self.assertNotIn('PRIVATE', str(caught.exception))
+
+    async def test_timeout_before_authorization_is_safe(self):
+        @asynccontextmanager
+        async def blocked_source():
+            # The deadline must also cover setup before any browser event.
+            await asyncio.Event().wait()
+            yield
+
+        settings = self.settings('https://documents.example/PRIVATE', client_id='custom-client')
+        events = []
+        with patch('nemocua_agent.mcp.server_toolset', return_value=blocked_source()), \
+                patch('nemocua_agent.mcp_oauth.open_browser') as browser, \
+                self.assertRaises(MCPConnectionError) as caught:
+            await login_server(settings, 'documents', timeout=0.1, progress=events.append)
+        self.assertEqual(caught.exception.code, 'mcp_oauth_timeout')
+        self.assertEqual(events, [])
+        self.assertNotIn('PRIVATE', str(caught.exception))
+        browser.assert_not_called()
+
+    async def test_browser_launch_failure_reports_manual_authorization(self):
+        settings = self.settings('https://documents.example/mcp', client_id='custom-client')
+        callback = LoopbackCallback()
+        self.addCleanup(callback.result.cancel)
+        events = []
+        provider = oauth_provider(settings, 'documents', settings.mcp.servers['documents'],
+                                  callback=callback, port=8123, progress=events.append)
+        url = 'https://identity.example/authorize?state=expected-state'
+        with patch('nemocua_agent.mcp_oauth.open_browser', return_value=False) as browser:
+            await provider.redirect_handler(url)
+        browser.assert_called_once_with(url)
+        self.assertEqual(callback.state, 'expected-state')
+        self.assertEqual(events, [
+            {'event': 'mcp_oauth_authorize', 'authorization_url': url},
+            {'event': 'mcp_oauth_browser_status', 'opened': False},
+        ])
 
     def test_macos_uses_native_url_launcher_and_reports_failures(self):
         url = 'https://identity.example/authorize?state=public-state'

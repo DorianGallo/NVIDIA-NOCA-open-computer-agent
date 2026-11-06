@@ -20,19 +20,19 @@
     "kind": "ubuntu",
     "name": "ca-certificates",
     "binary": "ca-certificates",
-    "version": "20260816ubuntu0.24.04.1",
+    "version": "20260816ubuntu0.24.04.2",
     "source": "ca-certificates",
-    "source_version": "20260816ubuntu0.24.04.1",
+    "source_version": "20260816ubuntu0.24.04.2",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-ca-certificates-20260816ubuntu0.24.04.1",
+    "licenses": "LicenseRef-Ubuntu-ca-certificates-20260816ubuntu0.24.04.2",
     "files": [
       "image_files/linux_arm64/usr/share/doc/ca-certificates/copyright",
       "image_files/linux_arm64/usr/share/doc/ca-certificates/examples/ca-certificates-local/debian/copyright"
     ],
     "upstream_license_declaration": "Per-file declarations: GPL-2+; MPL-2.0",
     "platform": "linux/arm64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/ca-certificates-20260816ubuntu0.24.04.1/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/ca-certificates-20260816ubuntu0.24.04.2/"
   },
   {
     "kind": "ubuntu",
@@ -276,18 +276,18 @@
     "kind": "ubuntu",
     "name": "libsqlite3-0",
     "binary": "libsqlite3-0:arm64",
-    "version": "3.45.1-1ubuntu2.8",
+    "version": "3.45.1-1ubuntu2.9",
     "source": "sqlite3",
-    "source_version": "3.45.1-1ubuntu2.8",
+    "source_version": "3.45.1-1ubuntu2.9",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-sqlite3-3.45.1-1ubuntu2.8",
+    "licenses": "LicenseRef-Ubuntu-sqlite3-3.45.1-1ubuntu2.9",
     "files": [
       "image_files/linux_arm64/usr/share/doc/libsqlite3-0/copyright"
     ],
     "upstream_license_declaration": "Per-file declarations: GPL-2+; public-domain",
     "platform": "linux/arm64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/sqlite3-3.45.1-1ubuntu2.8/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/sqlite3-3.45.1-1ubuntu2.9/"
   },
   {
     "kind": "ubuntu",
@@ -1668,19 +1668,19 @@
     "kind": "ubuntu",
     "name": "ca-certificates",
     "binary": "ca-certificates",
-    "version": "20260816ubuntu0.24.04.1",
+    "version": "20260816ubuntu0.24.04.2",
     "source": "ca-certificates",
-    "source_version": "20260816ubuntu0.24.04.1",
+    "source_version": "20260816ubuntu0.24.04.2",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-ca-certificates-20260816ubuntu0.24.04.1",
+    "licenses": "LicenseRef-Ubuntu-ca-certificates-20260816ubuntu0.24.04.2",
     "files": [
       "image_files/linux_amd64/usr/share/doc/ca-certificates/copyright",
       "image_files/linux_amd64/usr/share/doc/ca-certificates/examples/ca-certificates-local/debian/copyright"
     ],
     "upstream_license_declaration": "Per-file declarations: GPL-2+; MPL-2.0",
     "platform": "linux/amd64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/ca-certificates-20260816ubuntu0.24.04.1/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/ca-certificates-20260816ubuntu0.24.04.2/"
   },
   {
     "kind": "ubuntu",
@@ -1924,18 +1924,18 @@
     "kind": "ubuntu",
     "name": "libsqlite3-0",
     "binary": "libsqlite3-0:amd64",
-    "version": "3.45.1-1ubuntu2.8",
+    "version": "3.45.1-1ubuntu2.9",
     "source": "sqlite3",
-    "source_version": "3.45.1-1ubuntu2.8",
+    "source_version": "3.45.1-1ubuntu2.9",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-sqlite3-3.45.1-1ubuntu2.8",
+    "licenses": "LicenseRef-Ubuntu-sqlite3-3.45.1-1ubuntu2.9",
     "files": [
       "image_files/linux_amd64/usr/share/doc/libsqlite3-0/copyright"
     ],
     "upstream_license_declaration": "Per-file declarations: GPL-2+; public-domain",
     "platform": "linux/amd64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/sqlite3-3.45.1-1ubuntu2.8/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/sqlite3-3.45.1-1ubuntu2.9/"
   },
   {
     "kind": "ubuntu",

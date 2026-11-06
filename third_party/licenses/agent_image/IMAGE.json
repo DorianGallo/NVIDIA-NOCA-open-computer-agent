@@ -1,5 +1,5 @@
 {
-  "review_date": "2026-11-04",
+  "review_date": "2026-11-05",
   "base_image": "nvcr.io/nvidia/base/ubuntu:24.04@sha256:d9461f428eea54e553add3a5158a0f245c6e1ea73efc59fff8e98e3d4a38e378",
   "base_approval": "Ubuntu 24.04 \u2014 Bug 4960044",
   "base_source_archive": "https://developer.download.nvidia.com/assets/dlfw/cuda_dl_base-26.10-cuda13.4-devel-ubuntu24.04.tar",
@@ -7,8 +7,8 @@
   "platforms": [
     {
       "platform": "linux/arm64",
-      "image_id": "sha256:d9099e4632807546fd1efc109423041b31fb003cd655674a12cfe9b55771bcb1",
-      "local_tag": "nemocua-agent:managed-ubuntu-compliance",
+      "image_id": "sha256:08a5ab0354aab36a9540f0abdde5b08d534d5b584ec47c0bf011aba3a7f66b62",
+      "local_tag": "nemocua-agent:ca-review-fix",
       "base_package_count": 92,
       "final_package_count": 128,
       "added_os_packages": 36,
@@ -37,12 +37,12 @@
           "zlib1g"
         ]
       },
-      "notice_sha256": "68183bb7a998758605176cbb393715dea2d496454306a18a1ff1a9fc8a3dd8ab"
+      "notice_sha256": "660fc3c0057167441aa16589f422b4089a035464ad7c70305bad16dd45210b53"
     },
     {
       "platform": "linux/amd64",
-      "image_id": "sha256:da4d201b427846e7147f78b50b8b8cec26e578f4bce99094c642e4e4a13118d2",
-      "local_tag": "nemocua-agent:managed-ubuntu-compliance-amd64",
+      "image_id": "sha256:72a27a7f89d5ff06cdc54d710401ad59da73bb6ebced6ce4d9aba9fd525e96b8",
+      "local_tag": "nemocua-agent:ca-review-fix-amd64",
       "base_package_count": 92,
       "final_package_count": 128,
       "added_os_packages": 36,
@@ -71,10 +71,11 @@
           "zlib1g"
         ]
       },
-      "notice_sha256": "68183bb7a998758605176cbb393715dea2d496454306a18a1ff1a9fc8a3dd8ab"
+      "notice_sha256": "660fc3c0057167441aa16589f422b4089a035464ad7c70305bad16dd45210b53"
     }
   ],
   "source_delivery_status": "Sources and patches delivered inside each inspected final image and validated by check-publishing.py; formal release approval and signing are separate.",
   "first_party_agent_source": "agent/src/nemocua_agent/",
-  "source_directory": "/opt/nemocua/open-source/sources"
+  "source_directory": "/opt/nemocua/open-source/sources",
+  "build_base_reference": "nvcr.io/nvidia/base/ubuntu:24.04"
 }

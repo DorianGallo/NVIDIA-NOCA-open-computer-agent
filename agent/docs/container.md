@@ -19,7 +19,7 @@ docker run --rm nemocua-agent:dev --help
 The build stage produces the agent wheel from `pyproject.toml` and dependency
 wheels from the hashed runtime requirements exported from `uv.lock`.
 The runtime installs those wheels without an index connection. It contains Python
-3.12 from Ubuntu 24.04, OpenSSH/sshpass for artifact transfers, and procps for
+3.12 from Ubuntu 24.04, OpenSSH/sshpass command tools, and procps for
 process inspection, with Bash as the agent user's login shell. Both `python` and
 `python3` resolve to the installed Python 3.12 runtime even when a sandbox terminal
 uses only `/usr/bin:/bin` for PATH. These executables are available directly in
@@ -262,11 +262,10 @@ SQLite ownership locks persist in this directory. Removing a container preserves
 the named volume; deleting the volume deletes its state. One execution owner is
 allowed per state directory; concurrent status/respond/control commands use it too.
 
-Mount any configured CA certificates or SSH identity files read-only at their
-configured container paths. Transfers also need trusted host keys in
-`/home/agent/.ssh/known_hosts`; host-key verification is not disabled. Key files
-must be readable by the runtime user. No credentials or host SSH directory are
-implicitly inherited by the image.
+Mount configured CA certificates read-only at their configured container paths.
+VM artifact transfers use the protected host relay. The host owns SSH credentials
+and host-key verification; these files stay outside the agent container. See
+[host VM transfers](host-vm-transfer.md) for configuration and tool arguments.
 
 ## Validation
 

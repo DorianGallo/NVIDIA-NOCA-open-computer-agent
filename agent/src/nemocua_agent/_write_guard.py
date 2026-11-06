@@ -22,19 +22,19 @@ def restrict_writes(root: str) -> None:
     libc = ctypes.CDLL(None, use_errno=True)
     libc.syscall.restype = ctypes.c_long
 
-    def checked(value):
+    def checked(value, stage):
         if value < 0:
-            raise OSError(ctypes.get_errno(), 'write restriction unavailable')
+            raise OSError(ctypes.get_errno(), stage)
         return value
 
     # Syscall numbers are shared by Linux AMD64 and ARM64.
-    abi = checked(libc.syscall(444, 0, 0, 1))
+    abi = checked(libc.syscall(444, 0, 0, 1), 'Landlock ABI probe')
     if abi < 3:
         raise RuntimeError('Landlock ABI 3+ is required to restrict truncation')
     # Handle every ABI-3 filesystem mutation; reads and execution remain allowed.
     writes = sum(1 << bit for bit in (1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14))
     ruleset = ctypes.c_uint64(writes)
-    fd = checked(libc.syscall(444, ctypes.byref(ruleset), ctypes.sizeof(ruleset), 0))
+    fd = checked(libc.syscall(444, ctypes.byref(ruleset), ctypes.sizeof(ruleset), 0), 'Landlock ruleset creation')
 
     class PathRule(ctypes.Structure):
         _pack_ = 1
@@ -51,11 +51,11 @@ def restrict_writes(root: str) -> None:
             target = os.open(path, os.O_PATH | os.O_NOFOLLOW | flags)
             try:
                 rule = PathRule(access, target)
-                checked(libc.syscall(445, fd, 1, ctypes.byref(rule), 0))
+                checked(libc.syscall(445, fd, 1, ctypes.byref(rule), 0), f'Landlock rule for {path}')
             finally:
                 os.close(target)
-        checked(libc.prctl(38, 1, 0, 0, 0))  # PR_SET_NO_NEW_PRIVS
-        checked(libc.syscall(446, fd, 0))
+        checked(libc.prctl(38, 1, 0, 0, 0), 'PR_SET_NO_NEW_PRIVS')  # PR_SET_NO_NEW_PRIVS
+        checked(libc.syscall(446, fd, 0), 'Landlock restrict_self')
     finally:
         os.close(fd)
 
@@ -105,7 +105,7 @@ def restrict_writes(root: str) -> None:
                     ctypes.byref(comparison)) != 0:
                 raise RuntimeError('seccomp ioctl rule failed')
         if seccomp.seccomp_load(context) != 0:
-            raise RuntimeError('seccomp load failed')
+            raise OSError(ctypes.get_errno(), 'seccomp load failed; OpenShell launches require OPENSHELL=true')
     finally:
         seccomp.seccomp_release(context)
 
@@ -114,8 +114,8 @@ def main():
     root, action, argument = sys.argv[1:]
     try:
         restrict_writes(root)
-    except Exception:
-        print('task_write_guard_unavailable: requires Linux Landlock ABI 3+ and libseccomp', file=sys.stderr)
+    except Exception as error:
+        print(f'task_write_guard_unavailable: {error}', file=sys.stderr)
         return 125
     if action == 'command':
         os.execv('/bin/bash', ['bash', '--noprofile', '--norc', '-c', argument])

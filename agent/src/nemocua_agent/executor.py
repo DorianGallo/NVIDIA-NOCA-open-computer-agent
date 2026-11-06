@@ -115,7 +115,7 @@ def observation_arguments(tool: str, args: dict) -> dict:
 # Calls that cannot change the target or the agent workspace. A failure while
 # running one leaves nothing to reconcile, so the model can simply observe again.
 _READ_ONLY_TOOLS = {"computer", "accessibility", "zoom_screenshot", "inspect_image", "recall_context",
-                   "step_details", "load_capability", "wait", "search_tools"}
+                   "step_details", "load_capability", "wait", "search_tools", "transfer_status"}
 # Earlier steps' history and skill instructions are reference material, never this step's evidence.
 NON_EVIDENCE_TOOLS = {"step_details", "load_capability", "search_tools"}
 _READ_ONLY_COMMANDS = {
@@ -311,6 +311,8 @@ class _RunHooks(AuditHooks):
         # before any sibling can run, regardless of the model's call order.
         if not ctx.tool_call_approved:
             required = self.approval_required(call.tool_name, deepcopy(args))
+            if call.tool_name == "transfer_artifact" and args.get("overwrite") is True:
+                required = True
             if type(required) is not bool:
                 raise ValueError("Approval policy must return a boolean")
             self.approval_pending |= required

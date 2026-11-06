@@ -553,7 +553,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", choices=("listen", "connect"))
     parser.add_argument("--socket", required=True, type=Path)
-    parser.add_argument("--server", required=True, action="append")
+    parser.add_argument("--server", default=[], action="append")
     args = parser.parse_args()
     try:
         if args.mode == "listen":
