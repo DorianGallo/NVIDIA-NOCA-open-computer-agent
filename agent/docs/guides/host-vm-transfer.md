@@ -10,7 +10,9 @@ relay_socket = "/sandbox/.nemocua/mcp/relay/socket"
 ```
 
 The `NEMOCUA_AGENT_TRANSFER__RELAY_SOCKET` environment variable can set the same
-path. Relative configuration paths resolve against the configuration directory.
+path. Relative configuration paths resolve against the configuration directory. If a
+registered MCP server is routed through the host relay, that server's relay socket takes
+precedence, and `[transfer].relay_socket` is used only when there is none.
 The former `host`, `username`, `port`, `identity_file`, and `password` transfer
 settings are no longer accepted. Configure the VM connection on the host.
 

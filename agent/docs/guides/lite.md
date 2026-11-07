@@ -67,12 +67,16 @@ nemocua-agent lite-terminate
 
 Lite keeps its own database in `<state_dir>/lite.sqlite3`, separate from agent task
 state. It holds sessions and one row per request: time, duration, service, method,
-path, parameters, a redacted request body, status code and any error.
+path, parameters, a redacted request body, status code, any error and the screenshot
+path when there is one.
 
 - A row is written before the call and completed after it, so an interrupted call
   is still visible.
-- Request bodies and query parameters are redacted with the same rules as
-  [audit traces](budgets-and-audit.md#audit-traces) and truncated to 4,000 characters.
+- Request bodies and query parameters are redacted by key name, bearer token and URL
+  credentials, as in [audit traces](budgets-and-audit.md#audit-traces), then JSON-encoded
+  and cut at 4,000 characters (a truncated body is no longer valid JSON). Unlike audit
+  traces, Lite does not scrub configured secret values, so do not put secrets in
+  free-form request fields such as a terminal command.
 - Response bodies are not stored.
 - Screenshots from `lite-view` are saved to
   `<state_dir>/lite/<session>/screenshots/<seq>.png`.

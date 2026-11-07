@@ -77,13 +77,16 @@ context_compaction_tokens = 120000
 | Settings you provide | Behavior |
 |---|---|
 | Neither | Compaction is disabled. |
-| `context_compaction_fraction` only | Needs a known `context_window` for the model. Without one, the executor fails when it starts with "Fraction-based compaction requires context_window or an explicit token threshold". `config --check` does not catch this. |
+| `context_compaction_fraction` only | Needs a known `context_window` for the model. Without one, the run raises a configuration error as soon as an executor starts, with "Fraction-based compaction requires context_window or an explicit token threshold". `config --check` does not catch this. |
 | `context_compaction_tokens` only | Used directly, with no fraction and no output reserve. |
 | Both | The token value acts as a lower override, and as the fallback when the window is unknown. |
 
 If you set both `context_window` and `max_output_tokens`, the window must be larger,
 or the configuration is rejected when it loads. The agent does not guess context
 windows from model aliases or routing names; set `context_window` explicitly.
+`context_window` and `max_output_tokens` belong to the model entry, which is part of a
+task's configuration, so adding them to an existing task is refused on resume. Only the
+`[limits]` keys can change.
 
 ### How size is estimated
 

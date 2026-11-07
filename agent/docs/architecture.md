@@ -73,7 +73,9 @@ stateDiagram-v2
     awaiting_input --> running: respond + resume
     planning --> interrupted: runner died
     running --> interrupted: runner died
+    interrupted --> awaiting_input: resume (recovery question)
     interrupted --> running: resume
+    interrupted --> planning: resume
     running --> succeeded
     running --> failed
     planning --> failed
@@ -85,8 +87,9 @@ stateDiagram-v2
 ```
 
 `succeeded`, `failed` and `stopped` are final. The diagram shows the main paths. A stop
-can be applied from any state that is not final, and a runner crash moves any active
-task to `interrupted`. The store rejects transitions it does not allow, and a stop or
+can be applied from any state that is not final. A crashed runner leaves the task in
+its last state until the next runner starts or `resume` runs, which marks the abandoned
+task `interrupted`. The store rejects transitions it does not allow, and a stop or
 pause that was recorded first is always honored before a task can finish.
 Commands that do not apply to the current state (for example resuming a stopped task)
 fail without changing anything.
@@ -116,20 +119,24 @@ executor gets and what instructions it follows.
 
 Every profile can also use `recall_context` (see [Context compaction](guides/context-compaction.md)),
 `step_details`, the tools of any registered [MCP servers](guides/mcp.md), and the model-visible
-catalog of skills described below. Planner and assessor are not profiles: planning
-stays with the planner, and verification reuses the relevant profile to gather evidence.
+catalog of skills described below. Planner and assessor are not profiles. The assessor
+has no tools: verification is done by ordinary plan steps under these profiles, and the
+assessor only judges the evidence they recorded.
 
 ### Approvals
 
 Anything that could change the target needs your approval before it runs: all computer
-actions that are not reads, commands that are not known to be read-only, every
+actions that are not reads, commands that are not known to be read-only (this includes every command the agent
+runs on its own side), every
 [MCP tool call](guides/mcp.md#approval-and-results), and any browser call (the first one opens
 a browser window on the target). Screenshots, accessibility reads, zooms, waits and
 other read-only calls run without asking.
 
-You can pre-approve tool execution for a whole task with `run --approve-tools`; the choice is saved with the task and applies after `resume`. The one
-exception is a file transfer that replaces an existing destination (`overwrite`), which
-always needs an explicit approval. Otherwise,
+You can pre-approve tool execution for a whole task with `run --approve-tools`; the choice is saved with the task, so a normal `resume` after a pause or an answer
+keeps it. If a task is recovered after a crash or a target change, the pre-approval is
+dropped and each action needs approval again. The one exception is a file transfer that
+requests overwrite (`overwrite`), which always needs an explicit approval, even with
+`--approve-tools`. Otherwise,
 an approval covers only the exact action and arguments that were proposed. A denied or
 out-of-date approval cannot authorize anything else, and an approved action that
 cannot be shown to be safe to repeat is reconciled, not replayed.
@@ -142,8 +149,9 @@ Skills come in two kinds: **planning** skills change how a task is split into st
 and **execution** skills explain how to do something within a step. The planner sees
 the catalog and can assign skills to steps; executors get their step's skills in their
 instructions and can load others from their profile's catalog on demand. The assessor
-receives the Verification sections of the skills a step used. Set `NEMOCUA_SKILLS_DIR`
-to load skills from a directory outside the installed package.
+receives the Verification sections of the skills the planner assigned to each step. Set
+`NEMOCUA_SKILLS_DIR` to use a skills directory outside the package in place of the
+bundled skills.
 
 ## How the agent decides a task is done
 
@@ -159,7 +167,10 @@ A task is marked `succeeded` only when all of these hold:
 The model proposes the assessment. The orchestrator checks that it covers every
 requirement and that the evidence it cites exists and is eligible. If only the
 citations or the requirement coverage are wrong, the assessor is asked to correct them,
-up to twice. After that, an attended task pauses and an unattended one fails. If the
+up to twice. After that, a task driven from the CLI pauses with `assessment_evidence_invalid` and
+resumes into a fresh assessment. (A program that embeds the orchestrator can run it
+unattended, and the task then fails instead.) Before pausing, the agent once per task
+restores completed steps that were dropped from the plan and assesses again. If the
 work is incomplete, the agent continues or replans within its budget. A model ending its own turn does not
 count as success.
 
@@ -192,16 +203,19 @@ Writes are short transactions, and no model or tool call ever runs inside one. T
 means a crash can lose only the work in flight.
 
 **Crash recovery.** If a runner dies, the task becomes `interrupted` and keeps its
-committed progress. On `resume` the agent revalidates the target and earlier results.
-Read-only calls are simply answered again. A possibly-changing call whose outcome is
-unknown is marked uncertain and reconciled against the target before anything is
-repeated. Consumed budget carries over; resuming never resets it. See
+committed progress. On `resume` the agent revalidates the target (comparing its
+identity, screen geometry and browser URL) and earlier results. A read-only call that
+was cut off is simply answered again. A step that was in flight, or whose outcome is
+uncertain, is marked interrupted: the agent asks you what took effect, and fresh
+approval is required before anything is repeated. (An embedding program running
+unattended replans to verify instead of asking.) Consumed budget carries over; resuming never resets it. See
 [Budgets, retries and audit](guides/budgets-and-audit.md).
 
 **Configuration is part of a task.** A task remembers the configuration it started with.
-Resuming with different models, services, parser or MCP settings is refused, so a
-continuation never silently runs under a different setup. Limits are not part of that
-check: on resume, the request, step and substep limits become the stricter of the saved
+Resuming with different models (including their token settings), services, parser,
+skills, transfer or MCP settings is refused, so a continuation never silently runs under
+a different setup. Only `[limits]` and the state directory may differ, and API keys are
+not part of the check. For limits, on resume, the request, step and substep limits become the stricter of the saved
 and current values.
 
 **Host context.** Programs that embed the orchestrator can pass an `execution_context`
@@ -213,7 +227,9 @@ assessment separately from your request, and it must be the same when a task res
 - **Approvals** gate anything that can change the target (see above).
 - **Write guard.** File writes by commands the agent runs on its own side are limited to
   the active task's directory (plus `/dev/null` and `/dev/shm`) using Linux Landlock.
-  Reads are not restricted. On Linux, a small supervisor process cleans up a command's
+  Reads are not restricted, and metadata changes such as permissions and timestamps are
+  not covered. Without Landlock support (non-Linux systems), these commands are refused
+  rather than run unguarded. On Linux, a small supervisor process cleans up a command's
   descendants when it finishes, times out or is cancelled. See the [README](../README.md#running-in-a-sandbox)
   for running under OpenShell.
 - **Secrets.** API keys and tokens are redacted from configuration output and from

@@ -38,8 +38,8 @@ or a tool execution:
   allowance, not as extra substeps.
 - Running a tool that was already approved, after a resume, does not use a new
   prediction.
-- Vision, planning and assessment calls are tracked separately. They count toward
-  `max_model_requests` only when you set that cap.
+- Vision, planning and assessment calls are tracked separately. Every request is
+  counted, and the `max_model_requests` cap is enforced only when you set it.
 
 If you compare runs, count prediction attempts, successful responses and actions
 separately.
@@ -87,7 +87,8 @@ Other errors, content filtering and rejected output are not retried.
 Backoff is exponential with jitter, honors a numeric `Retry-After` header within that
 window, and stops when the task is cancelled. Every retry reserves a request like the
 first attempt, so `max_model_requests` still applies, and it is recorded as a
-`model_retry` event. The provider SDK's own retries are turned off so that every
+`model_error` event followed by a `model_retry` event (with the attempt, error type,
+status and delay). The provider SDK's own retries are turned off so that every
 attempt is accounted for.
 
 ### Tools
@@ -98,8 +99,8 @@ Tool failures are handled by what the tool could have changed.
   archive recall, step details, transfer status, tool search and capability loading, waits, and
   read-only terminal, browser and local-file operations such as reading, listing and
   existence checks) cannot change the target. Running a command with the agent's
-  `task_command` tool is not read-only. If one fails, the model is asked to observe again and the
-  step does not fail.
+  `task_command` tool is not read-only. If one fails, the model is asked to observe again, and the
+  step fails only if those corrections exceed `tool_retries`.
 - **Possibly mutating tools** are the cautious case. Unknown tools and commands are
   treated as mutating. If the outcome of such a call is unknown, or a service reports
   a possible side effect, the step ends with `uncertain_call_id` and the agent
@@ -107,8 +108,9 @@ Tool failures are handled by what the tool could have changed.
 - Calls rejected before they are sent are never marked uncertain.
 
 `tool_retries` (default 3) caps consecutive corrections per tool. When they run out,
-the step fails with the last failure code (for example `service_transport_error`) or
-`tool_retries_exhausted`. Read-only calls interrupted by a pause or restart are
+the step fails with the last read-tool failure code (for example
+`service_transport_error`), or `tool_retries_exhausted` if the corrections were for
+something else, such as invalid arguments. Read-only calls interrupted by a pause or restart are
 answered in the saved history so the step can resume.
 
 ## Audit traces
