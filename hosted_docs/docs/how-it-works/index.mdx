@@ -3,7 +3,7 @@ title: How It Works
 description: Controllers, agent execution, and CLI orchestration in NeMoCUA.
 ---
 
-This section is organized around three components: **Controllers**, **Agent**, and **CLI**. This overview defines their responsibilities; dedicated pages will expand each topic.
+This section is organized around three components: **Controllers**, **Agent**, and **CLI**. This overview defines their responsibilities; dedicated pages expand each topic, starting with the Agent.
 
 ## Controllers
 
@@ -21,7 +21,9 @@ Commands and configuration use identifiers such as `vm services`, `--service`, `
 
 ## Agent
 
-The native agent runs inside an OpenShell sandbox. It uses observations and model inference to plan and execute actions, then persists task state and events for inspection and recovery. Codex provides an alternative autonomous runtime.
+The native agent runs inside an OpenShell sandbox. A planner turns your request into a typed plan, executors run each step with computer, browser, or terminal tools, and an assessor checks every requirement against evidence before a task is marked done. Task state and events are persisted for inspection, pausing, and recovery, and anything that could change the target pauses for approval. Codex provides an alternative autonomous runtime.
+
+Dedicated pages cover the [Agent overview](/docs/how-it-works/agent), [Planning and completion](/docs/how-it-works/agent/planning-and-completion), [State and recovery](/docs/how-it-works/agent/state-and-recovery), [Context compaction](/docs/how-it-works/agent/context-compaction), [Limits, retries, and audit](/docs/how-it-works/agent/limits-retries-and-audit), and [Lite mode internals](/docs/how-it-works/agent/lite-mode).
 
 Lite allows **local coding agents** to interpret observations and choose actions. The Lite sandbox executes their explicit controller requests and records session history. See [Agent sandboxes](/docs/docs/managed), [Tasks](/docs/cua-task-management), and [Inference](/docs/docs/inference).
 

@@ -19,7 +19,7 @@ NeMoCUA runs agents in OpenShell sandboxes and connects them to computer, browse
 
 ## How It Works
 
-[How It Works](/docs/how-it-works) organizes the technical explanation into **Controllers**, **Agent**, and **CLI**, with each component's responsibilities and execution boundaries.
+[How It Works](/docs/how-it-works) organizes the technical explanation into **Controllers**, **Agent**, and **CLI**, with each component's responsibilities and execution boundaries. The Agent section has pages on planning and completion, state and recovery, and context compaction.
 
 ## Reference
 

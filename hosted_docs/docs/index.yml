@@ -44,6 +44,28 @@ navigation:
       - page: Overview
         path: ./how-it-works/index.mdx
         slug: docs/how-it-works
+      - section: Agent
+        collapsed: true
+        skip-slug: true
+        contents:
+          - page: Agent overview
+            path: ./how-it-works/agent/index.mdx
+            slug: docs/how-it-works/agent
+          - page: Planning and completion
+            path: ./how-it-works/agent/planning-and-completion.mdx
+            slug: docs/how-it-works/agent/planning-and-completion
+          - page: State and recovery
+            path: ./how-it-works/agent/state-and-recovery.mdx
+            slug: docs/how-it-works/agent/state-and-recovery
+          - page: Context compaction
+            path: ./how-it-works/agent/context-compaction.mdx
+            slug: docs/how-it-works/agent/context-compaction
+          - page: Limits, retries, and audit
+            path: ./how-it-works/agent/limits-retries-and-audit.mdx
+            slug: docs/how-it-works/agent/limits-retries-and-audit
+          - page: Lite mode internals
+            path: ./how-it-works/agent/lite-mode.mdx
+            slug: docs/how-it-works/agent/lite-mode
   - section: Reference
     skip-slug: true
     contents:
