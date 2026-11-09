@@ -29,6 +29,8 @@ concurrency:
 jobs:
   test:
     name: Controllers tests (${{ matrix.platform }})
+    # This matrix includes the self-hosted macOS runner.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     strategy:
@@ -41,8 +43,8 @@ jobs:
             runner: ubuntu-24.04-arm
           - platform: windows-amd64
             runner: windows-2025
-          - platform: macos
-            runner: macos-15
+          - platform: macos-arm64
+            runner: [self-hosted, macOS, ARM64]
     defaults:
       run:
         working-directory: controllers

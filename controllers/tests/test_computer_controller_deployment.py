@@ -23,8 +23,14 @@ class DeploymentTests(unittest.TestCase):
         import yaml
         workflow = yaml.safe_load((ROOT.parent / ".github/workflows/ci-controllers.yml").read_text())
         job = workflow["jobs"]["test"]
-        platforms = {p["platform"] for p in job["strategy"]["matrix"]["include"]}
-        self.assertTrue({"linux-amd64", "linux-arm64", "windows-amd64", "macos"} <= platforms)
+        platforms = {p["platform"]: p["runner"] for p in job["strategy"]["matrix"]["include"]}
+        self.assertEqual(platforms, {
+            "linux-amd64": "ubuntu-24.04",
+            "linux-arm64": "ubuntu-24.04-arm",
+            "windows-amd64": "windows-2025",
+            "macos-arm64": ["self-hosted", "macOS", "ARM64"],
+        })
+        self.assertEqual(job["if"], "github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository")
         steps = [s.get("run", "") for s in job["steps"]]
         install = next(i for i, text in enumerate(steps) if "--require-hashes" in text)
         tests = [i for i, text in enumerate(steps) if "unittest discover" in text]
