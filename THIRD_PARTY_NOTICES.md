@@ -4,6 +4,12 @@ NeMoCUA includes and uses third-party open-source software. Each component retai
 
 The Go and npm inventories cover the current source manifests. Separate service and agent image collections describe the inspected artifacts. Components installed from unpinned OS packages or container images require an inventory of the resolved release environment for each shipped build.
 
+Package notices are grouped in one [shared license collection](third_party/licenses/README.md),
+with a [combined summary](third_party/licenses/SUMMARY.csv). The
+[artifact inventories](third_party/inventories/README.md) retain separate release,
+platform, and source-delivery evidence. Sharing identical notices does not change
+those evidence limits.
+
 ## Go runtime and modules
 
 The GitHub release workflow selects Go 1.26.10. Its runtime and standard-library license, patent grant, and applicable third-party notices are retained under [third_party/licenses/go-stdlib/go1.26.10](third_party/licenses/go-stdlib/go1.26.10/). The minimum Go version in [go.mod](go.mod) is 1.26.1. A build with another toolchain needs the notices for that toolchain before distribution.
@@ -50,11 +56,11 @@ texts. Other dependency notices remain with their installed distributions.
 
 ## Agent image layer additions
 
-[third_party/licenses/agent_image/README.md](third_party/licenses/agent_image/README.md)
+[third_party/inventories/agent-image/README.md](third_party/inventories/agent-image/README.md)
 records software added above the exact Ubuntu 24.04 base in the inspected local
 AMD64 and ARM64 builds. Each platform has 36 added Ubuntu packages and 64 added
 runtime Python distributions, with no changed base-package versions. The
-[summary](third_party/licenses/agent_image/SUMMARY.csv) contains 100 combined
+[summary](third_party/inventories/agent-image/SUMMARY.csv) contains 100 combined
 package/version records and links them to retained notices and source references.
 Unchanged base packages and optional source-lock references are excluded.
 
@@ -81,11 +87,11 @@ summary; this is not a complete binary SBOM or release approval. See the
 
 ## Services v0.1.0 binaries
 
-[The full service package review](third_party/licenses/services/FULL_RELEASE_REVIEW.md) inventories the packages identified in all nine executables from the Linux ARM64, Linux x86-64, and Windows archives. [RELEASE_DEPENDENCIES.csv](third_party/licenses/services/RELEASE_DEPENDENCIES.csv) records 257 component/version entries. The retained collection includes Python and vendored package notices, native libraries, Rust components, compiler and packager runtimes, Unicode data, and Microsoft runtime terms. Supplemental Rust source-lock dependencies are listed separately from artifact-derived components.
+[The full service package review](third_party/inventories/controllers/FULL_RELEASE_REVIEW.md) inventories the packages identified in all nine executables from the Linux ARM64, Linux x86-64, and Windows archives. [RELEASE_DEPENDENCIES.csv](third_party/inventories/controllers/RELEASE_DEPENDENCIES.csv) records 257 component/version entries. The retained collection includes Python and vendored package notices, native libraries, Rust components, compiler and packager runtimes, Unicode data, and Microsoft runtime terms. Supplemental Rust source-lock dependencies are listed separately from artifact-derived components.
 
 Archive member hashes and module classification cover all inspected executable contents. Missing version metadata is recorded as `UNRESOLVED`, with a separate notice reference version. Open items include the SDK's absent license text, conflicting PyMsgBox license declarations, the Windows liblzma version/license, exact build and distribution-source records, and applicable source/relinking and redistribution conditions. This collection does not establish a fully verified build SBOM or release approval.
 
-[third_party/licenses/services/README.md](third_party/licenses/services/README.md) records a targeted review of ten reported findings in the Linux ARM64, Linux x86-64, and Windows services v0.1.0 archives. It includes retained upstream notices, source provenance, archive and embedded-file hashes, proposed component/license corrections, and open review items. Service-scoped rows in the main dependency inventory describe these separate executables; they are not libraries linked into the Go CLI.
+[third_party/inventories/controllers/README.md](third_party/inventories/controllers/README.md) records a targeted review of ten reported findings in the Linux ARM64, Linux x86-64, and Windows services v0.1.0 archives. It includes retained upstream notices, source provenance, archive and embedded-file hashes, proposed component/license corrections, and open review items. Service-scoped rows in the main dependency inventory describe these separate executables; they are not libraries linked into the Go CLI.
 
 The inspected Google package is `google-api-core` 2.43.2 under Apache-2.0; the reported 2.43.1 wheel is also Apache-2.0. The observed native components include GCC's `libstdc++` runtime with its Runtime Library Exception, BSD-2-Clause LZ4, LGPL util-linux libraries at two different versions, and 0BSD `liblzma`. See the service record for the full component table and the limits of these corrections.
 

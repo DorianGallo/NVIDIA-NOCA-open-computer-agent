@@ -24,9 +24,9 @@ This checklist applies to the current GitHub migration branch. Completed items d
 - [ ] Add or review SPDX identifiers and sidecars for NVIDIA-authored files.
 - [x] Refresh Go and npm dependency inventories from the current source and lock files; include missing separately installed components.
 - [x] Collect upstream notices for the configured Go 1.26.10 release toolchain, declared Go modules, and vendored browser code.
-- [x] Collect upstream notices and artifact evidence for the ten reported services v0.1.0 license findings; document component and license corrections in `third_party/licenses/services/README.md`.
-- [x] Inspect all three services v0.1.0 archives; collect package notices, artifact coverage, and separate Rust source-reference dependencies under `third_party/licenses/services/`.
-- [x] Collect defined licenses, attribution, and source-delivery evidence for additions above the approved NVIDIA-managed Ubuntu 24.04 agent base on Linux AMD64 and ARM64 under `third_party/licenses/agent_image/`.
+- [x] Collect upstream notices and artifact evidence for the ten reported services v0.1.0 license findings; document component and license corrections in `third_party/inventories/controllers/README.md`.
+- [x] Inspect all three services v0.1.0 archives; retain notices under `third_party/licenses/` and artifact coverage and Rust source-reference records under `third_party/inventories/controllers/`.
+- [x] Collect defined licenses and attribution under `third_party/licenses/`, with agent image additions and source-delivery evidence under `third_party/inventories/agent-image/`.
 - [x] Deliver added-software sources and base source supplements inside the agent image; document NVIDIA-hosted base sources and GPL/LGPL use in `agent/docs/container-publishing.md`.
 - [ ] Configure `NGC_API_KEY` for the GitHub agent container checks and complete the separate release review and signing steps.
 - [ ] Resolve missing SDK permission/copyright notices, conflicting PyMsgBox declarations, unreported package versions, and the Windows liblzma license; confirm reference notices against release builds.

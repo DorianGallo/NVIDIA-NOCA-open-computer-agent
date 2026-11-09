@@ -28,8 +28,11 @@ license and incorporated-software terms, Ubuntu package copyright files, and
 notices for bundled native libraries and tools. Those installed files must be
 retained and checked against each released image.
 
-The repository's `third_party/licenses/agent_image/` collection records added and
-updated packages above the exact Ubuntu 24.04 base in the inspected agent builds.
+The repository's [shared license collection](../third_party/licenses/README.md)
+holds package notices for the CLI, controllers, agent image, and documentation.
+The [agent image inventory](../third_party/inventories/agent-image/README.md)
+records added and updated packages above the exact Ubuntu 24.04 base in the
+inspected agent builds.
 Unchanged approved-base packages are excluded from our added-software
 source-delivery scope. Source references and notices do not establish completed
 source delivery: matching sources and patches for added dependencies and

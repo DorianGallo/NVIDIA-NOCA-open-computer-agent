@@ -181,5 +181,5 @@ ncurses (services v0.1.0 libtinfo),6.2.20210508,X11-distribute-modifications-var
 util-linux (services v0.1.0 libblkid),2.41.6,LGPL-2.1-or-later
 util-linux (services v0.1.0 libmount),2.37.4,LGPL-2.1-or-later
 XZ Utils (services v0.1.0 liblzma),5.8.4,0BSD
-Services embedded components (separate release inventory),0.1.0,Per-component terms; see third_party/licenses/services/RELEASE_DEPENDENCIES.csv
-Agent image layer additions (separate image inventory),Ubuntu 24.04,Per-component terms; see third_party/licenses/agent_image/SUMMARY.csv
+Services embedded components (separate release inventory),0.1.0,Per-component terms; see third_party/inventories/controllers/RELEASE_DEPENDENCIES.csv
+Agent image layer additions (separate image inventory),Ubuntu 24.04,Per-component terms; see third_party/inventories/agent-image/SUMMARY.csv
