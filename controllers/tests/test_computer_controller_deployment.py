@@ -32,10 +32,19 @@ class DeploymentTests(unittest.TestCase):
         })
         self.assertEqual(job["if"], "github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository")
         steps = [s.get("run", "") for s in job["steps"]]
+        environment = next(i for i, text in enumerate(steps) if "uv venv" in text)
         install = next(i for i, text in enumerate(steps) if "--require-hashes" in text)
         tests = [i for i, text in enumerate(steps) if "unittest discover" in text]
         self.assertEqual(len(tests), 2)
         self.assertTrue(all(i > install for i in tests))
+        self.assertLess(environment, install)
+        self.assertIn('--managed-python --python 3.12', steps[environment])
+        self.assertIn('$RUNNER_TEMP/controllers-tests', steps[environment])
+        self.assertIn('$environment/Scripts', steps[environment])
+        self.assertIn('$environment/bin', steps[environment])
+        self.assertIn('GITHUB_ENV', steps[environment])
+        self.assertIn('GITHUB_PATH', steps[environment])
+        self.assertNotIn('--system', steps[install])
         self.assertIn("requirements-test.lock", steps[install])
 
     def test_linux_builds_install_pygobject_native_dependencies(self):
