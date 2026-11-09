@@ -8,6 +8,21 @@ instances:
 
 title: NeMoCUA
 global-theme: nvidia
+# Local branding fallback when access to the shared theme is unavailable.
+# The authenticated NVIDIA global theme takes precedence over these values.
+colors:
+  accent-primary:
+    light: '#3D5E00'
+    dark: '#76B900'
+  background:
+    light: '#FFFFFF'
+    dark: '#111111'
+  sidebar-background:
+    light: '#F7F7F7'
+    dark: '#171717'
+  header-background:
+    light: '#FFFFFF'
+    dark: '#111111'
 logo:
   right-text: NeMoCUA
 navbar-links:
@@ -23,8 +38,4 @@ versions:
     path: ../docs/index.yml
     slug: latest
 
-redirects:
-  - source: /nemocua/latest/docs/docs/codex
-    destination: /nemocua/latest/docs/docs/managed#codex
-  - source: /nemocua/latest/docs/docs/lite
-    destination: /nemocua/latest/docs/docs/managed#lite
+# Keep dedicated Codex and Lite routes: both are included in this handbook.

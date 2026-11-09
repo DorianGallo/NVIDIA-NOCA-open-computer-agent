@@ -6,7 +6,7 @@ description: Components of the native NeMoCUA agent and how a request becomes fi
 The native agent is a Python program, `nemocua-agent`, that runs inside an OpenShell sandbox. It does not host the target machine. It controls a **target** through the three HTTPS [controllers](/docs/how-it-works#controllers) and asks one or more models what to do next. The [NeMoCUA CLI](/docs/docs/cli-reference) provisions the sandbox, links the target, and routes inference for you; this section explains what happens inside.
 
 ```mermaid
-flowchart LR
+flowchart TB
   user["You / the NeMoCUA CLI"] -->|"run, status, respond, ..."| cli["nemocua-agent CLI"]
   cli --> orch["Orchestrator"]
   orch <--> store[("Local SQLite store<br>+ artifacts")]
@@ -35,7 +35,7 @@ The orchestrator is the only part that decides what a task's state is. Models pr
 
 ## Models
 
-The agent can use a different model for each role. The `planner` model does both planning and the final assessment. Each executor uses the model for its profile (`computer_use`, `browser_use`, or `terminal_use`). The `vision` model answers image-inspection requests, so a text-only executor can still look at a screenshot again. `default` is a shared fallback for any role you do not configure. Any OpenAI-compatible endpoint works, and no model weights are bundled. In a managed sandbox these roles are served through the [inference router](/docs/docs/inference); the settings are in [Configuration](/docs/docs/configuration#models). An optional [screen parser](/docs/docs/inference#screen-parser) adds element bounding boxes to screenshot observations in native autonomous tasks, without a model call from the agent. If parsing fails, the screenshot is kept and a `parser_error` is added. Lite does not run the parser.
+The agent can use a different model for each role. The `planner` model does both planning and the final assessment. Each executor uses the model for its profile (`computer_use`, `browser_use`, or `terminal_use`). The `vision` model answers image-inspection requests, so a text-only executor can still look at a screenshot again. `default` is a shared fallback for any role you do not configure. The agent uses OpenAI-compatible endpoints; choose models that support the tools, structured outputs, and image inputs their roles require. No model weights are bundled. In a managed sandbox these roles are served through the [inference router](/docs/docs/inference); the settings are in [Configuration](/docs/docs/configuration#models). An optional [screen parser](/docs/docs/inference#screen-parser) adds element bounding boxes to screenshot observations in native autonomous tasks, without a model call from the agent. If parsing fails, the screenshot is kept and a `parser_error` is added. Lite does not run the parser.
 
 ## Profiles
 
@@ -53,7 +53,7 @@ Every profile can also use `recall_context` (see [Context compaction](/docs/how-
 
 Anything that could change the target needs your approval before it runs: all computer actions that are not reads, commands that are not known to be read-only (this includes every command the agent runs on its own side), every MCP tool call, and any browser call. Screenshots, accessibility reads, zooms, waits, and other read-only calls run without asking.
 
-`run --approve-tools` pre-approves tool execution for the whole task. The choice is saved with the task, so a normal `resume` after a pause or an answer keeps it. If a task is recovered after a crash or a target change, the pre-approval is dropped and each action needs approval again. A file transfer that requests overwrite always needs an explicit approval, even with `--approve-tools`. Otherwise an approval covers only the exact action and arguments that were proposed. A denied or out-of-date approval cannot authorize anything else. See [Tasks](/docs/cua-task-management#questions-and-approvals) for how to respond.
+The native agent's `run --approve-tools` (exposed by the host CLI as `nemocua task start --approve-tools`) pre-approves tool execution for the whole task. The choice is saved with the task, so a normal `resume` after a pause or an answer keeps it. If a task is recovered after a crash or a target change, the pre-approval is dropped and each action needs approval again. A file transfer that requests overwrite always needs an explicit approval, even with `--approve-tools`. Otherwise an approval covers only the exact action and arguments that were proposed. A denied or out-of-date approval cannot authorize anything else. See [Tasks](/docs/cua-task-management#questions-and-approvals) for how to respond.
 
 ## Skills
 

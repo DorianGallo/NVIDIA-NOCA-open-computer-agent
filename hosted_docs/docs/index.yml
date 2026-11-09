@@ -5,6 +5,12 @@ navigation:
       - page: Overview
         path: ./overview.mdx
         slug: docs/overview
+      - page: Platform requirements
+        path: ./quickstart/requirements.mdx
+        slug: docs/quickstart/requirements
+      - page: Artifact access
+        path: ./quickstart/access.mdx
+        slug: docs/quickstart/access
       - page: Installation
         path: ./quickstart/installation.mdx
         slug: docs/quickstart/installation
@@ -17,6 +23,12 @@ navigation:
   - section: Using NeMoCUA
     skip-slug: true
     contents:
+      - page: CLI guide
+        path: ./docs/index.mdx
+        slug: docs/docs
+      - page: Managed gateway
+        path: ./docs/gateway.mdx
+        slug: docs/docs/gateway
       - page: Agent sandboxes
         path: ./docs/managed.mdx
         slug: docs/docs/managed
@@ -26,12 +38,21 @@ navigation:
       - page: Tasks
         path: ./cua-task-management/index.mdx
         slug: docs/cua-task-management
+      - page: Lite sessions
+        path: ./docs/lite.mdx
+        slug: docs/docs/lite
+      - page: Codex
+        path: ./docs/codex.mdx
+        slug: docs/docs/codex
       - page: Inference
         path: ./docs/inference.mdx
         slug: docs/docs/inference
       - page: MCP
         path: ./docs/mcp.mdx
         slug: docs/docs/mcp
+      - page: Artifact transfers
+        path: ./docs/transfers.mdx
+        slug: docs/docs/transfers
       - page: TUI
         path: ./docs/tui.mdx
         slug: docs/docs/tui
@@ -66,12 +87,12 @@ navigation:
           - page: Lite mode internals
             path: ./how-it-works/agent/lite-mode.mdx
             slug: docs/how-it-works/agent/lite-mode
+      - page: Resource lifecycles
+        path: ./docs/lifecycles.mdx
+        slug: docs/docs/lifecycles
   - section: Reference
     skip-slug: true
     contents:
-      - page: Topic Map
-        path: ./docs/index.mdx
-        slug: docs/docs
       - page: CLI Reference
         path: ./docs/cli-reference.mdx
         slug: docs/docs/cli-reference
@@ -90,3 +111,6 @@ navigation:
       - page: Diagnostics and Recovery
         path: ./docs/diagnostics.mdx
         slug: docs/docs/diagnostics
+      - page: Maintain documentation
+        path: ./docs/maintaining.mdx
+        slug: docs/docs/maintaining

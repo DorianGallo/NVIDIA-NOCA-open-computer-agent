@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 import os
-from ipaddress import IPv6Address
 from pathlib import Path
 import re
 import tomllib
@@ -149,31 +148,7 @@ class ParserSettings(SettingsModel):
 
 
 class TransferSettings(SettingsModel):
-    host: str | None = None
-    username: str | None = None
-    port: int = Field(default=22, gt=0, le=65535)
-    identity_file: Path | None = None
-    password: SecretStr | None = None
-
-    @field_validator("host")
-    @classmethod
-    def ssh_host(cls, value: str | None) -> str | None:
-        if value is not None:
-            if ":" in value:
-                try:
-                    IPv6Address(value)
-                except ValueError:
-                    raise ValueError("expected an unbracketed IPv6 address; configure port separately") from None
-            elif not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", value):
-                raise ValueError("expected an SSH host without whitespace/options")
-        return value
-
-    @field_validator("username")
-    @classmethod
-    def ssh_username(cls, value: str | None) -> str | None:
-        if value is not None and not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", value):
-            raise ValueError("expected an SSH username without colons, whitespace or options")
-        return value
+    relay_socket: Path = Path("/sandbox/.nemocua/mcp/relay/socket")
 
 
 class Limits(SettingsModel):
@@ -398,8 +373,6 @@ def load_settings(
     paths.extend(model.ca_file for model in settings.models.values())
     if any(path is not None and not path.is_file() for path in paths):
         raise ConfigurationError("Configured CA file must exist and be a regular file")
-    if settings.transfer.identity_file is not None and not settings.transfer.identity_file.is_file():
-        raise ConfigurationError("Configured SSH identity_file must be an existing file")
     if settings.state_dir.exists() and not settings.state_dir.is_dir():
         raise ConfigurationError("state_dir must be a directory")
     if settings.mcp.registry_file is not None:
@@ -424,7 +397,7 @@ def _resolve_paths(data: dict, base: Path) -> None:
     for key, value in data.items():
         if isinstance(value, dict) and key not in {"headers_env", "env_vars", "tool_usage"}:
             _resolve_paths(value, base)
-        elif key in {"state_dir", "ca_file", "identity_file", "registry_file", "cwd"} and isinstance(value, str):
+        elif key in {"state_dir", "ca_file", "relay_socket", "registry_file", "cwd"} and isinstance(value, str):
             if not value.strip():
                 raise ConfigurationError(f"{key} must not be blank")
             try:

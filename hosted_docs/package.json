@@ -7,7 +7,8 @@
     "check": "fern check --local",
     "check:mdx": "fern docs md check",
     "check:links": "fern docs broken-links --strict",
-    "build": "npm run check && npm run check:mdx && npm run check:links"
+    "build": "npm run check && npm run check:mdx && npm run check:links",
+    "audit:ci": "node scripts/check-npm-audit.mjs"
   },
   "devDependencies": {
     "fern-api": "5.168.0"

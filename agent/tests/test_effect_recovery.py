@@ -281,7 +281,7 @@ class RetryPolicyTests(unittest.TestCase):
 
     def test_reads_are_auto_approved_except_browser_session_starts(self):
         for tool, args in (("computer", {"action": "screenshot"}), ("accessibility", {"command": "snapshot"}),
-                           ("zoom_screenshot", {}), ("inspect_image", {}), ("recall_context", {}), ("wait", {}),
+                           ("transfer_status", {"transfer_id": "id"}), ("zoom_screenshot", {}), ("inspect_image", {}), ("recall_context", {}), ("wait", {}),
                            ("terminal", {"command": "read_file"}), ("local_file", {"command": "list"})):
             self.assertFalse(needs_approval(tool, args), tool)
         for tool, args in (("terminal", {"command": "run"}), ("computer_action", {}), ("local_file", {"command": "write"}),

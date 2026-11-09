@@ -1,0 +1,52 @@
+---
+title: Maintain and Validate Documentation
+description: Regenerate CLI syntax, verify content and rendering, and maintain the Fern handbook.
+---
+
+The handbook follows the GitHub CLI implementation. The built binary supplies public command syntax; handlers and runtime adapters establish support and effects.
+
+## Preview and validate
+
+From `hosted_docs`, use Node.js 22 or newer and the locked dependency graph:
+
+```bash
+npm ci
+npm run audit:ci
+npm run build
+npm start
+```
+
+The Fern preview is at `http://localhost:3000/nemocua`, with grouped navigation, search, the Latest selector, and page tools. An authorized Fern login or `FERN_TOKEN` loads the shared NVIDIA theme; configured local branding is the fallback. Restart the preview if navigation remains cached after changing `docs/index.yml`.
+
+`npm run build` validates configuration, MDX, and strict links without publishing. Check navigation, long tables, diagrams, narrow-screen layout, and media in the actual Fern renderer. The overview video uses Git LFS; hydrate `hosted_docs/assets/videos/nemocua.mp4` before checking playback.
+
+## Regenerate the command reference
+
+Build the intended CLI revision from the repository root. From `hosted_docs`, supply that executable's absolute path:
+
+```bash
+python3 scripts/render_cli_reference.py --binary '<absolute-cli-path>'
+python3 scripts/render_cli_reference.py --binary '<absolute-cli-path>' --check
+```
+
+The renderer traverses public help without running normal command handlers. It includes public child commands lacking descriptions and omits hidden entrypoints. Edit reviewed semantic notes in the renderer; avoid hand-editing generated syntax. A help entry does not establish runtime support.
+
+Home-relative flag defaults display as `~` so text remains stable across operator machines and CI. Raw captured help retains the binary's actual output. Keep the command coverage ledger aligned with the selected implementation revision.
+
+## Review content changes
+
+Check artifact authentication before first use; use consistent sandbox/target/task IDs; inspect controller response status as well as CLI exit status. Distinguish launch acknowledgement, task completion, model availability, and desktop readiness. Record source-traced, locally executed, and live-workflow verification separately.
+
+Do not present sample output as an executed receipt. Verify a live workflow using persisted task state, events, result payloads, and required artifacts.
+
+## Dependencies and notices
+
+CI runs `npm run audit:ci` against the locked Fern dependency graph. Update the package inventory and notices when that graph changes. Lockfile metadata does not establish the full contents of bundled executables or the separately downloaded preview runtime.
+
+## Routes and publishing
+
+The CLI guide belongs under Using NeMoCUA. The generated command catalogue belongs under Reference. Dedicated Codex and Lite routes remain available, including their explicit Latest-version aliases. Check page fragments as well as page routes after navigation changes.
+
+The Fern workflows validate PRs, publish same-repository PR previews, stage default-branch changes, and validate before production publication on release/docs-only tags or an eligible manual run. Publishing needs the NVIDIA organization's `FERN_TOKEN`. Production runs use the `production` GitHub environment; configure its reviewers and branch/tag rules before publishing.
+
+A local preview does not establish production access policy, domain readiness, or shared-theme access. Source validation, live task qualification, and hosted deployment are separate results.

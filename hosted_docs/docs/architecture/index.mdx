@@ -135,7 +135,8 @@ The sandbox calls target controllers directly over HTTPS, using the delivered co
 
 The target browser controller owns browser sessions and CDP control. The packaged Windows launcher provisions dedicated Chromium when needed. Linux provisioning supplies host prerequisites; normal controller startup requires an available browser. The macOS launcher requires installed Chrome/Chromium or a configured executable/CDP endpoint. The agent does not contain a general browser installer. Linux desktop control requires X11; macOS desktop control requires an unlocked user session and Screen Recording/Accessibility permissions. See [Target machines](/docs/docs/vm-byovm).
 
-<Accordion title="Target lifecycle" id="target-lifecycle">
+<details id="target-lifecycle">
+<summary>Target lifecycle</summary>
 
 | Target operation | Behavior |
 |---|---|
@@ -160,7 +161,7 @@ flowchart LR
 
 Unlink failure aborts removal. If instance deletion or later cleanup fails, completed unlink operations are not undone.
 
-</Accordion>
+</details>
 
 ### Technology stack
 
@@ -179,17 +180,20 @@ Unlink failure aborts removal. If instance deletion or later cleanup fails, comp
 | **NeMo Guardrails** | Optional host-side user-input validation before model dispatch. |
 | **GitHub Actions / Fern / MDX** | Repository checks, release packaging, and documentation validation/hosting configuration. |
 
-<Accordion title="Installation and releases" id="installation-and-releases">
+<details id="installation-and-releases">
+<summary>Installation and releases</summary>
 
 CLI releases build Linux and macOS archives for x86-64 and ARM64. Publishing a stable or development CLI release through the CLI release workflow produces `nemocua_<version>_<os>_<arch>.tar.gz`, checksums, installer scripts, and the `nemocua-cli.tar.gz` guidance-skill archive. Binary metadata includes version, source commit, and build date; distributions include license and notice material.
 
-CLI and signed controller packages use [NVIDIA/NemoCUA GitHub Releases](https://github.com/NVIDIA/NemoCUA/releases), with CLI and `services-v<version>` tags. Native/Lite agent images use `ghcr.io/nvidia/nemocua`; image signature verification is enabled by default. `--skip-image-verification` explicitly permits unsigned development images. The optional Codex image is pinned to `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1`. Image selection, pull policy, and verification are separate controls.
+CLI and signed controller packages use [NVIDIA/NemoCUA GitHub Releases](https://github.com/NVIDIA/NemoCUA/releases). Controller archive/manifest pairs can accompany CLI `v<version>` releases or controller-only `services-v<version>` releases; archives use the `nemocua-controllers-<platform>-v<version>` prefix. The controller source and native build scripts live under `controllers/` in this repository.
+
+CLI releases also qualify and publish signed native/Lite agent images for Linux AMD64 and ARM64, with image digests recorded in `agent-image.json`. Native/Lite agent images use `ghcr.io/nvidia/nemocua`; image signature verification is enabled by default. `--skip-image-verification` explicitly permits unsigned development images. The optional Codex image is pinned to `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1`. Image selection, pull policy, and verification are separate controls.
 
 The CLI binary, deployed agent image, target controller bundle, and external model configuration have independent versions and lifecycles. Updating CLI source does not update an existing sandbox's installed agent. Pin installer versions with `NEMOCUA_INSTALL_VERSION` or `NEMOCUA_AGENT_SKILL_VERSION` when the latest repository release is not a CLI release.
 
-Repository access, image-registry access, model-provider credentials, target-controller credentials, and MCP authentication are separate. Fern configuration defines documentation routes and hosting settings; local validation does not publish a site. See [Installation](/docs/quickstart/installation).
+Repository access, image-registry access, model-provider credentials, target-controller credentials, and MCP authentication are separate. Fern validates and previews the documentation. Separate workflows publish PR previews, staging, and production documentation; a local build does not publish the site. See [Installation](/docs/quickstart/installation).
 
-</Accordion>
+</details>
 
 ## Execution flow
 
@@ -285,7 +289,7 @@ The session and request history live in `lite.sqlite3`, separate from autonomous
 
 #### Session context
 
-The local coding agent manages reasoning, action sequencing, and visual context. The Lite runtime persists requests and screenshot artifacts; the local coding agent uses those observations to choose the next action. Use a fresh computer observation and its `state_id` when required by the action contract. See [Lite mode](/docs/docs/managed#lite).
+The local coding agent manages reasoning, action sequencing, and visual context. The Lite runtime persists requests and screenshot artifacts; the local coding agent uses those observations to choose the next action. Use a fresh computer observation and its `state_id` when required by the action contract. See [Lite mode](/docs/docs/lite).
 
 ### Task control
 
@@ -325,7 +329,8 @@ The CLI waits for a persisted stopped state before clearing the active-task poin
 
 The following inventory covers public command groups. Use each command's `--help` for arguments and flags. Global flags are `--config`, `--verbose`, and `--output text|json`; individual commands determine their output schema. Task inspection commands return structured persisted data.
 
-<Accordion title="Command inventory and conventions" id="command-inventory-and-conventions">
+<details id="command-inventory-and-conventions">
+<summary>Command inventory and conventions</summary>
 
 | Command group | Commands | Purpose |
 |---|---|---|
@@ -366,7 +371,7 @@ Root `login`/`logout` are hidden, unimplemented placeholders, not an authenticat
 | `task session/view/send` | Require a Lite sandbox. `send` uses controller, HTTP method, route, and structured body/query arguments; action-string shorthand is deprecated. |
 | `gateway select` | Restore/select only the manifest's managed gateway. |
 
-</Accordion>
+</details>
 
 ## Inference and tool access
 
@@ -480,9 +485,10 @@ When screenshot parsing is enabled, the native agent sends a computer screenshot
 
 ### Inference reference
 
-<AccordionGroup>
 
-<Accordion title="Router setup" id="router-setup">
+
+<details id="router-setup">
+<summary>Router setup</summary>
 
 Sandboxes need a stable inference endpoint while provider endpoints, credentials, model IDs, and capabilities vary. Network authorization, model routing, and model availability are separate concerns.
 
@@ -521,9 +527,10 @@ sequenceDiagram
   CLI-->>User: Sandbox creation result
 ```
 
-</Accordion>
+</details>
 
-<Accordion title="Routes, providers, and model aliases" id="routes-providers-and-model-aliases">
+<details id="routes-providers-and-model-aliases">
+<summary>Routes, providers, and model aliases</summary>
 
 #### Route table
 
@@ -599,9 +606,10 @@ providers:
 
 An omitted `public_url` uses the same fixed endpoint; it is not computed from an arbitrary listener port. Incompatible endpoint settings fail validation. Parser enablement and a parser-capability route are separate configuration steps.
 
-</Accordion>
+</details>
 
-<Accordion title="Router commands" id="router-commands">
+<details id="router-commands">
+<summary>Router commands</summary>
 
 | Command | Behavior |
 |---|---|
@@ -616,9 +624,9 @@ An omitted `public_url` uses the same fixed endpoint; it is not computed from an
 | `router provider list/delete` | Inspect records and credential availability, or remove an unreferenced provider. |
 | `router probe <sandbox-id>` | Repair owned router policy and managed inference URLs, ensure the router is running, and verify its built-in probe response from the sandbox. Does not validate an upstream model. |
 
-</Accordion>
+</details>
 
-</AccordionGroup>
+
 
 ## State and observability
 
@@ -683,5 +691,4 @@ Native audit records include model requests/responses, tool arguments/results, e
 
 ## Related guides
 
-[Tasks](/docs/cua-task-management) describes task commands, feedback, and runtime controls. Related guides cover [agent sandboxes](/docs/docs/managed), [target machines](/docs/docs/vm-byovm), [inference](/docs/docs/inference), [Lite mode](/docs/docs/managed#lite), and [Codex](/docs/docs/managed#codex).
-
+[Tasks](/docs/cua-task-management) describes task commands, feedback, and runtime controls. Related guides cover [agent sandboxes](/docs/docs/managed), [target machines](/docs/docs/vm-byovm), [inference](/docs/docs/inference), [Lite mode](/docs/docs/lite), and [Codex](/docs/docs/managed#codex).

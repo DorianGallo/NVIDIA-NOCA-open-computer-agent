@@ -13,7 +13,7 @@ does not classify every user-selected remote service or executable as open sourc
 
 | Component | Applicable terms and use | Linking / process boundary | Connection to NVIDIA proprietary software |
 | --- | --- | --- | --- |
-| sshpass 1.09 | GPL-2.0-or-later; password-assisted SSH transfers in `src/nemocua_agent/profiles.py`. | Separate child executable; dynamically links glibc. No agent static link. | Agent launches the executable; SSH connects to a configured remote target. No proprietary library is linked. |
+| sshpass 1.09 | GPL-2.0-or-later; retained command tool. VM artifact transfers use the host relay. | Separate executable; dynamically links glibc. No agent static link. | A task command can launch the executable. VM transfer credentials remain with the host broker. No proprietary library is linked. |
 | libreadline8t64 8.2 | GPL-3.0-or-later for readline library; other files have their own terms. Installed for Python's optional readline module. | Python readline extension dynamically links `libreadline.so.8`. Agent CLI startup did not import readline. Interactive Python can load it. | No observed proprietary link. The Apache-2.0 agent runs in Python; the optional extension boundary is explicit. |
 | libkeyutils1 1.6.3 | LGPL-2.0-or-later library. GPL utilities in the source package are not this library. | `/usr/bin/ssh` links through Kerberos/GSSAPI to `libkeyutils.so.1`; dynamic linking. | Agent invokes SSH as a child process. No proprietary library link was observed. |
 | adduser 3.137ubuntu1 | GPL-2.0-or-later; account maintenance utility installed as a dependency. | Separate script/process; not imported into the agent. Image creation uses `useradd` from the base. | No observed proprietary linkage. |

@@ -26,7 +26,7 @@ One active autonomous task is allowed per sandbox; paused, interrupted, and awai
 ```bash
 nemocua gateway start
 nemocua gateway status
-nemocua gateway list
+nemocua gateway info
 ```
 
 NeMoCUA manages one OpenShell gateway service with a fixed identity and OpenShell 0.1.4 binaries. `gateway select` selects that managed gateway; it does not attach an arbitrary external gateway. The inference router has an independent lifecycle.
@@ -63,7 +63,7 @@ flowchart LR
 | `--pull-policy always\|missing\|never` | Defaults to `always` for `latest`, `missing` for versioned images |
 | `--skip-image-verification` | Explicitly bypass native image signature verification for this creation |
 
-Native and Lite creation verify the image with Cosign and build from its verified manifest digest. Install Cosign before creation. Cached images are verified too: `--pull-policy never` does not itself bypass access to signatures. Codex images are outside the native signing-key check. Changing a runtime or image requires a replacement sandbox. If `--agent-image` already includes a tag or digest, omit `--base-tag`.
+Authenticate to GHCR before pulling private images; see [Artifact access](/docs/quickstart/access#image-registry). Native and Lite creation verify the image with Cosign and build from its verified manifest digest. Install Cosign before creation. Cached images are verified too: `--pull-policy never` does not itself bypass access to signatures. Codex images are outside the native signing-key check. Changing a runtime or image requires a replacement sandbox. If `--agent-image` already includes a tag or digest, omit `--base-tag`.
 
 If `--agent-image` specifies an image repository without a tag or digest, `--base-tag` supplies the tag. For example, `--agent-image registry.example/team/agent --base-tag v1.2.3` selects `registry.example/team/agent:v1.2.3`.
 

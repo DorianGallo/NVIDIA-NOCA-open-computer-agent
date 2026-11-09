@@ -4,6 +4,14 @@ The command-line interface for NeMoCUA, a computer-use agent that runs in NVIDIA
 
 NeMoCUA CLI manages the full lifecycle of NeMoCUA Agent sandboxes, pairs them with target environments, and provides a streamlined interface for task execution and monitoring.
 
+## Operator handbook
+
+Start with the [CLI guide](hosted_docs/docs/docs/index.mdx), [product overview](hosted_docs/docs/overview.mdx), [platform requirements](hosted_docs/docs/quickstart/requirements.mdx), [artifact authentication](hosted_docs/docs/quickstart/access.mdx), and [installation](hosted_docs/docs/quickstart/installation.mdx). Then follow the [first autonomous task](hosted_docs/docs/quickstart/index.mdx) or [first Lite session](hosted_docs/docs/docs/lite.mdx).
+
+The operator handbook uses Fern. From `hosted_docs`, run `npm ci` and `npm start`, then open `http://localhost:3000/nemocua`.
+
+The handbook includes a [generated CLI reference](hosted_docs/docs/docs/cli-reference.mdx), [lifecycle and cleanup guide](hosted_docs/docs/docs/lifecycles.mdx), and [diagnostics](hosted_docs/docs/docs/diagnostics.mdx). See [documentation maintenance](hosted_docs/docs/docs/maintaining.mdx) for source, validation, and publishing boundaries.
+
 ## GitHub migration status
 
 The GitHub destination is [NVIDIA/NemoCUA](https://github.com/NVIDIA/NemoCUA). The source, CLI releases, service releases, and agent images have separate delivery paths:
@@ -12,12 +20,13 @@ The GitHub destination is [NVIDIA/NemoCUA](https://github.com/NVIDIA/NemoCUA). T
 | --- | --- | --- |
 | CLI source and issues | NVIDIA/NemoCUA | GitHub destination; public-release approval is still required |
 | Agent source | [`agent/`](agent/) | Python package, tests, container build, and GitHub CI; see the [migration record](agent/docs/repository-migration.md) |
+| Controllers source | [`controllers/`](controllers/) | Browser, Computer Interaction, and terminal APIs; see the [migration record](controllers/docs/repository-migration.md) |
 | CLI binaries | GitHub Releases, `vX.Y.Z` or `vX.Y.Z-dev-vN` | GitHub Actions builds four platform archives and checksums |
-| VM service packages | GitHub Releases, `services-v<version>` | Signed archive/manifest pairs; private releases need GitHub credentials |
+| VM controller packages | GitHub Releases, `v<version>` or `services-v<version>` | Signed archive/manifest pairs; private releases need GitHub credentials |
 | Native and Lite agent image | `ghcr.io/nvidia/nemocua` | Signature verification is required; private packages need GHCR access |
 | Optional Codex image | `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1` | Pinned official Codex tag |
 | Installer scripts and standalone skill | GitHub CLI release assets | Published with checksums by the release workflow |
-| Hosted docs | GitHub Pages | Built and deployed from `main` by `.github/workflows/pages.yml` |
+| Hosted docs | Fern | Validation, PR preview, staging, and tag-based publication workflows; see [hosting setup](hosted_docs/README.md#fern-automation) |
 
 Repository visibility does not change package visibility or grant model-provider access. GitHub API tokens, GHCR Docker credentials, and model API keys are separate. Do not put secret values in command arguments. See [OPEN_SOURCE_CHECKLIST.md](OPEN_SOURCE_CHECKLIST.md) for the remaining publication steps.
 
@@ -799,7 +808,7 @@ Service packages require an Ed25519-signed `<archive-name>.manifest.json` sideca
 
 GitHub Releases and S3 must both contain the archive and its manifest. Missing or invalid signatures stop deployment; unsigned releases are not supported. Old cache entries without valid manifests are removed and downloaded again as signed pairs. No flag disables verification. This check covers new package installations, not an attestation of binaries already installed in a VM or a previously provisioned `nemocua-vm-base`; reprovision those targets from a signed package to establish that baseline.
 
-Service packages come from [NVIDIA/NemoCUA GitHub Releases](https://github.com/NVIDIA/NemoCUA/releases). Release tags are `services-v<version>`; assets are `nemocua-services-<platform>-v<version>.tar.gz` (Linux/macOS) or `.zip` (Windows), plus the matching `.manifest.json`. Both `--service-tag 0.0.66-dev-v29` and `--service-tag v0.0.66-dev-v29` select the tag `services-v0.0.66-dev-v29`. Explicit versions with valid cached pairs skip GitHub entirely.
+Controller packages come from [NVIDIA/NemoCUA GitHub Releases](https://github.com/NVIDIA/NemoCUA/releases). Releases can use `services-v<version>` or CLI `v<version>` tags; assets are named `nemocua-controllers-<platform>-v<version>.tar.gz` (Linux/macOS) or `.zip` (Windows), plus the matching `.manifest.json`. Both `--service-tag 0.0.66-dev-v29` and `--service-tag v0.0.66-dev-v29` try `services-v0.0.66-dev-v29` first, then `v0.0.66-dev-v29` if the first tag returns HTTP 404. Explicit versions with valid cached pairs skip GitHub entirely.
 
 Public requests start anonymously. A GitHub `401`, `403`, or `404` triggers one retry with `GH_TOKEN`, then `GITHUB_TOKEN`, or the active `gh auth` credential. For private releases, run `gh auth login --hostname github.com` or supply a token through the environment. GitHub CLI lookup uses known installation paths, not the inherited `PATH`. Tokens are sent only to HTTPS `api.github.com` or `github.com` on the default HTTPS port and are removed on redirects to other destinations. Asset API downloads use `Accept: application/octet-stream`. Any advertised GitHub SHA-256 digest is checked in addition to the mandatory signed-manifest verification.
 
@@ -928,9 +937,17 @@ From the repository root, build its container with
 `docker build -f agent/Dockerfile -t nemocua-agent:dev agent`.
 See the [agent README](agent/README.md) for configuration and runtime usage.
 
+### Services development
+
+The target services live in [`controllers/`](controllers/) with their own Python
+requirements, locked test environment, tests, and native build scripts. Run
+commands from that directory. See the [controllers README](controllers/README.md) and
+[migration record](controllers/docs/repository-migration.md) for source setup,
+contract checks, GitHub CI, and signed package release requirements.
+
 ### CI
 
-[GitHub Actions CI](.github/workflows/ci.yml) runs on pushes to `main`, pull requests, and manual dispatch. It uses Go `1.26.10` for tests, vet, build, vulnerability checks, lint, and a cognitive-complexity limit of 15. The Node.js 22 documentation job runs a clean install and Fern configuration, MDX, and strict internal link checks; it does not deploy the site.
+[GitHub Actions CI](.github/workflows/ci.yml) runs on pushes to `main`, pull requests, and manual dispatch. It uses Go `1.26.10` for tests, vet, build, vulnerability checks, lint, and a cognitive-complexity limit of 15. The Node.js 22 documentation job runs a clean install, audit, and Fern configuration, MDX, and strict link checks; it does not deploy the site.
 
 [Agent CI](.github/workflows/ci-agent.yml) checks agent changes independently.
 It runs source and installed-wheel tests, plus native Linux AMD64 and ARM64
@@ -958,15 +975,49 @@ go test -covermode=atomic -coverprofile=test-results/coverage.out ./...
 go tool cover -func=test-results/coverage.out
 ```
 
-Run the Fern docs checks in `hosted_docs` with Node.js 22 or newer: `npm ci` and `npm run build`. This validates configuration, MDX, and internal links without publishing.
+Run the Fern docs checks in `hosted_docs` with Node.js 22 or newer: `npm ci`, `npm run audit:ci`, and `npm run build`. These validate dependencies, configuration, MDX, and links without publishing.
 
-To preview locally, install pnpm on your PATH, run `npm start` in `hosted_docs`, and open `http://localhost:3000/nemocua`. Press `Ctrl+C` to stop the server. See [the Fern setup guide](hosted_docs/README.md) for private hosting, password protection, and shared NVIDIA theme access.
+To preview locally, install pnpm on your PATH, run `npm start` in `hosted_docs`, and open `http://localhost:3000/nemocua`. Press Ctrl+C to stop the server. See [the Fern setup guide](hosted_docs/README.md) for shared NVIDIA theme access and hosting.
 
 ### Release packaging
 
 Publishing a GitHub Release with a stable `vX.Y.Z` or development `vX.Y.Z-dev-vN` tag starts the [release workflow](.github/workflows/release.yml). A tag push alone does not start it. Self-hosted Linux runners build Linux archives for x86-64 and ARM64. A self-hosted macOS ARM64 runner builds both macOS archives and checks that the ARM64 CLI starts. The publishing job runs on Ubuntu and uploads four `nemocua_<version>_<os>_<arch>.tar.gz` archives and `checksums.txt`. Each archive includes legal notices, dependency inventories, and third-party licenses. Intermediate artifacts are retained for seven days.
 
-The workflow also publishes `install.sh`, `install-agent-skill.sh`, and `nemocua-cli.tar.gz`, with checksums for every asset. The installers use GitHub release downloads. `NEMOCUA_INSTALL_VERSION` and `NEMOCUA_AGENT_SKILL_VERSION` accept a CLI version with or without a leading `v`; pin these when the repository's latest release is a service or agent release. `NEMOCUA_INSTALL_BASE_URL` and `NEMOCUA_AGENT_SKILL_BASE_URL` select a repository-style base URL whose release paths match GitHub. Private releases require an authenticated download outside these public installer scripts. Hosted-site URLs remain placeholders; this branch does not deploy the documentation site.
+The workflow also publishes `install.sh`, `install-agent-skill.sh`, and `nemocua-cli.tar.gz`, with checksums for every asset. The installers use GitHub release downloads. `NEMOCUA_INSTALL_VERSION` and `NEMOCUA_AGENT_SKILL_VERSION` accept a CLI version with or without a leading `v`; pin these when the repository's latest release is a service or agent release. `NEMOCUA_INSTALL_BASE_URL` and `NEMOCUA_AGENT_SKILL_BASE_URL` select a repository-style base URL whose release paths match GitHub. Private releases require an authenticated download outside these public installer scripts. Documentation uses Fern validation, preview, staging, and production workflows. See [the hosted-docs guide](hosted_docs/README.md#fern-automation) for Fern credentials, triggers, and production environment setup.
+
+The release workflow also builds controller packages for Linux AMD64, Linux ARM64,
+Windows AMD64, and macOS ARM64. Controller-only releases use `services-v<version>`.
+Publication waits for all required builds, signs and verifies the four controller
+manifests, and uploads the archive/manifest pairs plus `controller-checksums.txt`.
+Configure `SERVICE_PACKAGE_SIGNING_KEY` as a repository Actions secret with the
+existing Ed25519 private PEM key that matches the checked-in public key.
+
+CLI releases also build and test native Linux AMD64 and ARM64 agent images,
+then publish a signed multi-platform image as `ghcr.io/nvidia/nemocua:<release-tag>`.
+The latest stable GitHub Release also updates `latest`; development tags and
+GitHub prereleases do not. CLI asset publication waits for signed image publication.
+The release includes `agent-image.json` with the image and platform digests.
+Configure `COSIGN_PRIVATE_KEY` and `COSIGN_PASSWORD` using the existing key that
+matches `security/cosign.pub`. GHCR uses the workflow's `GITHUB_TOKEN` with package
+write access. See [image publication setup](agent/docs/container-publishing.md#github-release-publication).
+
+For an unsigned review build, run [Build controller packages](.github/workflows/build-controllers.yml)
+with `all`, `linux-amd64`, `linux-arm64`, `windows`, or `macos-arm64`:
+
+```sh
+gh workflow run build-controllers.yml --ref main -f platform=all
+```
+
+For an on-demand PR build before merge, add the `build-controllers` label to a PR
+from a branch in this repository. The
+[PR build workflow](.github/workflows/build-controllers-pr.yml) builds all four
+platforms against the PR merge commit and rebuilds on new commits while the label
+is present. It uploads unsigned review packages without using release signing
+secrets. See [label setup](controllers/docs/repository-migration.md#continuous-integration-and-builds).
+
+The macOS job uses the self-hosted ARM64 runner. Build archives and security
+evidence are retained as workflow artifacts for seven days. See the
+[controller build and release details](controllers/docs/repository-migration.md#continuous-integration-and-builds).
 
 ## Local machine services
 
@@ -1010,9 +1061,10 @@ Windows binaries are not introduced by this change.
 Mac targets use native `macos-arm64` or `macos-x86_64` packages. ARM64/aarch64
 names describe the same CPU family, but Linux packages cannot run on macOS.
 Build native Mac artifacts with the services repo's `scripts/build_executables.sh`
-and `scripts/package_macos.sh`. Mac package publishing is a separate CI change.
+and `scripts/package_macos.sh`. The controller build workflow runs these checks
+on the native macOS ARM64 runner before the release workflow signs the package manifest.
 For an unpublished build, copy
-`nemocua-services-macos-arm64-v0.0.0-dev-macos.tar.gz` into
+`nemocua-controllers-macos-arm64-v0.0.0-dev-macos.tar.gz` into
 `~/.nemocua/cache/services/` and use `--service-tag v0.0.0-dev-macos`.
 An explicit cached tag avoids remote version lookup, but the cache must also contain its valid signed `.manifest.json` sidecar. Unsigned local builds are not accepted.
 
@@ -1048,6 +1100,7 @@ NVIDIA-authored project code is licensed under the Apache License 2.0; see [LICE
 | Source or collection | Component | License terms | License and notice files |
 | --- | --- | --- | --- |
 | [`agent/`](agent/) | NeMoCUA Python agent source | Apache-2.0 for NVIDIA-authored code; dependencies retain their own terms | [`agent/LICENSE`](agent/LICENSE), [`agent/NOTICE`](agent/NOTICE), and [agent dependency scope](THIRD_PARTY_NOTICES.md#agent-source) |
+| [`controllers/`](controllers/) | NeMoCUA computer, browser, and terminal controller source | Apache-2.0 for NVIDIA-authored code; dependencies retain their own terms | [`controllers/LICENSE`](controllers/LICENSE), [`controllers/NOTICE`](controllers/NOTICE), and [service notice scope](controllers/THIRD_PARTY_NOTICES.md) |
 | [`internal/vmdashboard/assets/vendor/novnc/`](internal/vmdashboard/assets/vendor/novnc/) | noVNC 1.6.0 and incorporated DES code | MPL-2.0, BSD-2-Clause, and BSD-3-Clause | [`LICENSE.txt`](internal/vmdashboard/assets/vendor/novnc/LICENSE.txt), [`LICENSE.MPL-2.0`](internal/vmdashboard/assets/vendor/novnc/docs/LICENSE.MPL-2.0), [`LICENSE.BSD-2-Clause`](internal/vmdashboard/assets/vendor/novnc/docs/LICENSE.BSD-2-Clause), [`LICENSE.BSD-3-Clause`](internal/vmdashboard/assets/vendor/novnc/docs/LICENSE.BSD-3-Clause), and retained copies under [`third_party/licenses/vendor/noVNC/`](third_party/licenses/vendor/noVNC/) |
 | [`internal/vmdashboard/assets/vendor/novnc/lib/vendor/pako/`](internal/vmdashboard/assets/vendor/novnc/lib/vendor/pako/) | pako | MIT | [`internal/vmdashboard/assets/vendor/novnc/lib/vendor/pako/LICENSE`](internal/vmdashboard/assets/vendor/novnc/lib/vendor/pako/LICENSE) and retained copy [`third_party/licenses/vendor/noVNC/LICENSE.pako-MIT`](third_party/licenses/vendor/noVNC/LICENSE.pako-MIT) |
 | Generated noVNC bundle | Babel helpers | MIT | [`internal/vmdashboard/assets/vendor/novnc/licenses/babel/LICENSE`](internal/vmdashboard/assets/vendor/novnc/licenses/babel/LICENSE) and retained copy [`third_party/licenses/vendor/babel/LICENSE`](third_party/licenses/vendor/babel/LICENSE) |

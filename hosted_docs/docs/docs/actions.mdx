@@ -85,7 +85,7 @@ nemocua task send lite-1 --service terminal --method POST --path /file/read \
 
 For long operations, use `/command/execute-async` and retain its `operation_id`. Poll `GET /operation/<operation_id>` or cancel with `DELETE` on the same path. The controller execution timeout in the JSON body and the CLI HTTP `--timeout` control different stages.
 
-Terminal tools also support working-directory changes, file writes, existence/type checks, active-operation listing, and health checks. A file read/write is a target controller operation; use [artifact transfers](/docs/docs/managed#artifact-transfers) to move files between target and sandbox.
+Terminal tools also support working-directory changes, file writes, existence/type checks, active-operation listing, and health checks. A file read/write is a target controller operation; use [artifact transfers](/docs/docs/transfers) to move files between target and sandbox.
 
 ## Discover before acting
 

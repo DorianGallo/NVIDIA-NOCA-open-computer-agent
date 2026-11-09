@@ -15,7 +15,7 @@ from unittest.mock import AsyncMock, patch
 import httpx2
 from pydantic_ai import ModelRetry
 
-from nemocua_agent.clients import ServiceClients, ServiceError
+from nemocua_agent.clients import ServiceClients
 from nemocua_agent.config import load_settings, TransferSettings
 from nemocua_agent.profiles import profile_tools
 from nemocua_agent.task_command import prepare_workspace
@@ -63,52 +63,25 @@ class ProfileTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("local-result", result["stdout"])
         self.assertEqual(result["cwd"], str(self.root))
 
-    async def test_transfer_preserves_windows_path_and_hides_password_from_argv(self):
-        self.settings.transfer = TransferSettings(
-            host="target.example", username="user", password="transfer-secret"
-        )
-        (self.root / "input.bin").write_bytes(b"content")
-        process = AsyncMock()
-        process.returncode = 0
-        with (
-            patch(
-                "nemocua_agent.profiles.shutil.which", side_effect=lambda name: "/usr/bin/" + name
-            ),
-            patch(
-                "nemocua_agent.profiles.asyncio.create_subprocess_exec", return_value=process
-            ) as spawn,
-        ):
+    async def test_transfer_delegates_to_authenticated_broker(self):
+        from types import SimpleNamespace
+        with patch("nemocua_agent.transfer.transfer", new_callable=AsyncMock) as send:
+            send.return_value = {"state": "completed"}
             result = await self.tools["transfer_artifact"](
-                "upload", "input.bin", "C:\\data\\input.bin"
+                SimpleNamespace(tool_call_id="call-1"), "upload", "input.bin", "input.bin"
             )
-        args = spawn.call_args.args
-        self.assertNotIn("transfer-secret", str(args))
-        self.assertEqual(spawn.call_args.kwargs["env"]["SSHPASS"], "transfer-secret")
-        self.assertEqual(args[-1], "user@target.example:/C:/data/input.bin")
-        self.assertIn("StrictHostKeyChecking=yes", args)
-        self.assertEqual(result["status"], "completed")
-
-    async def test_failed_transfer_is_not_reported_completed(self):
-        self.settings.transfer = TransferSettings(host="target.example", username="user")
-        (self.root / "input.bin").write_bytes(b"content")
-        process = AsyncMock()
-        process.returncode = 1
-        with (
-            patch("nemocua_agent.profiles.shutil.which", return_value="/usr/bin/scp"),
-            patch("nemocua_agent.profiles.asyncio.create_subprocess_exec", return_value=process),
-        ):
-            with self.assertRaises(ServiceError) as caught:
-                await self.tools["transfer_artifact"]("upload", "input.bin", "/tmp/output")
-        self.assertTrue(caught.exception.uncertain)
+            send.assert_awaited_once_with(self.settings, self.identity, "call-1",
+                                          "upload", "input.bin", "input.bin", False, None)
+            self.assertEqual(result["state"], "completed")
 
     async def test_only_explicit_profile_tools_are_exposed(self):
         self.assertEqual(
             {f.__name__ for f in profile_tools("computer_use", self.clients, self.identity)},
-            {"computer", "computer_action", "accessibility", "transfer_artifact", "wait"},
+            {"computer", "computer_action", "accessibility", "transfer_artifact", "transfer_status", "wait"},
         )
         self.assertEqual(
             {f.__name__ for f in profile_tools("terminal_use", self.clients, self.identity)},
-            {"terminal", "local_file", "task_command", "local_command", "transfer_artifact", "wait"},
+            {"terminal", "local_file", "task_command", "local_command", "transfer_artifact", "transfer_status", "wait"},
         )
         self.assertEqual(
             {f.__name__ for f in profile_tools("browser_use", self.clients, self.identity)},
@@ -127,22 +100,22 @@ class ProfileTests(unittest.IsolatedAsyncioTestCase):
                         await self.tools[name](command, timeout)
 
     @unittest.skipUnless(sys.platform == "linux", "Linux write guard")
-    async def test_local_timeout_kills_child_after_shell_exits(self):
-        # The shell exits first, but its child keeps the output pipe open.
+    async def test_local_command_reaps_child_after_shell_exits(self):
+        # Shell completion cleans up background children before returning.
         pid_file = self.root / "child.pid"
         child = None
         try:
-            with self.assertRaises(TimeoutError):
-                await self.tools["local_command"]("sleep 30 & echo $! > child.pid", timeout=0.3)
+            result = await self.tools["local_command"]("sleep 30 & echo $! > child.pid", timeout=10)
+            self.assertEqual(result["return_code"], 0)
             child = int(pid_file.read_text())
             for _ in range(50):
                 state = subprocess.run(
                     ["ps", "-o", "stat=", "-p", str(child)], capture_output=True, text=True
                 ).stdout.strip()
-                if not state or state.startswith("Z"):
+                if not state:
                     break
                 await asyncio.sleep(0.02)
-            self.assertTrue(not state or state.startswith("Z"), f"Child still running: {state}")
+            self.assertFalse(state, f"Child not reaped: {state}")
         finally:
             if child is None and pid_file.exists():
                 child = int(pid_file.read_text())
@@ -152,81 +125,8 @@ class ProfileTests(unittest.IsolatedAsyncioTestCase):
                 except ProcessLookupError:
                     pass
 
-    async def test_transfer_settings_are_explicit_and_redacted(self):
-        from nemocua_agent.config import ConfigurationError
-
-        key = self.root / "key"
-        key.write_text("fixture")
-        config = self.root / "transfer.toml"
-        config.write_text(
-            VALID + '\n[transfer]\nhost="target.example"\nusername="user"\nidentity_file="key"\n'
-        )
-        settings = load_settings(
-            config, environ={"NEMOCUA_AGENT_TRANSFER__PASSWORD": "secret-transfer"}
-        )
-        self.assertEqual(settings.transfer.identity_file, key)
-        self.assertNotIn("secret-transfer", settings.model_dump_json())
-        with self.assertRaises(ConfigurationError):
-            load_settings(config, environ={"NEMOCUA_AGENT_TRANSFER__HOST": "-oProxyCommand=bad"})
-        with self.assertRaises(ConfigurationError):
-            load_settings(config, environ={"NEMOCUA_AGENT_TRANSFER__USERNAME": "user:name"})
-        self.assertEqual(
-            TransferSettings(host="2001:db8::1", username="valid-user.name").host,
-            "2001:db8::1",
-        )
-
-    async def test_transfer_ipv6_download_and_missing_artifact(self):
-        self.settings.transfer = TransferSettings(host="::1", username="user")
-        process = AsyncMock()
-        process.returncode = 0
-        with (
-            patch("nemocua_agent.profiles.shutil.which", return_value="/usr/bin/scp"),
-            patch(
-                "nemocua_agent.profiles.asyncio.create_subprocess_exec", return_value=process
-            ) as spawn,
-        ):
-            with self.assertRaisesRegex(ServiceError, "missing_transfer_artifact"):
-                await self.tools["transfer_artifact"]("download", "download.bin", "/tmp/result.bin")
-
-            async def received():
-                (self.root / "download.bin").write_bytes(b"downloaded content")
-
-            process.wait.side_effect = received
-            result = await self.tools["transfer_artifact"](
-                "download", "download.bin", "/tmp/result.bin"
-            )
-        self.assertEqual(spawn.call_args.args[-2], "user@[::1]:/tmp/result.bin")
-        self.assertEqual(result["status"], "completed")
-        self.assertEqual((self.root / "download.bin").read_bytes(), b"downloaded content")
-
-    async def test_transfer_timeout_and_cancellation_reap_process(self):
-        self.settings.transfer = TransferSettings(host="target.example", username="user")
-        (self.root / "input.bin").write_bytes(b"content")
-        for failure in (TimeoutError(), asyncio.CancelledError()):
-            with self.subTest(failure=type(failure).__name__):
-                process = AsyncMock()
-                process.returncode = None
-                process.pid = 12345
-                process.wait.side_effect = [failure, None]
-                with (
-                    patch("nemocua_agent.profiles.shutil.which", return_value="/usr/bin/scp"),
-                    patch(
-                        "nemocua_agent.profiles.asyncio.create_subprocess_exec",
-                        return_value=process,
-                    ),
-                    patch("nemocua_agent.profiles.os.killpg", create=True) as kill_group,
-                ):
-                    expected = (
-                        asyncio.CancelledError
-                        if isinstance(failure, asyncio.CancelledError)
-                        else ServiceError
-                    )
-                    with self.assertRaises(expected) as caught:
-                        await self.tools["transfer_artifact"]("upload", "input.bin", "/tmp/output")
-                self.assertEqual(process.wait.await_count, 2)
-                if os.name != "nt":
-                    kill_group.assert_called_once_with(process.pid, signal.SIGKILL)
-                else:
-                    process.kill.assert_called_once()
-                if expected is ServiceError:
-                    self.assertTrue(caught.exception.uncertain)
+    async def test_transfer_config_cannot_contain_ssh_credentials(self):
+        from pydantic import ValidationError
+        for field in ("host", "username", "password", "identity_file"):
+            with self.subTest(field=field), self.assertRaises(ValidationError):
+                TransferSettings(**{field: "secret"})
