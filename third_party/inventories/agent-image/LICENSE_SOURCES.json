@@ -140,7 +140,7 @@
     "image_path": "/usr/share/doc/netbase/copyright"
   },
   {
-    "path": "third_party/licenses/ubuntu/openssh-client@1:9.6p1-3ubuntu13.20/copyright",
+    "path": "third_party/licenses/ubuntu/openssh-client@1-9.6p1-3ubuntu13.20/copyright",
     "sha256": "b6be93136b065505bf4fa315914a8c31c2a07865e7b5152dc1cbca324d86c860",
     "image_id": "sha256:08a5ab0354aab36a9540f0abdde5b08d534d5b584ec47c0bf011aba3a7f66b62",
     "platform": "linux/arm64",
@@ -1050,7 +1050,7 @@
     "image_path": "/usr/share/doc/netbase/copyright"
   },
   {
-    "path": "third_party/licenses/ubuntu/openssh-client@1:9.6p1-3ubuntu13.20/copyright",
+    "path": "third_party/licenses/ubuntu/openssh-client@1-9.6p1-3ubuntu13.20/copyright",
     "sha256": "b6be93136b065505bf4fa315914a8c31c2a07865e7b5152dc1cbca324d86c860",
     "image_id": "sha256:72a27a7f89d5ff06cdc54d710401ad59da73bb6ebced6ce4d9aba9fd525e96b8",
     "platform": "linux/amd64",

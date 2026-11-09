@@ -21968,7 +21968,7 @@
       ]
     },
     {
-      "path": "third_party/licenses/ubuntu/openssh-client@1:9.6p1-3ubuntu13.20/copyright",
+      "path": "third_party/licenses/ubuntu/openssh-client@1-9.6p1-3ubuntu13.20/copyright",
       "sha256": "b6be93136b065505bf4fa315914a8c31c2a07865e7b5152dc1cbca324d86c860",
       "sources": [
         {

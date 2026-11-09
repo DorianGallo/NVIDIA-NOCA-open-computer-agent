@@ -1521,7 +1521,7 @@
       "source_package": "openssh",
       "source_version": "1:9.6p1-3ubuntu13.20",
       "evidence": [
-        "third_party/licenses/ubuntu/openssh-client@1:9.6p1-3ubuntu13.20/copyright"
+        "third_party/licenses/ubuntu/openssh-client@1-9.6p1-3ubuntu13.20/copyright"
       ]
     },
     {

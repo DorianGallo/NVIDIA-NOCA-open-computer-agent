@@ -334,7 +334,7 @@
     "change": "added",
     "licenses": "LicenseRef-Ubuntu-openssh-1-9.6p1-3ubuntu13.20",
     "files": [
-      "third_party/licenses/ubuntu/openssh-client@1:9.6p1-3ubuntu13.20/copyright"
+      "third_party/licenses/ubuntu/openssh-client@1-9.6p1-3ubuntu13.20/copyright"
     ],
     "upstream_license_declaration": "Per-file declarations: BSD-2-clause; BSD-3-clause; Expat-with-advertising-restriction; Mazieres-BSD-style; OpenSSH; Powell-BSD-style; public-domain",
     "platform": "linux/arm64",
@@ -1982,7 +1982,7 @@
     "change": "added",
     "licenses": "LicenseRef-Ubuntu-openssh-1-9.6p1-3ubuntu13.20",
     "files": [
-      "third_party/licenses/ubuntu/openssh-client@1:9.6p1-3ubuntu13.20/copyright"
+      "third_party/licenses/ubuntu/openssh-client@1-9.6p1-3ubuntu13.20/copyright"
     ],
     "upstream_license_declaration": "Per-file declarations: BSD-2-clause; BSD-3-clause; Expat-with-advertising-restriction; Mazieres-BSD-style; OpenSSH; Powell-BSD-style; public-domain",
     "platform": "linux/amd64",

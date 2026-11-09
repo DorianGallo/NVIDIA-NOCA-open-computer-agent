@@ -8,6 +8,10 @@ CLI, controllers, agent image, and documentation. Files are grouped by ecosystem
 and package version. Artifact inventories are kept under
 [third_party/inventories](../inventories/).
 
+Directory names replace characters that Windows does not allow in file paths.
+Inventory version fields retain the original package versions, including Debian
+epoch separators such as `1:9.6p1-3ubuntu13.20`.
+
 | Path | Content |
 | --- | --- |
 | [go/](go/) | Go module notices, using the module path and version. Includes declared dependencies and exact-version license references. |
