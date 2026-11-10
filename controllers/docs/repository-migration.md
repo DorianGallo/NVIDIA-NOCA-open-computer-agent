@@ -167,8 +167,10 @@ That notice collection represents the build environment. It can contain tools
 not embedded in an executable. A release still needs its actual binary/native
 inventory, matching source and patches, upstream notice corrections, applicable
 GPL/LGPL replacement/relinking rights, and formal approval. The existing
-`third_party/licenses/services/` collection at repository root remains scoped
-to the inspected v0.1.0 binaries; it is not relabelled as a scan of this source.
+[controller artifact inventory](../../third_party/inventories/controllers/FULL_RELEASE_REVIEW.md)
+remains scoped to the inspected v0.1.0 binaries; it is not relabelled as a scan
+of this source. Its retained notices are in the repository's
+[shared license collection](../../third_party/licenses/README.md).
 
 Image/container compliance records under `agent/` are separate from services
 binary compliance. This migration does not claim to close any outstanding

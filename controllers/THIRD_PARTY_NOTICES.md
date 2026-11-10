@@ -10,7 +10,7 @@ runtime/test environment for CI; it is not a complete binary SBOM or a native
 release lock. Patched native inputs and hashes remain in
 `security/native-sources.json` and the Windows runtime build scripts.
 
-The existing [services v0.1.0 review](../third_party/licenses/services/FULL_RELEASE_REVIEW.md)
+The existing [services v0.1.0 review](../third_party/inventories/controllers/FULL_RELEASE_REVIEW.md)
 is at repository root, outside this directory. It describes those inspected
 release archives, not newly built executables. Its unresolved license, source,
 relinking, and approval items remain open. Each new release needs an inventory

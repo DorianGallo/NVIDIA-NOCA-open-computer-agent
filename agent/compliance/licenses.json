@@ -867,8 +867,7 @@
       "source_package": "adduser",
       "source_version": "3.137ubuntu1",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/adduser/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/adduser/copyright"
+        "third_party/licenses/ubuntu/adduser@3.137ubuntu1/copyright"
       ]
     },
     {
@@ -880,10 +879,8 @@
       "source_package": "aiofile",
       "source_version": "3.12.3",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/aiofile-3.12.3.dist-info/licenses/LICENCE",
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/aiofile-3.12.3.dist-info/licenses/LICENCE.md",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/aiofile-3.12.3.dist-info/licenses/LICENCE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/aiofile-3.12.3.dist-info/licenses/LICENCE.md"
+        "third_party/licenses/python/aiofile@3.12.3/licenses/LICENCE",
+        "third_party/licenses/python/aiofile@3.12.3/licenses/LICENCE.md"
       ]
     },
     {
@@ -895,8 +892,7 @@
       "source_package": "annotated-types",
       "source_version": "0.8.0",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/annotated_types-0.8.0.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/annotated_types-0.8.0.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/annotated-types@0.8.0/licenses/LICENSE"
       ]
     },
     {
@@ -908,8 +904,7 @@
       "source_package": "anyio",
       "source_version": "4.16.0",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/anyio-4.16.0.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/anyio-4.16.0.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/anyio@4.16.0/licenses/LICENSE"
       ]
     },
     {
@@ -921,8 +916,7 @@
       "source_package": "attrs",
       "source_version": "26.1.0",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/attrs-26.1.0.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/attrs-26.1.0.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/attrs@26.1.0/licenses/LICENSE"
       ]
     },
     {
@@ -934,8 +928,7 @@
       "source_package": "Authlib",
       "source_version": "1.9.3",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/authlib-1.9.3.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/authlib-1.9.3.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/authlib@1.9.3/licenses/LICENSE"
       ]
     },
     {
@@ -947,8 +940,7 @@
       "source_package": "beartype",
       "source_version": "0.23.1",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/beartype-0.23.1.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/beartype-0.23.1.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/beartype@0.23.1/licenses/LICENSE"
       ]
     },
     {
@@ -960,10 +952,8 @@
       "source_package": "ca-certificates",
       "source_version": "20260816ubuntu0.24.04.2",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/ca-certificates/copyright",
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/ca-certificates/examples/ca-certificates-local/debian/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/ca-certificates/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/ca-certificates/examples/ca-certificates-local/debian/copyright"
+        "third_party/licenses/ubuntu/ca-certificates@20260816ubuntu0.24.04.2/copyright",
+        "third_party/licenses/ubuntu/ca-certificates@20260816ubuntu0.24.04.2/examples/ca-certificates-local/debian/copyright"
       ]
     },
     {
@@ -975,8 +965,7 @@
       "source_package": "cachetools",
       "source_version": "7.2.8",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/cachetools-7.2.8.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/cachetools-7.2.8.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/cachetools@7.2.8/licenses/LICENSE"
       ]
     },
     {
@@ -988,8 +977,7 @@
       "source_package": "caio",
       "source_version": "0.12.10",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/caio-0.12.10.dist-info/licenses/COPYING",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/caio-0.12.10.dist-info/licenses/COPYING"
+        "third_party/licenses/python/caio@0.12.10/licenses/COPYING"
       ]
     },
     {
@@ -1001,8 +989,7 @@
       "source_package": "certifi",
       "source_version": "2026.10.23",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/certifi-2026.10.23.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/certifi-2026.10.23.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/certifi@2026.10.23/licenses/LICENSE"
       ]
     },
     {
@@ -1014,8 +1001,7 @@
       "source_package": "cffi",
       "source_version": "2.1.1",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/cffi-2.1.1.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/cffi-2.1.1.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/cffi@2.1.1/licenses/LICENSE"
       ]
     },
     {
@@ -1027,8 +1013,7 @@
       "source_package": "charset-normalizer",
       "source_version": "3.5.2",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/charset_normalizer-3.5.2.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/charset_normalizer-3.5.2.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/charset-normalizer@3.5.2/licenses/LICENSE"
       ]
     },
     {
@@ -1040,8 +1025,7 @@
       "source_package": "click",
       "source_version": "8.5.0",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/click-8.5.0.dist-info/licenses/LICENSE.txt",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/click-8.5.0.dist-info/licenses/LICENSE.txt"
+        "third_party/licenses/python/click@8.5.0/licenses/LICENSE.txt"
       ]
     },
     {
@@ -1053,12 +1037,9 @@
       "source_package": "cryptography",
       "source_version": "50.0.2",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/cryptography-50.0.2.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/cryptography-50.0.2.dist-info/licenses/LICENSE.APACHE",
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/cryptography-50.0.2.dist-info/licenses/LICENSE.BSD",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/cryptography-50.0.2.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/cryptography-50.0.2.dist-info/licenses/LICENSE.APACHE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/cryptography-50.0.2.dist-info/licenses/LICENSE.BSD"
+        "third_party/licenses/python/cryptography@50.0.2/licenses/LICENSE",
+        "third_party/licenses/python/cryptography@50.0.2/licenses/LICENSE.APACHE",
+        "third_party/licenses/python/cryptography@50.0.2/licenses/LICENSE.BSD"
       ]
     },
     {
@@ -1070,8 +1051,7 @@
       "source_package": "dnspython",
       "source_version": "2.9.1",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/dnspython-2.9.1.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/dnspython-2.9.1.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/dnspython@2.9.1/licenses/LICENSE"
       ]
     },
     {
@@ -1083,8 +1063,7 @@
       "source_package": "email-validator",
       "source_version": "2.3.0",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/email_validator-2.3.0.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/email_validator-2.3.0.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/email-validator@2.3.0/licenses/LICENSE"
       ]
     },
     {
@@ -1096,8 +1075,7 @@
       "source_package": "exceptiongroup",
       "source_version": "1.3.1",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/exceptiongroup-1.3.1.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/exceptiongroup-1.3.1.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/exceptiongroup@1.3.1/licenses/LICENSE"
       ]
     },
     {
@@ -1109,7 +1087,7 @@
       "source_package": "fastmcp-slim",
       "source_version": "4.1.6",
       "evidence": [
-        "third_party/licenses/agent_image/upstream/python/fastmcp-slim@4.1.6/LICENSE"
+        "third_party/licenses/python/fastmcp-slim@4.1.6/LICENSE"
       ]
     },
     {
@@ -1121,8 +1099,7 @@
       "source_package": "genai-prices",
       "source_version": "0.2.1",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/genai_prices-0.2.1.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/genai_prices-0.2.1.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/genai-prices@0.2.1/licenses/LICENSE"
       ]
     },
     {
@@ -1134,8 +1111,7 @@
       "source_package": "griffelib",
       "source_version": "2.4.1",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/griffelib-2.4.1.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/griffelib-2.4.1.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/griffelib@2.4.1/licenses/LICENSE"
       ]
     },
     {
@@ -1147,8 +1123,7 @@
       "source_package": "h11",
       "source_version": "0.16.0",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/h11-0.16.0.dist-info/licenses/LICENSE.txt",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/h11-0.16.0.dist-info/licenses/LICENSE.txt"
+        "third_party/licenses/python/h11@0.16.0/licenses/LICENSE.txt"
       ]
     },
     {
@@ -1160,8 +1135,7 @@
       "source_package": "httpcore",
       "source_version": "1.0.9",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/httpcore-1.0.9.dist-info/licenses/LICENSE.md",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/httpcore-1.0.9.dist-info/licenses/LICENSE.md"
+        "third_party/licenses/python/httpcore@1.0.9/licenses/LICENSE.md"
       ]
     },
     {
@@ -1173,8 +1147,7 @@
       "source_package": "httpcore2",
       "source_version": "2.16.0",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/httpcore2-2.16.0.dist-info/licenses/LICENSE.md",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/httpcore2-2.16.0.dist-info/licenses/LICENSE.md"
+        "third_party/licenses/python/httpcore2@2.16.0/licenses/LICENSE.md"
       ]
     },
     {
@@ -1186,8 +1159,7 @@
       "source_package": "httpx",
       "source_version": "0.28.1",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/httpx-0.28.1.dist-info/licenses/LICENSE.md",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/httpx-0.28.1.dist-info/licenses/LICENSE.md"
+        "third_party/licenses/python/httpx@0.28.1/licenses/LICENSE.md"
       ]
     },
     {
@@ -1199,8 +1171,7 @@
       "source_package": "httpx2",
       "source_version": "2.16.0",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/httpx2-2.16.0.dist-info/licenses/LICENSE.md",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/httpx2-2.16.0.dist-info/licenses/LICENSE.md"
+        "third_party/licenses/python/httpx2@2.16.0/licenses/LICENSE.md"
       ]
     },
     {
@@ -1212,8 +1183,7 @@
       "source_package": "idna",
       "source_version": "3.20",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/idna-3.20.dist-info/licenses/LICENSE.md",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/idna-3.20.dist-info/licenses/LICENSE.md"
+        "third_party/licenses/python/idna@3.20/licenses/LICENSE.md"
       ]
     },
     {
@@ -1225,8 +1195,7 @@
       "source_package": "jiter",
       "source_version": "0.18.0",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/jiter-0.18.0.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/jiter-0.18.0.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/jiter@0.18.0/licenses/LICENSE"
       ]
     },
     {
@@ -1238,8 +1207,7 @@
       "source_package": "joserfc",
       "source_version": "1.8.0",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/joserfc-1.8.0.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/joserfc-1.8.0.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/joserfc@1.8.0/licenses/LICENSE"
       ]
     },
     {
@@ -1251,8 +1219,7 @@
       "source_package": "jsonschema",
       "source_version": "4.26.0",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/jsonschema-4.26.0.dist-info/licenses/COPYING",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/jsonschema-4.26.0.dist-info/licenses/COPYING"
+        "third_party/licenses/python/jsonschema@4.26.0/licenses/COPYING"
       ]
     },
     {
@@ -1264,8 +1231,7 @@
       "source_package": "jsonschema-specifications",
       "source_version": "2025.9.1",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/jsonschema_specifications-2025.9.1.dist-info/licenses/COPYING",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/jsonschema_specifications-2025.9.1.dist-info/licenses/COPYING"
+        "third_party/licenses/python/jsonschema-specifications@2025.9.1/licenses/COPYING"
       ]
     },
     {
@@ -1277,8 +1243,7 @@
       "source_package": "libbsd",
       "source_version": "0.12.1-1build1.1",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/libbsd0/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/libbsd0/copyright"
+        "third_party/licenses/ubuntu/libbsd0@0.12.1-1build1.1/copyright"
       ]
     },
     {
@@ -1290,8 +1255,7 @@
       "source_package": "libcbor",
       "source_version": "0.10.2-1.2ubuntu2",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/libcbor0.10/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/libcbor0.10/copyright"
+        "third_party/licenses/ubuntu/libcbor0.10@0.10.2-1.2ubuntu2/copyright"
       ]
     },
     {
@@ -1303,8 +1267,7 @@
       "source_package": "libedit",
       "source_version": "3.1-20230828-1build1",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/libedit2/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/libedit2/copyright"
+        "third_party/licenses/ubuntu/libedit2@3.1-20230828-1build1/copyright"
       ]
     },
     {
@@ -1316,8 +1279,7 @@
       "source_package": "expat",
       "source_version": "2.6.1-2ubuntu0.6",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/libexpat1/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/libexpat1/copyright"
+        "third_party/licenses/ubuntu/libexpat1@2.6.1-2ubuntu0.6/copyright"
       ]
     },
     {
@@ -1329,8 +1291,7 @@
       "source_package": "libfido2",
       "source_version": "1.14.0-1build3",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/libfido2-1/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/libfido2-1/copyright"
+        "third_party/licenses/ubuntu/libfido2-1@1.14.0-1build3/copyright"
       ]
     },
     {
@@ -1342,8 +1303,7 @@
       "source_package": "krb5",
       "source_version": "1.20.1-6ubuntu2.10",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/libgssapi-krb5-2/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/libgssapi-krb5-2/copyright"
+        "third_party/licenses/ubuntu/libgssapi-krb5-2@1.20.1-6ubuntu2.10/copyright"
       ]
     },
     {
@@ -1355,8 +1315,7 @@
       "source_package": "krb5",
       "source_version": "1.20.1-6ubuntu2.10",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/libk5crypto3/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/libk5crypto3/copyright"
+        "third_party/licenses/ubuntu/libk5crypto3@1.20.1-6ubuntu2.10/copyright"
       ]
     },
     {
@@ -1368,8 +1327,7 @@
       "source_package": "keyutils",
       "source_version": "1.6.3-3build1",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/libkeyutils1/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/libkeyutils1/copyright"
+        "third_party/licenses/ubuntu/libkeyutils1@1.6.3-3build1/copyright"
       ]
     },
     {
@@ -1381,8 +1339,7 @@
       "source_package": "krb5",
       "source_version": "1.20.1-6ubuntu2.10",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/libkrb5-3/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/libkrb5-3/copyright"
+        "third_party/licenses/ubuntu/libkrb5-3@1.20.1-6ubuntu2.10/copyright"
       ]
     },
     {
@@ -1394,8 +1351,7 @@
       "source_package": "krb5",
       "source_version": "1.20.1-6ubuntu2.10",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/libkrb5support0/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/libkrb5support0/copyright"
+        "third_party/licenses/ubuntu/libkrb5support0@1.20.1-6ubuntu2.10/copyright"
       ]
     },
     {
@@ -1407,8 +1363,7 @@
       "source_package": "python3.12",
       "source_version": "3.12.3-1ubuntu0.17",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/libpython3.12-minimal/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/libpython3.12-minimal/copyright"
+        "third_party/licenses/ubuntu/libpython3.12-minimal@3.12.3-1ubuntu0.17/copyright"
       ]
     },
     {
@@ -1420,8 +1375,7 @@
       "source_package": "python3.12",
       "source_version": "3.12.3-1ubuntu0.17",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/libpython3.12-stdlib/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/libpython3.12-stdlib/copyright"
+        "third_party/licenses/ubuntu/libpython3.12-stdlib@3.12.3-1ubuntu0.17/copyright"
       ]
     },
     {
@@ -1433,8 +1387,7 @@
       "source_package": "python3-defaults",
       "source_version": "3.12.3-0ubuntu2.1",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/libpython3-stdlib/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/libpython3-stdlib/copyright"
+        "third_party/licenses/ubuntu/libpython3-stdlib@3.12.3-0ubuntu2.1/copyright"
       ]
     },
     {
@@ -1446,8 +1399,7 @@
       "source_package": "readline",
       "source_version": "8.2-4build1",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/libreadline8t64/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/libreadline8t64/copyright"
+        "third_party/licenses/ubuntu/libreadline8t64@8.2-4build1/copyright"
       ]
     },
     {
@@ -1459,8 +1411,7 @@
       "source_package": "sqlite3",
       "source_version": "3.45.1-1ubuntu2.9",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/libsqlite3-0/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/libsqlite3-0/copyright"
+        "third_party/licenses/ubuntu/libsqlite3-0@3.45.1-1ubuntu2.9/copyright"
       ]
     },
     {
@@ -1472,7 +1423,7 @@
       "source_package": "logfire-api",
       "source_version": "5.4.0",
       "evidence": [
-        "third_party/licenses/agent_image/upstream/python/logfire-api@5.4.0/LICENSE"
+        "third_party/licenses/python/logfire-api@5.4.0/LICENSE"
       ]
     },
     {
@@ -1484,10 +1435,8 @@
       "source_package": "markdown-it-py",
       "source_version": "4.2.0",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/markdown_it_py-4.2.0.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/markdown_it_py-4.2.0.dist-info/licenses/LICENSE.markdown-it",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/markdown_it_py-4.2.0.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/markdown_it_py-4.2.0.dist-info/licenses/LICENSE.markdown-it"
+        "third_party/licenses/python/markdown-it-py@4.2.0/licenses/LICENSE",
+        "third_party/licenses/python/markdown-it-py@4.2.0/licenses/LICENSE.markdown-it"
       ]
     },
     {
@@ -1499,8 +1448,7 @@
       "source_package": "mcp",
       "source_version": "2.3.0",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/mcp-2.3.0.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/mcp-2.3.0.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/mcp@2.3.0/licenses/LICENSE"
       ]
     },
     {
@@ -1512,8 +1460,7 @@
       "source_package": "mcp-types",
       "source_version": "2.3.0",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/mcp_types-2.3.0.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/mcp_types-2.3.0.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/mcp-types@2.3.0/licenses/LICENSE"
       ]
     },
     {
@@ -1525,8 +1472,7 @@
       "source_package": "mdurl",
       "source_version": "0.1.2",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/mdurl-0.1.2.dist-info/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/mdurl-0.1.2.dist-info/LICENSE"
+        "third_party/licenses/python/mdurl@0.1.2/LICENSE"
       ]
     },
     {
@@ -1538,8 +1484,7 @@
       "source_package": "media-types",
       "source_version": "10.1.0",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/media-types/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/media-types/copyright"
+        "third_party/licenses/ubuntu/media-types@10.1.0/copyright"
       ]
     },
     {
@@ -1551,8 +1496,7 @@
       "source_package": "netbase",
       "source_version": "6.4",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/netbase/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/netbase/copyright"
+        "third_party/licenses/ubuntu/netbase@6.4/copyright"
       ]
     },
     {
@@ -1564,10 +1508,8 @@
       "source_package": "openai",
       "source_version": "3.44.0",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/openai-3.44.0.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/openai/_vendor/httpx_aiohttp/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/openai-3.44.0.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/openai/_vendor/httpx_aiohttp/LICENSE"
+        "third_party/licenses/python/openai@3.44.0/licenses/LICENSE",
+        "third_party/licenses/python/openai@3.44.0/openai/_vendor/httpx_aiohttp/LICENSE"
       ]
     },
     {
@@ -1579,8 +1521,7 @@
       "source_package": "openssh",
       "source_version": "1:9.6p1-3ubuntu13.20",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/openssh-client/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/openssh-client/copyright"
+        "third_party/licenses/ubuntu/openssh-client@1-9.6p1-3ubuntu13.20/copyright"
       ]
     },
     {
@@ -1592,8 +1533,7 @@
       "source_package": "openssl",
       "source_version": "3.0.13-0ubuntu3.16",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/openssl/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/openssl/copyright"
+        "third_party/licenses/ubuntu/openssl@3.0.13-0ubuntu3.16/copyright"
       ]
     },
     {
@@ -1605,8 +1545,7 @@
       "source_package": "opentelemetry-api",
       "source_version": "1.45.2",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/opentelemetry_api-1.45.2.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/opentelemetry_api-1.45.2.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/opentelemetry-api@1.45.2/licenses/LICENSE"
       ]
     },
     {
@@ -1618,8 +1557,7 @@
       "source_package": "pillow",
       "source_version": "13.0.0",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/pillow-13.0.0.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/pillow-13.0.0.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/pillow@13.0.0/licenses/LICENSE"
       ]
     },
     {
@@ -1631,8 +1569,7 @@
       "source_package": "platformdirs",
       "source_version": "4.14.3",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/platformdirs-4.14.3.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/platformdirs-4.14.3.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/platformdirs@4.14.3/licenses/LICENSE"
       ]
     },
     {
@@ -1644,8 +1581,7 @@
       "source_package": "py-key-value-aio",
       "source_version": "0.4.6",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/py_key_value_aio-0.4.6.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/py_key_value_aio-0.4.6.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/py-key-value-aio@0.4.6/licenses/LICENSE"
       ]
     },
     {
@@ -1657,8 +1593,7 @@
       "source_package": "pycparser",
       "source_version": "3.12",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/pycparser-3.12.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/pycparser-3.12.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/pycparser@3.12/licenses/LICENSE"
       ]
     },
     {
@@ -1670,8 +1605,7 @@
       "source_package": "pydantic",
       "source_version": "2.14.2",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/pydantic-2.14.2.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/pydantic-2.14.2.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/pydantic@2.14.2/licenses/LICENSE"
       ]
     },
     {
@@ -1683,8 +1617,7 @@
       "source_package": "pydantic-ai-slim",
       "source_version": "2.54.0",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/pydantic_ai_slim-2.54.0.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/pydantic_ai_slim-2.54.0.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/pydantic-ai-slim@2.54.0/licenses/LICENSE"
       ]
     },
     {
@@ -1696,8 +1629,7 @@
       "source_package": "pydantic_core",
       "source_version": "2.50.2",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/pydantic_core-2.50.2.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/pydantic_core-2.50.2.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/pydantic-core@2.50.2/licenses/LICENSE"
       ]
     },
     {
@@ -1709,8 +1641,7 @@
       "source_package": "pydantic-graph",
       "source_version": "2.54.0",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/pydantic_graph-2.54.0.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/pydantic_graph-2.54.0.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/pydantic-graph@2.54.0/licenses/LICENSE"
       ]
     },
     {
@@ -1722,8 +1653,7 @@
       "source_package": "pydantic-settings",
       "source_version": "2.16.2",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/pydantic_settings-2.16.2.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/pydantic_settings-2.16.2.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/pydantic-settings@2.16.2/licenses/LICENSE"
       ]
     },
     {
@@ -1735,10 +1665,8 @@
       "source_package": "Pygments",
       "source_version": "2.21.0",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/pygments-2.21.0.dist-info/licenses/AUTHORS",
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/pygments-2.21.0.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/pygments-2.21.0.dist-info/licenses/AUTHORS",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/pygments-2.21.0.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/pygments@2.21.0/licenses/AUTHORS",
+        "third_party/licenses/python/pygments@2.21.0/licenses/LICENSE"
       ]
     },
     {
@@ -1750,10 +1678,8 @@
       "source_package": "PyJWT",
       "source_version": "2.15.1",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/pyjwt-2.15.1.dist-info/licenses/AUTHORS.rst",
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/pyjwt-2.15.1.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/pyjwt-2.15.1.dist-info/licenses/AUTHORS.rst",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/pyjwt-2.15.1.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/pyjwt@2.15.1/licenses/AUTHORS.rst",
+        "third_party/licenses/python/pyjwt@2.15.1/licenses/LICENSE"
       ]
     },
     {
@@ -1765,8 +1691,7 @@
       "source_package": "python-dotenv",
       "source_version": "1.2.4",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/python_dotenv-1.2.4.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/python_dotenv-1.2.4.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/python-dotenv@1.2.4/licenses/LICENSE"
       ]
     },
     {
@@ -1778,8 +1703,7 @@
       "source_package": "python-multipart",
       "source_version": "0.0.33",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/python_multipart-0.0.33.dist-info/licenses/LICENSE.txt",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/python_multipart-0.0.33.dist-info/licenses/LICENSE.txt"
+        "third_party/licenses/python/python-multipart@0.0.33/licenses/LICENSE.txt"
       ]
     },
     {
@@ -1791,8 +1715,7 @@
       "source_package": "python3-defaults",
       "source_version": "3.12.3-0ubuntu2.1",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/python3/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/python3/copyright"
+        "third_party/licenses/ubuntu/python3@3.12.3-0ubuntu2.1/copyright"
       ]
     },
     {
@@ -1804,8 +1727,7 @@
       "source_package": "python3.12",
       "source_version": "3.12.3-1ubuntu0.17",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/python3.12/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/python3.12/copyright"
+        "third_party/licenses/ubuntu/python3.12@3.12.3-1ubuntu0.17/copyright"
       ]
     },
     {
@@ -1817,8 +1739,7 @@
       "source_package": "python3.12",
       "source_version": "3.12.3-1ubuntu0.17",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/python3.12-minimal/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/python3.12-minimal/copyright"
+        "third_party/licenses/ubuntu/python3.12-minimal@3.12.3-1ubuntu0.17/copyright"
       ]
     },
     {
@@ -1830,8 +1751,7 @@
       "source_package": "python3.12",
       "source_version": "3.12.3-1ubuntu0.17",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/python3.12-venv/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/python3.12-venv/copyright"
+        "third_party/licenses/ubuntu/python3.12-venv@3.12.3-1ubuntu0.17/copyright"
       ]
     },
     {
@@ -1843,8 +1763,7 @@
       "source_package": "python3-defaults",
       "source_version": "3.12.3-0ubuntu2.1",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/python3-minimal/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/python3-minimal/copyright"
+        "third_party/licenses/ubuntu/python3-minimal@3.12.3-0ubuntu2.1/copyright"
       ]
     },
     {
@@ -1856,8 +1775,7 @@
       "source_package": "python-pip",
       "source_version": "24.0+dfsg-1ubuntu1.3",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/python3-pip/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/python3-pip/copyright"
+        "third_party/licenses/ubuntu/python3-pip@24.0+dfsg-1ubuntu1.3/copyright"
       ]
     },
     {
@@ -1869,8 +1787,7 @@
       "source_package": "python-pip",
       "source_version": "24.0+dfsg-1ubuntu1.3",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/python3-pip-whl/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/python3-pip-whl/copyright"
+        "third_party/licenses/ubuntu/python3-pip-whl@24.0+dfsg-1ubuntu1.3/copyright"
       ]
     },
     {
@@ -1882,8 +1799,7 @@
       "source_package": "setuptools",
       "source_version": "68.1.2-2ubuntu1.2",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/python3-pkg-resources/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/python3-pkg-resources/copyright"
+        "third_party/licenses/ubuntu/python3-pkg-resources@68.1.2-2ubuntu1.2/copyright"
       ]
     },
     {
@@ -1895,8 +1811,7 @@
       "source_package": "setuptools",
       "source_version": "68.1.2-2ubuntu1.2",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/python3-setuptools/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/python3-setuptools/copyright"
+        "third_party/licenses/ubuntu/python3-setuptools@68.1.2-2ubuntu1.2/copyright"
       ]
     },
     {
@@ -1908,8 +1823,7 @@
       "source_package": "setuptools",
       "source_version": "68.1.2-2ubuntu1.2",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/python3-setuptools-whl/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/python3-setuptools-whl/copyright"
+        "third_party/licenses/ubuntu/python3-setuptools-whl@68.1.2-2ubuntu1.2/copyright"
       ]
     },
     {
@@ -1921,8 +1835,7 @@
       "source_package": "python3-defaults",
       "source_version": "3.12.3-0ubuntu2.1",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/python3-venv/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/python3-venv/copyright"
+        "third_party/licenses/ubuntu/python3-venv@3.12.3-0ubuntu2.1/copyright"
       ]
     },
     {
@@ -1934,8 +1847,7 @@
       "source_package": "wheel",
       "source_version": "0.42.0-2",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/python3-wheel/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/python3-wheel/copyright"
+        "third_party/licenses/ubuntu/python3-wheel@0.42.0-2/copyright"
       ]
     },
     {
@@ -1947,8 +1859,7 @@
       "source_package": "PyYAML",
       "source_version": "6.0.3",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/pyyaml-6.0.3.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/pyyaml-6.0.3.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/pyyaml@6.0.3/licenses/LICENSE"
       ]
     },
     {
@@ -1960,8 +1871,7 @@
       "source_package": "readline",
       "source_version": "8.2-4build1",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/readline-common/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/readline-common/copyright"
+        "third_party/licenses/ubuntu/readline-common@8.2-4build1/copyright"
       ]
     },
     {
@@ -1973,8 +1883,7 @@
       "source_package": "referencing",
       "source_version": "0.37.0",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/referencing-0.37.0.dist-info/licenses/COPYING",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/referencing-0.37.0.dist-info/licenses/COPYING"
+        "third_party/licenses/python/referencing@0.37.0/licenses/COPYING"
       ]
     },
     {
@@ -1986,8 +1895,7 @@
       "source_package": "regex",
       "source_version": "2026.9.29",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/regex-2026.9.29.dist-info/licenses/LICENSE.txt",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/regex-2026.9.29.dist-info/licenses/LICENSE.txt"
+        "third_party/licenses/python/regex@2026.9.29/licenses/LICENSE.txt"
       ]
     },
     {
@@ -1999,10 +1907,8 @@
       "source_package": "requests",
       "source_version": "2.34.2",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/requests-2.34.2.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/requests-2.34.2.dist-info/licenses/NOTICE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/requests-2.34.2.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/requests-2.34.2.dist-info/licenses/NOTICE"
+        "third_party/licenses/python/requests@2.34.2/licenses/LICENSE",
+        "third_party/licenses/python/requests@2.34.2/licenses/NOTICE"
       ]
     },
     {
@@ -2014,8 +1920,7 @@
       "source_package": "rich",
       "source_version": "15.0.0",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/rich-15.0.0.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/rich-15.0.0.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/rich@15.0.0/licenses/LICENSE"
       ]
     },
     {
@@ -2027,8 +1932,7 @@
       "source_package": "rpds-py",
       "source_version": "2026.9.1",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/rpds_py-2026.9.1.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/rpds_py-2026.9.1.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/rpds-py@2026.9.1/licenses/LICENSE"
       ]
     },
     {
@@ -2040,12 +1944,9 @@
       "source_package": "sniffio",
       "source_version": "1.3.1",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/sniffio-1.3.1.dist-info/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/sniffio-1.3.1.dist-info/LICENSE.APACHE2",
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/sniffio-1.3.1.dist-info/LICENSE.MIT",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/sniffio-1.3.1.dist-info/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/sniffio-1.3.1.dist-info/LICENSE.APACHE2",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/sniffio-1.3.1.dist-info/LICENSE.MIT"
+        "third_party/licenses/python/sniffio@1.3.1/LICENSE",
+        "third_party/licenses/python/sniffio@1.3.1/LICENSE.APACHE2",
+        "third_party/licenses/python/sniffio@1.3.1/LICENSE.MIT"
       ]
     },
     {
@@ -2057,10 +1958,8 @@
       "source_package": "sse-starlette",
       "source_version": "3.6.0",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/sse_starlette-3.6.0.dist-info/licenses/AUTHORS",
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/sse_starlette-3.6.0.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/sse_starlette-3.6.0.dist-info/licenses/AUTHORS",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/sse_starlette-3.6.0.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/sse-starlette@3.6.0/licenses/AUTHORS",
+        "third_party/licenses/python/sse-starlette@3.6.0/licenses/LICENSE"
       ]
     },
     {
@@ -2072,8 +1971,7 @@
       "source_package": "sshpass",
       "source_version": "1.09-1",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/sshpass/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/sshpass/copyright"
+        "third_party/licenses/ubuntu/sshpass@1.09-1/copyright"
       ]
     },
     {
@@ -2085,8 +1983,7 @@
       "source_package": "starlette",
       "source_version": "1.10.0",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/starlette-1.10.0.dist-info/licenses/LICENSE.md",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/starlette-1.10.0.dist-info/licenses/LICENSE.md"
+        "third_party/licenses/python/starlette@1.10.0/licenses/LICENSE.md"
       ]
     },
     {
@@ -2098,8 +1995,7 @@
       "source_package": "tiktoken",
       "source_version": "0.14.0",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/tiktoken-0.14.0.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/tiktoken-0.14.0.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/tiktoken@0.14.0/licenses/LICENSE"
       ]
     },
     {
@@ -2111,8 +2007,7 @@
       "source_package": "truststore",
       "source_version": "0.10.5",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/truststore-0.10.5.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/truststore-0.10.5.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/truststore@0.10.5/licenses/LICENSE"
       ]
     },
     {
@@ -2124,8 +2019,7 @@
       "source_package": "typing_extensions",
       "source_version": "4.16.0",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/typing_extensions-4.16.0.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/typing_extensions-4.16.0.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/typing-extensions@4.16.0/licenses/LICENSE"
       ]
     },
     {
@@ -2137,8 +2031,7 @@
       "source_package": "typing-inspection",
       "source_version": "0.4.4",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/typing_inspection-0.4.4.dist-info/licenses/LICENSE",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/typing_inspection-0.4.4.dist-info/licenses/LICENSE"
+        "third_party/licenses/python/typing-inspection@0.4.4/licenses/LICENSE"
       ]
     },
     {
@@ -2150,8 +2043,7 @@
       "source_package": "tzdata",
       "source_version": "2026e-0ubuntu0.24.04.1",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/share/doc/tzdata/copyright",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/share/doc/tzdata/copyright"
+        "third_party/licenses/ubuntu/tzdata@2026e-0ubuntu0.24.04.1/copyright"
       ]
     },
     {
@@ -2163,8 +2055,7 @@
       "source_package": "urllib3",
       "source_version": "2.8.0",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/urllib3-2.8.0.dist-info/licenses/LICENSE.txt",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/urllib3-2.8.0.dist-info/licenses/LICENSE.txt"
+        "third_party/licenses/python/urllib3@2.8.0/licenses/LICENSE.txt"
       ]
     },
     {
@@ -2176,8 +2067,7 @@
       "source_package": "uvicorn",
       "source_version": "0.54.0",
       "evidence": [
-        "third_party/licenses/agent_image/image_files/linux_amd64/usr/local/lib/python3.12/dist-packages/uvicorn-0.54.0.dist-info/licenses/LICENSE.md",
-        "third_party/licenses/agent_image/image_files/linux_arm64/usr/local/lib/python3.12/dist-packages/uvicorn-0.54.0.dist-info/licenses/LICENSE.md"
+        "third_party/licenses/python/uvicorn@0.54.0/licenses/LICENSE.md"
       ]
     }
   ],
