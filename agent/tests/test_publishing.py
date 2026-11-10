@@ -23,11 +23,13 @@ class PublishingChecks(unittest.TestCase):
         spec.loader.exec_module(cls.checks)
 
     def test_reviewed_base_is_pinned_and_matches_the_dockerfile(self):
+        """Reject a build base that differs from the reviewed source plan."""
         root = SCRIPT.parents[1]
         plan, *_ = self.checks.check_config(root)
         self.assertIn(f"FROM {plan['base_image']} AS base", (root / "Dockerfile").read_text().splitlines())
 
     def test_unpinned_or_unapproved_base_images_are_rejected(self):
+        """Reject mutable tags, other base images, and malformed digests."""
         for base in (
             "nvcr.io/nvidia/base/ubuntu:24.04",
             "ubuntu:24.04@sha256:" + "0" * 64,

@@ -214,6 +214,7 @@ func TestGitHubReleaseSignsImagesBeforePublishingAssets(t *testing.T) {
 	}
 }
 
+// TestAgentCIAndReleasesShareContainerQualification checks shared qualification and source checks before image builds.
 func TestAgentCIAndReleasesShareContainerQualification(t *testing.T) {
 	for _, tc := range []struct{ workflow, job string }{{"ci-agent.yml", "container"}, {"release.yml", "agent"}} {
 		workflow := readActionsWorkflow(t, tc.workflow)
@@ -233,7 +234,13 @@ func TestAgentCIAndReleasesShareContainerQualification(t *testing.T) {
 		"pull: true", "no-cache-filters: build,runtime,source-bundle", "load: true", "target: wheel",
 		"test_container.py", "check-publishing.py", "--bundle-dir /opt/nemocua/open-source",
 		"NEMOCUA_TEST_INSTALLED=1", "test_release_image.py",
+		"python scripts/check-publishing.py",
 	})
+	sourceCheck := strings.Index(string(content), "python -m unittest discover -s tests -p test_publishing.py -v")
+	imageBuild := strings.Index(string(content), "uses: docker/build-push-action@v6")
+	if sourceCheck < 0 || imageBuild < 0 || sourceCheck >= imageBuild {
+		t.Fatal("checkout publishing checks must run before the image build")
+	}
 }
 
 func TestGitHubReleaseBuildsAndSignsControllerPackages(t *testing.T) {

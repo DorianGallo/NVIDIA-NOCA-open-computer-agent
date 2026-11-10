@@ -79,6 +79,7 @@ def check_archive(bundle, entry):
 
 
 def check_config(root):
+    """Validate the pinned approved base, source delivery, and license definitions."""
     registry = json.loads((root / "compliance/licenses.json").read_text())
     plan = json.loads((root / "compliance/source-plan.json").read_text())
     base = plan["base_image"]
