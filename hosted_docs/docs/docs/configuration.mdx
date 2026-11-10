@@ -1,0 +1,154 @@
+---
+title: Configuration
+description: Configuration files, precedence, effective defaults, and process boundaries.
+---
+
+Configuration is owned by the process that consumes it. Host CLI settings, router settings, sandbox runtime settings, and target-controller settings have separate schemas and lifetimes.
+
+## Files and scope
+
+Host paths below use the default state root, `~/.nemocua`.
+
+| Configuration | Location | Consumer |
+| --- | --- | --- |
+| CLI defaults | `~/.nemocua/config.yaml`, or global `--config` | Each CLI invocation |
+| Inference routing | `~/.nemocua/router.yaml` | Host router: providers, aliases, and input-check policy |
+| Input-check service | `~/.nemocua/guardrails/config.yaml` | Guardrails service: safety model, direct upstream, credentials, and listener |
+| Host MCP registry | `~/.nemocua/mcp/servers.yaml` | MCP commands and host relay workers |
+| Sandbox runtime | `/app/config/config.toml` | Native runtime; Codex harness also reads its model/controller settings |
+| Codex engine | `/app/.codex/config.toml` in the packaged image | Codex-specific provider and execution settings |
+| Sandbox MCP registry | `/sandbox/.nemocua/mcp/servers.yaml` | Native runtime discovery and execution metadata |
+| Target controllers | Per-controller configuration and process environment | Independent target-side services; see [Controller configuration](/docs/how-it-works/controllers/configuration) |
+
+Global `--config` selects only the host CLI YAML. `NEMOCUA_CREDENTIAL_ROOT` changes the state root used by host resource managers, including router and registry paths; it does not change the CLI YAML search path. `credentials --root` overrides the metadata root for that command group only. Use an absolute root consistently across commands and their managed processes.
+
+## Host defaults
+
+### Controller package version
+
+Selects the controller package version. An explicit `--service-tag` takes precedence.
+
+- **YAML key:** `nemocua_services_version`
+- **Environment override:** `NEMOCUA_SERVICES_VERSION`
+
+### Release metadata endpoint
+
+Selects the release metadata endpoint for controller packages.
+
+- **YAML key:** `service_release_api_url`
+- **Environment override:** `SERVICE_RELEASE_API_URL`
+
+### AWS package location
+
+Selects the package location for the AWS package source.
+
+- **YAML key:** `service_package_s3_base_uri`
+- **First environment override:** `NEMOCUA_SERVICE_PACKAGE_S3_BASE_URI`
+- **Fallback environment override:** `SERVICE_PACKAGE_S3_BASE_URI`
+
+For these keys, environment values override YAML; unset settings use built-in defaults. Selecting an alternate package source does not disable package signature verification. A host YAML edit affects subsequent CLI reads, not an already-running router or agent.
+
+## Router schema
+
+Use `router provider`, `router route`, and `guardrail` commands to validate and apply managed changes. Editing the YAML alone does not notify the running router.
+
+| Field | Contract |
+| --- | --- |
+| `listen` | Default `:8090`; the inference contract uses fixed port 8090 |
+| `public_url` | Managed sandbox base URL: `http://host.openshell.internal:8090/v1` |
+| `providers.<name>.type` | `nvidia`, `nvcf`, `openai`, `anthropic`, or `local` |
+| `providers.<name>.base_url` | Provider API base; for parser routes, the upstream POST URL |
+| `providers.<name>.api_key_env` | Name of the host environment variable containing the provider key |
+| `providers.<name>.api_key_ref` | Saved host credential reference; mutually exclusive with `api_key_env` |
+| `routes.<alias>.provider`, `.model` | Registered provider name and upstream model identifier |
+| `routes.<alias>.capability` | `chat` (default) or `parser`; Responses requests use compatible chat routes |
+| `routes.<alias>.timeout` | Upstream timeout in seconds; an omitted/zero value defaults to 60 |
+| `guardrails.enabled` | Whether chat/Responses input checks are enforced |
+| `guardrails.url`, `.config_id`, `.model` | Independent input-check service and its selected configuration/model |
+| `guardrails.timeout_seconds` | Positive check timeout; defaults to 5 when enabled and omitted/zero |
+
+Managed native configuration selects `nemocua/planning` for the planner, `nemocua/general` for other model roles, and `nemocua/parser` for optional image parsing. These aliases select router entries; they do not provision upstream models. The router's built-in `nemocua/_probe` response only tests connectivity.
+
+Environment credentials must be available to the host process that resolves them. A provider update can restart an owned router using the updating CLI process's environment. Stdin credentials are process-local and do not persist for a later independent start. See [Credentials](/docs/docs/credentials) for saved references.
+
+## Guardrails service schema
+
+The service configuration is separate from the router's `guardrails` block. The service's `endpoint` is its direct model API base, including `/v1` where required; it must not route back through NeMoCUA.
+
+| Field | Default or constraint |
+| --- | --- |
+| `model` | `meta/llama-3.3-70b-instruct` |
+| `endpoint` | `https://integrate.api.nvidia.com/v1` |
+| `api_key_env` | `NVIDIA_API_KEY` |
+| `credential_source` | `env`, `file`, or `store`, as selected by managed credential handling |
+| `credential_ref` | Saved reference required for `store` |
+| `port` | 8000; valid range 1–65535 |
+| `timeout_seconds` | 30; positive seconds |
+
+Configure the service while stopped. Its model-call timeout and the router's input-check timeout are separate limits. Stopping the service leaves router enforcement enabled; checked requests fail closed until the service returns or enforcement is explicitly disabled.
+
+## Native agent configuration
+
+The following applies to the native runtime. Codex has its own engine settings; Lite does not run the native autonomous planner.
+
+### Precedence and paths
+
+From lowest to highest priority: schema defaults, selected TOML, `NEMOCUA_AGENT_` environment overrides, explicit runtime path arguments. An explicit configuration path wins over `NEMOCUA_AGENT_CONFIG`. Nested overrides use double underscores, such as `NEMOCUA_AGENT_LIMITS__MAX_STEPS=200`.
+
+TOML-relative paths resolve from the configuration directory. Environment/runtime paths resolve from the agent's working directory. Unknown fields fail validation. Configured CA paths must be existing regular files; a selected MCP registry must exist and validate. Host-shell exports do not automatically propagate into the sandbox.
+
+### Model entries
+
+Supported roles are `default`, `planner`, `computer_use`, `browser_use`, `terminal_use`, and `vision`. An absent role falls back to `default`. An explicit role is a complete model entry; it does not inherit missing fields from `default`.
+
+| Model field | Contract |
+| --- | --- |
+| `model`, `base_url` | Required model/alias and HTTP(S) API base |
+| `api` | `chat` (default) or `responses` |
+| `profile_model` | Optional model profile used for capability/schema handling |
+| `schema_compatibility` | `native` (default) or `tagged_unions` |
+| `api_key`, `ca_file` | Optional authentication and CA trust for this connection |
+| `max_output_tokens`, `context_window` | Optional positive limits; context must exceed output tokens when both are set |
+| `temperature` | Optional value from 0 to 2 |
+| `reasoning_effort` | Optional nonblank provider-compatible value |
+
+Packaged model entries use the host router at `http://host.openshell.internal:8090/v1` and the placeholder key `dummy`. Upstream credentials remain with the host router.
+
+### Execution limits
+
+These are `[limits]` TOML settings, not `task start` flags.
+
+| Key | Effective default | Constraint or meaning |
+| --- | --- | --- |
+| `max_steps`, `max_substeps` | 400 each | Positive execution budgets |
+| `max_model_requests` | Unset | Optional positive prediction budget |
+| `concurrency` | 4 | Positive executor concurrency; does not permit multiple active tasks in one sandbox |
+| `request_timeout_seconds` | 180 in the packaged image; 60 in schema defaults | Positive per-request timeout |
+| `tool_retries` | 3 | 0–20 consecutive correction attempts per executor tool |
+| `model_retries` | 4 | 0–20 transient-failure retries within one prediction |
+| `model_retry_seconds` | 120 | Positive model retry time budget |
+| `context_compaction_tokens` | Unset | Optional positive token threshold |
+| `context_compaction_fraction` | Unset | Optional fraction strictly between 0 and 1 |
+
+Fraction-based compaction uses context capacity after reserving output tokens (`max_output_tokens`, or 4096 when absent). If both thresholds can be computed, the smaller applies. Without usable context capacity, an explicit token threshold is required. Retries remain subject to time and request budgets.
+
+<a id="services-skills-mcp-and-transfers" />
+
+### Controllers, parser, and extensions
+
+| Section | Fields and effective behavior |
+| --- | --- |
+| `[services]` | `base_host`, `computer_use_port`, `browser_port`, `terminal_use_port`, or explicit `computer_use_url`, `browser_url`, `terminal_use_url`. Explicit URLs win; derived URLs use HTTPS. Ports default to 8000/8001/8002. `ca_file`, `auth_header` (default `Authorization`), and `auth_token` configure controller trust/admission. |
+| `[parser]` | `enabled` defaults false. Packaged `model` is `nemocua/parser`, `base_url` is the router's `/v1/completions`, `api_key` is `dummy`, and `timeout_seconds` is 30. Optional `ca_file` supplies trust. Enabling requires a parser URL. |
+| `[skills]` | `enabled` defaults true. `NEMOCUA_SKILLS_DIR` selects the native skill directory. |
+| `[mcp]` | `registry_file`, inline `servers`, `max_results` (default 1, range 1–10), `description_limit` (default 600, range 80–600), and positive `timeout_seconds` (default 30). Inline definitions override same-name registry entries. |
+| `[transfer]` | `relay_socket` defaults to `/sandbox/.nemocua/mcp/relay/socket`. The socket setting does not create a host worker or target transport. |
+| `state_dir` | `/app/.nemocua_runs` in the packaged image; standalone schema default is `~/.nemocua-agent` |
+
+Linking supplies target endpoints, bearer authentication, CA trust, and network policy. Parser edits only change enablement. MCP registration and synchronization are described in [MCP](/docs/docs/mcp); controller server settings remain independent of these agent-client settings.
+
+## Codex configuration boundary
+
+The packaged Codex engine uses provider `nemocua_proxy` with Responses transport. Its model and endpoint are supplied by the harness from the main runtime configuration. Packaged engine defaults include `approval_policy = "never"`, `sandbox_mode = "danger-full-access"`, reasoning effort `high`, and context window 200000. These govern Codex inside the OpenShell sandbox; they do not remove OpenShell network/filesystem policy or target-controller authorization.
+
+Native `[limits]`, planner roles, and parser controls do not define Codex's execution loop. Use the supported [Codex interface](/docs/docs/managed#codex) for runtime-specific operations.

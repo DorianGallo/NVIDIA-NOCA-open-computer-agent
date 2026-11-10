@@ -1,4 +1,6 @@
-build/
-.docusaurus/
 node_modules/
-.cache-loader/
+.fern/
+.env
+.env.*
+!.env.example
+build/

@@ -1,6 +1,6 @@
 # Windows UI Automation semantic provider
 
-The P1-07-WIN provider is `windows_uia`. It uses the native Windows UI
+The Windows semantic provider is `windows_uia`. It uses the native Windows UI
 Automation COM client interfaces through `comtypes` inside the supervised
 semantic worker. UIA elements and control-pattern interfaces remain in that
 process; responses contain only bounded contract values and opaque look and
@@ -65,14 +65,14 @@ top-level descriptor active. The separate focused flag continues to represent
 `CurrentHasKeyboardFocus` on that top-level UIA element, so a window remains
 active when one of its descendants owns keyboard focus.
 
-Provider generation equals the supervised worker generation in Phase 1. A
+Provider generation equals the supervised worker generation in this implementation. A
 worker replacement therefore invalidates prior discovery and requires fresh
-enumeration. `application:<pid>` is deliberately unsupported: Windows Phase 1
+enumeration. `application:<pid>` is deliberately unsupported: the Windows implementation
 roots are exact top-level HWNDs, not synthetic application aggregates. Root
 resolution never substitutes the foreground window, a title match, or a
 similar process.
 
-## Frozen Phase 1 pattern mapping
+## Supported pattern mapping
 
 Control patterns are mutation authority; `ControlType` is descriptive only.
 Pattern availability is queried for each observed element, and read-only Value
@@ -113,13 +113,7 @@ A single left semantic click uses the existing Windows fallback order: Invoke,
 Toggle, SelectionItem, then ExpandCollapse. Right, middle, and multi-click
 semantic actions are refused.
 
-Phase 1 has no direct LegacyIAccessible path or enablement setting. The provider
-does not request `LegacyIAccessiblePattern`, advertise a legacy capability, or
-call `DoDefaultAction`; a legacy-only control therefore receives no semantic
-mutation capability. UIA Core may still expose a standard approved pattern
-through an operating-system proxy, which is treated like any other standard UIA
-pattern. Direct legacy support requires a separately frozen opt-in setting,
-authorization and readback policy, causal result mapping, and conformance suite.
+The provider advertises mutation capabilities only for supported standard UIA patterns. A control without an applicable pattern receives no semantic mutation capability. Standard UIA patterns exposed through OS proxies follow the same policy.
 
 No coordinates, `ElementFromPoint`, `PostMessage`, `SendInput`, or keyboard/
 mouse fallback is part of this provider.
@@ -153,7 +147,7 @@ value-changing operations.
 Each worker retains at most eight immutable looks. A look binds UIA elements,
 the exact patterns/actions observed, provider generation, worker slot, and
 worker generation. The ninth look evicts the oldest. Forged tokens, wrong
-ownership, release, shutdown, or worker replacement fail exact lookup; Phase 1
+ownership, release, shutdown, or worker replacement fail exact lookup; this implementation
 does not fuzzy re-resolve a target.
 
 Mutation responses distinguish native call start from return. Successful

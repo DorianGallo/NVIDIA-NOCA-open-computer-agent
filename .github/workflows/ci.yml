@@ -49,6 +49,11 @@ jobs:
       - name: Build
         run: go build ./...
 
+      - name: Check CLI reference against the built binary
+        run: |
+          go build -o "${RUNNER_TEMP}/nemocua-docs" .
+          python3 hosted_docs/scripts/render_cli_reference.py --binary "${RUNNER_TEMP}/nemocua-docs" --check
+
       - name: Lint
         uses: golangci/golangci-lint-action@v8
         with:
@@ -90,7 +95,7 @@ jobs:
           "${RUNNER_TEMP}/nemocua-macos" --help
 
   docs:
-    name: Documentation build
+    name: Fern documentation checks
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -99,11 +104,13 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v5
+        with:
+          lfs: true
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: hosted_docs/package-lock.json
 
@@ -113,14 +120,5 @@ jobs:
       - name: Audit dependencies
         run: npm run audit:ci
 
-      - name: Check patched dependency behavior
-        run: |
-          npm run check:braces-depth
-          npm run check:fast-uri-host
-          npm run check:image-size-parsers
-          npm run check:deepmerge-prototype
-          npm run check:webpack-path-traversal
-          npm run check:serve-handler-globs
-
-      - name: Build documentation
+      - name: Validate Fern configuration, MDX, and links
         run: npm run build

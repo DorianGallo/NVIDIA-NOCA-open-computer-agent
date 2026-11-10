@@ -1,55 +1,39 @@
-# Windows build runner
+# Windows native builds
 
-The `build-windows` job uses a runner with the `build-job-win` tag. A shell
-runner needs MSVC x64 Build Tools, the Windows SDK, CMake and CTest, Git, and
-bootstrap Python 3.11 or later on the host. A Docker Windows runner needs
-these tools inside its build image.
+The Windows job in `.github/workflows/build-controllers.yml` runs on `windows-2025`. It builds AMD64 controller executables with the secure-runtime scripts, stages the package, verifies native binaries, and retains the archive and build evidence. See [development](development.md) for release orchestration.
 
-The pinned Windows Python includes built-in native modules. The build installs
-a `sitecustomize.py` startup loader beside the rebuilt zlib, pyexpat, and
-_elementtree extensions so they take priority over the built-ins. Each service
-also bundles these extensions and runs the same loader as a PyInstaller runtime
-hook. Missing extensions stop startup. The smoke test and archive hash checks
-still require the patched files.
+## Toolchain and runtime
 
-The build also produces a patched shared zlib for dependencies that use
-`zlib1.dll`. Service packaging replaces collected copies with that DLL while
-preserving their destination paths. Build evidence records its SHA-256 hash;
-archive verification rejects any different copy.
-The shared build uses a separate install directory so its import library cannot
-be selected by Pillow or lxml. Their `z.lib` and `zlib.lib` inputs both contain
-the patched static zlib.
+The build requires MSVC x64 tools, the Windows SDK, CMake/CTest, Git, and bootstrap Python. `scripts/build_secure_windows.ps1` invokes the pinned source/build recipe in `scripts/build_secure_windows.py`. Downloads use Windows PowerShell HTTPS and the Windows certificate store, and every source archive/patch is checked against its pinned SHA-256.
 
-## HTTPS downloads
+Selected Python extensions are rebuilt with patched native inputs. A `sitecustomize.py` loader selects the rebuilt zlib, pyexpat, and `_elementtree` extensions; packaged executables install the corresponding PyInstaller runtime hook. Missing extensions prevent startup. A separately built shared zlib supplies dependencies that load `zlib1.dll`; artifact verification checks its hash. The shared build uses a separate install directory so Pillow/lxml cannot
+accidentally select its import library: both `z.lib` and `zlib.lib` for those
+builds point to patched static zlib. During packaging, collected `zlib1.dll`
+copies are replaced while preserving their destination paths. Build evidence
+records the replacement SHA-256; verification rejects a different bundled copy.
 
-Windows runtime and native source downloads use Windows PowerShell
-`Invoke-WebRequest` with the Windows certificate store. TLS certificate
-verification remains enabled. Every archive and patch must also match its
-pinned SHA-256 hash before the build uses it. Other platforms continue to use
-Python's HTTPS downloader.
+The startup loader is needed because the pinned Python runtime contains built-in
+native modules. It gives the rebuilt extensions precedence in source execution;
+the PyInstaller hook establishes the corresponding behavior in each executable.
+A successful source import alone is insufficient: smoke checks and archive hash
+inspection must establish which extension and DLL bytes were actually bundled.
 
-No additional GitLab CA bundle variable is required. If a download still fails
-certificate verification, check Windows certificate trust and proxy settings
-for the runner service account. Package installation continues to use pip's
-certificate settings.
+## Local build
 
-For a local build, run:
+From `controllers/` in a developer PowerShell with the toolchain available:
 
 ```powershell
 .\scripts\build_secure_windows.ps1
 ```
 
-The previous download code created `build\secure-python` before the download.
-If that version failed, remove that directory only if it is empty, then retry.
-Run this from the repository root:
+Inspect the script and pinned `security/windows-sources.json` and `security/native-sources.json` before selecting or updating toolchain inputs. Certificate failures require correcting the runner account's trust/proxy configuration; TLS verification is not disabled. Package installation also uses pip's trust configuration.
 
-```powershell
-if (Test-Path -LiteralPath '.\build\secure-python') {
-    if (@(Get-ChildItem -LiteralPath '.\build\secure-python' -Force).Count -eq 0) {
-        Remove-Item -LiteralPath '.\build\secure-python'
-    }
-}
-```
+## Evidence and qualification
 
-The updated script creates the runtime directory after the download and hash
-check succeed, so those failures do not leave an empty directory.
+The build recipe records extension, wheel, and DLL hashes, and the workflow
+retains package/build evidence for inspection. Keep these records with the
+archive when investigating a security scan. A patched library may retain its
+upstream version string; compare binary hashes and patch inputs rather than
+accepting or dismissing a finding solely from the reported version.
+
+Native build success does not qualify input on every Windows desktop. Verify interactive session access, DPI awareness, UI Automation, target integrity levels, screenshot capture, and cleanup with the [Windows visual guide](../computer_controller/docs/windows-visual-adapter.md) and [semantic guide](../computer_controller/docs/windows-uia-semantic-provider.md).

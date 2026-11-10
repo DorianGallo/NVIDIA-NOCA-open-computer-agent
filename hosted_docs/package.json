@@ -1,75 +1,19 @@
 {
-  "name": "nemocua-cli-docs",
+  "name": "nemocua-docs",
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "start": "docusaurus start",
-    "build": "docusaurus build",
-    "serve": "docusaurus serve",
-    "clear": "docusaurus clear",
-    "audit:ci": "node scripts/check-npm-audit.mjs",
-    "check:braces-depth": "node scripts/check-braces-depth.mjs",
-    "check:fast-uri-host": "node scripts/check-fast-uri-host.mjs",
-    "check:image-size-parsers": "node scripts/check-image-size-parsers.mjs",
-    "check:webpack-path-traversal": "node scripts/check-webpack-path-traversal.mjs",
-    "check:deepmerge-prototype": "node scripts/check-deepmerge-prototype.mjs",
-    "check:serve-handler-globs": "node scripts/check-serve-handler-globs.mjs"
-  },
-  "dependencies": {
-    "@docusaurus/core": "3.10.1",
-    "@docusaurus/preset-classic": "3.10.1",
-    "@docusaurus/theme-mermaid": "3.10.1",
-    "@mdx-js/react": "^3.1.1",
-    "@mermaid-js/layout-elk": "^0.1.9",
-    "clsx": "^2.1.1",
-    "prism-react-renderer": "^2.4.1",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "mermaid": "11.17.2"
+    "start": "fern docs dev --port 3000",
+    "check": "fern check --local",
+    "check:mdx": "fern docs md check",
+    "check:links": "fern docs broken-links --strict",
+    "build": "npm run check && npm run check:mdx && npm run check:links",
+    "audit:ci": "node scripts/check-npm-audit.mjs"
   },
   "devDependencies": {
-    "@docusaurus/module-type-aliases": "3.10.1",
-    "@docusaurus/tsconfig": "3.10.1",
-    "typescript": "~5.6.2",
-    "braces": "file:./vendor/braces",
-    "deepmerge": "file:./vendor/deepmerge",
-    "minimatch": "file:./vendor/minimatch"
+    "fern-api": "5.168.0"
   },
   "engines": {
-    "node": ">=20.0"
-  },
-  "overrides": {
-    "argparse": "2.0.1",
-    "body-parser": "1.20.9",
-    "braces": "$braces",
-    "colord": "2.9.4",
-    "compression": "1.8.2",
-    "fast-uri": "3.1.9",
-    "follow-redirects": "1.16.2",
-    "http-cache-semantics": "4.3.0",
-    "image-size": "2.0.4",
-    "http-proxy-middleware": "2.0.10",
-    "js-yaml@3.14.2": "3.15.2",
-    "js-yaml@4.2.0": "4.3.2",
-    "joi": "17.13.9",
-    "katex": "0.18.2",
-    "postcss-selector-parser": "7.1.6",
-    "proxy-addr": "2.0.8",
-    "qs": "6.17.0",
-    "serialize-javascript": "7.1.4",
-    "shell-quote": "1.11.0",
-    "sockjs": {
-      "uuid": "11.1.1"
-    },
-    "source-map-js": "1.2.2",
-    "svgo": "3.3.5",
-    "tinypool": "2.1.2",
-    "uri-js": "npm:fast-uri@3.1.9",
-    "websocket-driver": "0.7.5",
-    "webpack-dev-server": "5.2.6",
-    "ws@7.5.11": "7.5.13",
-    "ws@8.21.0": "8.21.3",
-    "deepmerge": "$deepmerge",
-    "minimatch": "$minimatch"
+    "node": ">=22.0.0"
   }
 }

@@ -68,20 +68,22 @@ dependency wheels naturally differ between macOS and Linux.
 
 The current [GitHub agent workflow](../../.github/workflows/ci-agent.yml) runs
 source tests, clean installed-wheel tests, and native AMD64 and ARM64 container
-checks. It does not publish images.
+checks. It does not publish images. See [container publishing](container-publishing.md)
+for build evidence and the release boundary.
 
 ## Image publication and signatures
 
-The GitHub agent workflow builds and tests images. Agent image publication,
-signing, and signed provenance are separate release steps; no agent publishing
-workflow is configured in this repository.
+The GitHub agent workflow builds and tests images. The [release workflow](../../.github/workflows/release.yml)
+builds native AMD64 and ARM64 images, verifies their source revisions, and signs
+the platform manifests and multi-platform index before publication. See
+[container publishing](container-publishing.md) for the signing and evidence requirements. Image signatures are distinct from signed build provenance.
 
 Before distributing an image, qualify both native platforms, preserve the exact
 built digest, sign it with the approved key, and verify the signature before
 deployment. The trusted public key is retained at `agent/security/cosign.pub`
 from the repository root. Docker pull alone does not verify signatures.
-Unprefixed version tags belong to CLI releases. A future agent release workflow
-must use a distinct agent tag prefix.
+CLI `v<version>` releases publish the native/Lite agent image alongside the
+CLI and controller artifacts.
 
 ## Sandbox terminal
 
@@ -211,5 +213,6 @@ docker run --rm --init --read-only --tmpfs /tmp \
 ```
 
 Native tests remain opt-in and require an explicitly assigned target and model
-credentials. Build success alone does not qualify Windows targets, outer-CLI sandbox
-launches, or crash recovery.
+credentials. Build success alone does not qualify Windows targets, outer-CLI
+sandbox launches, or crash recovery. Validate those execution paths on their
+intended platforms and retain the resulting evidence with the built image digest.

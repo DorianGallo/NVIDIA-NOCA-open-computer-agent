@@ -1,12 +1,12 @@
 # Develop in a container
 
-The repository includes a Dev Container for the Go 1.26 toolchain, Node.js 20, GitHub CLI, Docker CLI, Docker Compose, and `act` 0.2.89. The module requires Go 1.26.1 or later. Check the actual toolchain with `go version`; the container base image determines its patch version.
+The repository includes a Dev Container for the Go 1.26 toolchain, Node.js 22, pnpm, GitHub CLI, Docker CLI, Docker Compose, and `act` 0.2.89. The module requires Go 1.26.1 or later. Check the actual toolchain with `go version`; the container base image determines its patch version.
 
 ## Open with VS Code
 
 Install Docker and the VS Code Dev Containers extension, open the repository, and run **Dev Containers: Reopen in Container** from the command palette.
 
-The first build downloads the development image and features. After the container starts, the setup command downloads Go modules and installs the locked Docusaurus dependencies.
+The first build downloads the development image and features. After the container starts, the setup command downloads Go modules and installs the locked Fern CLI and pnpm for local documentation previews.
 
 ## Open from the command line
 
@@ -39,10 +39,10 @@ The Docker-outside-of-Docker feature forwards the host Docker socket. Consequent
 Start the documentation server inside the container:
 
 ```bash
-npm --prefix hosted_docs run start -- --host 0.0.0.0
+npm --prefix hosted_docs run start
 ```
 
-Port 3000 is forwarded automatically.
+Port 3000 is forwarded automatically. Open `http://localhost:3000/nemocua`. Keep the preview port private; see the [Fern documentation setup](../hosted_docs/README.md) for hosted access protection.
 
 ## Runtime limitation
 

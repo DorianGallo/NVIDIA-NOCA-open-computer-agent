@@ -8,8 +8,7 @@ The default base image is:
 ghcr.io/nvidia/nemocua:latest
 ```
 
-The CLI embeds [security/cosign.pub](../security/cosign.pub). This public key was
-copied from the agent's `cosign-container` worktree. No private key is included.
+The CLI embeds [security/cosign.pub](../security/cosign.pub). No private key is included.
 The CLI does not load a verification key from the current directory or registry.
 Changing the trust key requires a reviewed CLI update.
 
@@ -119,7 +118,7 @@ fallback to GHCR or to an unsigned local image.
 
 ## Scope and compatibility
 
-The native agent implementation comes from the main branch. New default
+The native agent is packaged from `agent/`. Default
 sandboxes record `agent_runtime: native` and use scoped `openshell sandbox exec`
 to run `python3 -m nemocua_agent`. See [Sandbox Modes](cli/README.md#sandbox-modes)
 for task and configuration behavior.
@@ -127,7 +126,7 @@ for task and configuration behavior.
 By default, verification also applies to custom native images selected with
 `--agent-image` and to version tags selected with `--base-tag`. They must be
 signed with the embedded key unless `--skip-image-verification` is explicitly
-set. The pinned package retains `AgentRuntime: native`, so main's
+set. The pinned package retains `AgentRuntime: native`, so the
 native configuration and CLI compatibility checks still run. The image must
 support the native `list` command and pass the packaged config check.
 
@@ -135,12 +134,9 @@ Lite sandboxes use the native image and are verified the same way.
 Codex images are outside this agent-key check. This is an explicit NeMoCUA
 verification policy, not a Docker or OpenShell requirement: `verifyAgentBaseImage`
 returns before calling Cosign whenever the selected runtime is not `native`.
-`--codex` selects `codex`; `--lite` selects `native`. This exemption predates the
-OpenShell v0.1.4 migration. An explicit Codex image digest pins its contents but
-does not authenticate its publisher. See the [Codex documentation](../hosted_docs/docs/docs/codex.md)
-for the supported image and runtime configuration. Existing sandboxes are not
-retroactively verified or migrated. Create a replacement sandbox to use the
-signed native image.
+`--codex` selects `codex`; `--lite` selects `native`. An explicit Codex image digest pins its contents but
+does not authenticate its publisher. See the [Codex documentation](../hosted_docs/docs/docs/managed.mdx#codex)
+for the supported image and runtime configuration. Image verification occurs during sandbox creation.
 
 The native/Lite verification is equivalent to this command, with the public key
 extracted from the CLI's embedded asset and the image resolved to its manifest digest:

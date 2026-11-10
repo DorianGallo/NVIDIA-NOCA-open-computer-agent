@@ -29,6 +29,8 @@ concurrency:
 jobs:
   test:
     name: Controllers tests (${{ matrix.platform }})
+    # This matrix includes the self-hosted macOS runner.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     strategy:
@@ -41,20 +43,28 @@ jobs:
             runner: ubuntu-24.04-arm
           - platform: windows-amd64
             runner: windows-2025
-          - platform: macos
-            runner: macos-15
+          - platform: macos-arm64
+            runner: [self-hosted, macOS, ARM64]
     defaults:
       run:
         working-directory: controllers
         shell: bash
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
       - uses: astral-sh/setup-uv@v7
         with:
           version: '0.12.7'
+      - name: Create Python 3.12 test environment
+        run: |
+          environment="$RUNNER_TEMP/controllers-tests"
+          uv venv --managed-python --python 3.12 "$environment"
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            python_bin="$environment/Scripts"
+          else
+            python_bin="$environment/bin"
+          fi
+          printf 'VIRTUAL_ENV=%s\n' "$environment" >> "$GITHUB_ENV"
+          printf '%s\n' "$python_bin" >> "$GITHUB_PATH"
       - name: Select OpenSSL 3 on macOS
         if: runner.os == 'macOS'
         run: |
@@ -63,7 +73,7 @@ jobs:
           "$openssl_bin/openssl" version
           printf '%s\n' "$openssl_bin" >> "$GITHUB_PATH"
       - name: Install locked runtime and test dependencies
-        run: uv pip install --system --require-hashes -r requirements-test.lock
+        run: uv pip install --require-hashes -r requirements-test.lock
       - name: Check source licenses and import provenance
         run: python scripts/check-licenses.py
       - name: Controller and deployment tests

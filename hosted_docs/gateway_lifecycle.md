@@ -145,7 +145,7 @@ The current NeMoCUA manifest schema is version 1, independent of OpenShell’s g
 
 After structural validation, the CLI re-hashes the recorded OpenShell CLI, gateway executable, sandbox supervisor, gateway config, environment file, and service definition. Missing files or hash drift reject the manifest before the requested operation proceeds.
 
-Old manifest schemas and generation-service identities are rejected. Destroy the old 0.0.x gateway with its matching CLI before installing this release, then recreate gateway and sandboxes. No database migration, old-service adoption, or mixed-version operation is supported. VM registrations and router credentials are preserved separately.
+Gateway operations require the supported manifest schema and the exact managed service identity. Incompatible manifests and unowned services are rejected. VM registrations and router credentials have separate storage and lifecycles.
 
 ## Concurrency control
 

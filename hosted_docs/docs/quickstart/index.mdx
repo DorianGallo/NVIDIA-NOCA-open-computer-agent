@@ -1,0 +1,132 @@
+---
+title: Quickstart
+description: Configure a gateway and model routes, link a native sandbox to a desktop target, and run a screenshot task.
+---
+
+This workflow creates a Multipass desktop target, links it to a native agent sandbox, and runs a task that captures and describes the desktop. Run all `nemocua` and Docker commands on the **operator host**. The target VM and sandbox remain allocated until you remove them.
+
+Before starting, [install the CLI](/docs/quickstart/installation) and satisfy [platform requirements](/docs/quickstart/requirements). This workflow uses Docker, Multipass, and Cosign on the operator host. Configure [registry credentials](/docs/docs/managed#image-registry-access) only if the selected image/signatures require authentication. Obtain access to a planning model and a vision-capable general model.
+
+Before using this workflow, check [managed deployment availability](/docs/quickstart/requirements#managed-deployment-availability) for the operator platform.
+
+If you already have a registered target with working controllers, use its name in step 3 and omit VM creation. See [Target machines](/docs/docs/vm-byovm) to prepare one. For requests selected by a local coding agent instead of an autonomous task, use [Lite](/docs/docs/managed#lite).
+
+## 1. Check Docker and start the gateway
+
+Set the [Docker Unix socket](/docs/quickstart/requirements#docker-socket) in this terminal first. For Colima, use the [macOS socket example](/docs/quickstart/requirements#docker-on-macos).
+
+```bash
+docker ps
+nemocua gateway start
+nemocua gateway status
+nemocua gateway info
+```
+
+Expect gateway status `connected` and lifecycle `running`. `gateway info` reports the managed endpoint, ownership, and observed service state. Startup resolves OpenShell v0.1.4 and starts its user service; it does not create an agent sandbox.
+
+## 2. Configure inference
+
+This example uses NVIDIA's public inference endpoint. Export `NVIDIA_API_KEY` from your credential source into this terminal before creating the provider and starting the router. Replace both model placeholders with IDs available to your account. The native configuration uses Chat Completions; the general model must accept screenshots and support the agent's tool calls. Both aliases may use the same model if it meets these requirements:
+
+```bash
+nemocua router provider create --name docs-nvidia --type nvidia \
+  --base-url https://integrate.api.nvidia.com --from-existing
+nemocua router route add --alias nemocua/planning --provider docs-nvidia \
+  --model '<planning-model-id>' --timeout 180
+nemocua router route add --alias nemocua/general --provider docs-nvidia \
+  --model '<vision-model-id>' --timeout 180
+nemocua router start
+nemocua router status
+nemocua router provider list
+nemocua router route list
+```
+
+The example creates provider `docs-nvidia` and routes `nemocua/planning` and `nemocua/general`. If they already exist, inspect them and use `provider update` or `route update` to apply the intended configuration. The router inherits credentials from its startup environment; changing another terminal's environment does not update the daemon.
+
+Check that both aliases reference the intended provider/model and that router status reports a running service. These commands validate local configuration and process state. The task in step 5 makes the upstream model requests. [Inference](/docs/docs/inference) covers other providers and credential sources.
+
+## 3. Create and identify the target
+
+```bash
+nemocua vm create
+nemocua vm list
+```
+
+Successful creation provisions an Ubuntu 24.04 Multipass desktop and deploys the selected signed controller package. Copy the printed target name into every `<target-name>` placeholder. For an existing target, use its registered name from `vm list`:
+
+```bash
+nemocua vm test '<target-name>'
+nemocua vm services status '<target-name>'
+```
+
+`vm test` checks SSH for this remote target; `vm services status` reports the controller services. Creation also prints a localhost noVNC URL for viewing the desktop. Keep the desktop session available during the task. The screenshot result in step 6 checks the actual capture path.
+
+## 4. Create and link the sandbox
+
+Use an unused sandbox name. The examples use `docs-native` throughout:
+
+```bash
+nemocua sandbox create --name docs-native
+nemocua sandbox link docs-native '<target-name>'
+nemocua sandbox info docs-native
+nemocua router probe docs-native
+```
+
+Creation verifies the native image signature with Cosign and waits for the sandbox to become ready. If interactive creation offers to link a target, decline that prompt and run the explicit link command shown above. Linking delivers the controller endpoints, bearer credential, CA trust, and network policy. The CLI registry permits one linked sandbox per registered target.
+
+Check the linked target in `sandbox info`. `router probe` reconciles managed router access and checks a built-in response from inside the sandbox. A successful probe establishes sandbox-to-router connectivity, not upstream model access. Continue after linking and the probe succeed.
+
+## 5. Start and observe the task
+
+Choose an unused task ID and retain it across inspection/control commands:
+
+```bash
+nemocua task start docs-native --task-id docs-screenshot-1 \
+  --query 'Take a screenshot of the current desktop and describe what is visible. Do not interact with applications or change files on the target.'
+nemocua task status docs-native --task-id docs-screenshot-1
+nemocua task events docs-native --task-id docs-screenshot-1 --limit 100
+```
+
+`task start` returns after the runtime acknowledges task startup. Poll `task status` while the task runs; inspect `task events` for recorded model/tool activity. Completion is reported separately.
+
+This example keeps native tool approvals enabled. If task status reports a pending approval, inspect the requested tool and arguments. To approve that request, replace `<request-id>` with its ID, submit the response, and resume the same task:
+
+```bash
+nemocua task respond docs-native --task-id docs-screenshot-1 \
+  --request-id '<request-id>' --decision approve
+nemocua task start docs-native --task-id docs-screenshot-1
+```
+
+Use `--message` instead of `--decision` for an input question. Input requests appear in `task feedback list`; approvals appear in task status. See [Tasks](/docs/cua-task-management#questions-and-approvals).
+
+## 6. Verify the saved result
+
+```bash
+nemocua task status docs-native --task-id docs-screenshot-1
+nemocua task result docs-native --task-id docs-screenshot-1
+nemocua task events docs-native --task-id docs-screenshot-1 --limit 100
+```
+
+A successful run reports CLI `state: completed` (native `status: succeeded`), a result describing the visible desktop, and a recorded screenshot observation or artifact reference. Inspect all three: task completion records the agent's outcome, while the tool evidence identifies the observation it used.
+
+For a pending approval or input request, respond and resume the same task ID without `--query`. Paused, interrupted, and awaiting-feedback tasks retain the sandbox's active-task slot. A completed, failed, or stopped task cannot be restarted as a new task under the same ID; use another ID for a new task.
+
+## Stop or clean up
+
+To stop unfinished work and confirm its state:
+
+```bash
+nemocua task stop docs-native --task-id docs-screenshot-1
+nemocua task status docs-native --task-id docs-screenshot-1
+```
+
+Stopping preserves persisted task history and leaves the sandbox and VM in place. After saving any results you need, remove the resources created by this guide:
+
+```bash
+nemocua sandbox destroy docs-native
+nemocua vm destroy '<target-name>'
+```
+
+Sandbox destruction removes its filesystem and task database. VM destruction deletes the Multipass target created in step 3; omit that command if you reused a target you intend to keep. The host gateway and router continue running. `gateway destroy` removes every sandbox hosted by that gateway across workspaces. See [Lifecycle and cleanup](/docs/docs/lifecycles) for service shutdown and resource ownership.
+
+Continue with [Tasks](/docs/cua-task-management), [Artifact transfers](/docs/docs/artifacts-and-skills#target-transfers), or [TUI](/docs/docs/tui).

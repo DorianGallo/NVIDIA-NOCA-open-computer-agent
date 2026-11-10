@@ -1,5 +1,5 @@
 {
-  "browser_controller/README.md": "5fdf7a959c986e99d3c2c2ae25f2f332ba27be122518b36253b9214a632254ff",
+  "browser_controller/README.md": "1f924b71c50f773f25a1a513a81442deb73dd388c47aeedcc476f6bcaef34866",
   "browser_controller/__init__.py": "1c0456a0c70c64adbd15055642aa2c31376127c91aef8d49971fc4bc3dca953a",
   "browser_controller/api/__init__.py": "62a5321c0899ccd4059959663ff9cb484cb551e586ccc5f5d2eb509e89044ad6",
   "browser_controller/api/download_routes.py": "e631986a974bd0e5a56087e0da5d21c76fee95c7359e7857391a93155d0ca435",
@@ -20,7 +20,6 @@
   "browser_controller/services/__init__.py": "776ea83027f495b2433d7509f5da1ce1d5f473acef765abab342eef27c96ac09",
   "browser_controller/services/browser_controller.py": "acca4f8ae5ee1642a6e252b903b8b99931d2b061b193fa88bb67d9a8cc523b87",
   "browser_controller/utils/__init__.py": "eb6c86aa1a41f428b340f0207d5fd0a197997c585a2fe901815ee263509f6673",
-  "computer_controller/legacy/README.md": "9a6a6029031ba78e6a1e43de380e45e232d468e714f6ff4dc21623150d170937",
   "computer_controller/legacy/__init__.py": "bc98d941ed0a11d2690ac3cce374aa35c53b44bcc6ff7c5322ab42b3d853804c",
   "computer_controller/legacy/api/__init__.py": "9cfe6cc52096c1ca19c43918bdb93167d254976e511b7bf0364e81ca55ca3659",
   "computer_controller/legacy/api/clipboard_routes.py": "da9308dfe835cd90d5926a3e24dd57e4d32f3c59489950c1fe409b3418bd96e7",
@@ -49,7 +48,7 @@
   "scripts/browser_controller_linux.spec": "a32ec2b057d07c4db78441efc20d485540d87e2e8e01bc8afc9c4c93707aa0ea",
   "scripts/legacy_computer_controller.spec": "5f954ffdc4baebc0270a27ca3a3ed5bf30dfe81e755d1306ee1733cfa11c21ed",
   "scripts/terminal_controller.spec": "fce7567cacbd71bd337e83b6a6a9429fbc37fc011084c90b1f73be638215aa2f",
-  "terminal_controller/README.md": "acfaa4b19bd678b9cf99f3f3514be7555348f7421757897b2652b9b1ff70b4a7",
+  "terminal_controller/README.md": "d9a7337e9e7c73b36762eaf3a5349abaa18394de1692bbfadc7de27f1ba25419",
   "terminal_controller/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "terminal_controller/api/__init__.py": "682cbae8b03465952e8a93769a150531e0109b74e6a2edbb5f166a1af46b9538",
   "terminal_controller/api/command_routes.py": "20601d7f4e62659521d63a1a16a18823e1b951eabd3cb9a532555946cf70fe4f",

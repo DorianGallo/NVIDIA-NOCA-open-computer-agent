@@ -1,579 +1,399 @@
-# NeMoCUA Controllers
+# NeMoCUA controllers
 
-NeMoCUA Controllers provides HTTP APIs for computer interaction, browser
-automation, and terminal operations on the target computer.
+Three independent FastAPI services expose computer, browser, and terminal operations over authenticated HTTPS. Run any controller directly from Python or as a native executable, and call it from your own HTTP client. The controllers do not require the NeMoCUA Go CLI, an agent process, OpenShell, or a model provider. Each process owns its own state; start only the services your application needs.
 
-## 🏗 Architecture Overview
+| Service | Port | Responsibility |
+| --- | --- | --- |
+| Computer | 8000 | Window discovery, screenshots, accessibility observations, and state-bound input |
+| Browser | 8001 | Chromium sessions, navigation, page interaction, tabs, and downloads |
+| Terminal | 8002 | Persistent shell commands, asynchronous operation tracking, and text files |
 
-NeMoCUA controller source is under `controllers/` in NVIDIA/NemoCUA.
-Run the commands below from that directory. See [the migration record](docs/repository-migration.md)
-for source provenance, tests, and build/release boundaries.
+The executables are `computer_controller`, `browser_controller`, and `terminal_controller`, with `.exe` on Windows. Logical service identifiers in configuration and `service-transport.json` are `computer_use`, `browser_use`, and `terminal_use`; all use HTTPS.
 
-The three controllers run as independent FastAPI processes:
+## Project structure
+
+The main runtime and development directories are:
 
 ```text
 controllers/
-├── computer_controller/   # Computer interaction API, port 8000
-│   └── legacy/            # Prior computer-use implementation and baselines
-├── browser_controller/    # Browser automation API, port 8001
-└── terminal_controller/   # Terminal operations API, port 8002
+├── computer_controller/
+│   ├── api/                 # Authenticated observation, action, and diagnostic routes
+│   ├── contracts/           # Strict request/result models and module interfaces
+│   ├── core/                # Identity, state stores, scheduling, and lifecycle
+│   ├── services/            # Reconciliation integration, execution, capture, input
+│   ├── platforms/           # Windows, Linux, and macOS native providers
+│   ├── packaging/           # Computer executable specification
+│   ├── schema/              # OpenAPI generation support
+│   ├── scripts/             # Builds, artifact checks, and live qualification
+│   ├── docs/                # Native input and platform implementation guides
+│   ├── tests/               # Contract and implementation tests
+│   ├── main.py              # FastAPI application
+│   └── run_server.py        # Source entrypoint
+├── browser_controller/
+│   ├── api/                 # Session, navigation, interaction, state, download routes
+│   ├── config/              # Browser TOML configuration
+│   ├── core/                # Configuration, registry lifecycle, runtime helpers
+│   ├── models/              # HTTP request/response models
+│   ├── services/            # Browser-use and CDP integration
+│   ├── main.py              # FastAPI application
+│   └── launcher.py          # Source and executable entrypoint
+├── terminal_controller/
+│   ├── api/                 # Command, operation, and file routes
+│   ├── config/              # Terminal TOML configuration
+│   ├── core/                # Configuration, lifespan, runtime helpers
+│   ├── models/              # HTTP request/response models
+│   ├── services/            # Persistent shell and filesystem operations
+│   ├── main.py              # FastAPI application
+│   └── run_server.py        # Source entrypoint
+├── http_auth/               # Shared browser/terminal bearer authentication
+├── service_transport.py     # Required TLS settings for Uvicorn
+├── service_child_env.py     # Host subprocess environment for packaged services
+├── service-transport.json   # Service discovery and transport metadata
+├── docs/                    # Architecture, APIs, deployment, configuration, builds
+├── scripts/                 # Native builds, staging, verification, and signing
+├── tests/                   # Shared service and packaging tests
+├── setup.sh / setup.bat     # Source dependency and host setup
+├── run_executables.sh/.bat   # All-service executable launchers
+├── run_macos.sh             # macOS launchd lifecycle management
+├── stop.sh / stop.bat       # Host-wide stop utilities; see scope below
+└── requirements.txt         # Shared Python runtime dependencies
 ```
 
-Native builds produce `computer_controller`, `browser_controller`, and
-`terminal_controller` executables, with `.exe` on Windows. The legacy computer
-implementation is excluded from the current computer controller executable.
+Local builds add `dist/` for executables and `build/` for build output. Running
+services create `logs/` relative to their working directory. Keep browser and
+terminal in separate processes: both use service-local module names such as
+`core`, `models`, and `services`.
 
-HTTP contracts, authentication settings, ports, and transport-profile IDs remain
-compatible. Package archives use `nemocua-controllers-<platform>-v<version>`.
-Controller-only release tags use `services-v<version>`; CLI releases use
-`v<version>`. The CLI requires the controller archive name and matching signed
-manifest.
+## Implementation guides
 
-The [controller build workflow](../.github/workflows/build-controllers.yml) supports
-on-demand Linux AMD64, Linux ARM64, Windows AMD64, and macOS ARM64 builds. Select
-one platform or `all`. Manual builds produce unsigned review archives. Publishing
-a CLI `v<version>` or controller-only `services-v<version>` GitHub Release builds
-all four packages and publishes signed manifests after all required builds pass.
-See [CI and signing setup](docs/repository-migration.md#continuous-integration-and-builds).
+- [Architecture and request flow](docs/architecture.md): process boundaries, state ownership, and integration.
+- [Computer API and execution](docs/computer.md): observations, targets, scheduling, input, outcomes, and retries.
+- [Physical-input ownership and cleanup](computer_controller/docs/input-controller.md): native event sequences, held-input tracking, cancellation, and shutdown.
+- [Browser API and sessions](docs/browser.md): connections, element indices, tabs, clipboard, and downloads.
+- [Terminal API and operations](docs/terminal.md): command protocol, timeouts, operation records, and file access.
+- [Deployment and authentication](docs/deployment.md): source launches, packaged launches, platform requirements, and diagnostics.
+- [Configuration](docs/configuration.md): effective settings, defaults, and limits.
+- [Development and releases](docs/development.md): tests, contract checks, native builds, and signed packages.
+- [Package signing](docs/service-package-signing.md): manifest validation and trust.
 
-## Controllers
+### Technical architecture
 
-### Browser controller (port 8001)
-A powerful browser automation service built on top of Playwright, providing:
-- **Session Management**: Create and manage multiple browser sessions
-- **Navigation**: URL navigation, history control, page refresh
-- **Interaction**: Click elements, input text, scroll pages, dropdown handling
-- **State Management**: Get page content, screenshots, and current state
-- **Download Management**: Track and manage file downloads
+For source-level implementation details, use these guides alongside the API guides:
 
-### Computer controller (port 8000)
-A comprehensive computer control service for GUI automation:
-- **Mouse Control**: Move, click, double-click, drag operations
-- **Keyboard Control**: Type text, press keys, use hotkeys
-- **Screenshot Capture**: Take screenshots and return raw PNG data as base64
-- **Coordinate Systems**: Convert between different coordinate systems
-- **Cross-platform**: Works on Windows, macOS, and Linux
+- [Computer architecture](docs/computer-architecture.md): dependency wiring, state/identity, semantic IPC, reconciliation, leases, native dispatch, cleanup, and retries.
+- [Browser architecture](docs/browser-architecture.md): browser-use/CDP integration, profile construction, sessions/tabs, concurrency, clipboard, downloads, and recovery.
+- [Terminal architecture](docs/terminal-architecture.md): shell subprocesses, completion markers, output collection, async records, cancellation, files, and shutdown.
 
-### Terminal controller (port 8002)
-A terminal automation service for command execution and file operations:
-- **Command Execution**: Run terminal commands asynchronously
-- **Process Management**: Track command execution status and output
-- **File Operations**: Create, read, write, delete files and directories
-- **Cross-platform**: Supports Windows (cmd/PowerShell) and Unix shells
+Each guide includes a linked source map, request flow, ownership rules, failure
+behavior, and relevant tests.
 
-## 📋 Requirements
+## Requirements
 
-- **Python 3.11 or higher** (required for browser-use package)
-- **Operating System**: Windows, macOS, or Linux
-- **For GUI features**: Display server (X11 on Linux)
-- **For Linux screenshots**: one of `scrot`, ImageMagick `import`, `xfce4-screenshooter`, `gnome-screenshot`, or `maim`
+Use Python 3.12 to match source CI; controller dependencies require Python 3.11 or newer. The agent has a separate environment and requires Python 3.12. Keep the `controllers/` directory intact: it contains shared authentication and TLS modules used by the individual services.
 
-## 🔧 Installation
+| Service | Runtime requirements |
+| --- | --- |
+| Computer | Interactive desktop: X11 on Linux, Aqua with Screen Recording/Accessibility on macOS, or an interactive Windows desktop. Semantic access also needs the platform accessibility provider. |
+| Browser | Compatible Chrome/Chromium, either launched by the service or reached through CDP. Headless mode is configurable. |
+| Terminal | Bash on Linux/macOS or PowerShell on Windows. No graphical desktop or browser is needed to run this service alone. |
+| All services | Server certificate/key, bearer-token file, and a client trust bundle covering the certificate. |
 
-### Quick Setup
-
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/NVIDIA/NemoCUA.git
-   cd NemoCUA/controllers
-   ```
-
-2. **Run the setup script**:
-   
-   **Linux/macOS**:
-   ```bash
-   chmod +x setup.sh
-   ./setup.sh
-   ```
-   
-   **Windows**:
-   ```batch
-   setup.bat
-   ```
-
-The setup script will:
-- Verify Python 3.11+ is installed
-- Create a virtual environment
-- Install all dependencies
-- Install Playwright browsers
-- Configure the environment
-
-CI images with preinstalled OS dependencies can set
-`SKIP_SYSTEM_DEPENDENCIES=1`. Setup still creates the virtual environment,
-installs Python packages, and checks Tkinter. Both Linux build jobs use this
-option after installing OS packages and before running setup with the patched
-native libraries.
-
-Linux native builds keep full compiler and Python installation output in
-`build/logs/linux-native-build.log`. The job trace shows component progress and
-a bounded log tail on failure. Both Linux jobs upload `build/logs/` as artifacts
-even when the build fails.
-
-Linux builds also rebuild Fontconfig with the patched Expat backend. This keeps
-font support without importing the system Fontconfig dependency on the older
-`libxml2.so.2` ABI. Archive checks verify the rebuilt Fontconfig hash and still
-reject unapproved XML libraries.
-
-The browser service uses CDP directly. Service archives exclude Playwright and
-its unused Node/V8 driver; release checks reject these files if they return.
-Playwright remains available for source setup and browser installation tools.
-Native security patches can retain the upstream version string. Review those
-scan results against the CI patch evidence and the hashes of the bundled files.
-The [October 28 rescan review](security/rescan-review-2026-10-28.json) records
-the decisions and binary checks for the remaining high severity findings.
-
-### Manual Installation
-
-If you prefer manual installation:
+## Install from source
 
 ```bash
-# Create virtual environment
-python3.11 -m venv venv
-
-# Activate virtual environment
-# Linux/macOS:
-source venv/bin/activate
-# Windows:
-venv\Scripts\activate
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Install Playwright browsers
-playwright install
+git clone https://github.com/NVIDIA/NemoCUA.git
+cd NemoCUA/controllers
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
-## ⚙️ Configuration
+On Windows, create the environment with `py -3.12 -m venv .venv` and activate it with `.\.venv\Scripts\Activate.ps1` in PowerShell. Install the same requirements file. It selects platform-specific dependencies, including browser-use 0.11.11 on Linux and 0.9.1 on other platforms. A requirements install resolves version ranges; [development](docs/development.md) gives the hash-locked test environment.
 
-### Environment Variables
+For a computer-only environment, install `computer_controller/requirements.txt` instead. Browser and terminal currently use the shared `requirements.txt`; installing those dependencies does not start the other services. Linux semantic observation needs AT-SPI and PyGObject available to the selected Python interpreter; see the [Linux semantic guide](computer_controller/docs/linux-atspi-semantic-provider.md).
 
-Create a `.env` or `config.env` file in the root directory:
+The convenience scripts `./setup.sh` and `setup.bat` create `venv`, install Python dependencies, and provision/check host prerequisites and browser components. On Unix, `SKIP_SYSTEM_DEPENDENCIES=1` skips OS package setup and `SKIP_PLAYWRIGHT_BROWSER_INSTALL=1` skips the Playwright browser download. These scripts do not supply your TLS certificate or bearer token. The API's browser runtime uses browser-use/CDP; a host Chrome/Chromium executable can be selected explicitly.
+
+## Configure TLS and start individual services
+
+Follow [standalone credentials and TLS](docs/deployment.md#standalone-credentials-and-tls) to prepare credentials, including a complete localhost development example. Export these variables in each service terminal, using absolute paths:
 
 ```bash
-# Browser configuration
-BROWSER_HEADLESS=false
-BROWSER_DISABLE_SECURITY=true
-MAX_SESSIONS=5
-
-# Paths (optional)
-BROWSER_USER_DATA_DIR=/path/to/user/data
-BROWSER_DOWNLOADS_PATH=/path/to/downloads
+export NEMOCUA_SERVICE_AUTH_TOKEN_FILE=/absolute/path/service-auth-token
+export NEMOCUA_SERVICE_TLS_CERT_FILE=/absolute/path/server-cert.pem
+export NEMOCUA_SERVICE_TLS_KEY_FILE=/absolute/path/server-key.pem
+export NEMOCUA_SERVICE_TLS_CA_FILE=/absolute/path/ca.pem
+export NEMOCUA_SERVICE_AUTH_PUBLIC_DOCS=false
+export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
 ```
 
-### Service Configuration
+Run from `controllers/` in the activated environment. Each command below starts one foreground server; use a separate terminal for each service you want:
 
-Each service has its own configuration file:
-
-- **Browser Use**: `browser_controller/config/config.toml`
-- **Terminal Use**: `terminal_controller/config/config.toml`
-
-## 🚀 Starting the Services
-
-### Option 1: Executable Deployment (Recommended)
-
-For deployment with prebuilt service executables:
-
-#### Build Executables
 ```bash
-# Windows
-scripts\build_executables.bat
-
-# Linux/macOS  
-./scripts/build_executables.sh
+python -m computer_controller.run_server
 ```
 
-#### Run Executables
-**Windows**:
+```bash
+export BROWSER_EXECUTABLE_PATH=/absolute/path/to/chrome-or-chromium
+python browser_controller/launcher.py
+```
+
+```bash
+TERMINAL_USE_RELOAD=false python terminal_controller/run_server.py
+```
+
+PowerShell environment syntax and launcher details are in [deployment](docs/deployment.md#source-launches). The `PYTHONPATH` setting lets browser and terminal import shared controller modules. Direct entrypoints read the process environment and their configuration models; creating a `.env` file alone does not load it into these commands.
+
+Stop a foreground server with Ctrl-C. Browser shutdown cleans up registered browser sessions; terminal shutdown requests cancellation of tracked operations (see [shell shutdown limits](docs/terminal.md#shutdown-and-native-process-ownership)); computer shutdown releases owned input. Abrupt termination cannot establish that application effects or detached commands have been undone.
+
+## Runtime configuration
+
+| Service | Configuration source | Common settings |
+| --- | --- | --- |
+| Computer | Validated environment settings and entrypoint options | `COMPUTER_INTERACTION_HOST`, `COMPUTER_INTERACTION_PORT`, state TTL/capacity limits |
+| Browser | `browser_controller/config/config.toml` and supported environment overrides | `BROWSER_EXECUTABLE_PATH`, `BROWSER_CDP_URL`, `BROWSER_HEADLESS`, `MAX_SESSIONS` |
+| Terminal | `terminal_controller/config/config.toml` and supported environment overrides | `TERMINAL_HOST`, `TERMINAL_PORT`, `TERMINAL_WORKING_DIRECTORY`, `TERMINAL_USE_RELOAD` |
+
+For a visible Linux desktop, preserve its actual `DISPLAY`, `XAUTHORITY`, and
+session D-Bus environment. For browser automation, select an installed executable
+or an existing CDP endpoint and a dedicated automation profile. Browser session
+IDs do not guarantee separate profiles; terminal clients share one shell.
+The [configuration reference](docs/configuration.md) distinguishes effective
+settings from parsed fields that do not control execution.
+
+## Direct HTTP use
+
+Start with the individual READMEs for complete authenticated examples:
+
+- [Computer](computer_controller/README.md): inspect readiness, discover a root, capture state, and submit state-bound input.
+- [Browser](browser_controller/README.md): create a session, navigate, inspect content/state, and clean up.
+- [Terminal](terminal_controller/README.md): execute commands synchronously or asynchronously and read/write text files.
+
+All examples trust the configured server certificate and send a bearer token. The services have different response envelopes: computer uses `ok/data`, browser returns route-specific values such as `session_id` or `result`, and terminal returns command fields such as `success`, `output`, and `return_code`.
+
+Interactive documentation is served at `https://localhost:8000/docs`, `:8001/docs`, and `:8002/docs`, with schemas at `/openapi.json`. Computer docs require authentication by default; browser and terminal default to public documentation. Setting `NEMOCUA_SERVICE_AUTH_PUBLIC_DOCS=false` makes all three consistent. Fetch protected schemas with an authenticated client; a browser address-bar request does not add a bearer header.
+
+## Native executables and remote hosts
+
+Native packages contain `computer_controller`, `browser_controller`, and `terminal_controller` (`.exe` on Windows), shared launch helpers, configuration, and notices. A target running these binaries does not need the Python source environment. Chrome/Chromium remains a separately provisioned runtime.
+
+You can launch an individual executable with the same TLS/token environment, or use the bundle runners for all services. On Linux, `nemocua-host-setup.sh` provisions host prerequisites and `run_executables.sh` starts the bundle as the desktop user; on macOS the runner delegates to `run_macos.sh`; Windows uses `run_executables.bat`. See [packaged launchers](docs/deployment.md#packaged-launchers), [SSH setup](README_SSH.md), and [native builds](docs/development.md#native-artifacts).
+
+### Build locally
+
+Build on the intended operating system and architecture. From `controllers/`,
+after preparing the native toolchain and dependencies described in
+[development](docs/development.md#local-native-builds):
+
+```bash
+# Linux/macOS, using the environment created above:
+NEMOCUA_BUILD_VENV="$PWD/.venv" ./scripts/build_executables.sh
+```
+
 ```batch
-run_executables.bat
+rem Windows, using the venv created by setup.bat:
+scripts\build_executables.bat
 ```
 
-**Linux/macOS**:
-```bash
-# Linux packaged hosts only, run once with sudo/root:
-sudo -E ./nemocua-host-setup.sh
+The builders produce all three executables under `dist/` and run native security
+checks. For a computer-only build, see its [README](computer_controller/README.md#build).
+Published packages target Linux AMD64/ARM64, Windows AMD64, and macOS ARM64.
+Controller-only release tags use `services-v<version>`; CLI releases use
+`v<version>`. Local/manual build artifacts are unsigned; the optional CLI installer
+requires a trusted signed manifest. Individual binaries can run directly with
+the configured TLS and token files.
 
-# Then start services as the desktop user:
+### Start a bundle
+
+Run from the extracted package directory with credentials configured:
+
+```bash
+# Linux: privileged prerequisite installation, then launch as the desktop user.
+sudo -E ./nemocua-host-setup.sh
 ./run_executables.sh
 ```
 
-The executable runners are the recommended all-service startup path. They locate the built binaries in `dist/`, prepare the runtime environment, and start:
-
-- **Browser Use** on `0.0.0.0:8001`
-- **Computer Interaction** on `0.0.0.0:8000`
-- **Terminal Use** on `0.0.0.0:8002`
-
-Runner behavior:
-
-- `nemocua-host-setup.sh` installs Linux host prerequisites with sudo/root. It is bundled only for packaged Linux deployments.
-- `run_executables.sh` defaults to background mode, writes logs and PID files under `logs/`, stops stale Nemocua services before restart, starts persistent Chromium/CDP on Linux, and preserves `DISPLAY`/`XAUTHORITY` for GUI access. Run it as the desktop user, not with sudo.
-- `run_executables.bat` starts the executables minimized, provisions cached Chromium under `C:\nemocua-browsers` when needed, and sets the Windows hidden-console flags for each service.
-
-**Notes:**
-- Browser binaries are host-provisioned and are not bundled into the service binaries.
-- Deployable packages contain the service binaries plus runtime launch/provision scripts; source setup files and `requirements.txt` are not required on the target machine.
-- Release archives have signed sidecar manifests. See [Signed service-package manifests](docs/service-package-signing.md).
-- On Linux, run from an unlocked desktop/VNC session with valid `DISPLAY` and `XAUTHORITY`.
-
-### Native macOS packages and NeMoCUA CLI
-
-Apple Silicon uses `arm64` (the same CPU family called `aarch64` in the Linux
-CI job), but requires **Mach-O macOS binaries built on a Mac**. The Linux
-manylinux job produces ELF binaries and cannot supply this package. The shared
-PyInstaller build selects native dependencies on the build host; despite its
-historical name, `browser_controller_linux.spec` also packages the macOS driver.
-The dependency pins currently select browser-use 0.9.1 on macOS and 0.11.11 on
-Linux, so these are not identical runtime environments.
-
 ```bash
-python3 -m venv venv                 # Python 3.11+, native arm64 on Apple Silicon
-./scripts/build_executables.sh      # installs runtime and build dependencies
-./scripts/package_macos.sh
-# dist/nemocua-controllers-macos-arm64-v0.0.0-dev-macos.tar.gz
-```
-
-The builder also recognizes `.venv`, or `NEMOCUA_BUILD_VENV=/path/to/venv`.
-`NEMOCUA_SKIP_BUILD_INSTALL=1` skips dependency installation for an already
-prepared environment. Set `NEMOCUA_PACKAGE_TAG=vX.Y.Z` for a versioned archive.
-Packaging checks the native architecture and code signature; no upload occurs.
-These development executables are ad-hoc signed, not notarized distribution
-builds. GitHub CI runs macOS source tests. Native Mac package builds remain a
-manual qualification step; the package helper includes notices and attribution
-without uploading the result.
-
-Extract into a stable directory. Install Chrome/Chromium, or set
-`BROWSER_EXECUTABLE_PATH` to its executable (paths with spaces are supported).
-The launcher uses a separate automation browser profile under `logs/macos-browser`.
-Provision `service-auth-token` and `service-tls/{ca.pem,server-cert.pem,server-key.pem}`
-in the package root. NeMoCUA CLI provisioning supplies these files. For a local
-test, equivalent existing credentials can be selected with
-`NEMOCUA_SERVICE_AUTH_TOKEN_FILE`, `NEMOCUA_SERVICE_TLS_CERT_FILE`,
-`NEMOCUA_SERVICE_TLS_KEY_FILE`, and `NEMOCUA_SERVICE_TLS_CA_FILE`. The certificate
-must cover `localhost`, or the host selected by `NEMOCUA_SERVICE_HEALTH_HOST`.
-
-```bash
-./run_executables.sh start          # on Darwin, delegates to run_macos.sh
+# macOS: run as the logged-in Aqua user, without sudo.
+./run_executables.sh start
 ./run_executables.sh status
+```
+
+```batch
+rem Windows: run in the intended interactive desktop session.
+run_executables.bat
+```
+
+Linux starts the bundle in the background and records controller PIDs/logs.
+macOS manages package-specific launchd jobs for the current login session.
+Windows starts minimized executables with hidden-console settings. Browser
+binaries are provisioned separately on the host. Confirm authenticated health
+after launch; a listening port does not establish desktop or browser readiness.
+
+## Status, logs, and troubleshooting
+
+Check each service with its CA and bearer credentials:
+
+```bash
+curl --cacert /path/to/ca.pem -H 'Authorization: Bearer <token>' \
+  https://localhost:8000/health/ready
+curl --cacert /path/to/ca.pem -H 'Authorization: Bearer <token>' \
+  https://localhost:8001/health
+curl --cacert /path/to/ca.pem -H 'Authorization: Bearer <token>' \
+  https://localhost:8002/health
+```
+
+Computer `/health/live` checks process liveness; `/health/ready` evaluates desktop,
+provider, and input-cleanup readiness. Browser health does not establish CDP
+connectivity: create a session and inspect page state. Terminal health does not
+execute a command: run a harmless command and inspect `success`/`return_code`.
+
+Services log to `logs/computer_controller.log`, `logs/browser_controller.log`,
+and `logs/terminal_controller.log` under their working directory. The Linux
+bundle runner also writes `logs/<controller>.pid`. macOS launchd output goes to
+`logs/<controller>.stdout.log`, with `.plist` and `.pid` files alongside.
+
+| Symptom | First checks |
+| --- | --- |
+| Source import failure | Correct virtual environment, dependencies, `controllers/` working directory, and `PYTHONPATH` |
+| Port already in use | Identify its listening process before restarting or terminating anything |
+| TLS/authentication error | Certificate/key paths, certificate SAN and client CA, token file, bearer header, computer scopes |
+| Linux desktop unavailable | Actual X11 session, readable authority file, session bus, native extensions and AT-SPI |
+| macOS desktop unavailable | Screen Recording/Accessibility grants for the running executable and unlocked Aqua session |
+| Windows input refusal | Interactive session, DPI initialization, target integrity level, secure desktop restrictions |
+| Browser navigation fails | Host executable or CDP endpoint, browser configuration, launch/recovery logs |
+| Terminal command fails | Response body, shared working directory, shell environment, available programs |
+
+See [deployment troubleshooting](docs/deployment.md#troubleshooting-by-symptom)
+for details and [SSH setup](README_SSH.md) for remote source deployment.
+
+## Stopping and restarting services
+
+### Foreground and managed processes
+
+Use Ctrl-C in each foreground source/executable console to allow lifespan
+cleanup. For a service managed by an OS process manager, stop it through that
+manager so it does not immediately restart.
+
+For the macOS bundle, use its launcher from the same package directory:
+
+```bash
 ./run_executables.sh stop
-# With the companion CLI macOS support:
-nemocua vm add local --name my-mac --service-tag v0.0.0-dev-macos
-nemocua vm services status my-mac
-nemocua vm services stop my-mac
-nemocua vm services start my-mac
-nemocua vm services restart my-mac
 ```
 
-Run as the logged-in desktop user, without sudo. The launcher creates user
-`launchd` jobs in `gui/<uid>`, so they survive the initiating CLI/SSH connection.
-Jobs are loaded for the current login session; this does not install login or
-boot persistence. Job definitions, PID files, and logs live under `logs/`.
-Startup checks all three authenticated HTTPS endpoints, refuses conflicting
-listeners, and rolls back newly started jobs if startup fails. `status` returns
-success for live services and prints desktop readiness separately; automation
-must check `/health/ready` before attempting native input. Stop removes only this
-package's jobs. After a forcibly killed launcher, inspect/remove its empty
-`logs/macos-launcher.lock` before retrying.
+Restart with `./run_executables.sh start`. On Linux, `run_executables.sh` is a
+startup runner and does not implement the macOS `stop` subcommand.
 
-In System Settings → Privacy & Security, grant **Screen Recording** and
-**Accessibility** to `computer_controller`, then stop/start the services.
-Keep an unlocked Aqua session available. Development Python and the packaged
-executable have separate permissions; rebuilding or moving an ad-hoc signed
-binary may require granting them again. A live HTTPS service can correctly
-report desktop readiness as unavailable until these grants are present.
+### Background processes on Linux/macOS
 
-The companion CLI supports `vm add local` on macOS, Linux, and Windows. It
-registers the current machine using the usual package download/cache and TLS
-provisioning flow, bypassing SSH. It detects Mac targets as `macos-arm64` or `macos-x86_64`,
-installs under the desktop user's `~/.nemocua/services/<version>`, and uses
-`run_macos.sh`. Remote BYOVM registration additionally requires Remote Login;
-local registration does not. The CLI prints the macOS permission requirements.
-For unpublished builds, place the versioned archive in
-`~/.nemocua/cache/services/` on the CLI machine and pass the matching explicit
-`--service-tag`; `latest` requires a published package. Use the Mac's address
-reachable from the sandbox, since sandbox `localhost` is not the Mac. Local
-registration detects the host address automatically; use `--host` to override
-it for a VPN or a different sandbox-reachable interface.
-
-### Option 2: Traditional Python Deployment
-
-Use this when running from source instead of packaged executables. Start each service from its own directory:
+For a directly launched background process, inspect its PID and executable.
+For example, from a Linux bundle directory:
 
 ```bash
-# Activate virtual environment first
-source venv/bin/activate  # Linux/macOS
-# or
-venv\Scripts\activate     # Windows
-
-# Start individual services from the repository root, usually in separate terminals
-(cd browser_controller && python launcher.py) # Port 8001
-python -m computer_controller.run_server  # Port 8000
-(cd terminal_controller && python run_server.py)  # Port 8002
+controller_pid="$(cat logs/computer_controller.pid)"
+ps -p "$controller_pid" -o pid=,ppid=,args=
 ```
 
-The legacy all-in-one source scripts `start.sh` and `start.bat` exist, but the executable runners are the maintained all-service startup path.
-
-## 📖 API Documentation
-
-Once services are running, interactive API documentation is available at:
-
-- **Browser Use**: https://localhost:8001/docs
-- **Computer Interaction**: https://localhost:8000/docs
-- **Terminal Use**: https://localhost:8002/docs
-
-All three services require `NEMOCUA_SERVICE_TLS_CERT_FILE` and
-`NEMOCUA_SERVICE_TLS_KEY_FILE` for both source and packaged launches; startup fails
-when either value is absent or invalid. HTTPS clients must trust the CA that
-issued the configured server certificate.
-
-## 🔌 API Usage Examples
-
-### Browser Automation
-
-```python
-import requests
-
-# Create a browser session
-response = requests.post("https://localhost:8001/session/initiate")
-session_id = response.json()["session_id"]
-
-# Navigate to a URL
-requests.post("https://localhost:8001/navigation/go_to_url",
-              json={"url": "https://example.com", "session_id": session_id})
-
-# Get page content
-response = requests.post("https://localhost:8001/state/get_page_content",
-                        json={"session_id": session_id})
-content = response.json()["content"]
-```
-
-### Computer Control
-
-```python
-client = requests.Session()
-client.verify = "/path/to/issuing-ca.pem"
-client.headers["Authorization"] = "Bearer <service-token>"
-base = "https://localhost:8000"
-
-# Choose the focused visual window, then observe before typing into it.
-roots = client.get(base + "/accessibility/windows").json()["data"]["roots"]
-root = next(r for r in roots if r["focused"] and "visual_observe" in r["capabilities"])
-response = client.get(base + "/screenshot/", params={"root_id": root["root_id"]})
-response.raise_for_status()
-state = response.json()["data"]["state"]
-response = client.post(base + "/keyboard/type", json={
-    "state_id": state["header"]["state_id"],
-    "target": {"focused": True},
-    "text": "Hello, World!",
-})
-response.raise_for_status()
-```
-
-Computer Interaction replaces Computer Use in packaged launches. It serves HTTPS
-on port 8000 and uses state-bound request/response schemas; older clients need to
-adopt its `/openapi.json` contract. The transport manifest retains the logical
-`computer_use` key for existing service discovery and now advertises `https`.
-
-### Terminal Operations
-
-```python
-# Execute a command
-response = requests.post("https://localhost:8002/command/execute",
-                        json={"command": "ls -la"})
-operation_id = response.json()["operation_id"]
-
-# Check command status
-response = requests.get(f"https://localhost:8002/operation/{operation_id}")
-status = response.json()["status"]
-output = response.json()["result"]["output"]
-```
-
-## 🌐 Remote Deployment
-
-### SSH Setup for Remote Machines
-
-The project includes automated SSH setup scripts for deploying to remote machines:
-
-#### Windows Remote Setup
-```bash
-python windows_ssh_setup.py <ip> <username> <password>
-```
-
-#### Linux Remote Setup
-```bash
-python linux_ssh_setup.py <ip> <username> <password>
-```
-
-These scripts will:
-- Connect to the remote machine via SSH
-- Install all required dependencies
-- Clone and set up the repository
-- Configure environment variables
-- Start all services
-
-### Configuration for Remote Deployment
-
-Edit `config.env` before running SSH setup:
+After confirming that the PID belongs to this installation, request shutdown:
 
 ```bash
-# GitHub access token for private repository access
-GIT_TOKEN=your-github-token
-
-# Repository URL
-REPO_URL=github.com/NVIDIA/NemoCUA.git
-
-# Target directory
-TARGET_DIR=/opt/nemocua-services  # Linux
-# or
-TARGET_DIR=D:\nemocua-services     # Windows
-
-# Linux existing VNC example
-VNC_MODE=existing
-VNC_PORT=5900
-VNC_DISPLAY=:1
-VNC_XAUTHORITY=/run/user/<uid>/gdm/Xauthority
+kill -TERM "$controller_pid"
 ```
 
-## 🐛 Troubleshooting
-
-### Python Version Issues
-- Ensure Python 3.11+ is installed and in PATH
-- On Linux: `sudo apt install python3.11` or `sudo dnf install python3.11`
-- On macOS: `brew install python@3.11`
-- On Windows: Download from [python.org](https://www.python.org)
-
-### Linux GUI Issues
-- Install tkinter: `sudo apt install python3-tk` (Ubuntu/Debian)
-- Install X11 libraries if running headless
-- For screenshots: `sudo apt install xfce4-screenshooter`
-
-### Service Won't Start
-- Check if ports 8000, 8001, 8002 are already in use
-- Verify virtual environment is activated
-- Check logs in terminal output
-
-### Browser Issues
-- Executable packages use host-provisioned Chrome/Chromium, not bundled browser binaries
-- On Windows, `run_executables.bat` downloads cached Chromium to `C:\nemocua-browsers\chromium` and sets `BROWSER_EXECUTABLE_PATH`
-- On Linux, run `sudo -E ./nemocua-host-setup.sh` once to install Chromium and GUI prerequisites; `run_executables.sh` then starts the shared Chromium process as the desktop user.
-- Check browser configuration in `browser_controller/config/config.toml`
-
-## 📋 Known Issues
-
-### Linux-Specific
-- PyAutoGUI may fail on certain distributions ([Issue #683](https://github.com/asweigart/pyautogui/issues/683))
-- X11 authentication issues may occur (see KNOWN_ISSUES.md for fixes)
-
-### Windows-Specific
-- Administrator privileges may be required for some operations
-- Antivirus software may flag automation tools
-
-## 🛑 Stopping Services
-
-For source-based Linux/macOS runs:
-```bash
-./stop.sh
-```
-
-For source-based Windows runs:
-```batch
-stop.bat
-```
-
-For executable runs, use the process names:
+Repeat with `browser_controller.pid` or `terminal_controller.pid` as needed.
+PID files can outlive their process, so do not treat a recorded number as proof
+of ownership. To inspect default listeners, use:
 
 ```bash
-# Linux/macOS
-pkill -f browser_controller
-pkill -f computer_controller
-pkill -f terminal_controller
+lsof -nP -iTCP:8000 -iTCP:8001 -iTCP:8002 -sTCP:LISTEN
 ```
 
-```batch
-rem Windows
-taskkill /IM browser_controller.exe /F
-taskkill /IM computer_controller.exe /F
-taskkill /IM terminal_controller.exe /F
+Allow cleanup to finish and check the process/log again. If the same confirmed
+process remains stuck, `kill -KILL "$controller_pid"` forces termination and
+skips cleanup. After stopping, rerun the original source command or bundle runner.
+
+### Background processes on Windows
+
+Inspect the controller executable paths and PIDs in PowerShell:
+
+```powershell
+Get-CimInstance Win32_Process |
+  Where-Object { $_.Name -in @('computer_controller.exe', 'browser_controller.exe', 'terminal_controller.exe') } |
+  Select-Object ProcessId, ParentProcessId, ExecutablePath, CommandLine
 ```
 
-## 📦 Project Structure
+For Python source processes, identify the appropriate `python.exe` command line
+in Task Manager or `Get-CimInstance Win32_Process`. Use Ctrl-C if its console is
+available. For a background process, replace the example PID below with the
+confirmed PID and request termination of that process tree:
 
-```text
-nemocua-controllers/
-├── browser_controller/      # Browser automation service
-│   ├── api/             # API route handlers
-│   ├── core/            # Core configuration
-│   ├── models/          # Data models
-│   ├── controllers/        # Business logic
-│   └── main.py          # FastAPI app
-├── computer_controller/ # Computer control service
-│   ├── api/             # API route handlers
-│   ├── core/            # State, scheduling and lifecycle
-│   ├── contracts/       # Strict Pydantic request/response models
-│   ├── platforms/       # Native desktop adapters
-│   ├── packaging/       # Executable specification
-│   ├── controllers/        # Business logic
-│   └── main.py          # FastAPI app
-├── terminal_controller/        # Terminal operations service
-│   ├── api/             # API route handlers
-│   ├── core/            # Core configuration
-│   ├── models/          # Data models
-│   ├── controllers/        # Business logic
-│   └── main.py          # FastAPI app
-├── setup.sh/bat         # Setup scripts
-├── start.sh/bat         # Start scripts
-├── stop.sh/bat          # Stop scripts
-├── requirements.txt     # Python dependencies
-└── README.md            # This file
+```powershell
+taskkill /PID 12345 /T
 ```
 
-## 🤝 Contributing
+If it cannot stop, `taskkill /PID 12345 /T /F` forces termination. This does not
+guarantee application cleanup or rollback. Check that the intended listeners
+have exited before restarting with the original command or `run_executables.bat`.
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Merge Request
+### All-service stop utilities
 
-## 📄 License
+The source tree includes `./stop.sh` and `stop.bat`. Their matching is broader
+than a single installation: `stop.sh` sends SIGTERM based on default ports,
+Python/Uvicorn command patterns, and PID files; `stop.bat` requires administrator
+privileges and forcibly terminates processes listening on ports 8000–8002,
+including their child processes. Use these utilities only on a dedicated host
+where those matches belong to the controllers. Use the launcher or confirmed
+PIDs when other Python applications or controller installations share the host.
 
-This project is proprietary to NVIDIA Corporation.
+Controller shutdown does not imply that an externally managed Chromium process
+or detached terminal command stopped. Manage those through their own owner.
+Restart loses retained observations, browser sessions, operation records, and
+idempotency results; clients must obtain fresh identifiers and inspect uncertain
+effects before retrying actions.
 
-## 👥 Support
+## Optional NeMoCUA CLI integration
 
-For issues, questions, or contributions, please contact the Compiler AI Engineering Solution team.
+The Go CLI can download signed packages, provision TLS/authentication, register a target, and connect an agent sandbox to the services:
 
----
+```bash
+nemocua vm add local --name workstation
+nemocua vm services status workstation
+nemocua sandbox link my-sandbox workstation
+```
 
-**Note**: This project is designed for automation and testing purposes. Please ensure you have appropriate permissions before automating any systems or applications.
+Use `nemocua vm add` for an SSH-accessible target. Registration and sandbox linking are orchestration features; direct HTTP clients do not need them. The [deployment guide](docs/deployment.md#secure-linux-package-compatibility) describes the secure Linux installer compatibility boundary.
 
+## Observe before computer input
 
-## Monorepo development and CI
+Computer mutations require an observation's `state_id` and a target. Discover a window with `GET /accessibility/windows`, capture it through `GET /screenshot/?root_id=...`, and use the returned `data.state.header.state_id`. For example:
 
-Run source tests from `controllers/` with an independent Python 3.12 environment:
+```json
+{
+  "state_id": "<observed-state-id>",
+  "target": {"focused": true},
+  "text": "Hello"
+}
+```
 
-```sh
+Send this body to `POST /keyboard/type` only after observing the focused window. Inspect execution, cleanup, and successor fields in the response. A successful HTTP envelope does not establish application-level success. See [computer requests](docs/computer.md) for the complete sequence.
+
+## Source tests
+
+Run from `controllers/`, using a separate environment from the agent:
+
+```bash
 uv venv --python 3.12 .venv
 uv pip sync --python .venv/bin/python --require-hashes requirements-test.lock
-.venv/bin/python -m unittest discover -s tests -p 'test*.py' -v
-.venv/bin/python -m unittest discover -s computer_controller/tests -p 'test*.py' -v
+.venv/bin/python -m unittest discover -s tests -p 'test*.py'
+.venv/bin/python -m unittest discover -s computer_controller/tests -p 'test*.py'
 .venv/bin/python -m computer_controller.scripts.generate_openapi --check
+.venv/bin/python scripts/check-licenses.py
 ```
 
-On Windows, use `.venv/Scripts/python.exe`. GitHub Actions runs these checks on
-Linux AMD64/ARM64, Windows, and macOS. The separate manual build workflow retains
-patched native release builds for Linux and Windows. See [migration details](docs/repository-migration.md)
-for provenance, notices, package staging and release boundaries. Native release
-requirements are separate from this test lock.
+On Windows use `.venv/Scripts/python.exe`. On macOS put OpenSSL 3 on `PATH` for the signing tests. Source tests exercise contracts and simulated adapters; platform qualification additionally needs an interactive desktop and the relevant OS permissions.
 
 ## License and external materials
 
-NVIDIA-authored source uses [Apache-2.0](LICENSE), with [NOTICE](NOTICE) and
-[third-party scope](THIRD_PARTY_NOTICES.md). Dependencies retain their own terms.
+NVIDIA-authored code uses [Apache-2.0](LICENSE); see [NOTICE](NOTICE) and [third-party notices](THIRD_PARTY_NOTICES.md). Dependencies retain their own terms. Setup and deployment retrieve packages, browser components, and other external materials from their configured sources. Review those materials' licenses and integrity for your deployment. Browser executables are provisioned on the host and are not included in controller archives.
 
 NOTICE AND DISCLAIMER: This software automatically retrieves, accesses or interacts with external materials.  Those retrieved materials are not distributed with this software and are governed solely by separate terms, conditions and licenses.  You are solely responsible for finding, reviewing and complying with all applicable terms, conditions, and licenses, and for verifying the security, integrity and suitability of any retrieved materials for your specific use case. This software is provided "AS IS", without warranty of any kind. The author makes no representations or warranties regarding any retrieved materials, and assumes no liability for any losses, damages, liabilities or legal consequences from your use or inability to use this software or any retrieved materials. Use this software and the retrieved materials at your own risk.
-
-Source setup can download Python packages and Playwright browser components.
-Windows launchers can obtain [Chromium snapshots](https://download-chromium.appspot.com/).
-Linux launchers provision host packages through the configured OS repositories.
-The services source is at [NVIDIA/NemoCUA](https://github.com/NVIDIA/NemoCUA/tree/main/services).
-Host browsers and user-selected external services have separate terms.

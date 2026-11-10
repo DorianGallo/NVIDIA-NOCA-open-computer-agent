@@ -2,7 +2,7 @@
 
 ## Supported environment
 
-P1-06-LNX advertises the `linux-x11` provider only when all of the following
+The Linux visual adapter advertises the `linux-x11` provider only when all of the following
 are true:
 
 - the process is running on Linux in a declared or detected X11 session;
@@ -11,7 +11,7 @@ are true:
 - RandR, XFixes, and XTest are available;
 - the window manager exposes the EWMH supporting-window, client-stacking, and
   active-window properties; and
-- the P1-05 scheduler is available to resolve the original physical-input
+- the shared scheduler is available to resolve the original physical-input
   session.
 
 The adapter copies environment values for capability diagnostics. It never
@@ -93,10 +93,10 @@ required EWMH properties are not advertised as safe substitutes.
 ## Input units and ownership
 
 ```text
-normalized P1-06 command
+normalized input command
         |
         v
-LinuxVisualAdapter -- token + lease --> P1-05 physical session
+LinuxVisualAdapter -- token + lease --> physical-input session
         |
         v
 input_controller (only native-input module)
@@ -124,7 +124,7 @@ Typing supports ASCII characters, control characters, and keysyms available in
 the current X11 keymap. Unsupported text is refused during backend selection,
 before any event is emitted.
 
-Explicit mouse down records the owning backend in the P1-02 held-input ledger.
+Explicit mouse down records the owning backend in the shared held-input ledger.
 Explicit mouse up and cleanup resolve that exact instance without probing,
 fallback, replay, or ownership reconstruction. Keys and modifiers use the same
 ledger and established mouse, non-modifier, then reverse-modifier release
@@ -138,7 +138,7 @@ pixels are absent from input traces and health messages.
 Observation calls check the caller's absolute monotonic deadline before and
 after each bounded X11 step. A synchronous Xlib request already in progress
 cannot be canceled safely; Linux VM qualification must include server-loss and
-stalled-call behavior. Input calls preserve P1-02's uncertainty rule: once a
+stalled-call behavior. Input calls preserve the shared uncertainty rule: once a
 native submission begins, an exception is never replayed through another
 backend, and uncertain held state blocks new ownership until cleanup resolves.
 
@@ -157,7 +157,6 @@ venv/bin/python -m unittest \
   computer_controller.tests.test_service_isolation -v
 ```
 
-Before marking P1-06-LNX done, repeat the shared suite in supported X11 VMs and
-record evidence for single and negative-origin multi-display capture, real
+For native validation, run in supported X11 environments and check single and negative-origin multi-display capture, real
 cursor composition, moved/resized/occluded windows, focus changes, all input
 families, pointer readback, paired cleanup, display loss, and native faults.

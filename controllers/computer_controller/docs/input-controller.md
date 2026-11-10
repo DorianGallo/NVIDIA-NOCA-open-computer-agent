@@ -1,76 +1,34 @@
-# Computer Interaction physical-input controller
+# Physical-input ownership and cleanup
 
-## Purpose and boundary
-
-`computer_controller` is the independent Phase 1 service. Its physical-input
-stack is not a retrofit of `computer_use`, and it does not share a runtime
-lock with that service.
-
-The production FastAPI application currently exposes only:
-
-- `GET /health/live`
-- `GET /health/ready`
-
-No HTTP route can dispatch input before P1-11. The controller and runner are
-internal production seams for P1-05, P1-06, and P1-11.
-
-Only `computer_controller/services/input_controller.py` may submit native
-pointer or keyboard events. `computer_controller/core/physical_input.py`
-owns authorization, per-desktop serialization, held-input ownership, and
-cleanup. Routers and future coordinators must never call PyAutoGUI, SendInput,
-XTest, or Quartz directly.
-
-## Normative references
-
-The implementation follows the tracked `docs/refactor-computer-use/` owners:
-
-| Source | Relevant contract |
-|---|---|
-| [P1-01](../../docs/refactor-computer-use/implementation/phase-1/p1-01-contract-models-and-core-module-seams.md) | Strict executable types and frozen module seams. P1-01 does not itself own native behavior. |
-| [P1-02](../../docs/refactor-computer-use/implementation/phase-1/p1-02-physical-input-safety-and-cleanup.md) | Per-desktop exclusion, non-transferable ownership, cleanup, cancellation, shutdown, readiness, and bypass tests. |
-| [Contract section 12.6](../../docs/refactor-computer-use/contract.md#126-cleanup-result) | `CleanupResult` and cleanup status. |
-| [Contract section 14.6](../../docs/refactor-computer-use/contract.md#146-physical-input-token) | `PhysicalInputAcquire`, `PhysicalInputToken`, and `PhysicalInputRelease`. |
-| [Contract sections 17.6-17.10](../../docs/refactor-computer-use/contract.md#176-pointer-dispatch-method) | Future pointer, keyboard, and held-input adapter seams. |
-| [P1-05](../../docs/refactor-computer-use/implementation/phase-1/p1-05-resource-scheduler-epochs-and-fairness.md) | Future scheduler integration around this primitive. |
-| [P1-06](../../docs/refactor-computer-use/implementation/phase-1/p1-06-common-visual-observation-and-input-pipeline.md) | Future grounding, transforms, preflight, and complete adapter results. |
-| [P1-06-WIN](../../docs/refactor-computer-use/implementation/phase-1/p1-06-win-platform-visual-adapter.md) | Windows capture, geometry, preflight, complete `SendInput` translation, and native qualification. |
-| [Windows visual adapter](./windows-visual-adapter.md) | Runtime behavior, DPI/session constraints, operation units, cleanup, and VM verification. |
-| [P1-11](../../docs/refactor-computer-use/implementation/phase-1/p1-11-http-surface-and-canonical-adapters.md) | Future canonical and compatibility HTTP translation. |
+The computer controller accepts state-bound HTTP mutations through the action
+coordinator. `services/input_controller.py` owns native pointer and keyboard
+submission; `core/physical_input.py` owns per-desktop exclusion, execution
+ownership, held-input tracking, cancellation, cleanup, and shutdown. HTTP routers
+normalize requests; they do not submit native events themselves.
 
 ## Runtime data flow
 
 ```text
-future coordinator / internal test harness
-        |
-        v
-input_runner.run_input_operation()
-  - resolve desktop identity
-  - accept the caller's lease, owner, and absolute deadline
-  - share the caller's cancellation state
-  - monitor HTTP disconnect without resetting the deadline
-        |
-        v
-PhysicalInputAuthority.acquire()
-  - serialize by desktop resource key
-  - reject cancellation, expiry, shutdown, or unresolved cleanup
-  - return the original non-copyable PhysicalInputSession
-        |
-        v
-input_controller.execute_*()
-  - select one backend before the first event
-  - checkpoint before every event and loop iteration
-  - reserve ownership before down
-  - emit explicit primitive events
-  - never replay through another backend after dispatch starts
-        |
-        v
-PhysicalInputSession.release()
-  - start mouse-button release attempts
-  - then non-modifier key release attempts
-  - then modifier release attempts in reverse acquisition order
-  - wait only within the absolute cleanup deadline
-  - retain any release not confirmed
+HTTP request -> canonical action transaction -> idempotency service
+  -> StrictReconciler: validated, integrity-checked execution plan
+  -> ActionCoordinator: retained base state and ordered execution
+  -> ResourceScheduler: resource lease and desktop physical-input token
+  -> platform visual adapter: preflight, coordinates, command translation
+  -> input controller: explicit native events using the original session
+  -> physical-input authority: held-input release and cleanup evidence
 ```
+
+The scheduler retains the original `PhysicalInputSession` behind the granted
+physical token. Platform adapters resolve that session through the scheduler;
+a valid-looking token alone is insufficient. Resource-epoch accounting and
+successor capture remain coordinator responsibilities. Semantic provider actions
+use their native accessibility interfaces and do not fall back to this physical
+input path.
+
+`services/input_runner.py` also provides an internal operation wrapper. It
+resolves the desktop, shares the caller's cancellation state and absolute
+deadline, monitors disconnects, and delivers cleanup evidence once. Public
+mutation routes use the coordinator and scheduler path above.
 
 ## Desktop identity
 
@@ -107,90 +65,71 @@ The returned `PhysicalInputSession` is the actual authority:
 - another owner cannot release it;
 - a stale or released handle cannot be reused.
 
-P1-05 may wrap the public token, but it must retain the original-handle check
-for physical dispatch.
+The scheduler validates token, lease, and execution owner when resolving the
+original handle for physical dispatch. Serialization applies to the whole desktop
+resource, even when two actions target different windows.
 
-## Backends and operation selection
+## Backend selection and submission facts
 
-The controller has four private backends:
+| Production visual adapter | Native execution path |
+| --- | --- |
+| Windows | `WindowsSendInputExecutor`, ordered Win32 `INPUT` records |
+| Linux/X11 | XTest pointer and keyboard operations on the current display |
+| macOS | `MacQuartzInputExecutor`, Quartz events posted to the HID event tap |
 
-- `_PyAutoGUIBackend`
-- `_WindowsSendInputBackend`
-- `_LinuxXTestBackend`
-- `_MacQuartzBackend`
+The input module also contains generic sequence helpers and a PyAutoGUI backend.
+Those internal helpers do not define the public platform adapters' capabilities.
+The production adapters select and validate their native path before submission;
+they do not switch backends, retry, or replay an action after dispatch starts.
 
-The operation matrix is:
+Each backend event reports one internal submission state:
 
-| Sequence | Windows | Linux/X11 | macOS |
-|---|---|---|---|
-| Move | PyAutoGUI | PyAutoGUI | PyAutoGUI |
-| Scroll | PyAutoGUI | PyAutoGUI | PyAutoGUI |
-| Click/double-click | SendInput, then PyAutoGUI | XTest, then PyAutoGUI | PyAutoGUI |
-| Drag | SendInput, then PyAutoGUI | XTest, then PyAutoGUI | Quartz, then PyAutoGUI |
-| Key press/hotkey | SendInput, then PyAutoGUI | PyAutoGUI | PyAutoGUI |
-| Paired hold | SendInput, then PyAutoGUI | PyAutoGUI | PyAutoGUI |
-| Typing | SendInput Unicode, then PyAutoGUI | PyAutoGUI | PyAutoGUI |
+| State | Meaning |
+| --- | --- |
+| `submitted` | The native call returned and reports acceptance. |
+| `not_submitted` | The backend can establish that no event was accepted. |
+| `unknown` | Submission may have begun before failure; acceptance cannot be established. |
 
-That table describes the legacy-compatible generic `execute_*` functions.
-The P1-06 macOS visual adapter does not use that fallback matrix. It owns a
-specialized `MacQuartzInputExecutor` which plans the whole request and posts
-every event through
-`CGEventPost(kCGHIDEventTap, ...)`. It never selects PyAutoGUI.
-
-“Then” means pre-dispatch probe fallback only. The controller chooses one
-backend instance before the first event. After any event call begins, it does
-not switch, retry, or replay through another backend.
-
-Each backend event reports one internal state:
-
-- `submitted`: the call returned normally and the backend reports acceptance;
-- `not_submitted`: the backend definitively accepted no event;
-- `unknown`: submission may have started before an exception.
-
-These states are internal safety facts. P1-06-LNX translates them into adapter
-results, but they are not proof that a real desktop observed the event.
+These facts describe native submission, not whether an application processed a
+click or accepted text. Platform adapters translate them into execution evidence;
+clients inspect the final successor or make another observation to check effects.
 
 ## Explicit event sequences
 
-The controller does not use PyAutoGUI compound operations.
+- Click: move, button down, button up.
+- Double-click: move, down/up, requested interval, down/up.
+- Drag: move to start, button down, interpolated motion, button up.
+- Key press: key down, key up.
+- Hotkey: key downs in caller order, key ups in reverse order.
+- Bounded hold: down, cancellation-aware wait, up.
+- Typing: explicit native text/key events for each text unit.
 
-- Click: move → down → up.
-- Double-click: move → down → up → delay → down → up.
-- Drag: move-to-start → down → motion steps → up.
-- Key press: down → up.
-- Hotkey: downs in caller order → ups in reverse order.
-- Paired hold: down → cancellation-aware bounded wait → up.
-- Typing: explicit events for each character.
+The controller does not use compound PyAutoGUI calls such as `click`, `dragTo`,
+`hotkey`, or `write`, and does not change its global pause/failsafe settings.
+Every loop and event boundary must preserve the session checkpoint. An opaque
+native call already in progress cannot necessarily be interrupted.
 
-Windows text uses UTF-16 `KEYEVENTF_UNICODE` down/up records. Those methods
-represent a single typed text unit, not a persistent public key hold.
+Windows plans UTF-16 `KEYEVENTF_UNICODE` down/up records. No-delay operations can
+use one ordered `INPUT` array; timing requirements split at explicit boundaries.
+Accepted-prefix accounting distinguishes a partial submission from a complete
+one. A Unicode text unit is not a persistent public key hold.
 
-The specialized macOS path creates one Quartz Unicode down/up pair per Unicode
-scalar. A non-BMP scalar stays one logical event with its complete UTF-16
-representation. Isolated surrogates are rejected while planning, before any
-native post. Control characters use named virtual-key events.
+Linux resolves keyboard input through the active X11 keymap and rejects
+unsupported text before the first event. Pointer coordinates are transformed to
+X11 root coordinates; scroll uses XTest buttons 4/5 and 6/7. Individual calls are
+synchronized, and failure after `fake_input` begins is uncertain.
 
-`emitted_event_count` reports every attempted native event. Evidence is
-exhaustive through 10,000 attempts. Longer sequences set
-`emitted_events_truncated=true` and retain ordinals `0..9998` plus the latest
-attempted event. A normal Quartz return records `submitted=true`; an exception
-after `CGEventPost` begins records `submitted=null`. Evidence capacity never
-narrows the validated request range.
+macOS uses one Quartz Unicode down/up pair per Unicode scalar, retaining the
+complete UTF-16 representation of non-BMP scalars. Isolated surrogates fail during
+planning; control characters use named virtual-key events. Cursor readback and
+interpolated points use nearest-half-away-from-zero rounding. Cleanup reads the
+current cursor or uses the last successfully submitted pointer point.
 
-The separate P1-06 Linux branch currently uses evidence capacity as a
-pre-dispatch ceiling. That policy must be reconciled with the shared bounded
-evidence contract before Linux integration.
-
-The macOS path uses the common nearest-half-away-from-zero rule for cursor
-readback and interpolated move/drag samples. If a sequence fails with held
-input, its result reports unknown cleanup until the owner-bound ledger is
-released. Mouse-button cleanup reads the current cursor and otherwise uses the
-last successfully submitted pointer point; it never replays the action.
-
-PyAutoGUI typing explicitly acquires Shift for uppercase characters and
-releases it before continuing. The controller never calls PyAutoGUI
-`click`, `doubleClick`, `dragTo`, `hotkey`, `press`, `write`, or `typewrite`.
-It also never changes PyAutoGUI pause/failsafe globals.
+Native evidence is bounded. For example, the macOS executor records all attempts
+through 10,000 events; beyond that it retains ordinals 0–9998 and the latest
+attempt, sets `emitted_events_truncated`, and keeps the total attempt count.
+Evidence capacity does not imply that an application observed every attempted
+event. See the platform guides for their submission and evidence accounting.
 
 ## Held-input ledger
 
@@ -243,14 +182,6 @@ the held record and cleanup uncertainty remain in the desktop state. A retry
 never duplicates an in-flight callback. New acquisition is blocked until the
 background reaper confirms release.
 
-## Legacy-controller deployment isolation
-
-The process-local authority cannot arbitrate with the existing Computer Use
-process. Default runners therefore never start the new executable, and
-operators must not use both services as input controllers for the same
-interactive desktop. Side-by-side qualification uses distinct desktops or
-VMs until an external arbiter exists.
-
 ## Cancellation and shutdown
 
 The session checks, before every native event and drag/typing iteration:
@@ -274,80 +205,37 @@ lifecycle reaper cancels an expired owner, rejects further down/reserve calls,
 and starts paired cleanup even if the operation has not returned. Health
 probes only read state and never emit input.
 
-## Readiness meaning
+## Readiness and deployment
 
-`GET /health/ready` requires:
+`GET /health/live` reports process liveness. `GET /health/ready` combines:
 
-- a resolvable desktop identity;
-- applicable pointer and keyboard backends;
-- an accepting authority;
-- no unresolved cleanup;
-- no shutdown in progress.
+- resolvable desktop identity;
+- advertised visual capture, geometry, cursor, root-enumeration, and preflight methods;
+- advertised pointer, keyboard, and held-input-release methods;
+- an accepting physical-input authority with no unresolved cleanup;
+- root-registry readiness;
+- a ready semantic worker when the runtime requires semantic service readiness.
 
-When a platform visual adapter is active, its advertised pointer, keyboard,
-and release methods may satisfy the input-backend component even when the
-legacy P1-02 backend matrix is incomplete. Readiness also requires every
-visual method expected from the active adapter. This means “loaded and
-operational.” It does not certify Accessibility/Input Monitoring permission,
-X11 credential acceptance, real pointer movement, window-manager behavior,
-Windows interactive event acceptance, or native VM qualification. There is no
-verification environment flag.
+Platform capability probes supply availability and permission information. A
+ready response does not prove that a specific application's focus, integrity,
+accessibility controls, or input handling will satisfy the next action. Health
+checks do not emit input. Inspect the response's component statuses and
+`cleanup_unknown` when readiness fails.
 
-## Platform-specific behavior
+The lifecycle runs a cleanup retry task. During shutdown it closes mutation
+admission and stores, releases scheduler/input ownership within bounded waits,
+and closes provider resources. Unresolved final input cleanup is logged.
 
-### Windows
+All input authority is process-local. Run one active computer-controller process
+per interactive desktop. These locks cannot arbitrate with a human or another
+program sending native input. A service restart does not prove that an uncertain
+native operation had no effect.
 
-The retained P1-02 sequence helpers continue to use their frozen backend
-selection matrix. The P1-06 Windows visual adapter instead uses
-`WindowsSendInputExecutor` as its complete pointer and keyboard path: move,
-scroll, click, mouse down/up, drag, named keys, hotkeys, holds, and UTF-16 text.
-It does not fall back to PyAutoGUI after adapter dispatch starts.
+## Platform guides
 
-No-delay sequences use one ordered `INPUT` array. Requested intervals or
-durations split only at explicit timing boundaries. Accepted-prefix accounting,
-real cursor readback, virtual-desktop normalization, and same-backend cleanup
-are documented in [Windows visual adapter](./windows-visual-adapter.md).
-
-The new service has no PyWin32 dependency or imports. This does not change
-the unchanged legacy service's requirements.
-
-### Linux
-
-The generic P1-02 controller selection matrix continues to use XTest for click
-and drag, and PyAutoGUI for standalone movement, scrolling, keyboard, and
-typing. P1-06-LNX takes a stricter path: its adapter explicitly requires the
-same XTest backend for every normalized pointer and keyboard operation and
-never falls back after selection. The adapter converts primary-relative desktop
-coordinates to X11 root coordinates before dispatch and converts real-pointer
-readback back to desktop coordinates. Scroll emits buttons 4/5 and 6/7;
-keyboard translation uses the active X11 keymap and refuses unsupported text
-before the first event. Motion/down/up and key events are individually
-synchronized. A failure after `fake_input` starts is unknown and remains
-subject to owner-bound cleanup.
-
-Only native X11 sessions are advertised. Declared Wayland sessions and X11
-sessions missing RandR, XFixes, XTest, or EWMH support remain unavailable.
-Detailed geometry, capture, cursor, input-unit, and cleanup declarations are in
-[Linux visual adapter notes](./linux-visual-adapter.md).
-
-### macOS
-
-Quartz is used for drag only. Move, down, drag steps, and up are explicit.
-A normal `CGEventPost` return is submitted; a posting exception is unknown.
-
-Other operations remain PyAutoGUI. Permission preflight, full Quartz input,
-and display transforms belong to P1-06-MAC.
-
-## HTTP and cross-service policy
-
-No input route is registered in this slice. P1-11 must route canonical and
-retained compatibility requests through the coordinator; routers may not
-import this controller.
-
-There is no shared old/new cross-process lock. Operators must not run
-`computer-use-service` and `computer_controller` as active input
-controllers for the same desktop. The independent runner starts only the new
-service, and existing default runners remain unchanged.
+- [Windows visual adapter](windows-visual-adapter.md): DPI awareness, virtual-desktop normalization, SendInput accounting, and integrity/session constraints.
+- [Linux visual adapter](linux-visual-adapter.md): X11 authorization, RandR/XFixes/XTest/EWMH requirements, capture, pointer units, and cleanup.
+- [macOS visual adapter](macos-visual-adapter.md): ScreenCaptureKit, Quartz, display transforms, permissions, and Unicode evidence.
 
 ## Sensitive-data rules
 
@@ -389,21 +277,20 @@ cleanup status, and aggregate lock/queue/held counts.
 - AST-based native-input bypass prevention.
 
 Passing deterministic tests does not prove real native event acceptance.
-P1-06 platform qualification supplies that release evidence.
+Live platform qualification must separately exercise actual native acceptance,
+focus, display scaling, permissions, and post-failure input release.
 
 ## Extension rules
 
-Any future change must preserve:
+1. Keep native pointer/keyboard submission in `input_controller.py`.
+2. Require a valid original session handle and owner-bound lease for every sequence.
+3. Complete backend selection before the first event and never replay uncertain input.
+4. Reserve down ownership before native submission; retain unknown ownership.
+5. Remove ownership only after confirmed up submission.
+6. Check cancellation and deadlines at every event and loop boundary.
+7. Use the owning backend and required release order during cleanup.
+8. Keep typed content and ownership identifiers out of diagnostics.
+9. Define public fields in `contracts/` and update the OpenAPI snapshot and relevant conformance tests when changing behavior.
 
-1. Native input exists only in `input_controller.py`.
-2. Every sequence owns a valid original session handle.
-3. Backend selection finishes before the first event.
-4. No replay occurs after dispatch starts or becomes uncertain.
-5. Down ownership is reserved before the native call.
-6. Unknown input remains owned until cleanup is confirmed.
-7. Up removes ownership only after confirmed submission.
-8. Deadlines and cancellation are checked at every event boundary.
-9. Cleanup uses the owning backend and required release order.
-10. Typed content and ownership identifiers remain absent from logs.
-11. New canonical fields are added to `contract.md` and the contract package,
-    never as local untyped dictionaries.
+See [computer execution](../../docs/computer.md) for the public observation/action
+sequence, outcomes, retries, and supported capabilities.

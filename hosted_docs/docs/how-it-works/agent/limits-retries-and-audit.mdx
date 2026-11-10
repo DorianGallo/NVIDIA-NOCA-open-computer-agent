@@ -1,0 +1,43 @@
+---
+title: Limits, retries, and audit
+description: What the native agent's limits count, how it retries model and tool failures, and what the audit trace records.
+---
+
+This page explains how the native agent behaves; the setting names, defaults, and accepted ranges are in [Configuration](/docs/docs/configuration#execution-budgets).
+
+## What the limits count
+
+- **`max_steps`** counts plan-step attempts across all of a task's plans.
+- **`max_substeps`** counts model predictions **per executor**. A substep is one attempted executor prediction, which is not the same as a click or a tool run. A prediction that asks for several tools is one substep. Final answers, clarification requests, and retries after invalid output count too. Running a tool that was already approved, after a resume, does not use a new prediction. Transient provider failures retried within a prediction are charged to the request allowance, not as extra substeps.
+- **`max_model_requests`** is an optional cap on all model requests in the task: planner, executor, vision, assessment, and compaction summaries. Every request is counted, and the cap is enforced only when it is set.
+
+Each concurrent executor in `parallel` mode has its own `max_substeps` allowance, and the remaining budget is not split between them. With `max_model_requests` set, one request is kept in reserve for planning and completion. When an executor runs out, its step ends with `substep_budget_exhausted` and normal failure handling applies. The agent never reports success because a budget ran out. Limits bound requests, not tokens, cost, or wall-clock time.
+
+**Limits and resume.** Counts carry across pauses, approvals, and restarts. A task remembers the limits it started with: raising a limit in configuration does not give a running task more allowance, and lowering one applies the stricter value. An uncapped task may adopt a `max_model_requests` cap when resumed, checked against everything already used. If the process crashes after a request is reserved but before it is sent, that request may still be counted.
+
+## Retries
+
+### Model providers
+
+Transient provider failures are retried within the same logical request, for planner, assessor, executor, vision, and compaction calls. Retried failures are HTTP 408, 409, 425, 429, 500, 502, 503, 504, and 529, plus connection errors and timeouts. Other errors, content filtering, and rejected output are not retried.
+
+`model_retries` sets how many retries follow the first attempt, and `model_retry_seconds` is the window after the first attempt in which a retry may start. Backoff is exponential with jitter, honors a numeric `Retry-After` header within that window, and stops when the task is cancelled. Every retry reserves a request like the first attempt, so `max_model_requests` still applies, and it is recorded as a `model_error` event followed by a `model_retry` event (with the attempt, error type, status, and delay). The provider SDK's own retries are turned off so that every attempt is accounted for.
+
+### Tools
+
+Tool failures are handled by what the tool could have changed:
+
+- **Read-only tools** cannot change the target: screenshots, accessibility reads, zoom, image analysis, archive recall, step details, transfer status, waits, and read-only terminal, browser, and local-file operations such as reading, listing, and existence checks. If one fails, the model is asked to observe again, and the step fails only if those corrections exceed `tool_retries`. Running a command with the agent's `task_command` tool is not read-only.
+- **Possibly mutating tools** are the cautious case, and unknown tools and commands are treated as mutating. If the outcome of such a call is unknown, or a controller reports a possible side effect, the step ends with `uncertain_call_id` and the agent reconciles the target's state before continuing. Calls rejected before they are sent are never marked uncertain.
+
+`tool_retries` caps consecutive corrections per tool. When they run out, the step fails with the last read-tool failure code (for example `service_transport_error`), or `tool_retries_exhausted` if the corrections were for something else, such as invalid arguments.
+
+## Audit trace
+
+Every model and tool exchange is recorded in the task's event log, in the sandbox's task store. No external tracing service is needed. Read it with `nemocua task events <sandbox> --task-id <id>`; `--limit N` returns the most recent N events, in `seq` order, and without it you get the whole log. See [Tasks](/docs/cua-task-management#logs-and-recovery). The trace is a log, not a token stream, and the audit fields sit under each event's `data`.
+
+Events with `kind = "audit"` include a UTC timestamp, the phase (`planner`, `executor`, `vision`, `compaction`, or `assessment`), the step ID when there is one, a request ID, and a turn number. Executor turns are cumulative substep numbers; planner and vision turn numbers are local to each invocation, so use the request ID to tell invocations apart.
+
+The trace records new request messages and instructions, model responses and usage, tool starts and results, validation, provider and tool error types, and executor outcomes. Screenshot results point to the saved image artifacts. Binary request content and encrypted reasoning signatures are left out. Events are written as they happen, independently of the final result.
+
+**Privacy.** Configured credentials, sensitive structured fields, bearer tokens, and URL credentials or query parameters are filtered out of audit events, and error bodies are not logged. Free-form task text, chat content, and screenshots can still contain private data, so treat the task store as sensitive. Audit records are for diagnosis: they do not authorize replaying actions and do not prove a task succeeded. If an audit write fails, the run reports the failure instead of continuing without a trace.

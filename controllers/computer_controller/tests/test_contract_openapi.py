@@ -263,7 +263,7 @@ class ContractPackagingTests(unittest.TestCase):
         pipeline = yaml.safe_load(path.read_text(encoding="utf-8"))
         job = pipeline["jobs"]["test"]
         platforms = {item["platform"] for item in job["strategy"]["matrix"]["include"]}
-        self.assertTrue({"windows-amd64", "linux-amd64", "linux-arm64", "macos"} <= platforms)
+        self.assertTrue({"windows-amd64", "linux-amd64", "linux-arm64", "macos-arm64"} <= platforms)
         script = "\n".join(step.get("run", "") for step in job["steps"])
         self.assertIn("unittest discover -s computer_controller/tests", script)
         self.assertIn("computer_controller.scripts.generate_openapi --check", script)
