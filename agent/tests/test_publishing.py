@@ -5,11 +5,13 @@
 
 import importlib.util
 import hashlib
+import io
 import json
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
+from urllib.error import HTTPError, URLError
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/check-publishing.py"
@@ -102,3 +104,128 @@ class PublishingChecks(unittest.TestCase):
             (root / "source.tar").write_bytes(b"changed source")
             with self.assertRaisesRegex(ValueError, "hash mismatch"):
                 self.checks.check_archive(root, record)
+
+
+@unittest.skipUnless(SCRIPT.is_file(), "source-checkout publishing tool tests")
+class SourceDownloadTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        """Load the source collector without starting a container build."""
+        spec = importlib.util.spec_from_file_location("source_downloads", SCRIPT.with_name("prepare-publishing.py"))
+        cls.prepare = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.prepare)
+
+    def setUp(self):
+        """Keep download caches and retry delays isolated from the host."""
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.url = "https://example.invalid/source.tar.xz"
+        self.destination = self.root / "output/source.tar.xz"
+        self.source = b"reviewed source archive"
+        self.expected = hashlib.sha256(self.source).hexdigest()
+        cache = patch.object(self.prepare, "CACHE", self.root / "cache")
+        cache.start()
+        self.addCleanup(cache.stop)
+        delay = patch.object(self.prepare.time, "sleep")
+        self.sleep = delay.start()
+        self.addCleanup(delay.stop)
+
+    def test_transient_errors_retry_and_verified_cache_avoids_network(self):
+        """Recover from connection and server errors, then reuse verified bytes."""
+        errors = [URLError("connection timed out"), HTTPError(self.url, 503, "Unavailable", {}, None)]
+        with patch.object(self.prepare.urllib.request, "urlopen", side_effect=[*errors, io.BytesIO(self.source)]) as request:
+            actual = self.prepare.download(self.url, self.destination, "sha256:" + self.expected)
+            self.assertEqual(actual, self.expected)
+            self.assertEqual(self.destination.read_bytes(), self.source)
+            self.assertEqual(request.call_count, 3)
+            self.assertEqual([call.args[0] for call in self.sleep.call_args_list], [1, 2])
+            self.prepare.download(self.url, self.root / "cached-copy", self.expected)
+            self.assertEqual(request.call_count, 3)
+
+    def test_connection_failures_stop_after_three_attempts_with_context(self):
+        """Limit retries and identify the failed source archive and URL."""
+        with patch.object(self.prepare.urllib.request, "urlopen", side_effect=ConnectionRefusedError("refused")) as request:
+            with self.assertRaises(RuntimeError) as caught:
+                self.prepare.download(self.url, self.destination, self.expected)
+        self.assertEqual(request.call_count, 3)
+        self.assertIn(self.url, str(caught.exception))
+        self.assertIn(self.destination.name, str(caught.exception))
+        self.assertIn("3 attempt(s)", str(caught.exception))
+        self.assertFalse(self.destination.exists())
+        self.assertEqual(list(self.prepare.CACHE.iterdir()), [])
+
+    def test_rate_limits_are_retried(self):
+        """Retry an HTTP rate limit without accepting unverified source bytes."""
+        responses = [HTTPError(self.url, 429, "Too Many Requests", {}, None), io.BytesIO(self.source)]
+        with patch.object(self.prepare.urllib.request, "urlopen", side_effect=responses) as request:
+            self.prepare.download(self.url, self.destination, self.expected)
+        self.assertEqual(request.call_count, 2)
+        self.sleep.assert_called_once_with(1)
+
+    def test_permanent_http_errors_are_not_retried(self):
+        """Stop immediately for missing or forbidden source archives."""
+        for status in (403, 404):
+            with self.subTest(status=status), patch.object(
+                self.prepare.urllib.request, "urlopen", side_effect=HTTPError(self.url, status, "Unavailable", {}, None)
+            ) as request:
+                with self.assertRaisesRegex(RuntimeError, "Source download failed"):
+                    self.prepare.download(self.url, self.destination, self.expected)
+                self.assertEqual(request.call_count, 1)
+                self.sleep.assert_not_called()
+
+    def test_interrupted_download_restarts_without_partial_bytes(self):
+        """Discard partial content before retrying a failed response stream."""
+        interrupted = MagicMock()
+        interrupted.__enter__.return_value = interrupted
+        interrupted.read.side_effect = [b"partial bytes", ConnectionResetError("reset")]
+        with patch.object(self.prepare.urllib.request, "urlopen", side_effect=[interrupted, io.BytesIO(self.source)]) as request:
+            self.prepare.download(self.url, self.destination, self.expected)
+        self.assertEqual(request.call_count, 2)
+        self.assertEqual(self.destination.read_bytes(), self.source)
+        self.assertFalse(list(self.prepare.CACHE.glob("*.partial")))
+
+    def test_checksum_mismatch_is_not_retried_or_cached(self):
+        """Reject changed source bytes without retaining an invalid archive."""
+        with patch.object(self.prepare.urllib.request, "urlopen", return_value=io.BytesIO(b"changed source")) as request:
+            with self.assertRaisesRegex(RuntimeError, "Source hash mismatch"):
+                self.prepare.download(self.url, self.destination, self.expected)
+        self.assertEqual(request.call_count, 1)
+        self.sleep.assert_not_called()
+        self.assertFalse(self.destination.exists())
+        self.assertEqual(list(self.prepare.CACHE.iterdir()), [])
+
+    def test_cached_sources_are_still_checked_against_the_reviewed_hash(self):
+        """Reject corrupted cache entries before copying them into the image."""
+        self.prepare.CACHE.mkdir()
+        cached = self.prepare.CACHE / hashlib.sha256(self.url.encode()).hexdigest()
+        cached.write_bytes(b"changed source")
+        with patch.object(self.prepare.urllib.request, "urlopen") as request:
+            with self.assertRaisesRegex(RuntimeError, "Source hash mismatch"):
+                self.prepare.download(self.url, self.destination, self.expected)
+        request.assert_not_called()
+        self.assertFalse(self.destination.exists())
+
+    def test_native_collection_enforces_the_libtiff_checksum(self):
+        """Pass the reviewed native checksum into the source downloader."""
+        plan = json.loads((SCRIPT.parents[1] / "compliance/source-plan.json").read_text())
+        libtiff = next(item for item in plan["native_sources"] if item["name"] == "libtiff")
+        manifest = b"\n"
+        plan.update(primary_sources=[], native_sources=[libtiff], base_source_supplements=[],
+                    base_manifest_range=[0, 0], base_source_manifest_sha256=hashlib.sha256(manifest).hexdigest())
+        output = self.root / "bundle"
+        output.mkdir()
+        (output / "inventory.json").write_text(json.dumps({
+            "base_packages": {}, "rustc_commits": [], "embedded_declared_components": [],
+        }))
+        response = MagicMock(status=206)
+        response.__enter__.return_value = response
+        response.read.return_value = manifest
+        with patch.object(self.prepare.urllib.request, "urlopen", return_value=response), \
+                patch.object(self.prepare, "download", return_value=libtiff["source_sha256"]) as download, \
+                patch.object(self.prepare, "members", return_value=[]), \
+                patch.object(self.prepare, "attribution"):
+            self.prepare.collect(output, plan, {})
+        download.assert_called_once_with(
+            libtiff["url"], output / "sources/native/libtiff-4.7.2/tiff-4.7.2.tar.xz", libtiff["source_sha256"],
+        )

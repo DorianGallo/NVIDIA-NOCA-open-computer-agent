@@ -58,6 +58,14 @@ origins. Upstream URLs are build-input provenance, not the delivery location.
 records include source-only test and platform dependencies. They are not claims
 that every listed source component is linked into the Linux runtime.
 
+The libtiff 4.7.2 build input uses the Buildroot source mirror. Its SHA-256
+matches the previously reviewed upstream archive and is checked before the
+download enters the cache. The archive is still delivered inside the container.
+Source archive downloads retry temporary connection failures, HTTP 429, and
+HTTP 5xx responses up to three total attempts, with 1s and 2s delays. Permanent
+HTTP errors and checksum mismatches stop the build. Download errors report the
+archive name and URL.
+
 `licenses.json` defines 22 SPDX LicenseRefs with exact copyright texts and hashes
 for Ubuntu source-package per-file terms. A LicenseRef is a defined set of terms,
 not an unknown-license placeholder. Public-domain statements and custom terms

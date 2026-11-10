@@ -18,7 +18,9 @@ import re
 import shutil
 import subprocess
 import tarfile
+import time
 import tomllib
+import urllib.error
 import urllib.request
 import urllib.parse
 import zipfile
@@ -40,6 +42,7 @@ def write_json(path, value):
 
 
 def download(url, destination, expected=""):
+    """Retry temporary network failures and verify sources before caching them."""
     destination.parent.mkdir(parents=True, exist_ok=True)
     cache = CACHE
     cache.mkdir(parents=True, exist_ok=True)
@@ -47,13 +50,28 @@ def download(url, destination, expected=""):
     if not cached.exists():
         temporary = cached.with_name(cached.name + ".partial")
         request = urllib.request.Request(url, headers={"User-Agent": "NemoCUA-source-compliance"})
-        try:
-            with urllib.request.urlopen(request, timeout=90) as response, temporary.open("wb") as output:
-                while chunk := response.read(1024 * 1024):
-                    output.write(chunk)
-            temporary.replace(cached)
-        finally:
-            temporary.unlink(missing_ok=True)
+        for attempt in range(1, 4):
+            try:
+                with urllib.request.urlopen(request, timeout=90) as response, temporary.open("wb") as output:
+                    while chunk := response.read(1024 * 1024):
+                        output.write(chunk)
+                if expected and digest(temporary) != expected.removeprefix("sha256:"):
+                    raise RuntimeError(f"Source hash mismatch: {destination.name} ({url})")
+                temporary.replace(cached)
+                break
+            except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
+                transient = (not isinstance(error, urllib.error.HTTPError)
+                             or error.code == 429 or 500 <= error.code < 600)
+                if not transient or attempt == 3:
+                    raise RuntimeError(
+                        f"Source download failed for {destination.name} after {attempt} attempt(s): {url}: {error}"
+                    ) from error
+                delay = 2 ** (attempt - 1)
+                print(f"Source download attempt {attempt}/3 failed for {destination.name}: "
+                      f"{url}: {error}; retrying in {delay}s", flush=True)
+                time.sleep(delay)
+            finally:
+                temporary.unlink(missing_ok=True)
     actual = digest(cached)
     if expected and actual != expected.removeprefix("sha256:"):
         raise RuntimeError(f"Source hash mismatch: {destination.name}")
@@ -257,7 +275,8 @@ def collect(output, plan, registry):
             tasks.append((name, "sources/python/" + name + "/" + filename, url, item["source_sha256"]))
     for item in plan["native_sources"]:
         name = item["name"] + "-" + item["version"]
-        tasks.append((name, "sources/native/" + name + "/" + PurePosixPath(item["url"]).name, item["url"], ""))
+        tasks.append((name, "sources/native/" + name + "/" + PurePosixPath(item["url"]).name,
+                      item["url"], item.get("source_sha256", "")))
     for commit in inventory["rustc_commits"]:
         tasks.append(("rust-" + commit, "sources/rust-stdlib/" + commit + ".tar.gz",
                       "https://github.com/rust-lang/rust/archive/" + commit + ".tar.gz", ""))
