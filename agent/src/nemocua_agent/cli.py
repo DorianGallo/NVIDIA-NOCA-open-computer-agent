@@ -155,7 +155,11 @@ def main(argv: list[str] | None = None) -> int:
 
     task_id = getattr(args, "task_id", None)
     try:
-        settings = load_settings(args.config, state_dir=args.state_dir, mcp_registry_file=args.mcp_registry)
+        inspection = args.command in ("status", "list", "result", "events") or (
+            args.command == "config" and not args.check)
+        settings = load_settings(args.config, state_dir=args.state_dir,
+                                 mcp_registry_file=args.mcp_registry,
+                                 resolve_credentials=not inspection)
         if args.command in ("run", "resume") or (args.command == "config" and args.check):
             settings.validate_execution()
     except ConfigurationError as error:

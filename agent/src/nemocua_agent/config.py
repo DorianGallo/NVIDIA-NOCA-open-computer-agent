@@ -366,12 +366,14 @@ def load_settings(
     state_dir: Path | None = None,
     mcp_registry_file: Path | None = None,
     environ: Mapping[str, str] | None = None,
+    resolve_credentials: bool = True,
 ) -> Settings:
     """Precedence: defaults < explicit TOML < namespaced environment < CLI paths.
 
     Relative paths in TOML are based on the file's directory; environment/CLI
     paths are based on cwd. Role overrides are complete model entries, not an
-    implicit merge with models.default.
+    implicit merge with models.default. Inspection callers can leave credential
+    sources unresolved; execution callers retain resolution by default.
     """
     env = os.environ if environ is None else environ
     selected = config_path or (Path(env[PREFIX + "CONFIG"]) if env.get(PREFIX + "CONFIG") else None)
@@ -437,6 +439,8 @@ def load_settings(
             settings.mcp.servers = {**registered.servers, **settings.mcp.servers}
         except (OSError, ValueError, yaml.YAMLError):
             raise ConfigurationError("Invalid MCP registry: expected valid server definitions") from None
+    if not resolve_credentials:
+        return settings
     from .credentials import resolve_settings
     return resolve_settings(settings)
 

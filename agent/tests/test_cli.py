@@ -27,6 +27,33 @@ def invoke(args):
 
 
 class CommandTests(unittest.TestCase):
+    def test_saved_task_inspection_does_not_require_available_credentials(self):
+        """Keep saved task inspection available while the host vault is offline."""
+        from nemocua_agent.config import ConfigurationError
+        from nemocua_agent.store import Store
+        from test_credentials import REF
+
+        state = self.root / "state"
+        Store(state, create=True).create_task("saved", "Inspect persisted data", "sequential")
+        self.config.write_text('[models.default]\nmodel="test"\n'
+                               f'base_url="https://example.invalid"\napi_key_ref="{REF}"\n')
+        prefix = ["--config", str(self.config), "--state-dir", str(state)]
+        with patch("nemocua_agent.credentials.read", side_effect=ConfigurationError(
+                "credential_backend_unavailable")) as read:
+            for command in ("status", "list", "result", "events", "config"):
+                args = [command] + (["--task-id", "saved"] if command not in ("list", "config") else [])
+                with self.subTest(command=command):
+                    code, out, _ = invoke(prefix + args)
+                    self.assertEqual(code, 0, out)
+            read.assert_not_called()
+            for args in (["config", "--check"],
+                         ["run", "--task-id", "new", "--query", "Execute", "--mode", "sequential"]):
+                with self.subTest(execution=args):
+                    code, out, _ = invoke(prefix + args)
+                    self.assertEqual(code, 2)
+                    self.assertEqual(json.loads(out)["error"]["code"], "invalid_configuration")
+            self.assertEqual(read.call_count, 2)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
