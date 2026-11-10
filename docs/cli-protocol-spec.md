@@ -1,7 +1,5 @@
 # NeMoCUA Managed Harness Task Execution
 
-> Date: 2026-04-23 | Status: Current implementation in this branch
-
 This document describes the task-execution path implemented by the `nemocua task` command group today.
 
 ![Implemented NeMoCUA architecture](architecture.svg)
@@ -16,7 +14,6 @@ This document describes the task-execution path implemented by the `nemocua task
 - [4. Task Launch](#4-task-launch)
 - [5. Task Control and Concurrency](#5-task-control-and-concurrency)
 - [6. State and Logs](#6-state-and-logs)
-- [7. Not Implemented](#7-not-implemented)
 
 ---
 
@@ -29,9 +26,8 @@ This document defines the current behavior of:
 - `nemocua sandbox create [--name <name>] [--codex] [--parser] [--lite] [--base-tag <tag>] [--agent-image <image>] [--pull-policy always|missing|never] [--skip-image-verification]`, including exact-name validation, registry login, and refresh behavior for the selected sandbox base image
 - `nemocua task start <target> --task-id <id> [--query "..."]`
 - `nemocua task session start|status|terminate`, `nemocua task view <target>`, and direct `nemocua task send <target> --service ... --method ... --path ...` Lite requests
-- `nemocua task list|status|result|events|logs|pause|stop|inject|respond|destroy`
+- `nemocua task list|status|result|events|logs|pause|stop|inject|respond`
 - `nemocua task feedback list|show`
-- `nemocua task plan list|show`
 - the local preflight that requires a sandbox-to-VM link for task starts
 - the sandbox parser flag stored locally and mirrored into the sandbox agent config
 - task metadata written to `~/.nemocua/sandboxes.yaml`
@@ -58,7 +54,7 @@ The public gateway surface is fixed to `start`, `status`, `info`, `select`, `sto
 
 For a new gateway, `start` computes all deterministic artifact contents and hashes before atomically creating a `provisioning` manifest without replacement. It then creates or verifies each planned artifact. Rerunning `start` after interruption recreates missing artifacts, accepts exact hash matches, and refuses renderer or on-disk drift without overwriting it.
 
-The managed launchd/systemd identity is derived from the canonical gateway-state path and is stable across registration names. Before a lifecycle mutation, NeMoCUA reconciles the exact service with its PID, executable, UID, configuration, port, and SQLite database users. Unknown database holders cause a non-mutating failure. `stop` persists `stopped` only after the job, process, listener, and database handle are gone; it does not automatically escalate to SIGKILL. Old manifest schemas and generation-service identities are rejected. This release requires fresh gateway and sandbox state; it does not migrate or adopt old services.
+The managed launchd/systemd identity is derived from the canonical gateway-state path and is stable across registration names. Before a lifecycle mutation, NeMoCUA reconciles the exact service with its PID, executable, UID, configuration, port, and SQLite database users. Unknown database holders cause a non-mutating failure. `stop` persists `stopped` only after the job, process, listener, and database handle are gone; it does not automatically escalate to SIGKILL. Incompatible manifest schemas and unowned service identities are rejected.
 
 Gateway ownership is always `owned`; other manifest values are invalid. `select` accepts only the exact managed name. Status, info, stop, and sandbox operations use the manifest binding instead of an arbitrary active OpenShell registration. `destroy` requires confirmation, inventories and deletes every sandbox individually across all workspaces, clears the local registry, and then removes the exact service, registration, and gateway state while retaining the pinned binary cache.
 
@@ -67,7 +63,7 @@ Task commands, managed log reads, router policy repairs/probes, and VM unlink cl
 OpenShell release archives and their separate official checksum manifests use fixed `v0.1.4` URLs. Exact external binaries are linked into the NeMoCUA cache after a version probe; their targets are never overwritten or removed.
 | **Linked VM** | A VM record associated with a sandbox through `nemocua sandbox link <sandbox> <vm>`. Its IP is written into `/app/config/config.toml` inside the sandbox as `[services].base_host`. |
 | **Parser-enabled sandbox** | A sandbox whose local record has `parser_enabled: true` and whose in-sandbox `/app/config/config.toml` has `[parser].enabled = true`. |
-| **Harness task** | A persisted task managed by `/app/run_with_harness.py` inside the sandbox. |
+| **Harness task** | A persisted task managed by the native agent module or Codex entrypoint inside the sandbox. |
 | **Active task ID** | The task identifier stored as `active_task_id` in `~/.nemocua/sandboxes.yaml`. |
 
 ### 1.3 Design Summary
@@ -75,7 +71,7 @@ OpenShell release archives and their separate official checksum manifests use fi
 | Property | Current behavior |
 |---|---|
 | Launch mechanism | `openshell sandbox exec -n <sandbox> --no-tty --timeout 5 -- sh -lc "<nohup command>"` |
-| In-sandbox entrypoint | `/app/run_with_harness.py` |
+| In-sandbox entrypoint | `python3 -m nemocua_agent` (native); `python3 /app/run_with_harness.py` (Codex) |
 | Input protocol | CLI flags only |
 | Output protocol | Human-readable stdout for command status; JSON payloads are pretty-printed for read commands |
 | Task tracking | Local sandbox metadata (`active_task_id`, `active_task_runs_dir`, `last_task_start_at`) plus harness state under the internal runs directory |
@@ -94,7 +90,7 @@ When `--pull-policy` is omitted, an untagged image or `:latest` is always refres
 
 `--skip-image-verification` explicitly bypasses native/Lite agent image signature verification for one creation. It also skips registry manifest-digest resolution so unsigned local images without `RepoDigests` can be used. Pair it with `--pull-policy never` to require the selected local image without pulling. Creation records `image_verification_skipped: true` in local sandbox metadata and JSON output. The default remains verification enabled; package compatibility, ownership checks and MCP runtime protection checks are unchanged.
 
-The same AWS switch applies to VM service-package resolution. With `AWS_ENV=1`, an exact service version must be supplied through `--service-tag` or `nemocua_services_version`. On a cache miss, the CLI invokes `aws s3 cp --only-show-errors` for `<service_package_s3_base_uri>/nemocua-services-<platform>-v<version>.<extension>`. The default base URI is `s3://nemocua-services-729428182847-us-east-2-an/services`. `NEMOCUA_SERVICE_PACKAGE_S3_BASE_URI` can override the S3 base; the legacy environment and config settings remain supported. This path uses the AWS credential chain exposed to the AWS CLI, normally the EC2 instance profile, and does not contact the release API.
+The same AWS switch applies to VM service-package resolution. With `AWS_ENV=1`, an exact service version must be supplied through `--service-tag` or `nemocua_services_version`. On a cache miss, the CLI invokes `aws s3 cp --only-show-errors` for `<service_package_s3_base_uri>/nemocua-controllers-<platform>-v<version>.<extension>`. The default base URI is `s3://nemocua-services-729428182847-us-east-2-an/services`. `NEMOCUA_SERVICE_PACKAGE_S3_BASE_URI` can override the S3 base; the alternate environment and config settings remain supported. This path uses the AWS credential chain exposed to the AWS CLI, normally the EC2 instance profile, and does not contact the release API.
 
 ### 1.5 VM Service Package Distribution and Authentication
 
@@ -162,8 +158,6 @@ nemocua task events <target> --task-id <id> [--limit N]
 nemocua task logs <target> --task-id <id> [--limit N]
 nemocua task feedback list <target> --task-id <id>
 nemocua task feedback show <target> --task-id <id> --request-id <id>
-nemocua task plan list <target> --task-id <id>
-nemocua task plan show <target> --task-id <id> (--latest | --version <v>)
 ```
 
 Native tasks invoke `python3 -m nemocua_agent`; Codex invokes `/app/run_with_harness.py --config /app/config/config.toml --state-dir <runs-dir>`. Both use the shared SQLite task-store command envelope. Task logs read persisted events. Plan inspection and task destruction are unsupported for these runtimes.
@@ -175,10 +169,9 @@ nemocua task pause <target> --task-id <id>
 nemocua task stop <target> --task-id <id>
 nemocua task inject <target> --task-id <id> --message "..."
 nemocua task respond <target> --task-id <id> --request-id <id> --message "..."
-nemocua task destroy <target> --task-id <id>
 ```
 
-`pause`, `inject`, and `respond` delegate to the harness and print a short confirmation or updated state. `stop` and `destroy` clear matching local active-task metadata after the harness command succeeds.
+`pause`, `inject`, and `respond` delegate to the harness and print a short confirmation or updated state. `stop` clears matching local active-task metadata after the runtime confirms termination.
 
 ### 2.4 Sandbox Runtime And Parser Flag
 
@@ -244,7 +237,7 @@ nemocua task send sbx_lite --service browser --method POST --path /navigation/go
 openshell sandbox exec -n sbx_lite --no-tty --timeout 90 -- sh -c 'set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec "$@"' nemocua-native python3 -m nemocua_agent --config /app/config/config.toml [--mcp-registry /sandbox/.nemocua/mcp/servers.yaml] --state-dir /app/.nemocua_runs lite-request --service browser --method POST --path /navigation/go_to_url --json '{"session_id":"browser-1","url":"https://example.com"}'
 ```
 
-Lite sandboxes require `agent_runtime: native` and the current native agent commands. Older runner schemas are unsupported; recreate those sandboxes with `nemocua sandbox create --lite`.
+Lite sandboxes require `agent_runtime: native` and the current native agent commands. Create Lite sandboxes with `nemocua sandbox create --lite`.
 
 ---
 
@@ -274,10 +267,16 @@ Lite sandboxes require `agent_runtime: native` and the current native agent comm
 The CLI invokes the harness entrypoint with an internal runs directory:
 
 ```sh
-python3 /app/run_with_harness.py --runs-dir /app/.nemocua_runs <command> ...
+# Native runtime
+python3 -m nemocua_agent --config /app/config/config.toml \
+  --mcp-registry /sandbox/.nemocua/mcp/servers.yaml \
+  --state-dir /app/.nemocua_runs <command> ...
+# Codex runtime
+python3 /app/run_with_harness.py --config /app/config/config.toml \
+  --state-dir /app/.nemocua_runs <command> ...
 ```
 
-The `--runs-dir` value is an internal CLI implementation detail and is not exposed as a public NeMoCUA flag.
+The runtime `--state-dir` value is an internal CLI implementation detail and is not exposed as a public NeMoCUA flag.
 
 ---
 
@@ -340,7 +339,7 @@ Before a start, the CLI asks the harness for active tasks on that target. If ano
 
 ### 5.2 Stop and Destroy
 
-`nemocua task stop` and `nemocua task destroy` invoke the matching harness command. If the stopped or destroyed task matches `active_task_id`, the CLI clears `active_task_id` and `active_task_runs_dir` from local sandbox metadata.
+`nemocua task stop` invokes the runtime stop command and waits for termination. If the stopped task matches `active_task_id`, the CLI clears `active_task_id` and `active_task_runs_dir` from local sandbox metadata.
 
 ---
 
@@ -395,16 +394,3 @@ VM linking is local-registry-backed and config-backed:
   - the linked VM IP when linked
 
 If the config rewrite fails during link or unlink, the CLI rolls back the local registry change instead of leaving partial local state behind.
-
----
-
-## 7. Not Implemented
-
-The following surfaces exist but are not implemented as working behavior in this branch:
-
-- stdin-driven JSON task messages such as `start_task`
-- streaming bridge events such as `session_init`, `task_started`, `feedback_request`
-- a separate bridge process or SSH session API
-- cross-invocation task control through a Unix domain control socket
-
-If those features are implemented later, this document should be revised again rather than treated as a forward-looking protocol promise.

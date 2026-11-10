@@ -150,21 +150,22 @@ links in the evidence file.
 
 The current [GitHub agent workflow](../../.github/workflows/ci-agent.yml) runs
 source tests, clean installed-wheel tests, and native AMD64 and ARM64 container
-checks. It does not publish images. See the [migration record](repository-migration.md)
-for the current release boundary.
+checks. It does not publish images. See [container publishing](container-publishing.md)
+for build evidence and the release boundary.
 
 ## Image publication and signatures
 
-The GitHub agent workflow builds and tests images. Agent image publication,
-signing, and signed provenance are separate release steps; no agent publishing
-workflow is configured in this repository.
+The GitHub agent workflow builds and tests images. The [release workflow](../../.github/workflows/release.yml)
+builds native AMD64 and ARM64 images, verifies their source revisions, and signs
+the platform manifests and multi-platform index before publication. See
+[container publishing](container-publishing.md) for the signing and evidence requirements. Image signatures are distinct from signed build provenance.
 
 Before distributing an image, qualify both native platforms, preserve the exact
 built digest, sign it with the approved key, and verify the signature before
 deployment. The trusted public key is retained at `agent/security/cosign.pub`
 from the repository root. Docker pull alone does not verify signatures.
-Unprefixed version tags belong to CLI releases. A future agent release workflow
-must use a distinct agent tag prefix.
+CLI `v<version>` releases publish the native/Lite agent image alongside the
+CLI and controller artifacts.
 
 ## Sandbox terminal
 
@@ -227,7 +228,7 @@ checks run on the CI runner's native architecture without a model or target VM.
 
 ## Configuration and persistent state
 
-Prepare a TOML file using the [configuration example](task-2/config.example.toml),
+Prepare a TOML file using the fields and defaults shown by `nemocua-agent config`,
 with model and service endpoints reachable from the container. Keep it outside
 the checkout. `localhost` inside the container refers to the container itself.
 Supply credentials at runtime, never as build arguments or Dockerfile environment
@@ -291,29 +292,7 @@ docker run --rm --init --read-only --tmpfs /tmp \
   -I -B -m unittest discover -s /verification/tests -v
 ```
 
-Legacy comparisons additionally require a read-only legacy checkout mounted at
-`/legacy` and `-e NEMOCUA_LEGACY_ROOT=/legacy`. Native tests remain opt-in and require
-an explicitly assigned target and model credentials. Build success alone does not
-qualify Windows targets, outer-CLI sandbox launches, or crash recovery.
-
-Historical draft validation on 2026-09-15 (Bookworm, before the OpenShell integration;
-see Step 08 for the Trixie candidate):
-
-- Both Linux ARM64 and AMD64 images built successfully; AMD64 ran under emulation.
-- Each image passed 198 installed regression checks, including enabled NVLumina
-  comparisons; 15 checks were skipped (12 native, two host-driven container checks,
-  and the separate outer-CLI binary test).
-- Both images separately passed the two host-driven container checks above.
-- On ARM64, three real-model/Ubuntu-VM tests passed with a new container for every
-  command: browser-session approval/continuation, clarification/approval/denial,
-  and pause/resume during a terminal command. Independent VM reads confirmed no
-  denied writes or duplicate appends. The outer-CLI stop test was not run here.
-- Dependency consistency (`pip check`), Python lint and whitespace checks passed.
-
-The first suite exposed missing `ps`; procps is now included and cancellation
-checks passed. The installed-package test also now recognizes an already read-only,
-root-owned installation instead of attempting to chmod it as the runtime user.
-Runtime credentials and CA/configuration were supplied externally. Temporary state
-volumes were archived outside the repo and removed after the live tests.
-Known service qualification issues remain documented in [Step 05](task-5/README.md);
-this draft does not claim to fix them or qualify other target operating systems.
+Native tests remain opt-in and require an explicitly assigned target and model
+credentials. Build success alone does not qualify Windows targets, outer-CLI
+sandbox launches, or crash recovery. Validate those execution paths on their
+intended platforms and retain the resulting evidence with the built image digest.

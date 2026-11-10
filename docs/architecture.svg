@@ -37,8 +37,8 @@
 
   <rect class="box" x="565" y="325" width="465" height="165" fill="#e7f5f2"/>
   <text class="label" x="590" y="367">OpenShell sandbox</text>
-  <text class="body" x="590" y="403">Agent + persisted harness tasks</text>
-  <text class="note" x="590" y="435">/app/run_with_harness.py via sandbox exec</text>
+  <text class="body" x="590" y="403">Native / Codex + persisted tasks</text>
+  <text class="note" x="590" y="435">Runtime entrypoint via sandbox exec</text>
 
   <rect class="box" x="1140" y="325" width="415" height="165" fill="#fff2db"/>
   <text class="label" x="1165" y="367">Target VM / BYOVM</text>

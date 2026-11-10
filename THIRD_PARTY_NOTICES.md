@@ -4,6 +4,12 @@ NeMoCUA includes and uses third-party open-source software. Each component retai
 
 The Go and npm inventories cover the current source manifests. Separate service and agent image collections describe the inspected artifacts. Components installed from unpinned OS packages or container images require an inventory of the resolved release environment for each shipped build.
 
+Package notices are grouped in one [shared license collection](third_party/licenses/README.md),
+with a [combined summary](third_party/licenses/SUMMARY.csv). The
+[artifact inventories](third_party/inventories/README.md) retain separate release,
+platform, and source-delivery evidence. Sharing identical notices does not change
+those evidence limits.
+
 ## Go runtime and modules
 
 The GitHub release workflow selects Go 1.26.10. Its runtime and standard-library license, patent grant, and applicable third-party notices are retained under [third_party/licenses/go-stdlib/go1.26.10](third_party/licenses/go-stdlib/go1.26.10/). The minimum Go version in [go.mod](go.mod) is 1.26.1. A build with another toolchain needs the notices for that toolchain before distribution.
@@ -22,11 +28,13 @@ NeMoCUA modifies `lib/util/browser.js` to replace top-level `await` with asynchr
 
 ## Documentation and separately installed components
 
-The documentation dependency graph is pinned by [hosted_docs/package-lock.json](hosted_docs/package-lock.json). [THIRD_PARTY_NPM_DEPENDENCIES.csv](THIRD_PARTY_NPM_DEPENDENCIES.csv) records all non-root package paths, resolved versions, and license metadata, including nested copies, npm aliases, and the local `braces` link. The local `braces` package is version `3.0.4-nemocua.1`, a modified MIT-licensed dependency. The local `deepmerge` package is version `4.3.1-nemocua.1`, based on MIT-licensed upstream 4.3.1 with a prototype-poisoning fix; its changes are documented in `hosted_docs/vendor/deepmerge/README.md`, and its unchanged license is retained there as `license.txt` and under `third_party/licenses/vendor/deepmerge/LICENSE`. The braces license is retained in `hosted_docs/vendor/braces/LICENSE` and under `third_party/licenses/vendor/braces/`.
+[THIRD_PARTY_NPM_DEPENDENCIES.csv](THIRD_PARTY_NPM_DEPENDENCIES.csv) records the 11 non-root package paths and resolved versions in [hosted_docs/package-lock.json](hosted_docs/package-lock.json), including optional platform binaries. The `License` column records package license declarations, supplemented by the shipped license where metadata is absent; `NOASSERTION` identifies an unresolved conflict. It does not establish license coverage for every component embedded in a package.
 
-The local `minimatch` package is version `11.0.4-nemocua.1`, an NVIDIA-authored Apache-2.0 compatibility adapter. It exposes the callable CommonJS export required by `serve-handler` 6.1.7. It loads the unmodified registry package `minimatch` 11.0.4 through the `minimatch-upstream` alias. That upstream version and its `@isaacs/nonrecursive-glob-match` 1.0.3 dependency use BlueOak-1.0.0. Their license texts are retained under [third_party/licenses/npm](third_party/licenses/npm/), along with the MIT licenses and attributions for `brace-expansion` 5.0.12 and `balanced-match` 4.0.4. The adapter contains no copied matching code; see [its README](hosted_docs/vendor/minimatch/README.md).
+`fern-api` 5.168.0 omits a license field in its package metadata but ships an Apache-2.0 license. Its bundled license notices are retained verbatim in [BUNDLED_NOTICES.txt](third_party/licenses/npm/fern-api@5.168.0/BUNDLED_NOTICES.txt). Scarf 1.4.0 declares and ships Apache-2.0. BAML 0.219.0 describes its source project as Apache 2, but its TypeScript package metadata declares MIT while the npm wrapper ships the Apache-2.0 root `LICENSE`; its CSV entry is `NOASSERTION` pending upstream clarification. Its eight optional native packages declare MIT but contain no standalone license files. Their MIT entries record those declarations, not a verified inventory of the native binaries' incorporated components.
 
-Four packages omit `license` in the lock metadata: `eval` 0.1.8, `format` 0.2.2, `khroma` 2.1.0, and `require-like` 0.1.2. Their matching upstream license files or README declarations are retained under [third_party/licenses/npm](third_party/licenses/npm/). The inventory records their MIT declarations rather than treating absent metadata as an absent license. npm packages are not embedded in the CLI executable or bundled in its release archives; their code can be incorporated into the separately built documentation website.
+Upstream licenses and Fern’s bundled notices are retained under [third_party/licenses/npm](third_party/licenses/npm/). The [package coverage table](third_party/licenses/npm/README.md) accounts for all 11 lockfile entries, links their exact published archives, and identifies missing or conflicting license evidence. The archives were verified against the lockfile integrity values. BAML is Fern’s only separately declared optional npm dependency; Scarf and the eight native packages are dependencies of BAML. Fern also embeds other libraries, so these 11 entries are not its complete component inventory. Its bundled notices supplement the lockfile inventory without establishing complete embedded-component coverage.
+
+Fern downloads its preview runtime separately. That runtime is outside this lockfile inventory and needs separate dependency and license review if distributed. Fern, BAML, and the preview runtime executables are not included in the Go CLI release archives; the archives include the repository's collected notice records.
 
 The main inventory also lists OpenShell, Docker/Moby, Multipass, Cosign, AWS CLI, Python, NeMo Guardrails, sandbox image additions, VM desktop packages, and developer/CI tools. These are separately installed components, not code linked into the Go executable. Docker Desktop and other proprietary alternatives have their own terms; the Apache-2.0 entry for Docker applies only to the OSS Docker CLI/Moby engine.
 
@@ -50,11 +58,11 @@ texts. Other dependency notices remain with their installed distributions.
 
 ## Agent image layer additions
 
-[third_party/licenses/agent_image/README.md](third_party/licenses/agent_image/README.md)
+[third_party/inventories/agent-image/README.md](third_party/inventories/agent-image/README.md)
 records software added above the exact Ubuntu 24.04 base in the inspected local
 AMD64 and ARM64 builds. Each platform has 36 added Ubuntu packages and 64 added
 runtime Python distributions, with no changed base-package versions. The
-[summary](third_party/licenses/agent_image/SUMMARY.csv) contains 100 combined
+[summary](third_party/inventories/agent-image/SUMMARY.csv) contains 100 combined
 package/version records and links them to retained notices and source references.
 Unchanged base packages and optional source-lock references are excluded.
 
@@ -68,13 +76,24 @@ records exact locations and [GPL/LGPL usage](agent/compliance/COPYLEFT_USAGE.md)
 the same file is generated inside every final image. Regenerate these records
 for the exact released image. Release approval and signing remain separate steps.
 
+## Controllers source
+
+NVIDIA-authored controller source is under [controllers/](controllers/) with Apache-2.0
+LICENSE, NOTICE, SPDX headers/sidecars, and retained API contract fixtures.
+Dependencies keep their own terms. The native build scripts retain the original
+patched source inputs and security checks. Staged packages include available
+build-environment license files, attribution and a package/version/location
+summary; this is not a complete binary SBOM or release approval. See the
+[controller notice scope](controllers/THIRD_PARTY_NOTICES.md) and
+[controller development and release guide](controllers/docs/development.md).
+
 ## Services v0.1.0 binaries
 
-[The full service package review](third_party/licenses/services/FULL_RELEASE_REVIEW.md) inventories the packages identified in all nine executables from the Linux ARM64, Linux x86-64, and Windows archives. [RELEASE_DEPENDENCIES.csv](third_party/licenses/services/RELEASE_DEPENDENCIES.csv) records 257 component/version entries. The retained collection includes Python and vendored package notices, native libraries, Rust components, compiler and packager runtimes, Unicode data, and Microsoft runtime terms. Supplemental Rust source-lock dependencies are listed separately from artifact-derived components.
+[The full service package review](third_party/inventories/controllers/FULL_RELEASE_REVIEW.md) inventories the packages identified in all nine executables from the Linux ARM64, Linux x86-64, and Windows archives. [RELEASE_DEPENDENCIES.csv](third_party/inventories/controllers/RELEASE_DEPENDENCIES.csv) records 257 component/version entries. The retained collection includes Python and vendored package notices, native libraries, Rust components, compiler and packager runtimes, Unicode data, and Microsoft runtime terms. Supplemental Rust source-lock dependencies are listed separately from artifact-derived components.
 
 Archive member hashes and module classification cover all inspected executable contents. Missing version metadata is recorded as `UNRESOLVED`, with a separate notice reference version. Open items include the SDK's absent license text, conflicting PyMsgBox license declarations, the Windows liblzma version/license, exact build and distribution-source records, and applicable source/relinking and redistribution conditions. This collection does not establish a fully verified build SBOM or release approval.
 
-[third_party/licenses/services/README.md](third_party/licenses/services/README.md) records a targeted review of ten reported findings in the Linux ARM64, Linux x86-64, and Windows services v0.1.0 archives. It includes retained upstream notices, source provenance, archive and embedded-file hashes, proposed component/license corrections, and open review items. Service-scoped rows in the main dependency inventory describe these separate executables; they are not libraries linked into the Go CLI.
+[third_party/inventories/controllers/README.md](third_party/inventories/controllers/README.md) records a targeted review of ten reported findings in the Linux ARM64, Linux x86-64, and Windows services v0.1.0 archives. It includes retained upstream notices, source provenance, archive and embedded-file hashes, proposed component/license corrections, and open review items. Service-scoped rows in the main dependency inventory describe these separate executables; they are not libraries linked into the Go CLI.
 
 The inspected Google package is `google-api-core` 2.43.2 under Apache-2.0; the reported 2.43.1 wheel is also Apache-2.0. The observed native components include GCC's `libstdc++` runtime with its Runtime Library Exception, BSD-2-Clause LZ4, LGPL util-linux libraries at two different versions, and 0BSD `liblzma`. See the service record for the full component table and the limits of these corrections.
 

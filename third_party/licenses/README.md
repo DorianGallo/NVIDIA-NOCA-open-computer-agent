@@ -1,17 +1,60 @@
-# Third-party license files
+<!-- SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved. -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 
-This directory contains license, notice, attribution, and patent files for third-party software in NeMoCUA CLI release artifacts. It also includes reference collections for the separate NeMoCUA services and agent image builds.
+# Shared third-party licenses
+
+This collection holds licenses, notices, attributions, and patent files for the
+CLI, controllers, agent image, and documentation. Files are grouped by ecosystem
+and package version. Artifact inventories are kept under
+[third_party/inventories](../inventories/).
+
+Directory names replace characters that Windows does not allow in file paths.
+Inventory version fields retain the original package versions, including Debian
+epoch separators such as `1:9.6p1-3ubuntu13.20`.
 
 | Path | Content |
 | --- | --- |
-| [`go-stdlib/go1.26.10/`](go-stdlib/go1.26.10/) | Go 1.26.10 runtime and standard-library license, patent grant, and applicable third-party notices for the Linux and macOS release targets. |
-| [`go/`](go/) | Verbatim license, notice, and patent files for modules declared in the current `go.mod`. Paths include the module name and pinned version. The Windows-only `go-localereader` module declares MIT in its retained README rather than a separate license file. |
-| [`vendor/noVNC/`](vendor/noVNC/) | noVNC attribution plus MPL-2.0 and applicable BSD and pako MIT license texts. |
-| [`vendor/regenerator-runtime/`](vendor/regenerator-runtime/) | MIT license for regenerator-runtime code present in generated noVNC bundles. |
-| [`vendor/babel/`](vendor/babel/) | MIT license for Babel helper code present in generated noVNC bundles. |
-| [`vendor/braces/`](vendor/braces/) | MIT license for the locally patched documentation dependency, version `3.0.4-nemocua.1`. |
-| [`npm/`](npm/) | Upstream license files or README declarations for the four documentation packages whose lock metadata omits a license, plus minimatch 11.0.4 and its matcher and brace-expansion dependencies. This is not a complete license collection for the generated documentation website. |
-| [`services/`](services/FULL_RELEASE_REVIEW.md) | Python, native-library, Rust, runtime, and data notices identified in all three services v0.1.0 archives, with artifact coverage, source provenance, and separate Rust source-reference records. The original ten-finding review is retained. Version/license gaps, approvals, source delivery, and service archive packaging remain open. |
-| [`agent_image/`](agent_image/README.md) | Current Ubuntu 24.04 agent layer additions for Linux AMD64 and ARM64: 36 added OS packages and 64 runtime Python distributions per platform, their notices, SPDX definitions, and in-container source references, plus native component evidence. Unchanged base packages are excluded from the additions inventory. See `agent/docs/container-publishing.md` for the NVIDIA-hosted base sources. |
+| [go/](go/) | Go module notices, using the module path and version. Includes declared dependencies and exact-version license references. |
+| [go-stdlib/](go-stdlib/) | Go toolchain licenses, patent grants, and incorporated-code notices. |
+| [`npm/`](npm/README.md) | Upstream license files and bundled notices for documentation dependencies, with a coverage table for all 11 current lockfile entries. BAML’s wrapper license conflict and the native packages’ missing license texts are documented explicitly. |
+| [python/](python/) | Python distribution notices, source references, wheel notices, and embedded-package evidence from controller archives and agent images. |
+| [rust/](rust/) | Rust crate notices, source declarations, and matching Cargo lock references. Reference directories retain their optional, build, test, or other-target scope in the inventories. |
+| [native/](native/) | Native library, compiler/runtime, data, and operating-system component notices. |
+| [ubuntu/](ubuntu/) | Versioned Ubuntu package copyright notices captured from agent image additions. Per-file license terms retain their original scope. |
+| [common/ubuntu/](common/ubuntu/) | Standard license texts referenced by the captured Ubuntu copyright files. |
+| [vendor/](vendor/) | Notices for vendored browser code and locally patched dependencies. |
 
-The component and version inventory is maintained in [`THIRD_PARTY_DEPENDENCIES.csv`](../../THIRD_PARTY_DEPENDENCIES.csv). Documentation-site npm dependencies are separately inventoried in [`THIRD_PARTY_NPM_DEPENDENCIES.csv`](../../THIRD_PARTY_NPM_DEPENDENCIES.csv); those packages are not included in CLI release archives. See [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md) for the inventory scope, separate installations, and distribution-specific license records.
+[SUMMARY.csv](SUMMARY.csv) combines package names, versions, licenses, file
+locations, components, platforms, and evidence scope.
+[LICENSE_SOURCES.json](LICENSE_SOURCES.json) records retained-file hashes and
+links each shared file to its source records. Identical copies share one file;
+differing notices remain separate. Upstream notice text is retained without
+changes.
+
+## Inventories and distribution scope
+
+- [Controller archive review](../inventories/controllers/FULL_RELEASE_REVIEW.md)
+  retains the historical services v0.1.0 inventory, archive hashes, original
+  member paths, source references, and open review items.
+- [Agent image review](../inventories/agent-image/README.md) retains the inspected
+  Ubuntu 24.04 image identities, platform evidence, added-package inventory, and
+  source-delivery records. Unchanged approved-base packages are excluded from
+  its additions inventory.
+- [CLI dependency inventory](../../THIRD_PARTY_DEPENDENCIES.csv) and
+  [documentation inventory](../../THIRD_PARTY_NPM_DEPENDENCIES.csv) describe their
+  own dependency graphs. Runtime inclusion can depend on the target platform.
+  Documentation package executables are not included in CLI release archives,
+  but the collected notice records are. See
+  [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) for distribution scope.
+
+Sharing a notice does not merge the product or platform evidence. A source-lock
+reference does not establish that the crate ships in a binary. Inventory rows
+can reference an unresolved binary version while retaining notices for a known
+reference version. The Scope column records these limits. This collection does
+not provide OSRB approval or replace source-delivery obligations.
+
+Standalone agent builds retain the supplemental license inputs required to
+package the wheel and validate the image's SPDX definitions under
+`agent/third_party/`. The shared inventories link to the corresponding notices
+in this collection. Build inputs and delivered wheel notices remain part of
+those artifacts.

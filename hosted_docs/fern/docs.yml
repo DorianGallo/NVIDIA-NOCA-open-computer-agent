@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=https://schema.buildwithfern.dev/docs-yml.json
+# Local preview only until the private Fern instance is provisioned.
+instances:
+  - url: nvidia-nemocua.docs.buildwithfern.com/nemocua
+    # Reserved production destination; requires NVIDIA's domain review before use.
+    custom-domain: docs.nvidia.com/nemocua
+    multi-source: true
+
+title: NeMoCUA
+global-theme: nvidia
+# Local branding fallback when access to the shared theme is unavailable.
+# The authenticated NVIDIA global theme takes precedence over these values.
+colors:
+  accent-primary:
+    light: '#3D5E00'
+    dark: '#76B900'
+  background:
+    light: '#FFFFFF'
+    dark: '#111111'
+  sidebar-background:
+    light: '#F7F7F7'
+    dark: '#171717'
+  header-background:
+    light: '#FFFFFF'
+    dark: '#111111'
+logo:
+  right-text: NeMoCUA
+navbar-links:
+  - type: github
+    value: https://github.com/NVIDIA/NemoCUA
+
+check:
+  rules:
+    broken-links: error
+
+versions:
+  - display-name: Latest
+    path: ../docs/index.yml
+    slug: latest
+
+redirects:
+  - source: /docs/docs/lite
+    destination: /docs/docs/managed#lite
+    permanent: true
+  - source: /docs/docs/codex
+    destination: /docs/docs/managed#codex
+    permanent: true
+  - source: /docs/docs/transfers
+    destination: /docs/docs/artifacts-and-skills#target-transfers
+    permanent: true
+  - source: /docs/docs/agent-skills
+    destination: /docs/docs/artifacts-and-skills#local-agent-skill
+    permanent: true

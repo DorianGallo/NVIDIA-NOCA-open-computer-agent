@@ -95,7 +95,7 @@ Secure Linux deployment requires a signed package with `credential-contract.json
 
 The secure launcher uses `NEMOCUA_SECURE_CREDENTIALS=1`, `NEMOCUA_SERVICE_CREDENTIAL_FORMAT=sha256-v1`, and `NEMOCUA_SERVICE_*` authentication/TLS paths. Matching services must use these environment-variable names.
 
-Legacy target packages require an explicit compatible upgrade/reinstallation. Host migration does not prove removal of older remote installation copies or change remote Windows persistence. Retire obsolete target stages through their deployment lifecycle after verifying their consumers.
+These are requirements enforced by the CLI installer. The current controller package builder does not emit `credential-contract.json`, and its middleware reads literal tokens rather than SHA-256 verifier files. Those packages fail secure Linux installation preflight. See [controller package compatibility](../controllers/docs/deployment.md#secure-linux-package-compatibility). Host credential conversion does not establish cleanup of remote installation copies or change Windows persistence.
 
 Rotation creates a new generation, updates/verifies clients, then retires the old generation. Linux service verifiers admit both generations during transition. After all clients are updated:
 
@@ -110,15 +110,3 @@ This verifies the active token over TLS before removing previous remote verifier
 Metadata uses owner-only permissions. Linux rejects linked credential files and linked parent directories. Runtime keys are removed after owned consumers stop. Running processes may retain resolved credentials in memory; locking a collection does not revoke that memory. Root access, same-user compromise, remote copies, and prior backups need their own controls. Removing a former plaintext file does not guarantee physical erasure.
 
 See [live qualification](../live_tests/credentials/README.md) for reproducible checks and fixture boundaries.
-
-### Local GUI and release qualification, 2026-10-16
-
-A Linux ARM64 X11 desktop ran the installed agent wheel and all three services built with the production PyInstaller specifications, manylinux 2.34 image, and shared Python 3.11.9. A real model task confirmed a browser form, typed and saved a Mousepad document using desktop actions, and read it through the terminal service. Independent file bytes, screenshots, persisted task state, events, and model/tool history agreed. The task succeeded after automatic recovery from stale state and an invalid evidence citation, using 78 model requests. It did not use terminal writes or semantic `set_text` to create the document.
-
-The provider key stayed in the Linux host's systemd encrypted store and was used by the candidate router. The agent resolved its service token through the Go bridge and a real Secret Service collection. The production service launcher passed restart, restoration of the same TLS key from the store, token rotation with a grace period, and rejection after retirement. Temporary credentials and processes were removed after verification.
-
-Linux CLI tests, lint, vet, complexity, reachable-vulnerability scanning, documentation checks, 643 installed-agent tests (43 optional skips), five container checks, 145 service tests, and 838 Computer Interaction tests passed. CLI archives built for Linux/macOS on AMD64/ARM64. The intermittent macOS cancellation failure also reproduced on the unchanged base commit.
-
-This is local candidate qualification. The GUI task ran directly through the installed agent; a fresh signed CLI/gateway/sandbox/VM deployment remains unqualified. The new agent image failed the normal verification gate, production signing material was unavailable, and native Linux AMD64 service/image/GUI qualification was not run. No production trust anchor was changed and no release was published.
-
-An existing browser contract issue remains: browser state returned the fixture URL's host/port as its title instead of the document's `NemoCUA live smoke` title. The browser service source was unchanged by this credential work. Keep this finding and the baseline macOS cancellation failure visible in release sign-off.
