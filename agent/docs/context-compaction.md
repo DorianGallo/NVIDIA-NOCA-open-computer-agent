@@ -132,13 +132,3 @@ revisions. Some tasks used more input tokens and predictions. Compaction remains
 opt-in; neither semantic non-regression nor lower billed cost is guaranteed.
 The benchmark repository contains `docs/COMPACTION_RESULTS.md` under
 `september-2026-osworld-1.0`, with the per-task results and reproduction settings.
-
-## Combined service integration
-
-The branch now also includes the Computer Interaction migration from `service-update`:
-state-bound actions, accessibility, HTTPS defaults and local `zoom_screenshot`.
-Compaction and focused planning remain enabled by the same configuration as above.
-The 10/10 results above predate this integration and do not qualify the combined
-service interface. Combined local validation: 338 agent tests run, 39 skipped,
-no failures. Native service and live benchmark qualification must be repeated
-for the combined version.

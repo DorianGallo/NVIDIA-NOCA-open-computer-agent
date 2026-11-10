@@ -46,9 +46,15 @@ On Linux, run `sudo -v` before registration if prompted for prerequisite-install
 
 | Platform | Required desktop session |
 | --- | --- |
-| Linux | An X11 session accessible to the controller user, with the correct `DISPLAY` and X authority. Wayland is unsupported. `vm create` provisions an Xfce desktop; BYOVM and local registration use an existing desktop. |
+| Linux | An X11 session accessible to the controller user, with the correct `DISPLAY` and X authority for screenshot/input operations. The visual backend does not implement Wayland capture/input. AT-SPI semantic access separately requires the desktop session D-Bus and application accessibility support. `vm create` provisions an Xfce desktop; BYOVM and local registration use an existing desktop. |
 | Windows | A logged-in interactive desktop for screenshot and input control. An SSH connection alone does not provide an interactive desktop. |
-| macOS | An unlocked Aqua login session. Grant Screen Recording and Accessibility to the installed computer controller (`computer_controller` in new packages) in System Settings → Privacy & Security, then restart controllers. |
+| macOS | An unlocked Aqua login session. Grant Screen Recording and Accessibility to the installed computer controller (`computer_controller`) in System Settings → Privacy & Security, then restart controllers. |
+
+### Linux service prerequisites
+
+Linux prerequisite setup uses APT, DNF, or YUM and requires elevated installation privileges. The controller processes must still have access to the intended desktop user's display and session bus.
+
+Check [managed deployment availability](/docs/quickstart/requirements#managed-deployment-availability) before provisioning or linking from a Linux operator host.
 
 ### Browser installation
 
@@ -86,9 +92,11 @@ Browser settings belong to the target controller environment. Setting them only 
 
 ## Controller package downloads
 
-For private releases, configure [GitHub release access](/docs/quickstart/access#github-releases) before provisioning. The CLI retries GitHub 401/403/404 responses using `GH_TOKEN`, `GITHUB_TOKEN`, or the active `gh auth` credential. GHCR image authentication is separate.
+The CLI first requests release assets anonymously. If a private release returns HTTP 401, 403, or 404, it retries with `GH_TOKEN`, then `GITHUB_TOKEN`, then an available `gh auth` credential. Supply a token through your credential source when needed; installing GitHub CLI is optional. [Image registry authentication](/docs/docs/managed#image-registry-access) is separate.
 
-The CLI resolves signed controller packages from [NVIDIA/NemoCUA Releases](https://github.com/NVIDIA/NemoCUA/releases), not from a package registry. Controller packages can use `services-v<version>` or CLI `v<version>` release tags. Archives are named `nemocua-controllers-<platform>-v<version>.tar.gz` for Linux/macOS or `.zip` for Windows, with a matching signed `.manifest.json`. Older `nemocua-services-*` archives are not selected by the current downloader.
+The CLI resolves signed controller packages from [NVIDIA/NemoCUA Releases](https://github.com/NVIDIA/NemoCUA/releases), not from a package registry. Controller packages can use `services-v<version>` or CLI `v<version>` release tags. Archives are named `nemocua-controllers-<platform>-v<version>.tar.gz` for Linux/macOS or `.zip` for Windows, with a matching signed `.manifest.json`.
+
+Published package platforms are Linux amd64/arm64, Windows amd64, and macOS arm64. A release must contain the archive and manifest for the detected target platform. The CLI performs controller-package signature verification itself; this path does not require the Cosign executable used for native/Lite agent images.
 
 Pin a version with `--service-tag` on either `vm add` or `vm create`, with or without a leading `v`. The CLI tries `services-v<version>` first, then `v<version>` only if the first tag returns HTTP 404. With no version, or with `latest`, it selects the newest compatible published release containing the required controller archive/manifest pair, including prereleases.
 
@@ -211,8 +219,8 @@ nemocua task view lite-1
 nemocua task send lite-1 --service browser --method POST --path /session/initiate --json '{}'
 ```
 
-Replace `lite-1` with your linked Lite sandbox. Reuse a running Lite session instead of starting another. Inspect the returned HTTP status and browser session ID, then navigate and clean up using the [browser request workflow](/docs/docs/actions#browser-sessions). See [Lite sessions](/docs/cua-task-management#lite-sessions) for session termination. A controller-health response alone does not verify screenshot permissions, browser launch, or browser navigation.
+Replace `lite-1` with your linked Lite sandbox. Reuse a running Lite session instead of starting another. Inspect the returned HTTP status and browser session ID, then navigate and clean up using the [browser request workflow](/docs/how-it-works/controllers/browser#client-lifecycle). See [Lite sessions](/docs/docs/managed#lite) for session termination. A controller-health response alone does not verify screenshot permissions, browser launch, or browser navigation.
 
-Linking requires HTTPS controllers with the registered CA and token. Ports are 8000 for computer, 8001 for browser, and 8002 for terminal. Controller TLS trust is separate from SSH host-key trust. SSH success does not establish that the controllers are reachable from the sandbox.
+Linking requires HTTPS controllers with the registered CA and token. Ports are 8000 for computer, 8001 for browser, and 8002 for terminal. The sandbox connects directly to these HTTPS endpoints; controller traffic does not pass through the desktop SSH tunnel. The advertised address, target firewall, and sandbox policy must permit that path. Controller TLS trust is separate from SSH host-key trust. SSH success does not establish that the controllers are reachable from the sandbox.
 
 See [CLI Reference](/docs/docs/cli-reference#vm) for tunnel, dashboard, creation, and registration options.

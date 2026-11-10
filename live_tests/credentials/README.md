@@ -5,7 +5,7 @@ Use isolated synthetic credentials. These tests do not migrate a developer's rea
 From the CLI checkout, with Go 1.26.1 and Docker available:
 
 ```sh
-bash live_tests/credentials/run.sh /absolute/agent/checkout /absolute/services/checkout /absolute/evidence
+bash live_tests/credentials/run.sh "$PWD/agent" "$PWD/controllers" /absolute/evidence
 ```
 
 The script compiles for the Docker host architecture and runs:
@@ -49,6 +49,6 @@ For the OpenShell stdin boundary, the pinned `sandbox exec --no-tty` command mus
 
 ## Regression coverage
 
-Run `go test ./...` on Linux and macOS; the ordinary suite skips opt-in live checks. Run the agent's full unittest suite and the service suites with their declared dependencies. Computer Interaction admission/contract tests cover SHA-256 credentials, preserved scopes, and strict rejection of raw token files. macOS browser tests require permission to initialize the display framework, even though browser actions are mocked.
+Run `go test ./...` on Linux and macOS; the ordinary suite skips opt-in live checks. Run the agent's full unittest suite and the service suites with their declared dependencies. The computer controller admission tests cover literal bearer-token files and scope enforcement. The synthetic secure-deployment fixture exercises SHA-256 verifiers; it does not establish that the current controller packages implement that contract. See [controller package compatibility](../../controllers/docs/deployment.md#secure-linux-package-compatibility). macOS browser tests require permission to initialize the display framework, even though browser actions are mocked.
 
 Qualification does not imply cleanup of old remote installation stages, arbitrary external credential files, backups, or remote Windows credential persistence. Inspect and retire those under their existing ownership/lifecycle contracts.

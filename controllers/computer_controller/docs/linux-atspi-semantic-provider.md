@@ -1,6 +1,6 @@
 # Linux AT-SPI semantic provider
 
-The P1-07-LNX provider is `linux_atspi`. It uses the GObject-introspection
+The Linux semantic provider is `linux_atspi`. It uses the GObject-introspection
 bindings for libatspi inside the supervised semantic worker. Native accessible
 objects remain in that process; responses contain only normalized bounded
 contract values, opaque look IDs, opaque element tokens, and hashed provider
@@ -46,12 +46,12 @@ returns the desktop root plus bounded application and window descriptors, with
 PID/process-generation identity and the same native surface locators accepted
 by observation.
 
-The locator comes from P1-03. Resolution matches the exact process and surface;
+The root registry supplies the locator. Resolution matches the exact process and surface;
 it never substitutes the active application, focused window, title, or a
 similar accessible. Missing, duplicate, disconnected, and defunct targets fail
 with typed root or element errors.
 
-## Frozen Phase 1 capability mapping
+## Supported capability mapping
 
 Capabilities come from native interfaces, states, and machine-readable AT-SPI
 Action names. A role by itself never makes an element actionable.
@@ -106,7 +106,7 @@ value reads are skipped; and neither `SemanticActionName.SET_TEXT` nor
 Each worker retains at most eight immutable looks. A look binds native objects
 and exact action indices to the provider generation, worker slot, and worker
 generation. The ninth look evicts the oldest. Forged tokens, wrong ownership,
-release, shutdown, and worker-generation changes fail exact lookup; Phase 1
+release, shutdown, and worker-generation changes fail exact lookup; this implementation
 does not perform fuzzy re-resolution.
 
 Cleanup does not require a live accessibility session: a retained look can be
@@ -118,20 +118,15 @@ readback failure does not erase known provider acceptance.
 
 ## Validation
 
-The platform suite uses an injected native backend and the shared P1-07
+The platform suite uses an injected native backend and the shared
 provider conformance mixin. It covers readiness, bounded traversal, topology,
 Unicode text, capability mapping, protected redaction, exact and stale looks,
 session-loss cleanup, typed faults, mutation/readback causality, and the absence
 of system-input fallback on every CI platform.
 
 A live Linux capability run requires an interactive accessibility-enabled
-desktop session. Signed package and supported release-matrix qualification are
-deferred to P1-13 after production runtime and packaging integration.
-
-Live capability verification on Ubuntu 24.04 ARM64 used an XFCE/X11 session,
-the graphical AT-SPI registry, Zenity controls, Mousepad editable text, and a
-GTK3 password entry. Zenity 4's GTK4/libadwaita bridge did not publish a
-password role or protected attribute for its password dialog, so it is not
-valid protected-field evidence. The provider does not infer protection from an
-application name, window title, or neighboring label; protected evidence must
-come from native AT-SPI role or attribute metadata.
+X11 desktop, its session bus and AT-SPI registry, and disposable application
+fixtures. Protected-field checks require a fixture that actually publishes a
+password role or protected attribute through AT-SPI. The provider does not infer
+protection from an application name, window title, or neighboring label.
+Native package checks are separate from these provider checks.

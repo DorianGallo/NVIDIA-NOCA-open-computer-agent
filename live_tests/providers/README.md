@@ -18,7 +18,7 @@ the real `nemocua_agent` package and `task_command` support installed. The sandb
 must support the native agent's Landlock write guard. No custom model loop or
 replacement tools are installed by this test.
 
-For a private GHCR image, provide Docker credentials with package-read access and keep its signature repository reachable. The checked-in NVIDIA test config still uses the internal Inference Hub; it is not a public API example. Public-only users can select `openai anthropic` with their own provider credentials. The recorded NVIDIA results below describe that internal endpoint and are not a claim that the same model is available through the public NVIDIA API.
+For a private GHCR image, provide Docker credentials with package-read access and keep its signature repository reachable. The checked-in NVIDIA test config still uses the internal Inference Hub; it is not a public API example. Public-only users can select `openai anthropic` with their own provider credentials. The internal endpoint configuration does not establish availability of the same model through the public NVIDIA API.
 
 The runner makes real, billable model requests and destroys its test resources.
 Use a clean test account: it refuses an existing managed gateway, tracked
@@ -145,29 +145,16 @@ python3 -B -m unittest discover -s live_tests/providers -p 'test_*.py' -v
 These checks validate orchestration and scoring, not native-agent live behavior;
 that requires running the E2E against real providers.
 
-## Provider translation and E2E results
+## Provider translation
 
-All three tests use `api = "chat"` through `http://host.openshell.internal:8090/v1`.
-The CLI sets `profile_model` from the router route; PydanticAI uses that profile
-to map the TOML `max_output_tokens = 20000` budget to the wire parameter below.
+The checked-in provider tests use Chat Completions through the managed router.
+The CLI sets `profile_model` from the selected router route, and Pydantic AI uses
+that profile to select the upstream output-token parameter. Review each provider
+configuration before running; model access and supported parameters depend on
+the selected endpoint and model.
 
-| Provider / model | Agent API | Upstream | Tool-call translation | Output-token parameter | E2E |
-|---|---|---|---|---|---|
-| NVIDIA — `nvidia/qwen/qwen3.8-flash-next` | Chat Completions | `inference-api.nvidia.com/v1/chat/completions` | OpenAI tool format unchanged | `max_completion_tokens` | PASS |
-| OpenAI — `gpt-6-luna` | Chat Completions | `api.openai.com/v1/chat/completions` | OpenAI tool format unchanged | `max_completion_tokens` | PASS |
-| Anthropic — `claude-sonnet-5-5` | Chat Completions | `api.anthropic.com/v1/messages` | Calls → `tool_use`; results → `tool_result`; reply calls → OpenAI `tool_calls` | `max_tokens` | PASS |
-
-Passed with agent image `v0.0.1-dev-43ac451d` and `--approve-tools`: each agent
-called its model, ran sandbox-local Bash, wrote the expected file, and exited;
-a separate sandbox exec verified the exact file contents. OpenAI uses
-`reasoning_effort = "none"` and successfully persisted its Decimal usage cost.
-
-```bash
-python3 live_tests/providers/run.py --vm local-mac \
-  --agent-image ghcr.io/nvidia/nemocua:v0.0.1-dev-43ac451d
-```
-
-The runner builds the local CLI and passes `--approve-tools` automatically.
-These results cover fresh tasks, not approval/resume or model switching.
-`api` remains a separate TOML choice: OpenAI Responses uses `max_output_tokens`;
-Anthropic Responses is rejected. Responses is not covered by these live tests.
+The Anthropic adapter maps calls to `tool_use`, results to `tool_result`, and
+reply calls back to OpenAI `tool_calls`. The runner passes `--approve-tools`
+automatically and checks fresh task execution; approval/resume and model switching
+require separate scenarios. OpenAI Responses is a separate TOML API choice and
+is not exercised by these Chat Completions tests. Anthropic Responses is rejected.

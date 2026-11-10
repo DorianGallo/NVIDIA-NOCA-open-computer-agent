@@ -1,13 +1,12 @@
-# Agent migration license and attestation audit
+# Agent license and attestation audit
 
 Reviewed on 2026-11-03 against source commit
 `bdde46e2e40d584b3f801f0d81a712529c1112f4`.
 
-## Imported files and copyright headers
+## Source files and copyright headers
 
-The tracked-file snapshot was imported; obsolete draft task documentation was
-later removed during migration. The original LICENSE, NOTICE, public
-Cosign key, security assessments, and license sidecars match their source bytes.
+LICENSE, NOTICE, the public Cosign key, security assessments, and retained
+license sidecars preserve their source attribution and evidence.
 Production Python files and tests retain their original SPDX headers.
 
 The source had 33 documentation, diagram, fixture, and public-key files without
@@ -59,7 +58,8 @@ provenance. It explicitly disables BuildKit provenance. Local Docker
 builds can produce unsigned BuildKit provenance by default; that is not a
 verified release signature or a signed GitHub build attestation.
 
-Release signing and provenance publication are still part of the external
-release process. A future GitHub release workflow must configure and verify
-them before distributing new agent images. This audit does not claim that such
-a workflow or signed attestations are included in this migration.
+The [release workflow](../../.github/workflows/release.yml) signs and verifies
+native platform manifests and their multi-platform index with Cosign before
+publication. Those image signatures do not establish signed build provenance.
+See [publishing evidence](container-publishing.md) for source delivery, signing,
+and the records retained for each build.

@@ -1,6 +1,6 @@
 # macOS visual adapter
 
-The P1-06 macOS adapter is a fail-closed ScreenCaptureKit and Quartz provider.
+The macOS visual adapter is a fail-closed ScreenCaptureKit and Quartz provider.
 It does not import the semantic provider, activate applications, infer visual
 targets from Accessibility, write screenshot files, or fall back to
 PyAutoGUI.
@@ -94,7 +94,7 @@ The adapter reports these separately:
 | Screen Recording preflight and live SCK probe | Capture, roots, pointer preflight |
 | Accessibility trust | Exact focus proof and visual keyboard |
 | Quartz event-post authorization | Pointer and keyboard dispatch |
-| Input Monitoring | Informational/degraded only in Phase 1 |
+| Input Monitoring | Informational/degraded only in this implementation |
 
 The live SCK probe is authoritative over the TCC preflight boolean. The service
 does not call permission-request APIs or cause a prompt. Held-input release
@@ -121,8 +121,9 @@ and release remain available after cancellation or deadline expiry.
 Traces contain only backend, native boundary facts, safe error category, event
 kind/ordinal/timestamp, pointer movement, and final cursor readback. Typed text,
 titles, process IDs, window IDs, paths, tokens, leases, images, and native
-handles are excluded. These are dispatch facts, not verification. Later
-coordinator/verifier phases own outcome verification.
+handles are excluded. These are dispatch facts, not application-level
+verification. The coordinator records execution and cleanup outcomes; callers
+inspect successor observations to establish application effects.
 
 Dispatch results report total native attempts separately from retained event
 evidence. Evidence is exhaustive through 10,000 attempts and then retains

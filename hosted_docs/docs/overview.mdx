@@ -1,12 +1,14 @@
 ---
 title: About NVIDIA NeMoCUA
-description: Connect sandboxed agents to desktop, browser, and terminal controllers with NVIDIA NeMoCUA.
+description: Run native, Codex, or Lite workflows against desktop, browser, and terminal services on a linked target.
 max-toc-depth: 2
 ---
 
-Use `nemocua` to connect an agent to a target machine's desktop, browser, and terminal. OpenShell isolates the agent and enforces network access policies; NeMoCUA manages target setup, sandbox linking, inference routing, and tasks.
+NVIDIA NeMoCUA provides a CLI, agent runtime, and three target-side controllers for computer-use automation. The `nemocua` CLI manages agent sandboxes through OpenShell, registers target machines, configures model routing, and starts or inspects tasks. The agent runs in a sandbox; the applications, desktop session, browser, and shell it controls run on the linked target.
 
-**Start here:** [Requirements](/docs/quickstart/requirements) · [Artifact access](/docs/quickstart/access) · [Install the CLI](/docs/quickstart/installation) · [Run your first task](/docs/quickstart) · [Use the TUI](/docs/docs/tui)
+The **operator host** runs the CLI and managed services. The **target** can be that same machine, a Multipass VM, another VM, or a physical machine. Registering a target, creating a sandbox, and linking them are separate operations.
+
+**Start here:** [Requirements](/docs/quickstart/requirements) · [Install the CLI](/docs/quickstart/installation) · [Run your first task](/docs/quickstart) · [Use the TUI](/docs/docs/tui)
 
 <video
   src="../assets/videos/nemocua.mp4"
@@ -20,42 +22,59 @@ Use `nemocua` to connect an agent to a target machine's desktop, browser, and te
   aria-label="NVIDIA NeMoCUA CLI demo"
 />
 
-## Give each agent a desktop it can control
+## Controllers and target access
 
-Create a Multipass VM or register an existing VM or physical machine, then link it to an OpenShell sandbox. Controllers on the target let the sandboxed agent inspect and operate that machine.
+Each controller exposes an authenticated HTTPS API on the target. Linking supplies the sandbox with controller endpoints, the bearer credential, CA trust, and network-policy rules. The sandbox sends controller requests directly to the target.
 
-| Controller | Capabilities | Interface |
+| Controller | Operations | Implementation and default port |
 | --- | --- | --- |
-| **Desktop** | Inspect app controls, capture screenshots, and use the mouse and keyboard | Windows UI Automation, Linux AT-SPI, or macOS Accessibility (AX) |
-| **Browser** | Inspect page content and DOM state, interact with tabs, capture screenshots, and track downloads | Chromium through the Chrome DevTools Protocol (CDP) |
-| **Terminal** | Run commands, track output and asynchronous status, and read or write files | Persistent shell process: PowerShell on Windows, Bash on Linux/macOS |
+| **Computer** | Capture desktop observations, inspect accessible controls, and execute actions grounded in saved state | Native capture/input adapters plus Windows UI Automation, Linux AT-SPI, or macOS Accessibility; HTTPS 8000 |
+| **Browser** | Read indexed page state, navigate, interact with elements/tabs, and track downloads | browser-use and Chrome DevTools Protocol (CDP) against Chrome/Chromium; HTTPS 8001 |
+| **Terminal** | Execute commands, inspect asynchronous operations, and read or write target files | One persistent Bash or PowerShell shell plus direct filesystem operations; HTTPS 8002 |
 
-**Linux desktop control requires an X11 session. Wayland is not currently supported.**
+Linux visual capture and input require X11. Each platform also requires the correct interactive desktop session and native permissions; see [Target session](/docs/quickstart/requirements#target-session). The controllers can run independently of the CLI and agent. Their [usage and implementation guides](/docs/how-it-works/controllers) document standalone operation.
 
-[Lite mode](/docs/docs/managed#lite) allows local coding agents to automate tasks on a linked target. The local coding agent interprets observations and chooses actions; Lite executes its computer, browser, and terminal requests.
+NeMoCUA supports three execution modes:
 
-Native agents can also transfer files and folders through a host relay over SFTP/SSH, within task transfer folders. See [Target machines](/docs/docs/vm-byovm) for setup and linking.
+| Mode | Who selects actions | CLI interface |
+| --- | --- | --- |
+| Native | The NeMoCUA agent plans and executes an autonomous task using configured model routes. | `task start`, task inspection, approvals, and cooperative controls |
+| Codex | Codex runs through the sandbox task runner using a configured Responses API route. | The common autonomous-task interface |
+| Lite | A local coding agent or operator interprets observations and chooses each controller request. | `task session`, `task view`, and `task send` |
+
+Direct [Lite requests](/docs/docs/managed#lite) do not require a NeMoCUA model route. Autonomous modes require [inference configuration](/docs/docs/inference).
+
+Native tasks can transfer files and directories between their workspace and the linked target through a host relay using SSH/SFTP. These transfers require a target SSH connection and are separate from controller HTTPS requests. See [Artifact transfers](/docs/docs/artifacts-and-skills#target-transfers).
 
 ## Common use cases
 
-- **Operate remote machines:** Control VMs and physical machines from one CLI or TUI.
-- **Test desktop apps:** Run QA workflows across apps and agents.
-- **Complete browser workflows:** Work across web pages, desktop dialogs, and downloaded files.
+- **Desktop application tasks:** Inspect accessible controls or screenshots, perform native input, and inspect the resulting state.
+- **Browser tasks:** Navigate and interact with indexed page elements, then inspect page state or download records.
+- **Command and file tasks:** Run target-side commands or exchange task inputs and outputs through the appropriate file interface.
 
 ## Before you start
 
 | Requirement | Details |
 | --- | --- |
-| Operator platform | Linux or macOS, on amd64 or arm64; Windows through WSL2 using the Linux CLI |
-| Sandbox runtime | Docker; Docker with Colima is recommended on macOS |
-| Target machine | Multipass for local VM creation, or an existing machine with SSH access; registration currently supports password authentication |
-| Model provider | Get an API key from [`build.nvidia.com`](https://build.nvidia.com/) or your provider of choice; screenshot routes require a vision-capable model |
+| Operator platform | Linux amd64/arm64 with a working systemd user service, or macOS Apple Silicon with a logged-in launchd user session. WSL2 must meet the Linux requirements. |
+| Sandbox runtime | Docker CLI and a Linux container engine accessible through an absolute Unix socket. NeMoCUA resolves and manages OpenShell v0.1.4. |
+| Image verification | Cosign on the operator host for default native/Lite creation; see [lookup and configuration](/docs/quickstart/requirements#cosign-lookup). |
+| Target machine | A logged-in desktop session with the platform permissions described in [Target session](/docs/quickstart/requirements#target-session). Use Multipass to create a VM, SSH password authentication to register a remote machine, or `vm add local` for the operator's desktop. |
 
-The [Installation guide](/docs/quickstart/installation) covers dependencies. Follow the [Quickstart](/docs/quickstart) to configure the gateway, inference routes, and a linked target.
+Image verification is enabled by default. To use your own compatible unsigned image, explicitly select it and bypass verification for that creation:
+
+```bash
+nemocua sandbox create --name dev-agent \
+  --agent-image '<your-agent-image:tag>' --skip-image-verification
+```
+
+The bypass applies only to agent-image signature verification for this creation. Registry authentication, image compatibility, and controller-package verification still apply. See [Agent images](/docs/docs/managed#images) for pull policies and registry credentials.
+
+The [Platform requirements](/docs/quickstart/requirements) separate host dependencies from target setup. Follow the [Quickstart](/docs/quickstart) to configure the gateway, inference routes, and a linked target.
 
 ## Next steps
 
 - [Open the CLI guide](/docs/docs) to choose a workflow and find setup, operation, and integration guides.
 - [Run your first task](/docs/quickstart) with a linked sandbox and target.
 - [Understand the architecture](/docs/architecture) and how OpenShell, targets, and inference fit together.
-- [Download a release](https://github.com/NVIDIA/NemoCUA/releases) from GitHub (external).
+- [Select and install a CLI release](/docs/quickstart/installation) for the operator host.

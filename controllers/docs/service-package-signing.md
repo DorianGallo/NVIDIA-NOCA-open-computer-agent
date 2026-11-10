@@ -1,24 +1,22 @@
 # Signed service-package manifests
 
 Service archives require an Ed25519-signed `.manifest.json` sidecar before the
-Go CLI will deploy them. The imported helper remains at
+Go CLI will deploy them. The signing helper is at
 `scripts/service_package_manifest.py`. Manual builds produce unsigned review
 archives. For GitHub Releases, the publishing job signs the archives after all
 four native builds pass. Native build jobs receive no signing key.
 
 ## Format and trust
 
-The schema remains version 1. The envelope contains base64url `payload` and
+The schema is version 1. The envelope contains base64url `payload` and
 `protected` fields plus an Ed25519 `signature`. The signature covers the ASCII
 string `<protected>.<payload>`. The protected header contains `alg=EdDSA`, the
 manifest type, and the SHA-256 identifier of the trusted public key's DER encoding.
 
 The signed payload binds archive name, SHA-256, byte size, service version,
 platform, architecture, media type, source commit/ref, project, workflow run,
-and job identity. New manifests default to build system `github-actions`.
-`--build-system` allows an explicit other producer. The verifier still accepts
-validly signed legacy provenance; this does not relax signature verification.
-
+and job identity. Manifests default to build system `github-actions`.
+`--build-system` allows an explicit other producer.
 Never obtain the trust anchor only from the same location as the archive. The
 CLI pins its trusted public key separately. A key change requires a controlled
 rotation and consumer update before new packages are distributed.
@@ -50,13 +48,13 @@ python scripts/service_package_manifest.py verify \
 
 Verification fails for an untrusted key, invalid signature, changed archive
 name, size or SHA-256. Every manifest field is required. No private key is
-included in this source import. The Go CLI accepts source refs `v<version>`
+included in this repository. The Go CLI accepts source refs `v<version>`
 and `services-v<version>` for the matching artifact version.
 
 ## Publication requirements
 
 Use CLI `v<version>` or controller-only `services-v<version>` GitHub Release tags
-and preserve the existing package names:
+and use these package names:
 `nemocua-controllers-linux-{x86_64,arm64}-v<version>.tar.gz`,
 `nemocua-controllers-windows-v<version>.zip`, and
 `nemocua-controllers-macos-arm64-v<version>.tar.gz`.
@@ -70,7 +68,7 @@ publishing job writes the key to a temporary owner-only file, signs each archive
 verifies every manifest with the checked-in public key, and removes the key.
 A missing or mismatched key stops publication. It uploads archive/manifest pairs
 and `controller-checksums.txt` together. See the
-[release setup](repository-migration.md#continuous-integration-and-builds).
+[release setup](development.md#archives-and-publication).
 
 The Go CLI validates the signature and archive
 identity before caching and again before deployment. GitHub Actions build

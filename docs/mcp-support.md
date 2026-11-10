@@ -159,8 +159,8 @@ connections with the MCP SDK. The SDK retains OAuth discovery, refresh and sessi
 handling. Each authenticated runtime channel gets a separate upstream session; MCP schemas,
 tool-list notifications, errors, structured results and images retain their values. Sandbox
 routes contain only a server name and an owner-only Unix socket path. They contain no
-upstream credentials, OAuth cache or environment values, including for legacy registries
-containing literal `authorization`. Host relay routes need no upstream network grants in
+upstream credentials, OAuth cache or environment values, including when the host
+registry contains literal `authorization`. Host relay routes need no upstream network grants in
 the sandbox. Routes use the in-process SDK transport rather than a child stdio connector.
 
 ```text
@@ -202,8 +202,7 @@ this boundary.
 
 The host stores encrypted proposals, decisions, schemas, outcomes and denial diagnostics
 under the registry's private `relay-control` directory. The Go CLI reads the existing
-Python approval ledger and preserves its signing key. The legacy
-`relay-control/command.json` host-agent descriptor is ignored. POSIX permissions
+Python approval ledger and preserves its signing key. POSIX permissions
 protect the store; Windows uses a current-user DACL and DPAPI key protection. Approvals expire after four
 hours. Concurrent claims dispatch at most once; a completed retry returns the saved outcome.
 If execution may have occurred but no response was saved, the call becomes `unknown` and

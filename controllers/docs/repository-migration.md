@@ -202,6 +202,3 @@ The CLI accepts signed controller assets on either tag form. Explicit versions
 try the existing `services-v<version>` tag first, then `v<version>` only if the
 first tag returns HTTP 404. Latest-version lookup requires both the platform
 archive and signed manifest, so CLI releases without controllers are skipped.
-
-The [validation record](migration-validation.md) lists the checks run and the
-limits of local platform and release qualification.

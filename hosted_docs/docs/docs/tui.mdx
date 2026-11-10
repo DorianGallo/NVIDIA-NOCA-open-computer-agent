@@ -17,8 +17,9 @@ The initial overview shows gateway, router, authentication, and target readiness
 
 1. Use the setup wizard to prepare the gateway, configure inference when needed, and create or select a sandbox and target.
 2. Confirm that the intended sandbox-target pair is linked. When several pairs are listed, focus Targets with `Tab` and select a row with the arrow keys.
-3. Return to overview actions with `Esc`, choose `Run task`, enter the goal, and submit.
-4. Inspect the task and its logs. Respond to pending questions or approvals through the [task commands](/docs/cua-task-management#questions-and-approvals) when needed.
+3. In a terminal, run `nemocua router probe <sandbox>` for the selected sandbox and confirm success before its first autonomous task.
+4. Return to overview actions with `Esc`, choose `Run task`, enter the goal, and submit.
+5. Inspect the task and its logs. Respond to pending questions or approvals through the [task commands](/docs/cua-task-management#questions-and-approvals) when needed.
 
 Readiness indicators summarize component state. A healthy router does not prove that a provider key or model works, and an SSH connection does not prove that target controllers work.
 
@@ -38,14 +39,15 @@ nemocua router start
 nemocua vm add
 nemocua sandbox create
 nemocua sandbox link <sandbox> <target>
+nemocua router probe <sandbox>
 nemocua tui
 ```
 
-Configure provider credentials and aliases before model-backed tasks. Use the CLI when a setup option is not exposed by the form.
+Before model-backed tasks, configure provider credentials and `nemocua/planning` plus `nemocua/general` for native execution, or a Responses-compatible `nemocua/general` for Codex. Use the CLI when a setup option is not exposed by the form.
 
 ### Run a task
 
-Select the linked sandbox-target pair, choose `Run task`, enter the goal, and submit. The walkthrough shows target selection and task progress.
+After the selected sandbox passes `nemocua router probe <sandbox>`, choose its linked sandbox-target pair, select `Run task`, enter the goal, and submit. The probe checks the host router path using a built-in response; it does not validate the upstream model or target controllers. Repeat it after gateway/router recovery or changes to managed router access. The walkthrough shows target selection and task progress.
 
 ![Animated TUI walkthrough of selecting a target and running a task](../../assets/videos/tui/target-task-run.svg)
 
@@ -64,7 +66,7 @@ Press `m` to switch between simple and advanced modes. Advanced mode exposes six
 | `5` | Logs | Filter and inspect collected operator/runtime messages |
 | `6` | Settings | Gateway operations, effective configuration, and preferences |
 
-Use `Tab` to change panes and arrow keys to navigate. Keyboard behavior depends on the focused pane or form. The footer lists the available actions for that context.
+Use arrow keys to navigate. Depending on context, `Tab` changes the main surface or the focused local pane. Keyboard behavior depends on the focused pane or form. The footer lists the available actions for that context.
 
 ## Tasks and control semantics
 
@@ -75,11 +77,11 @@ The task surface shows operator-run phases such as initialization, preflight, ex
 | Control | Behavior |
 | --- | --- |
 | `a`, abort | Requests task stop and marks the operator run canceled |
-| `x`, kill | Attempts task stop and task deletion, then marks the operator run failed |
 | `t`, timeout | Requests task stop and marks the operator run timed out |
 | `/` | Filters the task view |
+| `n` | Opens the new-task workflow |
 
-Backend termination is best-effort and may finish after the displayed operator state changes. Native and Codex do not support task deletion. Verify `nemocua task status <sandbox> --task-id <id>` after these controls; a terminal TUI label alone does not establish process termination or removal of task history.
+Abort and timeout request a cooperative runtime stop. The request may finish after the displayed operator state changes. Verify `nemocua task status <sandbox> --task-id <id>` before starting another task; a terminal TUI label alone does not establish that runtime execution ended. Persisted task history remains available for inspection.
 
 ## Logs
 
@@ -95,7 +97,7 @@ The feed includes collected CLI, bridge, sandbox-manager, SSH, and inference mes
 
 Open Inference with `4`. Select a route to inspect its provider, model, capability, and available latency/traffic metrics. Use `Tab` to switch panes and the footer actions to edit providers or routes.
 
-Native tasks need planning and general aliases; Codex needs a Responses-compatible general route. Parser routes use the parser capability. A router probe validates sandbox-to-router access; a real task or parser request is required to validate the upstream deployment. See [Inference](/docs/docs/inference).
+Native tasks use `nemocua/planning` and `nemocua/general` with Chat Completions by default. Codex uses `nemocua/general` through `/v1/responses`. Optional native/Lite parsing uses `nemocua/parser` with `--capability parser`. A router probe validates sandbox-to-router access; a real task or parser request is required to validate the upstream deployment. See [Inference](/docs/docs/inference).
 
 ## Settings
 
@@ -107,4 +109,14 @@ Gateway destruction requires confirmation. Choosing yes dispatches `gateway dest
 
 ## CLI coverage
 
-Use the CLI for repeatable automation and options absent from TUI forms, including credential migration, MCP authentication and audit, artifact inspection, and direct Lite requests. Local coding agents use Lite `task session`, `task view`, and `task send` to inspect and control linked targets. The local coding agent supplies reasoning and action selection; Lite executes the requests. See [CLI Reference](/docs/docs/cli-reference) for the complete command surface.
+Use the CLI for repeatable automation and options absent from TUI forms, including saved-credential operations, MCP authentication and audit, artifact inspection, and direct Lite requests. Local coding agents use Lite `task session`, `task view`, and `task send` to inspect and control linked targets. The local coding agent supplies reasoning and action selection; Lite executes the requests. See [CLI Reference](/docs/docs/cli-reference) for the complete command surface.
+
+## Diagnose a stalled workflow
+
+| Observation | Next check |
+| --- | --- |
+| Setup is ready but task inference fails | Verify provider credentials, model ID, and required API support; router readiness only establishes the local component |
+| Target is reachable but desktop actions fail | Check controller status and the target user's interactive session and permissions |
+| A run is canceled or failed in the TUI but the target still changes | Inspect persisted task status and events; operator state can change before runtime stop completes |
+| No process output appears | Inspect task events/results; task history is persisted separately from process stdout |
+| A required action is absent from the focused surface | Use the corresponding CLI command, then refresh the resource view |

@@ -79,7 +79,7 @@ patched source inputs and security checks. Staged packages include available
 build-environment license files, attribution and a package/version/location
 summary; this is not a complete binary SBOM or release approval. See the
 [controller notice scope](controllers/THIRD_PARTY_NOTICES.md) and
-[migration record](controllers/docs/repository-migration.md).
+[controller development and release guide](controllers/docs/development.md).
 
 ## Services v0.1.0 binaries
 

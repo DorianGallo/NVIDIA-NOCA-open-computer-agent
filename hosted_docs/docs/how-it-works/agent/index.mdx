@@ -47,7 +47,7 @@ Each step runs under one of three profiles. A profile decides which tools the ex
 | `browser_use` | Browser sessions: navigation, page content, forms and dropdowns, tabs, clipboard, and download checks. Browser steps do not run commands or move files. |
 | `terminal_use` | Commands on the target with operation tracking and cancellation, file operations, host-relayed file transfers, and explicit local files and commands on the agent side. |
 
-Every profile can also use `recall_context` (see [Context compaction](/docs/how-it-works/agent/context-compaction)), `step_details` (see [Planning and completion](/docs/how-it-works/agent/planning-and-completion#how-steps-share-information)), the tools of registered [MCP servers](/docs/docs/mcp), and the skill catalog. Planner and assessor are not profiles. The assessor has no tools: verification is done by ordinary plan steps under these profiles, and the assessor only judges the evidence they recorded. Request contracts for the controllers are in [Actions and Tools](/docs/docs/actions).
+Every profile can also use `recall_context` (see [Context compaction](/docs/how-it-works/agent/context-compaction)), `step_details` (see [Planning and completion](/docs/how-it-works/agent/planning-and-completion#how-steps-share-information)), the tools of registered [MCP servers](/docs/docs/mcp), and the skill catalog. Planner and assessor are not profiles. The assessor has no tools: verification is done by ordinary plan steps under these profiles, and the assessor only judges the evidence they recorded. Request contracts are described in [Controllers](/docs/how-it-works/controllers).
 
 ## Approvals
 

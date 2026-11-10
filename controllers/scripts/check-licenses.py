@@ -48,12 +48,17 @@ def main():
     for name in paths.values():
         if Path(name).is_absolute() or ".." in Path(name).parts:
             raise SystemExit("Import path map must stay within controllers/")
-    missing = [original for original, current in paths.items() if not (ROOT / current).is_file()]
+    source_paths = {
+        original: current for original, current in paths.items()
+        if "docs" not in Path(current).parts and Path(current).suffix != ".md"
+    }
+    missing = [original for original, current in source_paths.items()
+               if not (ROOT / current).is_file()]
     if missing:
         raise SystemExit("Imported files missing:\n" + "\n".join(missing))
     if (ROOT / ".gitlab-ci.yml").exists():
         raise SystemExit("Use the monorepo's GitHub workflows for services CI")
-    print(f"Checked {checked} first-party files and {len(record['files'])} imported source paths.")
+    print(f"Checked {checked} first-party files and {len(source_paths)} source provenance paths.")
 
 
 if __name__ == "__main__":

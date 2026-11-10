@@ -8,9 +8,6 @@ navigation:
       - page: Platform requirements
         path: ./quickstart/requirements.mdx
         slug: docs/quickstart/requirements
-      - page: Artifact access
-        path: ./quickstart/access.mdx
-        slug: docs/quickstart/access
       - page: Installation
         path: ./quickstart/installation.mdx
         slug: docs/quickstart/installation
@@ -26,7 +23,7 @@ navigation:
       - page: CLI guide
         path: ./docs/index.mdx
         slug: docs/docs
-      - page: Managed gateway
+      - page: Gateway
         path: ./docs/gateway.mdx
         slug: docs/docs/gateway
       - page: Agent sandboxes
@@ -38,27 +35,18 @@ navigation:
       - page: Tasks
         path: ./cua-task-management/index.mdx
         slug: docs/cua-task-management
-      - page: Lite sessions
-        path: ./docs/lite.mdx
-        slug: docs/docs/lite
-      - page: Codex
-        path: ./docs/codex.mdx
-        slug: docs/docs/codex
       - page: Inference
         path: ./docs/inference.mdx
         slug: docs/docs/inference
       - page: MCP
         path: ./docs/mcp.mdx
         slug: docs/docs/mcp
-      - page: Artifact transfers
-        path: ./docs/transfers.mdx
-        slug: docs/docs/transfers
+      - page: Artifacts and Skills
+        path: ./docs/artifacts-and-skills.mdx
+        slug: docs/docs/artifacts-and-skills
       - page: TUI
         path: ./docs/tui.mdx
         slug: docs/docs/tui
-      - page: Agent Skills
-        path: ./docs/agent-skills.mdx
-        slug: docs/docs/agent-skills
   - section: How It Works
     skip-slug: true
     contents:
@@ -87,30 +75,83 @@ navigation:
           - page: Lite mode internals
             path: ./how-it-works/agent/lite-mode.mdx
             slug: docs/how-it-works/agent/lite-mode
-      - page: Resource lifecycles
+      - section: Controllers
+        collapsed: true
+        skip-slug: true
+        contents:
+          - page: Controllers overview
+            path: ./how-it-works/controllers/index.mdx
+            slug: docs/how-it-works/controllers
+          - page: Computer controller
+            path: ./how-it-works/controllers/computer.mdx
+            slug: docs/how-it-works/controllers/computer
+          - page: Computer architecture and implementation
+            path: ./how-it-works/controllers/computer-architecture.mdx
+            slug: docs/how-it-works/controllers/computer-architecture
+          - page: Browser controller
+            path: ./how-it-works/controllers/browser.mdx
+            slug: docs/how-it-works/controllers/browser
+          - page: Browser architecture and implementation
+            path: ./how-it-works/controllers/browser-architecture.mdx
+            slug: docs/how-it-works/controllers/browser-architecture
+          - page: Terminal controller
+            path: ./how-it-works/controllers/terminal.mdx
+            slug: docs/how-it-works/controllers/terminal
+          - page: Terminal architecture and implementation
+            path: ./how-it-works/controllers/terminal-architecture.mdx
+            slug: docs/how-it-works/controllers/terminal-architecture
+          - page: Deployment and authentication
+            path: ./how-it-works/controllers/deployment.mdx
+            slug: docs/how-it-works/controllers/deployment
+          - page: Controller configuration
+            path: ./how-it-works/controllers/configuration.mdx
+            slug: docs/how-it-works/controllers/configuration
+      - page: Task lifecycle
         path: ./docs/lifecycles.mdx
         slug: docs/docs/lifecycles
   - section: Reference
     skip-slug: true
     contents:
-      - page: CLI Reference
+      - page: CLI reference
         path: ./docs/cli-reference.mdx
         slug: docs/docs/cli-reference
+      - section: Controller APIs
+        collapsed: true
+        skip-slug: true
+        contents:
+          - page: API reference overview
+            path: ./reference/controllers.mdx
+            slug: reference/controllers
+          - api: Computer controller API
+            api-name: computer
+            slug: reference/controllers/computer
+            summary: ./reference/computer-api.mdx
+            display-errors: true
+            collapsed: true
+            playground:
+              hidden: true
+          - api: Browser controller API
+            api-name: browser
+            slug: reference/controllers/browser
+            summary: ./reference/browser-api.mdx
+            display-errors: true
+            collapsed: true
+            playground:
+              hidden: true
+          - api: Terminal controller API
+            api-name: terminal
+            slug: reference/controllers/terminal
+            summary: ./reference/terminal-api.mdx
+            display-errors: true
+            collapsed: true
+            playground:
+              hidden: true
       - page: Configuration
         path: ./docs/configuration.mdx
         slug: docs/docs/configuration
-      - page: Actions and Tools
-        path: ./docs/actions.mdx
-        slug: docs/docs/actions
       - page: Credentials
         path: ./docs/credentials.mdx
         slug: docs/docs/credentials
-      - page: Local State
-        path: ./docs/local-state.mdx
-        slug: docs/docs/local-state
-      - page: Diagnostics and Recovery
+      - page: Diagnostics and recovery
         path: ./docs/diagnostics.mdx
         slug: docs/docs/diagnostics
-      - page: Maintain documentation
-        path: ./docs/maintaining.mdx
-        slug: docs/docs/maintaining

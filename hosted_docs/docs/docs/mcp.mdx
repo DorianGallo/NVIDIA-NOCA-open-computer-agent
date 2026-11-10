@@ -27,7 +27,7 @@ Registrations default to `~/.nemocua/mcp/servers.yaml`. Registry-oriented comman
 | `host` | Execute or connect from the operator machine through the relay |
 | `agent` | Execute or connect inside the sandbox, subject to credential-placement constraints |
 
-Stored credential references and literal Authorization values require host execution. An explicit agent placement with environment bindings requires those variables in the sandbox. Host environment variables are not automatically copied into it.
+Stored credential references and literal Authorization values require host execution. Once those forced-host credential sources are excluded, explicit `agent` placement takes precedence over automatic OAuth, environment-binding, and loopback placement. It requires independently provisioned authentication, variables, executables, and endpoint access inside the sandbox. Host environment variables and OAuth state are not automatically copied into it. A loopback URL in agent placement refers to the sandbox itself.
 
 | Binding | Use |
 | --- | --- |
@@ -43,11 +43,11 @@ Bindings are repeatable where indicated in the [CLI Reference](/docs/docs/cli-re
 
 ```bash
 nemocua mcp add research --url https://mcp.example.com/mcp \
-  --summary "Search research documents" --oauth
+  --summary "Search research documents" --oauth --replace
 nemocua mcp login research
 ```
 
-OAuth runs on the operator machine with a loopback callback. Configure approved scopes, an optional pre-registered client ID, callback host, and callback port during registration or login. Port 0 selects an available port. Dynamic client registration is used when supported and no client ID is supplied. `login --force` replaces an existing authorization; `mcp logout <name>` removes local authorization state.
+OAuth runs on the operator machine with a loopback callback. During `mcp add`, use repeatable `--oauth-scope`, optional `--oauth-client-id`, and `--oauth-callback-host` / `--oauth-callback-port`. During `mcp login`, the corresponding options are `--scope`, `--client-id`, `--callback-host`, and `--callback-port`. Callback hosts are restricted to `localhost`, `127.0.0.1`, or `::1`. Port 0 selects an available port. Dynamic client registration is used when supported and no client ID is supplied. `login --force` replaces an existing authorization; `mcp logout <name>` removes local authorization state.
 
 ## Discovery and synchronization
 
@@ -61,7 +61,7 @@ nemocua mcp check research --sandbox cua-1
 
 The agent receives short server summaries, searches available tools, and loads matching schemas on demand. It does not insert every registered tool schema into each model request. Tool calls remain subject to agent approvals and server-side permissions.
 
-Sync after registration, placement, or credential-binding changes. Editing the registry alone does not restart existing workers. `sandbox mcp sync` updates the selected sandbox and restarts its relay; in-flight calls or artifact transfers can be interrupted.
+Sync after registration, removal, placement, or credential-binding changes. Editing the registry alone does not restart existing workers. `sandbox mcp sync` updates the selected sandbox registry and network policy and restarts the relay for a linked native sandbox; in-flight calls or artifact transfers can be interrupted.
 
 ## Host relay
 
@@ -87,4 +87,4 @@ For a linked sandbox, this command ensures the managed worker is running. For an
 nemocua mcp audit cua-1 --task-id report-1
 ```
 
-Audit records provide task-level MCP activity. When tools are unavailable, check registration, authorization, execution location, discovery, and synchronization in that order. Reauthenticate expired OAuth credentials on the host. See [Diagnostics and Recovery](/docs/docs/diagnostics) for relay logs and [Artifact transfers](/docs/docs/transfers) for transfer constraints.
+Audit records expose host-verified MCP approval decisions and execution outcomes for the selected sandbox and task. This command requires host MCP registrations; sandbox-executed MCP activity belongs to the runtime's task events. When tools are unavailable, check registration, authorization, execution location, discovery, and synchronization in that order. Reauthenticate expired OAuth credentials on the host. Use [Diagnostics and Recovery](/docs/docs/diagnostics) to inspect relay logs when host discovery succeeds but sandbox calls fail.

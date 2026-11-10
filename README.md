@@ -6,11 +6,11 @@ NeMoCUA CLI manages the full lifecycle of NeMoCUA Agent sandboxes, pairs them wi
 
 ## Operator handbook
 
-Start with the [CLI guide](hosted_docs/docs/docs/index.mdx), [product overview](hosted_docs/docs/overview.mdx), [platform requirements](hosted_docs/docs/quickstart/requirements.mdx), [artifact authentication](hosted_docs/docs/quickstart/access.mdx), and [installation](hosted_docs/docs/quickstart/installation.mdx). Then follow the [first autonomous task](hosted_docs/docs/quickstart/index.mdx) or [first Lite session](hosted_docs/docs/docs/lite.mdx).
+Start with the [CLI guide](hosted_docs/docs/docs/index.mdx), [product overview](hosted_docs/docs/overview.mdx), [platform requirements](hosted_docs/docs/quickstart/requirements.mdx), and [installation](hosted_docs/docs/quickstart/installation.mdx). Then follow the [first autonomous task](hosted_docs/docs/quickstart/index.mdx) or [first Lite session](hosted_docs/docs/docs/managed.mdx#lite).
 
 The operator handbook uses Fern. From `hosted_docs`, run `npm ci` and `npm start`, then open `http://localhost:3000/nemocua`.
 
-The handbook includes a [generated CLI reference](hosted_docs/docs/docs/cli-reference.mdx), [lifecycle and cleanup guide](hosted_docs/docs/docs/lifecycles.mdx), and [diagnostics](hosted_docs/docs/docs/diagnostics.mdx). See [documentation maintenance](hosted_docs/docs/docs/maintaining.mdx) for source, validation, and publishing boundaries.
+The handbook includes a [generated CLI reference](hosted_docs/docs/docs/cli-reference.mdx), [lifecycle and cleanup guide](hosted_docs/docs/docs/lifecycles.mdx), and [diagnostics](hosted_docs/docs/docs/diagnostics.mdx). See the [hosted documentation README](hosted_docs/README.md) for preview, validation, and publishing instructions.
 
 ## GitHub migration status
 
@@ -322,7 +322,7 @@ nemocua sandbox unlink <sandbox-name>
 ```
 ## Architecture
 
-[![NemoCUA architecture explorer: operator host, agent sandbox and target services](docs/architecture-explorer.svg)](https://github.com/NVIDIA/NemoCUA/deployments)
+[![NemoCUA architecture explorer: operator host, agent sandbox and target services](docs/architecture.svg)](https://github.com/NVIDIA/NemoCUA/deployments)
 
 **[Open documentation deployments →](https://github.com/NVIDIA/NemoCUA/deployments)** Drill into components, trace requests, and explore Full/Lite paths, simulated failures, and proposed extensions.
 
@@ -338,11 +338,7 @@ See [docs/cli-protocol-spec.md](docs/cli-protocol-spec.md) for the implemented t
 
 | Command | Description |
 | --- | --- |
-| `nemocua login` | Authenticate with the platform |
-| `nemocua logout` | Clear stored credentials |
 | `nemocua version` | Print CLI version |
-| `nemocua upgrade` | Self-update to latest version |
-| `nemocua status` | System health check |
 | `nemocua completion <shell>` | Generate shell completions |
 | **Gateway** | |
 | `nemocua gateway start` | Start the OpenShell gateway |
@@ -696,7 +692,9 @@ nemocua task session terminate <sandbox> \
 **BYOVM (Bring Your Own VM):** The NeMoCUA Agent runs in an OpenShell sandbox, but controls a VM you provide. The CLI deploys the necessary API servers to your VM via SSH.
 
 ```bash
-nemocua sandbox create --byovm user@host
+nemocua vm add
+nemocua sandbox create --name my-sandbox
+nemocua sandbox link my-sandbox <registered-target>
 ```
 
 BYOVM service packages are cached under `~/.nemocua/cache/services/`. Set `nemocua_services_version` to pin a default service package, or pass `--service-tag v0.0.6` to `nemocua vm add` / `nemocua vm create` for a one-off override. The flag accepts either `v0.0.6` or `0.0.6`; when `nemocua_services_version` is unset, `nemocua vm add` resolves the latest compatible published service release. During provisioning, the installer starts the packaged service binaries directly, and the packaged launch scripts provision or reuse the host browser runtime on the target.
@@ -789,7 +787,7 @@ NeMoCUA CLI stores local configuration in `~/.nemocua/`:
 ```text
 ~/.nemocua/
 ├── config.yaml          # Credentials and settings
-├── credentials.json     # VM SSH, VNC, and service credentials (plaintext, mode 0600)
+├── credentials.json     # VM credential records or protected-store references, depending on platform
 ├── guardrails/          # Managed safety-service config, policy, and optional private API key
 ├── sandboxes.yaml       # Local sandbox registry (IDs, states, active task metadata, linked VM metadata)
 ├── vms.yaml             # Non-secret VM metadata and Multipass details
@@ -800,13 +798,13 @@ NeMoCUA CLI stores local configuration in `~/.nemocua/`:
 
 The CLI stores active-task metadata in `sandboxes.yaml`. Persisted task state and logs are maintained by the harness inside the sandbox under the recorded `active_task_runs_dir`; no external task database is part of the CLI architecture.
 
-VM credentials are stored as plaintext in `credentials.json`; NeMoCUA does not encrypt them at rest. The CLI restricts `~/.nemocua/` to mode `0700` and the credentials, registry, temporary, and lock files to mode `0600`. Existing credentials in `vms.yaml` are moved automatically on the first VM registry operation after upgrading. See [VM credential storage](docs/credential-storage.md) for the storage, migration, and security details.
+On Linux, saved VM credentials use protected-store references backed by Secret Service or an explicitly configured systemd backend. Other platforms retain their platform-specific persistence. The CLI restricts `~/.nemocua/` to mode `0700` and credential metadata, registry, temporary, and lock files to mode `0600` on POSIX systems. See [credential storage](docs/credential-storage.md) for backend configuration, runtime delivery, and recovery.
 
 For the VM subsystem, `nemocua vm create` and BYOVM `nemocua vm add` deploy NeMoCUA services from the packaged service archives cached under `~/.nemocua/cache/services/`. Set `nemocua_services_version` to pin a default package version, or pass `--service-tag v0.0.6` on either command to override it for one invocation. When unset or set to `latest`, the CLI resolves the newest compatible published GitHub service release that contains both the target archive and its signed manifest. Prereleases are eligible; pin a version for reproducible deployments.
 
 Service packages require an Ed25519-signed `<archive-name>.manifest.json` sidecar. The CLI embeds the trusted [service signing public key](security/service-package-signing-public.pub); it does not download a trust key with the archive. The CLI verifies the signature, archive SHA-256 and size, requested filename, version, platform, architecture, and media type before adding a package to the cache. It also checks the signed build metadata. The installer verifies the cached archive again before uploading or executing it. Verification uses Go's standard library; Python, OpenSSL, and Cosign are not required for service packages.
 
-GitHub Releases and S3 must both contain the archive and its manifest. Missing or invalid signatures stop deployment; unsigned releases are not supported. Old cache entries without valid manifests are removed and downloaded again as signed pairs. No flag disables verification. This check covers new package installations, not an attestation of binaries already installed in a VM or a previously provisioned `nemocua-vm-base`; reprovision those targets from a signed package to establish that baseline.
+GitHub Releases and S3 must both contain the archive and its manifest. Missing or invalid signatures stop deployment; unsigned releases are not supported. Cache entries without valid manifests are removed and downloaded again as signed pairs. No flag disables verification. This check covers new package installations, not an attestation of binaries already installed in a VM or a previously provisioned `nemocua-vm-base`; reprovision those targets from a signed package to establish that baseline.
 
 Controller packages come from [NVIDIA/NemoCUA GitHub Releases](https://github.com/NVIDIA/NemoCUA/releases). Releases can use `services-v<version>` or CLI `v<version>` tags; assets are named `nemocua-controllers-<platform>-v<version>.tar.gz` (Linux/macOS) or `.zip` (Windows), plus the matching `.manifest.json`. Both `--service-tag 0.0.66-dev-v29` and `--service-tag v0.0.66-dev-v29` try `services-v0.0.66-dev-v29` first, then `v0.0.66-dev-v29` if the first tag returns HTTP 404. Explicit versions with valid cached pairs skip GitHub entirely.
 
@@ -942,7 +940,7 @@ See the [agent README](agent/README.md) for configuration and runtime usage.
 The target services live in [`controllers/`](controllers/) with their own Python
 requirements, locked test environment, tests, and native build scripts. Run
 commands from that directory. See the [controllers README](controllers/README.md) and
-[migration record](controllers/docs/repository-migration.md) for source setup,
+[controller development guide](controllers/docs/development.md) for source setup,
 contract checks, GitHub CI, and signed package release requirements.
 
 ### CI
@@ -1013,11 +1011,11 @@ from a branch in this repository. The
 [PR build workflow](.github/workflows/build-controllers-pr.yml) builds all four
 platforms against the PR merge commit and rebuilds on new commits while the label
 is present. It uploads unsigned review packages without using release signing
-secrets. See [label setup](controllers/docs/repository-migration.md#continuous-integration-and-builds).
+secrets. See [build workflow details](controllers/docs/development.md#ci-workflows).
 
 The macOS job uses the self-hosted ARM64 runner. Build archives and security
 evidence are retained as workflow artifacts for seven days. See the
-[controller build and release details](controllers/docs/repository-migration.md#continuous-integration-and-builds).
+[controller build and release details](controllers/docs/development.md#archives-and-publication).
 
 ## Local machine services
 

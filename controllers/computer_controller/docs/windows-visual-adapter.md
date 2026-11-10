@@ -1,14 +1,14 @@
 # Windows visual adapter
 
-This document describes the P1-06-WIN implementation in
-`computer_controller`. The adapter translates the frozen common visual
+This document describes the Windows visual implementation in
+`computer_controller`. The adapter translates the common visual
 protocol to Win32 observation and `SendInput`; it does not own scheduling,
 state, target selection, or semantic automation.
 
 ## Runtime architecture
 
 ```text
-common P1-06 request
+normalized visual request
         |
         v
 WindowsVisualAdapter
@@ -39,8 +39,7 @@ WindowsVisualNative                           CtypesWindowsApi
 ```
 
 There is no UI Automation lookup, `PostMessage`, `SendMessage`, automatic
-activation, or PyAutoGUI fallback in this adapter path. UIA remains owned by
-P1-07-WIN.
+activation, or PyAutoGUI fallback in this adapter path. The Windows UI Automation semantic provider owns UIA access.
 
 ## Availability and startup
 

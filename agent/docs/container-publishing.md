@@ -115,7 +115,7 @@ those checks is pushed under a `build-<run>-<attempt>-<arch>` staging tag.
 After CLI, controller, and native image builds pass, the publisher checks both
 platform digests and the source revision, creates a two-platform index, and
 signs and verifies both platform manifests and the index. It uses Cosign 3.1.3,
-the CLI's existing trusted public key, the legacy private-signature format,
+the CLI's existing trusted public key, the private-signature format,
 and `ghcr.io/nvidia/nemocua/signatures`. The release tag is published only after
 signature verification. No production signing key reaches a build or PR job.
 

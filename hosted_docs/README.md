@@ -69,4 +69,17 @@ python3 scripts/render_cli_reference.py --binary /absolute/path/to/nemocua
 python3 scripts/render_cli_reference.py --binary /absolute/path/to/nemocua --check
 ```
 
-Go CI checks the reference against its compiled CLI. Home-relative defaults render as `~` for reproducibility; the raw capture retains actual output. Keep semantic notes in the renderer. See [Maintain documentation](docs/docs/maintaining.mdx) for workflow verification and source boundaries.
+Go CI checks the reference against its compiled CLI. Home-relative defaults render as `~` for reproducibility; the raw capture retains actual output. Keep semantic notes in the renderer; verify runtime behavior against command handlers as well as generated help.
+
+## Controller API reference maintenance
+
+Use a Python environment with the dependencies in `controllers/computer_controller/requirements-test.txt`. From the repository root:
+
+```bash
+python hosted_docs/scripts/generate_controller_reference.py
+python hosted_docs/scripts/generate_controller_reference.py --check
+```
+
+The generator reads local route signatures and request/response models without starting services or contacting targets. Browser and terminal response definitions also describe handler-returned data; update these definitions when handler behavior changes. Computer request schemas restrict action variants to those supported by execution. Runtime capabilities still determine which native operations are available. Each endpoint has a custom cURL example with an explicit CA path; its synthetic request fields are validated against the generated schema.
+
+Generated OpenAPI documents live in `hosted_docs/apis/`; matching copyable JSON panels live in `hosted_docs/snippets/controller-schemas/`. The three workspaces in `hosted_docs/fern/apis/` feed the **Reference → Controller APIs** navigation. Run the documentation build after regeneration to validate the Fern configuration and links.

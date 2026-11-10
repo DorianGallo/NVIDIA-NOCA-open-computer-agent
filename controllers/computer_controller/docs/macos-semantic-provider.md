@@ -1,6 +1,6 @@
 # macOS semantic provider
 
-The P1-07-MAC provider is `macos_ax`. It uses PyObjC's
+The macOS semantic provider is `macos_ax`. It uses PyObjC's
 `ApplicationServices` bindings inside the supervised semantic worker. AX
 objects remain in that child process; worker responses contain only normalized
 contract values, opaque look IDs, opaque element tokens, and hashed provider
@@ -17,7 +17,7 @@ prompt. Operators must grant Accessibility access to the signed executable in
 System Settings and restart it when macOS requires that after a signing change.
 
 Screen Recording permission is unrelated to this provider and is reported by
-the P1-06-MAC visual adapter.
+the macOS visual adapter.
 
 ## Root locators
 
@@ -32,7 +32,7 @@ returns the desktop root plus bounded application and window descriptors, with
 PID/process-generation identity and the same native surface locators accepted
 by observation.
 
-The locator is authoritative input from P1-03. The provider resolves it
+The locator is authoritative input from the root registry. The provider resolves it
 exactly and returns `root_not_found` when it cannot identify the requested AX
 application or window. It never substitutes the focused application or a
 similarly titled window.
@@ -47,7 +47,7 @@ AX position and size attributes are global macOS logical points. They are
 serialized only as semantic bounds. The semantic provider performs no
 point-to-pixel conversion and never uses those bounds for input fallback.
 
-## Frozen Phase 1 mapping
+## Supported mapping
 
 | Native AX evidence | Semantic operation |
 |---|---|
@@ -93,22 +93,16 @@ Each worker retains at most eight immutable look records. A look binds opaque
 tokens to exact worker-local AX objects, provider generation, worker slot, and
 worker generation. The ninth observation evicts the oldest look. Release,
 restart, shutdown, a forged token, or a stale generation fails exact lookup;
-there is no fuzzy re-resolution in Phase 1.
+there is no fuzzy re-resolution in this implementation.
 
 ## Validation
 
 The platform suite uses an injected AX backend to cover authorization
 missing/restored, bounded traversal, topology, role/action mapping, protected
 redaction, exact and stale looks, native faults, mutation/readback causality,
-and the shared P1-07 provider conformance contract on every CI platform.
+and the shared provider conformance contract on every CI platform.
 
-Signed, notarized artifact verification across the supported macOS release
-matrix is deferred to P1-13 end-to-end qualification, after production runtime
-and packaging integration are complete. It is not a P1-07-MAC completion gate.
-
-Development-host evidence was collected on an Accessibility-authorized
-arm64 macOS 26.5.2 system. It includes provider readiness and permission
-revocation, bounded desktop observation, retained-look integrity, TextEdit
-native text mutation and readback, typed failure after target termination,
-and Calculator button presses through `AXPress`. The Calculator displayed
-`789` without physical pointer, keyboard, or Quartz-event fallback.
+Live validation requires an Accessibility-authorized desktop and a disposable
+application fixture. Exercise permission loss/restoration, bounded observation,
+retained-look integrity, native mutation/readback, and target termination.
+Native package signing and notarization checks are separate from provider tests.
