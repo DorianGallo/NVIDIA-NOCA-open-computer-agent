@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import hmac
+import hashlib
+import re
 import os
 from pathlib import Path
 from typing import Iterable
@@ -44,7 +46,15 @@ def _load_tokens() -> list[str]:
 
 
 def _matches_any(candidate: str, tokens: Iterable[str]) -> bool:
-    return any(hmac.compare_digest(candidate, token) for token in tokens)
+    digest = hashlib.sha256(candidate.encode("utf-8")).hexdigest()
+    strict = os.environ.get("NEMOCUA_SERVICE_CREDENTIAL_FORMAT") == "sha256-v1"
+    for token in tokens:
+        if re.fullmatch(r"sha256:[a-f0-9]{64}", token):
+            if hmac.compare_digest(digest, token[7:]):
+                return True
+        elif not strict and hmac.compare_digest(candidate, token):
+            return True
+    return False
 
 
 async def require_service_auth(request: Request, call_next):

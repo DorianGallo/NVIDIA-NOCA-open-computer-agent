@@ -547,6 +547,20 @@ class HttpRootRefreshTests(unittest.TestCase):
 
 
 class HttpAdmissionTests(unittest.TestCase):
+    def test_verifier_credentials_preserve_scopes_and_reject_legacy_in_strict_mode(self):
+        token="synthetic-verifier-admission"
+        self.token_file.write_text("sha256:"+hashlib.sha256(token.encode()).hexdigest()+"\tcomputer.observe.semantic\n")
+        with mock.patch.dict(os.environ,{"NEMOCUA_SERVICE_CREDENTIAL_FORMAT":"sha256-v1"}),TestClient(app) as client:
+            accepted=client.get("/health/live",headers={"Authorization":"Bearer "+token})
+            self.assertEqual(accepted.status_code,200)
+            denied=client.get("/health/live",headers={"Authorization":"Bearer wrong"})
+            self.assertEqual(denied.status_code,401)
+            forbidden=client.post("/mouse/moveTo",headers={"Authorization":"Bearer "+token},json={"state_id":STATE_ID,"target":VISUAL})
+            self.assertEqual(forbidden.status_code,403)
+            self.token_file.write_text(token+"\n")
+            legacy=client.get("/health/live",headers={"Authorization":"Bearer "+token})
+            self.assertEqual(legacy.status_code,401)
+
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
         token_file = Path(self.temp_dir.name) / "tokens"

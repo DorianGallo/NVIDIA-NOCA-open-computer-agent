@@ -93,6 +93,7 @@ class PackageNoticeTests(unittest.TestCase):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text("fixture\n")
             shutil.copyfile(ROOT / "service-transport.json", root / "service-transport.json")
+            shutil.copyfile(ROOT / "credential-contract.json", root / "credential-contract.json")
             (root / "scripts").mkdir()
             shutil.copyfile(ROOT / "scripts/verify_service_artifacts.py", root / "scripts/verify_service_artifacts.py")
             relative = Path("example.dist-info/licenses/LICENSE")
@@ -108,6 +109,9 @@ class PackageNoticeTests(unittest.TestCase):
             with patch.object(stage_package, "ROOT", root), \
                     patch.object(stage_package.importlib.metadata, "distributions", return_value=[distribution]):
                 stage_package.stage("linux", output)
+            self.assertEqual(json.loads((output / "credential-contract.json").read_text()), {
+                "version": 1, "token_format": "sha256-v1", "runtime_tls": True,
+            })
             delivered = output / "third_party/licenses/example@1.0" / relative
             self.assertEqual(delivered.read_bytes(), notice.read_bytes())
             self.assertIn("Copyright Example Author", (output / "THIRD-PARTY.txt").read_text())

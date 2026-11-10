@@ -561,6 +561,36 @@
     "tests/test_windows_build_security.py": "6acce7e1f0c5dfd33ea9a967608cc17d9fef42142f1239932bb2197387da8842",
     "windows_ssh_setup.py": "ecdf889024125d92952f2494e1e58eded04ce3937e6e21a45e16a7f242862dd3"
   },
+  "follow_up_imports": [
+    {
+      "files": {
+        ".gitlab-ci.yml": "d454af15f7a5e7a61f1731a46463879eb5f21129c450fd2016b920926d348336",
+        "computer_interaction/api/auth.py": "35654301673b7c81c91afea45e758f9521c9bb810febac914dab6849f21e42fd",
+        "computer_interaction/tests/test_http_surface.py": "52d0becc28401869be2e3ce67f16333be965494e4c4df132f51c28b7c4a66993",
+        "credential-contract.json": "daa88f0b7f7bd850b4ee40645ca2b2523c15cc4ce1a35cb9b76e06b3a8a28d8c",
+        "http_auth/middleware.py": "9549f5e3af3f06e989d38e356cf3806720f9b08e132bf31c5c3cbdec610b8068",
+        "run_executables.sh": "e4186e533d793d3d25042c73e7059e16a4d17fc2375962a6bdc1b086d6aa3dfb",
+        "run_macos.sh": "9152d242cf07827a4d3b32f9c18a43103ff6cb0e90ab59d2877ed500c2b7a1f3",
+        "tests/test_macos_deployment.py": "1339d42931ebffc18e9d7db77a2a2b849fe0842ac112a78f56fa49a4719d0028",
+        "tests/test_service_auth.py": "c2010f0c31fed2280486e6fe7cc4a264977d0dc9d5808d0cef89cdb2472854a3"
+      },
+      "notes": "Port the secure Linux credentials commit. Adapt computer_interaction paths to computer_controller and GitLab Linux artifact copying to the shared GitHub package staging helper. Retain the original baseline import hashes.",
+      "path_map": {
+        ".gitlab-ci.yml": "scripts/stage_package.py",
+        "computer_interaction/api/auth.py": "computer_controller/api/auth.py",
+        "computer_interaction/tests/test_http_surface.py": "computer_controller/tests/test_http_surface.py",
+        "credential-contract.json": "credential-contract.json",
+        "http_auth/middleware.py": "http_auth/middleware.py",
+        "run_executables.sh": "run_executables.sh",
+        "run_macos.sh": "run_macos.sh",
+        "tests/test_macos_deployment.py": "tests/test_macos_deployment.py",
+        "tests/test_service_auth.py": "tests/test_service_auth.py"
+      },
+      "source_branch": "main-ax",
+      "source_commit": "ce76c0ec7e53d3d8a8929f128b397e04eb41603e",
+      "source_parent": "207603560390a17e18597ca8d32ab836ab57c7d2"
+    }
+  ],
   "import_date": "2026-11-04",
   "layout": "controllers/",
   "method": "Tracked-file archive; source checkout and local changes were not modified",

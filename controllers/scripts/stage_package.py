@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LEGAL = re.compile(r"^(license|licence|copying|copyright|notice|authors|patents)([._-].*)?$", re.I)
 BINARIES = ("browser_controller", "computer_controller", "terminal_controller")
 HELPERS = {
-    "linux": ("run_executables.sh", "nemocua-host-setup.sh", "browser_controller/launch-persistent-chromium.sh"),
+    "linux": ("run_executables.sh", "nemocua-host-setup.sh", "browser_controller/launch-persistent-chromium.sh", "credential-contract.json"),
     "windows": ("run_executables.bat", "install-nemocua-chromium.ps1"),
     "macos": ("run_executables.sh", "run_macos.sh"),
 }

@@ -91,6 +91,15 @@ def _load_tokens() -> list[_TokenAdmission]:
     return admissions
 
 
+def _matches_token(candidate: str, stored: str) -> bool:
+    if stored.startswith("sha256:") and len(stored) == 71:
+        digest = hashlib.sha256(candidate.encode("utf-8")).hexdigest()
+        return hmac.compare_digest(digest, stored[7:])
+    if os.getenv("NEMOCUA_SERVICE_CREDENTIAL_FORMAT") == "sha256-v1":
+        return False
+    return hmac.compare_digest(candidate, stored)
+
+
 def _error(
     *,
     request_id: str,
@@ -166,7 +175,7 @@ async def bearer_admission(request: Request, call_next):
         (
             item
             for item in tokens
-            if candidate and hmac.compare_digest(candidate, item.token)
+            if candidate and _matches_token(candidate, item.token)
         ),
         None,
     )
