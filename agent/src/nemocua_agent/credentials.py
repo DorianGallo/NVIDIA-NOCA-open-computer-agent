@@ -114,6 +114,21 @@ def retire_key(value: bytes) -> None:
         _call(["delete", reference, "--force"])
 
 
+def retire_unpublished_key(value: bytes, temporary, destination) -> None:
+    """Best-effort cleanup after failure, preserving keys linked before interruption."""
+    try:
+        if os.path.samefile(temporary, destination):
+            return
+    except FileNotFoundError:
+        pass
+    except OSError:
+        return  # Do not retire a key if its published ownership cannot be checked.
+    try:
+        retire_key(value)
+    except Exception:
+        pass  # Preserve the original failure if the backend is unavailable too.
+
+
 def unprotect_key(value: bytes) -> bytes:
     """Resolve protected key markers and reject legacy raw Linux cache keys."""
     if value.startswith(KEY_PREFIX):
@@ -163,9 +178,10 @@ def read_runtime_file(path: str | Path) -> bytes:
         raise _error("credential_access_denied") from None
 
 
-def resolve_settings(settings):
+def resolve_settings(settings, *, sections=None):
     """Resolve selected sources after parsing; never serialize resolved literals."""
-    sections = [*settings.models.values(), settings.parser, settings.services]
+    if sections is None:
+        sections = [*settings.models.values(), settings.parser, settings.services]
     for section in sections:
         for field in ("api_key", "auth_token"):
             reference = getattr(section, field + "_ref", None)
@@ -175,10 +191,10 @@ def resolve_settings(settings):
             if getattr(section, field, None) is not None or (reference and file):
                 raise _error("credential_source_conflict")
             value = read(reference) if reference else read_runtime_file(file)
-            try:
-                setattr(section, field, SecretStr(value.decode("utf-8")))
-            except UnicodeError:
-                raise _error("credential_corrupt") from None
+            text = _text(value)
+            if "\r" in text or "\n" in text:
+                raise _error("credential_invalid_header")
+            setattr(section, field, SecretStr(text))
     return settings
 
 

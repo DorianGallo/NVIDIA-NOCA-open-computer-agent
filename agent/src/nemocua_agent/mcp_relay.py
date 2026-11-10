@@ -355,7 +355,8 @@ async def host_relay(settings, ssh_config, ssh_host, socket_path, names, target,
     lease = asyncio.create_task(heartbeat())
     try:
         bridge = asyncio.create_task(host_bridge(settings, frozenset(names), process.stdout, process.stdin,
-            store=store, on_ready=on_ready, load_current=lambda: load_settings(mcp_registry_file=settings.mcp.registry_file)))
+            store=store, on_ready=on_ready, load_current=lambda: load_settings(
+                mcp_registry_file=settings.mcp.registry_file, resolve_credentials=False)))
         startup = asyncio.create_task(ready.wait())
         try:
             done, _ = await asyncio.wait((bridge, startup), timeout=30, return_when=asyncio.FIRST_COMPLETED)

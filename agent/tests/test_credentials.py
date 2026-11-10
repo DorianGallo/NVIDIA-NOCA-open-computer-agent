@@ -28,6 +28,62 @@ SCALAR_SOURCES = (
 
 
 class CredentialTests(unittest.TestCase):
+    def test_http_credential_sources_reject_line_endings_without_trimming(self):
+        """Reject invalid HTTP tokens from files/references with sanitized diagnostics."""
+        for model, name, field, required in SCALAR_SOURCES[:3]:
+            for source in ("ref", "file"):
+                for value, error in ((b"synthetic\n", "credential_invalid_header"),
+                                     (b"synthetic\r", "credential_invalid_header"),
+                                     (b"\xff", "credential_corrupt"),
+                                     (b"synthetic-token", None)):
+                    with self.subTest(section=name, source=source, value=value):
+                        section = model(**required, **{field + "_" + source: REF if source == "ref" else "token"})
+                        with patch.object(credentials, "read", return_value=value), \
+                                patch.object(credentials, "read_runtime_file", return_value=value):
+                            if error:
+                                with self.assertRaisesRegex(ConfigurationError, "^" + error + "$"):
+                                    credentials.resolve_settings(Settings(), sections=(section,))
+                            else:
+                                credentials.resolve_settings(Settings(), sections=(section,))
+                                self.assertEqual(getattr(section, field).get_secret_value(), value.decode())
+
+    @unittest.skipIf(os.name == "nt", "POSIX synthetic CLI fixture")
+    def test_interruption_after_link_preserves_the_published_key(self):
+        """Keep published keys usable even if interruption precedes os.link's return."""
+        from nemocua_agent.mcp_authorization_store import AuthorizationStore
+        from nemocua_agent.mcp_oauth import PrivateOAuthStore
+
+        command = Path(__file__).parent / "fixtures" / "credential_cli.py"
+        original_link = os.link
+        for kind in ("authorization", "oauth"):
+            module = "nemocua_agent.mcp_authorization_store" if kind == "authorization" else "nemocua_agent.mcp_oauth"
+            with self.subTest(store=kind), tempfile.TemporaryDirectory(prefix="nemocua-test-vault-") as vault, \
+                    tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {
+                        "NEMOCUA_CREDENTIAL_COMMAND": str(command.resolve()), "NEMOCUA_CREDENTIAL_ROOT": vault}):
+                settings = Settings(mcp={"registry_file": Path(directory).resolve() / "servers.yaml", "servers": {
+                    "documents": {"url": "https://example.invalid/mcp", "oauth": {}}}})
+
+                def interrupted_link(source, destination):
+                    """Complete the real publication, then simulate a pending interrupt."""
+                    original_link(source, destination)
+                    raise KeyboardInterrupt
+
+                def open_store():
+                    """Open either cache using its real creation/reopening path."""
+                    if kind == "authorization":
+                        return AuthorizationStore(settings.mcp.registry_file)
+                    return PrivateOAuthStore(settings, "documents", settings.mcp.servers["documents"])._cipher(create=True)
+
+                with patch(module + ".protect_key", wraps=credentials.protect_key), \
+                        patch(module + ".unprotect_key", wraps=credentials.unprotect_key), \
+                        patch.object(credentials, "retire_key", wraps=credentials.retire_key) as retire:
+                    with patch(module + ".os.link", side_effect=interrupted_link), self.assertRaises(KeyboardInterrupt):
+                        open_store()
+                    retire.assert_not_called()
+                    self.assertEqual(len(json.loads((Path(vault) / "synthetic-values.json").read_text())), 1)
+                    self.assertEqual(len(list(Path(directory).rglob("key"))), 1)
+                    open_store()
+
     @unittest.skipIf(os.name == "nt", "POSIX executable ownership and permissions")
     def test_path_discovery_accepts_a_trusted_system_executable(self):
         """Keep direct runs working with executables in protected system directories."""
@@ -89,22 +145,23 @@ class CredentialTests(unittest.TestCase):
 
     @unittest.skipIf(os.name == "nt", "POSIX synthetic CLI fixture")
     def test_failed_key_publication_retires_returned_backend_credentials(self):
-        """Retire both stores' unpublished keys after fsync or link failures."""
+        """Retire both stores' unpublished keys after errors and interruptions."""
         from nemocua_agent.mcp_authorization_store import AuthorizationStore
         from nemocua_agent.mcp_oauth import PrivateOAuthStore
 
         command = Path(__file__).parent / "fixtures" / "credential_cli.py"
         for kind in ("authorization", "oauth"):
             module = "nemocua_agent.mcp_authorization_store" if kind == "authorization" else "nemocua_agent.mcp_oauth"
-            for operation in ("fsync", "link"):
+            for operation, error_type in (("fsync", OSError), ("link", OSError),
+                                          ("fsync", KeyboardInterrupt), ("link", KeyboardInterrupt)):
                 for cleanup_fails in (False, True):
-                    with self.subTest(store=kind, operation=operation, cleanup_fails=cleanup_fails), \
+                    with self.subTest(store=kind, operation=operation, error=error_type, cleanup_fails=cleanup_fails), \
                             tempfile.TemporaryDirectory(prefix="nemocua-test-vault-") as vault, \
                             tempfile.TemporaryDirectory() as directory:
                         root = Path(directory).resolve()
                         settings = Settings(mcp={"registry_file": root / "servers.yaml", "servers": {
                             "documents": {"url": "https://example.invalid/mcp", "oauth": {}}}})
-                        error = OSError("synthetic publication failure")
+                        error = error_type("synthetic publication failure")
                         environment = {"NEMOCUA_CREDENTIAL_COMMAND": str(command.resolve()),
                                        "NEMOCUA_CREDENTIAL_ROOT": vault}
                         with patch.dict(os.environ, environment), \
@@ -112,7 +169,7 @@ class CredentialTests(unittest.TestCase):
                                 patch(module + ".os." + operation, side_effect=error), \
                                 patch.object(credentials, "retire_key", wraps=credentials.retire_key,
                                              side_effect=ConfigurationError("credential_locked") if cleanup_fails else None) as retire:
-                            with self.assertRaises(OSError) as caught:
+                            with self.assertRaises(error_type) as caught:
                                 if kind == "authorization":
                                     AuthorizationStore(settings.mcp.registry_file)
                                 else:

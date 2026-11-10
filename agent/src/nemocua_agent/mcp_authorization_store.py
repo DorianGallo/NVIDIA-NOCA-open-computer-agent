@@ -56,13 +56,10 @@ class AuthorizationStore:
                 except FileExistsError:
                     from .credentials import retire_key
                     retire_key(protected)
-            except OSError:
+            except BaseException:
                 if protected is not None:
-                    from .credentials import retire_key
-                    try:
-                        retire_key(protected)
-                    except Exception:
-                        pass  # Preserve the publication error if the backend is unavailable.
+                    from .credentials import retire_unpublished_key
+                    retire_unpublished_key(protected, temporary, key_path)
                 raise
             finally:
                 os.unlink(temporary)

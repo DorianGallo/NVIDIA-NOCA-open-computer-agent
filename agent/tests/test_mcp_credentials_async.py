@@ -20,7 +20,7 @@ from test_credentials import REF
 
 
 class AsyncCredentialTests(unittest.IsolatedAsyncioTestCase):
-    async def while_credentials_wait(self, operation):
+    async def while_credentials_wait(self, operation, *, secret=b"synthetic-credential"):
         """Require the event loop to release a deliberately blocked credential read."""
         started, release = threading.Event(), threading.Event()
 
@@ -29,7 +29,7 @@ class AsyncCredentialTests(unittest.IsolatedAsyncioTestCase):
             started.set()
             if not release.wait(3):
                 raise RuntimeError("credential lookup blocked the event loop")
-            return b"synthetic-credential"
+            return secret
 
         with patch.object(credentials, "read", side_effect=read):
             task = asyncio.create_task(operation())
@@ -88,3 +88,22 @@ class AsyncCredentialTests(unittest.IsolatedAsyncioTestCase):
             with self.subTest(transport=transport), patch(target, new=streams):
                 await self.while_credentials_wait(open_relay)
                 self.assertEqual(observed, {"X-Key" if transport == "http" else "TOKEN": "synthetic-credential"})
+
+    async def test_oauth_cache_key_resolution_allows_concurrent_work(self):
+        """Keep OAuth token cache reads/writes responsive while resolving their cache key."""
+        from cryptography.fernet import Fernet
+        from nemocua_agent.mcp_oauth import PrivateOAuthStore
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            settings = Settings(mcp={"registry_file": root / "servers.yaml", "servers": {"documents": {
+                "url": "https://example.invalid/mcp", "oauth": {}}}})
+            store = PrivateOAuthStore(settings, "documents", settings.mcp.servers["documents"])
+            store._private_directory()
+            path = store.directory / "key"
+            path.write_bytes(credentials.KEY_PREFIX + REF.encode() + b"\n"); path.chmod(0o600)
+            key = Fernet.generate_key()
+            with patch("nemocua_agent.mcp_oauth.unprotect_key", new=credentials.unprotect_key):
+                await self.while_credentials_wait(lambda: store.put("token", {"value": "synthetic"}), secret=key)
+                result = await self.while_credentials_wait(lambda: store.get("token"), secret=key)
+                self.assertEqual(result, {"value": "synthetic"})

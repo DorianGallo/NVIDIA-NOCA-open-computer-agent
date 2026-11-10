@@ -102,13 +102,10 @@ class PrivateOAuthStore:
                     except FileExistsError:
                         from .credentials import retire_key
                         retire_key(protected)
-                except OSError:
+                except BaseException:
                     if protected is not None:
-                        from .credentials import retire_key
-                        try:
-                            retire_key(protected)
-                        except Exception:
-                            pass  # Preserve the publication error if the backend is unavailable.
+                        from .credentials import retire_unpublished_key
+                        retire_unpublished_key(protected, temporary, path)
                     raise
                 finally:
                     os.unlink(temporary)
@@ -120,7 +117,8 @@ class PrivateOAuthStore:
         if not path.exists():
             return None
         try:
-            payload = json.loads(self._cipher().decrypt(self._read(path)))
+            cipher = await asyncio.to_thread(self._cipher)
+            payload = json.loads(cipher.decrypt(self._read(path)))
             if payload['expiry'] is not None and payload['expiry'] <= time.time():
                 return None
             return payload['value']
@@ -133,7 +131,7 @@ class PrivateOAuthStore:
     async def put(self, key, value, *, collection=None, ttl=None):
         """Atomically encrypt a record and report recovery for a retired key."""
         try:
-            cipher = self._cipher(create=True)
+            cipher = await asyncio.to_thread(self._cipher, create=True)
             payload = json.dumps({'value': dict(value), 'expiry': time.time() + float(ttl) if ttl is not None else None}).encode()
             descriptor, temporary = tempfile.mkstemp(dir=self.directory, prefix='.credential-')
             try:
@@ -411,7 +409,7 @@ async def login_server(settings, name, *, progress=None, timeout=300, force=Fals
     from .mcp import server_toolset
     server = oauth_server(settings, name)
     if force:
-        PrivateOAuthStore(settings, name, server).clear()
+        await asyncio.to_thread(PrivateOAuthStore(settings, name, server).clear)
     callback = LoopbackCallback()
     try:
         async with asyncio.timeout(timeout), callback.listen(server.oauth.callback_port, server.oauth.callback_host) as port:

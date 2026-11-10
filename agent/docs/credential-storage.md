@@ -16,6 +16,12 @@ Model and parser settings accept `api_key_ref` or `api_key_file`; services accep
 
 `NEMOCUA_CREDENTIAL_ROOT` selects the host metadata root. `NEMOCUA_CREDENTIAL_COMMAND` may select an absolute trusted CLI executable. The CLI automatically binds its own executable when launching host companion agents. Neither grants sandbox access to the host store. Managed linking delivers the sandbox's service token over stdin, saves only an `auth_token_file` path, and removes it on unlink. Linux runtime files require owner-only permissions, regular-file ownership, no symlinks, and a tmpfs/ramfs mount.
 
+Saved-task inspection and metadata/control commands do not resolve unrelated
+provider credentials. Execution and `config --check` retain full resolution;
+service-only commands resolve service credentials, and MCP resolves its own
+connection references when opening a session. Resolved HTTP credentials must
+be UTF-8 without CR or LF; invalid values are rejected without trimming them.
+
 For direct POSIX agent runs without an explicit command override, automatic
 `PATH` discovery requires the executable and its ancestor directories to be owned
 by the current user or root and not writable by group or others. Symlink targets
