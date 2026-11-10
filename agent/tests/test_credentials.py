@@ -27,6 +27,79 @@ SCALAR_SOURCES = (
 
 
 class CredentialTests(unittest.TestCase):
+    @unittest.skipIf(os.name == "nt", "POSIX synthetic CLI fixture")
+    def test_key_publication_race_retires_only_the_losing_key(self):
+        """Keep the winner's backend key usable when another creator publishes first."""
+        from cryptography.fernet import Fernet
+        from nemocua_agent.mcp_authorization_store import AuthorizationStore
+        from nemocua_agent.mcp_oauth import PrivateOAuthStore
+
+        command = Path(__file__).parent / "fixtures" / "credential_cli.py"
+        for kind in ("authorization", "oauth"):
+            module = "nemocua_agent.mcp_authorization_store" if kind == "authorization" else "nemocua_agent.mcp_oauth"
+            with self.subTest(store=kind), tempfile.TemporaryDirectory(prefix="nemocua-test-vault-") as vault, \
+                    tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {
+                        "NEMOCUA_CREDENTIAL_COMMAND": str(command.resolve()), "NEMOCUA_CREDENTIAL_ROOT": vault}):
+                winner = credentials.protect_key(Fernet.generate_key())
+
+                def publish_winner(source, destination):
+                    """Publish the competing creator's marker before reporting the race."""
+                    Path(destination).write_bytes(winner)
+                    Path(destination).chmod(0o600)
+                    raise FileExistsError
+
+                settings = Settings(mcp={"registry_file": Path(directory).resolve() / "servers.yaml", "servers": {
+                    "documents": {"url": "https://example.invalid/mcp", "oauth": {}}}})
+                with patch(module + ".protect_key", wraps=credentials.protect_key), \
+                        patch(module + ".unprotect_key", wraps=credentials.unprotect_key), \
+                        patch(module + ".os.link", side_effect=publish_winner), \
+                        patch.object(credentials, "retire_key", wraps=credentials.retire_key) as retire:
+                    if kind == "authorization":
+                        AuthorizationStore(settings.mcp.registry_file)
+                    else:
+                        PrivateOAuthStore(settings, "documents", settings.mcp.servers["documents"])._cipher(create=True)
+                    retire.assert_called_once()
+                    self.assertNotEqual(retire.call_args.args[0], winner)
+                self.assertEqual(len(json.loads((Path(vault) / "synthetic-values.json").read_text())), 1)
+                self.assertTrue(credentials.unprotect_key(winner))
+
+    @unittest.skipIf(os.name == "nt", "POSIX synthetic CLI fixture")
+    def test_failed_key_publication_retires_returned_backend_credentials(self):
+        """Retire both stores' unpublished keys after fsync or link failures."""
+        from nemocua_agent.mcp_authorization_store import AuthorizationStore
+        from nemocua_agent.mcp_oauth import PrivateOAuthStore
+
+        command = Path(__file__).parent / "fixtures" / "credential_cli.py"
+        for kind in ("authorization", "oauth"):
+            module = "nemocua_agent.mcp_authorization_store" if kind == "authorization" else "nemocua_agent.mcp_oauth"
+            for operation in ("fsync", "link"):
+                for cleanup_fails in (False, True):
+                    with self.subTest(store=kind, operation=operation, cleanup_fails=cleanup_fails), \
+                            tempfile.TemporaryDirectory(prefix="nemocua-test-vault-") as vault, \
+                            tempfile.TemporaryDirectory() as directory:
+                        root = Path(directory).resolve()
+                        settings = Settings(mcp={"registry_file": root / "servers.yaml", "servers": {
+                            "documents": {"url": "https://example.invalid/mcp", "oauth": {}}}})
+                        error = OSError("synthetic publication failure")
+                        environment = {"NEMOCUA_CREDENTIAL_COMMAND": str(command.resolve()),
+                                       "NEMOCUA_CREDENTIAL_ROOT": vault}
+                        with patch.dict(os.environ, environment), \
+                                patch(module + ".protect_key", wraps=credentials.protect_key), \
+                                patch(module + ".os." + operation, side_effect=error), \
+                                patch.object(credentials, "retire_key", wraps=credentials.retire_key,
+                                             side_effect=ConfigurationError("credential_locked") if cleanup_fails else None) as retire:
+                            with self.assertRaises(OSError) as caught:
+                                if kind == "authorization":
+                                    AuthorizationStore(settings.mcp.registry_file)
+                                else:
+                                    PrivateOAuthStore(settings, "documents", settings.mcp.servers["documents"])._cipher(create=True)
+                            self.assertIs(caught.exception, error)
+                            retire.assert_called_once()
+                        values = json.loads((Path(vault) / "synthetic-values.json").read_text())
+                        self.assertEqual(len(values), 1 if cleanup_fails else 0)
+                        self.assertEqual(list(root.rglob("key")), [])
+                        self.assertEqual(list(root.rglob(".key-*")), [])
+
     def test_transfer_authentication_remains_on_the_host_relay(self):
         """Keep legacy SSH credentials out of the merged agent transfer settings."""
         for field, value in {"host": "vm.example", "username": "user", "port": 22,

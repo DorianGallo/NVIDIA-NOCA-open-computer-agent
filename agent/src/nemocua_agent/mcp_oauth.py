@@ -90,6 +90,7 @@ class PrivateOAuthStore:
             self._private_directory()
             if not path.exists():
                 descriptor, temporary = tempfile.mkstemp(dir=self.directory, prefix='.key-')
+                protected = None
                 try:
                     with os.fdopen(descriptor, 'wb') as handle:
                         protected = protect_key(Fernet.generate_key())
@@ -101,6 +102,14 @@ class PrivateOAuthStore:
                     except FileExistsError:
                         from .credentials import retire_key
                         retire_key(protected)
+                except OSError:
+                    if protected is not None:
+                        from .credentials import retire_key
+                        try:
+                            retire_key(protected)
+                        except Exception:
+                            pass  # Preserve the publication error if the backend is unavailable.
+                    raise
                 finally:
                     os.unlink(temporary)
         return Fernet(unprotect_key(self._read(path)))
