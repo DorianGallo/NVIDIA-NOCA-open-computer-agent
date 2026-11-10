@@ -12,7 +12,7 @@ import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 
-from nemocua_agent.config import Settings
+from nemocua_agent.config import MCPServerSettings, Settings
 from nemocua_agent.mcp_authorization import AuthorizationGate, fingerprint
 from nemocua_agent.mcp_authorization_store import AuthorizationStore
 from nemocua_agent.mcp_relay_identity import RuntimeIdentity
@@ -28,6 +28,25 @@ install_unit_credential_backend()
 
 @unittest.skipUnless(hasattr(os, "getuid"), "POSIX runtime identity fixture required")
 class AuthorizationTests(unittest.TestCase):
+    def test_each_credential_reference_change_invalidates_authorization(self):
+        """Bind approvals to authorization, named-header and stdio reference generations."""
+        from test_credentials import REF
+        replacement = REF[:-32] + "d" * 32
+        for field, transport, first, second in (
+                ("authorization_ref", {"url": "https://example.invalid/mcp"}, REF, replacement),
+                ("headers_ref", {"url": "https://example.invalid/mcp"}, {"X-Key": REF}, {"X-Key": replacement}),
+                ("env_ref", {"command": "python"}, {"TOKEN": REF}, {"TOKEN": replacement})):
+            with self.subTest(field=field):
+                server = MCPServerSettings(**transport, **{field: first})
+                self.settings.mcp.servers["math"] = server
+                binding = fingerprint(server)
+                scope = {"servers": {"math": binding}}
+                self.gate.registration(scope, "math")
+                setattr(server, field, second)
+                self.assertNotEqual(fingerprint(server), binding)
+                with self.assertRaisesRegex(RelayError, "mcp_relay_scope_changed"):
+                    self.gate.registration(scope, "math")
+
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
