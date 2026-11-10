@@ -217,6 +217,7 @@ def attribution(output, plan, registry, archives):
 
 
 def collect(output, plan, registry):
+    """Deliver exact reviewed sources, rejecting every uncovered base package."""
     inventory = json.loads((output / "inventory.json").read_text())
     start, end = plan["base_manifest_range"]
     request = urllib.request.Request(plan["base_source_archive"], headers={"Range": f"bytes={start}-{end}"})
@@ -235,13 +236,17 @@ def collect(output, plan, registry):
     supplements = {(p["source_package"], p["source_version"]) for p in plan["base_source_supplements"]}
     matched = 0
     supplemented = []
+    uncovered = []
     for name, package in inventory["base_packages"].items():
         if versions.get(name) == package["version"]:
             matched += 1
         elif (package["source_package"], package["source_version"]) in supplements:
             supplemented.append(name)
         else:
-            raise RuntimeError(f"Uncovered approved-base source version: {name} {package['version']}")
+            uncovered.append(f"{name} {package['version']} "
+                             f"(source {package['source_package']} {package['source_version']})")
+    if uncovered:
+        raise RuntimeError("Uncovered approved-base source versions: " + "; ".join(uncovered))
     archives = []
     tasks = []
     for item in plan["primary_sources"]:

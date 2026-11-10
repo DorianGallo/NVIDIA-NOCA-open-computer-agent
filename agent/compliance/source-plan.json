@@ -6,6 +6,11 @@
   "base_source_manifest_sha256": "8ffe8acc5f6834b4c01424786a1cdc60f1c05f3c42f2b553258966505c1f149f",
   "base_source_supplements": [
     {
+      "source_package": "apt",
+      "source_version": "2.8.4ubuntu0.1",
+      "kind": "ubuntu"
+    },
+    {
       "source_package": "audit",
       "source_version": "1:3.1.2-2.1ubuntu0.1",
       "kind": "ubuntu"

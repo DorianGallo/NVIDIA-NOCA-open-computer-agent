@@ -5,9 +5,11 @@
 
 import importlib.util
 import hashlib
+import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import MagicMock, patch
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/check-publishing.py"
@@ -15,6 +17,32 @@ SCRIPT = Path(__file__).resolve().parents[1] / "scripts/check-publishing.py"
 
 @unittest.skipUnless(SCRIPT.is_file(), "source-checkout publishing tool tests")
 class PublishingChecks(unittest.TestCase):
+    def test_source_collection_reports_all_uncovered_packages_before_downloading(self):
+        """Keep source coverage fail-closed while reporting the complete inventory drift."""
+        spec = importlib.util.spec_from_file_location("publishing_prepare", SCRIPT.with_name("prepare-publishing.py"))
+        prepare = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(prepare)
+        manifest = b"ii apt 1\nii other 1\n"
+        response = MagicMock(status=206)
+        response.__enter__.return_value = response
+        response.read.return_value = manifest
+        plan = {"base_manifest_range": [0, len(manifest) - 1],
+                "base_source_archive": "https://example.invalid/base.tar",
+                "base_source_manifest_sha256": hashlib.sha256(manifest).hexdigest(),
+                "base_source_supplements": []}
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            (output / "inventory.json").write_text(json.dumps({"base_packages": {
+                name: {"version": "2", "source_package": name, "source_version": "2"}
+                for name in ("apt", "other")}}))
+            with patch.object(prepare.urllib.request, "urlopen", return_value=response), \
+                    patch.object(prepare, "download") as download:
+                with self.assertRaises(RuntimeError) as caught:
+                    prepare.collect(output, plan, {})
+                self.assertIn("apt 2 (source apt 2)", str(caught.exception))
+                self.assertIn("other 2 (source other 2)", str(caught.exception))
+                download.assert_not_called()
+
     @classmethod
     def setUpClass(cls):
         spec = importlib.util.spec_from_file_location("publishing_checks", SCRIPT)
