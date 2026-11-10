@@ -104,6 +104,20 @@ def unprotect_key(value: bytes) -> bytes:
     return value
 
 
+def _runtime_filesystem(descriptor: int) -> str | None:
+    """Identify the opened file's Linux mount without interpreting its pathname."""
+    mount_id = next((line.split()[1] for line in
+                     Path(f"/proc/self/fdinfo/{descriptor}").read_text().splitlines()
+                     if line.startswith("mnt_id:")), None)
+    if mount_id is not None:
+        for line in Path("/proc/self/mountinfo").read_text().splitlines():
+            left, separator, right = line.partition(" - ")
+            fields, filesystem = left.split(), right.split()
+            if separator and fields and fields[0] == mount_id and filesystem:
+                return filesystem[0]
+    return None
+
+
 def read_runtime_file(path: str | Path) -> bytes:
     """Read an owned private file, requiring a memory filesystem on Linux."""
     path = Path(path).absolute()
@@ -117,18 +131,11 @@ def read_runtime_file(path: str | Path) -> bytes:
             if (not stat.S_ISREG(info.st_mode) or info.st_mode & 0o077
                     or (os.name != "nt" and info.st_uid != os.getuid())):
                 raise _error("credential_access_denied")
+            if sys.platform == "linux" and _runtime_filesystem(handle.fileno()) not in {"tmpfs", "ramfs"}:
+                raise _error("runtime_credential_requires_memory_filesystem")
             value = handle.read(MAX_BYTES + 1)
         if not value or len(value) > MAX_BYTES:
             raise _error("credential_corrupt")
-        if sys.platform == "linux":
-            mounts = []
-            for line in Path("/proc/self/mountinfo").read_text().splitlines():
-                left, _, right = line.partition(" - ")
-                mount = left.split()[4].replace("\\040", " ")
-                if path.is_relative_to(mount):
-                    mounts.append((len(mount), right.split()[0]))
-            if not mounts or max(mounts)[1] not in {"tmpfs", "ramfs"}:
-                raise _error("runtime_credential_requires_memory_filesystem")
         return value
     except OSError:
         raise _error("credential_access_denied") from None

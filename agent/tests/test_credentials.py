@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import sys
 import unittest
 from unittest.mock import patch
 
@@ -185,16 +186,18 @@ class CredentialTests(unittest.TestCase):
                 credentials.unprotect_key(b"old-adjacent-key")
 
     def test_runtime_files_reject_symlinks(self):
-        with tempfile.TemporaryDirectory() as directory:
-            source = Path(directory) / "secret"
+        with tempfile.TemporaryDirectory(dir="/dev/shm" if sys.platform == "linux" else None) as directory:
+            root = Path(directory).resolve()
+            source = root / "secret"
             source.write_bytes(b"private"); source.chmod(0o600)
-            link = Path(directory) / "link"; link.symlink_to(source)
+            self.assertEqual(credentials.read_runtime_file(source), b"private")
+            link = root / "link"; link.symlink_to(source)
             with self.assertRaisesRegex(ConfigurationError, "credential_access_denied"):
                 credentials.read_runtime_file(link)
 
     def test_config_path_normalization_does_not_hide_a_runtime_symlink(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
+            root = Path(directory).resolve()
             source = root / "source"
             source.write_bytes(b"synthetic"); source.chmod(0o600)
             (root / "link").symlink_to(source)
@@ -202,3 +205,52 @@ class CredentialTests(unittest.TestCase):
             config.write_text('[services]\nauth_token_file="link"\n')
             with self.assertRaisesRegex(ConfigurationError, "credential_access_denied"):
                 load_settings(config, environ={})
+
+    def test_linux_mount_identity_ignores_stacked_and_escaped_mount_paths(self):
+        """Use the descriptor's mount ID even when pathname matching is ambiguous."""
+        for filesystem in ("overlay", "tmpfs", "ramfs"):
+            records = ("41 1 0:1 / /runtime\\011secrets rw - tmpfs tmpfs rw\n"
+                       f"42 41 0:2 / /runtime\\011secrets rw - {filesystem} source rw\n")
+            with self.subTest(filesystem=filesystem), patch.object(
+                    Path, "read_text", side_effect=["pos:\t0\nmnt_id:\t42\n", records]):
+                self.assertEqual(credentials._runtime_filesystem(7), filesystem)
+        with patch.object(Path, "read_text", side_effect=["mnt_id:\t99\n", records]):
+            self.assertIsNone(credentials._runtime_filesystem(7))
+
+    def test_linux_rejects_disk_mount_before_reading_credential_bytes(self):
+        """Reject the opened disk file before attempting to consume its contents."""
+        from contextlib import contextmanager
+        original_fdopen = os.fdopen
+
+        @contextmanager
+        def unread_file(descriptor, *args):
+            """Close the actual descriptor and fail if secret bytes are read."""
+            with original_fdopen(descriptor, *args) as handle:
+                with patch.object(handle, "read", side_effect=AssertionError("read before mount validation")):
+                    yield handle
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory).resolve() / "secret"
+            path.write_bytes(b"synthetic"); path.chmod(0o600)
+            with patch.object(credentials.sys, "platform", "linux"), \
+                    patch.object(credentials, "_runtime_filesystem", return_value="ext4"), \
+                    patch.object(os, "fdopen", side_effect=unread_file):
+                with self.assertRaisesRegex(ConfigurationError, "runtime_credential_requires_memory_filesystem"):
+                    credentials.read_runtime_file(path)
+
+    @unittest.skipIf(os.name == "nt", "POSIX file modes")
+    def test_runtime_file_mode_and_size_guards(self):
+        """Accept private memory files and reject group access, empty and oversized data."""
+        with tempfile.TemporaryDirectory(dir="/dev/shm" if sys.platform == "linux" else None) as directory:
+            path = Path(directory).resolve() / "secret"
+            for mode, value, error in ((0o600, b"synthetic", None),
+                                       (0o640, b"synthetic", "credential_access_denied"),
+                                       (0o600, b"", "credential_corrupt"),
+                                       (0o600, b"x" * (credentials.MAX_BYTES + 1), "credential_corrupt")):
+                with self.subTest(mode=mode, size=len(value)):
+                    path.write_bytes(value); path.chmod(mode)
+                    if error:
+                        with self.assertRaisesRegex(ConfigurationError, "^" + error + "$"):
+                            credentials.read_runtime_file(path)
+                    else:
+                        self.assertEqual(credentials.read_runtime_file(path), value)
