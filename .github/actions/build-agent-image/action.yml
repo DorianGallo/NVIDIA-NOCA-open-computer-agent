@@ -25,6 +25,12 @@ runs:
     - uses: actions/setup-python@v6
       with:
         python-version: '3.12'
+    - name: Check publishing configuration from the checkout
+      shell: bash
+      working-directory: agent
+      run: |
+        python scripts/check-publishing.py
+        python -m unittest discover -s tests -p test_publishing.py -v
     - uses: docker/setup-buildx-action@v3
     - uses: docker/login-action@v3
       with:
@@ -82,6 +88,6 @@ runs:
       env:
         AGENT_IMAGE: ${{ inputs.image }}
       run: |
-        tar -cf - tests | docker run --rm -i --init --read-only --tmpfs /tmp \
+        tar -cf - tests | docker run --rm -i --init --read-only --tmpfs /tmp:rw,exec,nosuid,nodev \
           -e NEMOCUA_TEST_INSTALLED=1 --entrypoint /bin/bash "$AGENT_IMAGE" -ec \
           'mkdir /tmp/verification; tar -xf - -C /tmp/verification; cd /tmp/verification; python -B -m unittest discover -s tests -q'

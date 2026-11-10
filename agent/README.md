@@ -32,6 +32,10 @@ sandbox, target machine and model routing, but it also runs on its own.
 
 See the [architecture overview](docs/architecture.md) for how the pieces fit together.
 
+Linux saved credential references, runtime delivery, and migration: [credential storage](docs/credential-storage.md).
+
+VM file transfers through the host relay: [host VM transfers](docs/guides/host-vm-transfer.md).
+
 ## Quickstart
 
 You need Python 3.12 or newer, [uv](https://docs.astral.sh/uv/), a model endpoint you can

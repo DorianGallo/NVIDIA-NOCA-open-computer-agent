@@ -79,7 +79,7 @@ start_one() {
         printf '<key>RunAtLoad</key><true/><key>ProcessType</key><string>Interactive</string>\n'
         printf '<key>LimitLoadToSessionType</key><string>Aqua</string>\n'
         printf '<key>EnvironmentVariables</key><dict>\n'
-        for variable in HOME PATH TMPDIR ${!LUMINA_@} ${!BROWSER_@} ${!NEMOCUA_@} ${!COMPUTER_INTERACTION_@}; do
+        for variable in HOME PATH TMPDIR ${!BROWSER_@} ${!NEMOCUA_@} ${!COMPUTER_INTERACTION_@}; do
             printf '<key>%s</key><string>%s</string>\n' "$(xml "$variable")" "$(xml "${!variable}")"
         done
         printf '</dict></dict></plist>\n'

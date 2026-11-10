@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+from tests.fixtures.credential_backend import install_unit_credential_backend
+
 from pathlib import Path
 import asyncio
 from contextlib import asynccontextmanager
@@ -25,6 +27,9 @@ from nemocua_agent.mcp_oauth import (DISCOVERY_KEY, METADATA_COLLECTION, METADAT
                                     PrivateOAuthStore, login_server, logout_server, oauth_provider, open_browser)
 from nemocua_agent.mcp_host import windows_host
 from tests.fixtures.oauth_server import oauth_server
+
+
+install_unit_credential_backend()
 
 
 def browser_visit(url, **kwargs):
@@ -540,6 +545,76 @@ class MCPOAuthTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ConfigurationError) as caught:
             await store.get('k', collection='test')
         self.assertNotIn('PRIVATE', str(caught.exception))
+
+    @unittest.skipUnless(sys.platform == 'linux', 'requires Linux credential reference retirement')
+    async def test_interrupted_cleanup_reports_force_login_and_recovers(self):
+        """Keep interrupted retirement actionable and recover through forced login."""
+        from nemocua_agent import credentials
+
+        with oauth_server() as (endpoint, state):
+            settings = self.settings(endpoint, client_id='custom-client')
+            store = PrivateOAuthStore(settings, 'documents', settings.mcp.servers['documents'])
+            await store.put('token', {'secret': 'PRIVATE_CACHED_SECRET'})
+            key = store.directory / 'key'
+            marker = key.read_bytes()
+            original_unlink = Path.unlink
+
+            def interrupt_cleanup(path, *args, **kwargs):
+                """Stop the first cache unlink after the backend key is retired."""
+                if path.parent == store.directory:
+                    raise InterruptedError('PRIVATE_CLEANUP_DETAIL')
+                return original_unlink(path, *args, **kwargs)
+
+            with patch.object(Path, 'unlink', autospec=True, side_effect=interrupt_cleanup):
+                with self.assertRaisesRegex(ConfigurationError, 'Cannot clear') as caught:
+                    store.clear()
+            self.assertNotIn('PRIVATE', str(caught.exception))
+            self.assertEqual(key.read_bytes(), marker)
+            with self.assertRaisesRegex(ConfigurationError, '^credential_missing$'):
+                credentials.unprotect_key(marker)
+
+            for operation in ('read', 'write'):
+                with self.subTest(operation=operation):
+                    with self.assertRaisesRegex(ConfigurationError, 'mcp-login --force') as caught:
+                        if operation == 'read':
+                            await store.get('token')
+                        else:
+                            await store.put('token', {'secret': 'PRIVATE_NEW_SECRET'})
+                    self.assertNotIn('PRIVATE', str(caught.exception))
+            with patch('nemocua_agent.mcp_oauth.open_browser') as browser:
+                with self.assertRaisesRegex(ConfigurationError, 'mcp-login --force'):
+                    await login_server(settings, 'documents', timeout=15)
+                browser.assert_not_called()
+            with patch('nemocua_agent.mcp_oauth.open_browser', side_effect=browser_visit):
+                result = await login_server(settings, 'documents', timeout=15, force=True)
+            self.assertTrue(result['authenticated'])
+            self.assertEqual(state['authorization_requests'], 1)
+            self.assertNotEqual(key.read_bytes(), marker)
+            self.assertIsNone(await store.get('token'))
+            self.assertTrue(logout_server(settings, 'documents')['credentials_cleared'])
+            self.assertFalse(store.directory.exists())
+
+    @unittest.skipIf(sys.platform == 'win32', 'requires POSIX symbolic links')
+    async def test_force_login_rejects_linked_credential_directories_and_keys(self):
+        """Forced cleanup must leave linked credential files and targets untouched."""
+        for kind in ('directory', 'key'):
+            with self.subTest(kind=kind):
+                settings = self.settings('https://documents.example/mcp', client_id=kind)
+                store = PrivateOAuthStore(settings, 'documents', settings.mcp.servers['documents'])
+                await store.put('token', {'secret': 'PRIVATE_CACHED_SECRET'})
+                source = store.directory if kind == 'directory' else store.directory / 'key'
+                target = self.root / ('PRIVATE_TARGET_' + kind)
+                source.rename(target)
+                source.symlink_to(target, target_is_directory=kind == 'directory')
+                saved = {p.name: p.read_bytes() for p in target.iterdir()} if kind == 'directory' else target.read_bytes()
+                with patch('nemocua_agent.mcp_oauth.oauth_provider') as provider:
+                    with self.assertRaises(ConfigurationError) as caught:
+                        await login_server(settings, 'documents', timeout=1, force=True)
+                    provider.assert_not_called()
+                self.assertNotIn('PRIVATE', str(caught.exception))
+                self.assertTrue(source.is_symlink())
+                actual = {p.name: p.read_bytes() for p in target.iterdir()} if kind == 'directory' else target.read_bytes()
+                self.assertEqual(actual, saved)
 
     async def test_windows_store_protects_key_and_supports_login_refresh_and_logout(self):
         from cryptography.fernet import Fernet

@@ -7,12 +7,12 @@ unchanged base-package rows, and optional source-lock runtime claims.
 ## Base and scope
 
 ```text
-nvcr.io/nvidia/base/ubuntu:24.04
+nvcr.io/nvidia/base/ubuntu:24.04@sha256:d9461f428eea54e553add3a5158a0f245c6e1ea73efc59fff8e98e3d4a38e378
 ```
 
 Ubuntu 24.04 approval reference: Bug 4960044. [IMAGE.json](IMAGE.json) records
 local image IDs, the exact inspected base digest, and platform counts. The
-Dockerfile now uses the `24.04` tag; these records describe the last verified
+Dockerfile pins that same digest; these records describe the last verified
 builds. Regenerate them when the base or added package versions change. These are
 test builds, not signed releases.
 

@@ -1,4 +1,5 @@
 import os
+import hashlib
 import tempfile
 import unittest
 from pathlib import Path
@@ -32,6 +33,19 @@ def auth_test_app():
 
 @unittest.skipUnless(FASTAPI_AVAILABLE, "fastapi is not installed")
 class ServiceAuthTests(unittest.TestCase):
+    def test_verifier_authentication_and_strict_rejection_of_legacy_tokens(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "verifiers"
+            marker = "synthetic-verifier-token"
+            path.write_text("sha256:" + hashlib.sha256(marker.encode()).hexdigest() + "\n")
+            with patch.dict(os.environ, {"NEMOCUA_SERVICE_AUTH_TOKEN_FILE": str(path), "NEMOCUA_SERVICE_CREDENTIAL_FORMAT": "sha256-v1"}, clear=True):
+                client = TestClient(auth_test_app())
+                self.assertEqual(client.get("/health", headers={"Authorization": "Bearer " + marker}).status_code, 200)
+                self.assertEqual(client.get("/health", headers={"Authorization": "Bearer wrong"}).status_code, 403)
+                self.assertNotIn(marker, path.read_text())
+                path.write_text(marker + "\n")
+                self.assertEqual(client.get("/health", headers={"Authorization": "Bearer " + marker}).status_code, 403)
+
     def test_fails_closed_without_token_file(self):
         with patch.dict(os.environ, {}, clear=True):
             response = TestClient(auth_test_app()).get("/health")

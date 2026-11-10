@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+from .credentials import resolve_mcp
+
 import asyncio
 
 from collections import Counter
@@ -94,7 +96,7 @@ class IsolatedMCPToolset(AbstractToolset):
             try:
                 # Environment references and OAuth stores are resolved inside the
                 # protected lifecycle, rather than before executor error handling.
-                self.source = self.factory()
+                self.source = await asyncio.to_thread(self.factory)
                 await self.source.__aenter__()
                 self.entered = True
                 return self
@@ -285,6 +287,7 @@ def _environment(references):
 
 
 def server_toolset(name: str, server, settings: Settings, *, auth=None, init_timeout=None):
+    """Build an SDK toolset for the configured transport with safe diagnostics."""
     from fastmcp.client.transports import SSETransport, StdioTransport, StreamableHttpTransport
     from pydantic_ai.mcp import MCPToolset
 
@@ -371,7 +374,8 @@ def server_toolset(name: str, server, settings: Settings, *, auth=None, init_tim
         return CheckedMCPToolset(relay_transport,
                                 process_tool_call=signed_call, **options)
     if server.url:
-        headers = _environment(server.headers_env)
+        reference_headers, _ = resolve_mcp(server)
+        headers = {**_environment(server.headers_env), **reference_headers}
         if any("\r" in value or "\n" in value for value in headers.values()):
             raise ConfigurationError("Invalid MCP header environment value")
         if server.authorization is not None:
@@ -384,14 +388,14 @@ def server_toolset(name: str, server, settings: Settings, *, auth=None, init_tim
                                           httpx_client_factory=http_client_factory), **options)
     return CheckedMCPToolset(StdioTransport(command=server.command, args=server.args,
                                           cwd=str(server.cwd) if server.cwd else None,
-                                          env=_environment(server.env_vars)), **options)
+                                          env={**_environment(server.env_vars), **resolve_mcp(server)[1]}), **options)
 
 
 async def check_server(settings: Settings, name: str) -> dict:
     server = settings.mcp.servers.get(name)
     if server is None:
         raise MCPConnectionError(name, "mcp_server_not_registered")
-    source = server_toolset(name, server, settings)
+    source = await asyncio.to_thread(server_toolset, name, server, settings)
     async with source:
         tools = await source.list_tools()
         transport = "relay" if server.relay else "http" if server.url else "stdio"

@@ -85,7 +85,7 @@ class MacOSDeploymentTests(unittest.TestCase):
                 file = commands / name
                 file.write_text("#!/bin/sh\n" + body + "\n")
                 file.chmod(0o755)
-            env = {key: value for key, value in os.environ.items() if not key.startswith("LUMINA_")}
+            env = {key: value for key, value in os.environ.items() if not key.startswith("NEMOCUA_")}
             env.update(PATH=f"{commands}:{env['PATH']}", LAUNCH_CALLS=str(root / "calls"))
             result = subprocess.run(["bash", str(root / "run_macos.sh"), "start"], env=env, text=True, capture_output=True)
             self.assertNotEqual(result.returncode, 0)

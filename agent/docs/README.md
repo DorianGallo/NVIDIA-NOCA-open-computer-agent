@@ -36,6 +36,6 @@ need them to use the agent.
 | Document | Contents |
 |---|---|
 | [Container publishing](container-publishing.md) | Approved base image, source delivery and attribution for the image. |
-| [License audit](license-audit.md) | Header coverage, retained notices and the status of release signing. |
+| [License audit](license-audit.md) | Source provenance, header coverage, retained notices and the status of release signing. |
 | [`compliance/`](../compliance/) | Machine-readable license registry, linkage and source plan, and the GPL/LGPL usage report. |
 | [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) | Third-party notices shipped with the wheel. |

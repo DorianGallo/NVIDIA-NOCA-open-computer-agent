@@ -23,6 +23,7 @@ from .mcp_relay_protocol import RelayError, canonical, digest, public_key, stric
 
 class AuthorizationStore:
     def __init__(self, registry):
+        """Open a private authorization database and atomically initialize its keys."""
         if registry is None:
             raise RelayError("mcp_relay_configuration_error")
         parent = Path(registry).absolute().parent
@@ -43,15 +44,23 @@ class AuthorizationStore:
             raise RelayError("mcp_relay_configuration_error")
         if not key_path.exists():
             fd, temporary = tempfile.mkstemp(dir=self.directory)
+            protected = None
             try:
                 with os.fdopen(fd, "wb") as handle:
-                    handle.write(protect_key(Fernet.generate_key()))
+                    protected = protect_key(Fernet.generate_key())
+                    handle.write(protected)
                     handle.flush()
                     os.fsync(handle.fileno())
                 try:
                     os.link(temporary, key_path)
                 except FileExistsError:
-                    pass
+                    from .credentials import retire_key
+                    retire_key(protected)
+            except BaseException:
+                if protected is not None:
+                    from .credentials import retire_unpublished_key
+                    retire_unpublished_key(protected, temporary, key_path)
+                raise
             finally:
                 os.unlink(temporary)
         self.private_file(key_path)

@@ -3,6 +3,29 @@
 Reviewed on 2026-11-03 against source commit
 `bdde46e2e40d584b3f801f0d81a712529c1112f4`.
 
+## Source provenance
+
+The initial agent import was a tracked-file snapshot. Earlier history remains
+in the original repository. The source records for that import and later ports
+are retained here after removal of the migration guide.
+
+| Date | Source commit | Scope |
+| --- | --- | --- |
+| 2026-11-03 | `bdde46e2e40d584b3f801f0d81a712529c1112f4` | Initial agent source import. |
+| 2026-11-05 | `684e47beb3183d869fabf9703571a7a61f30cb37` | Host credential references, runtime-file delivery, MCP key protection, and tests. |
+| 2026-11-05 | `b816efd6607b42bd8e4c42f45da10cb3515d134a` | Host-relayed VM transfers and command supervision. |
+
+The credential port starts at the initial import commit. The transfer port
+starts at source merge base `38db11250c89db491bdca1aa943baf224829c0de`.
+Existing SPDX headers were retained; new files received Apache-2.0 headers or
+license sidecars. The upstream OAuth timeout change was omitted because this
+repository already has separate discovery-timeout and browser-status tests.
+
+The combined ports keep SSH authentication on the host and use `relay_socket`
+for agent transfers. They do not restore direct-SSH credential settings. MCP
+source validation rejects an empty literal Authorization value combined with a
+credential reference or environment source.
+
 ## Source files and copyright headers
 
 LICENSE, NOTICE, the public Cosign key, security assessments, and retained

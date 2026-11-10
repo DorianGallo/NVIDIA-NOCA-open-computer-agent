@@ -1,10 +1,20 @@
 {
   "schema_version": 1,
-  "base_image": "nvcr.io/nvidia/base/ubuntu:24.04",
+  "base_image": "nvcr.io/nvidia/base/ubuntu:24.04@sha256:d9461f428eea54e553add3a5158a0f245c6e1ea73efc59fff8e98e3d4a38e378",
   "base_approval": "Ubuntu 24.04 \u2014 Bug 4960044",
   "base_source_archive": "https://developer.download.nvidia.com/assets/dlfw/cuda_dl_base-26.10-cuda13.4-devel-ubuntu24.04.tar",
   "base_source_manifest_sha256": "8ffe8acc5f6834b4c01424786a1cdc60f1c05f3c42f2b553258966505c1f149f",
   "base_source_supplements": [
+    {
+      "source_package": "apt",
+      "source_version": "2.8.4ubuntu0.1",
+      "kind": "ubuntu"
+    },
+    {
+      "source_package": "pcre2",
+      "source_version": "10.42-4ubuntu2.2",
+      "kind": "ubuntu"
+    },
     {
       "source_package": "audit",
       "source_version": "1:3.1.2-2.1ubuntu0.1",
@@ -766,7 +776,8 @@
       "name": "libtiff",
       "version": "4.7.2",
       "license": "libtiff",
-      "url": "https://download.osgeo.org/libtiff/tiff-4.7.2.tar.xz",
+      "url": "https://sources.buildroot.net/tiff/tiff-4.7.2.tar.xz",
+      "source_sha256": "4996f0c4f93094719b1ca5c6279b20e588773ba8a247533e486416fb662ddb88",
       "evidence": "Pillow libtiff feature"
     },
     {

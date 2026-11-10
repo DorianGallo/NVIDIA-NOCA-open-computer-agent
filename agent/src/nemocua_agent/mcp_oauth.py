@@ -84,39 +84,54 @@ class PrivateOAuthStore:
             return handle.read()
 
     def _cipher(self, create=False):
+        """Open the cache cipher, atomically creating a protected key if needed."""
         path = self.directory / 'key'
         if create:
             self._private_directory()
             if not path.exists():
                 descriptor, temporary = tempfile.mkstemp(dir=self.directory, prefix='.key-')
+                protected = None
                 try:
                     with os.fdopen(descriptor, 'wb') as handle:
-                        handle.write(protect_key(Fernet.generate_key()))
+                        protected = protect_key(Fernet.generate_key())
+                        handle.write(protected)
                         handle.flush()
                         os.fsync(handle.fileno())
                     try:
                         os.link(temporary, path)
                     except FileExistsError:
-                        pass
+                        from .credentials import retire_key
+                        retire_key(protected)
+                except BaseException:
+                    if protected is not None:
+                        from .credentials import retire_unpublished_key
+                        retire_unpublished_key(protected, temporary, path)
+                    raise
                 finally:
                     os.unlink(temporary)
         return Fernet(unprotect_key(self._read(path)))
 
     async def get(self, key, *, collection=None):
+        """Decrypt an unexpired record and explain how to reset a retired key."""
         path = self._path(key, collection)
         if not path.exists():
             return None
         try:
-            payload = json.loads(self._cipher().decrypt(self._read(path)))
+            cipher = await asyncio.to_thread(self._cipher)
+            payload = json.loads(cipher.decrypt(self._read(path)))
             if payload['expiry'] is not None and payload['expiry'] <= time.time():
                 return None
             return payload['value']
-        except (OSError, InvalidToken, ValueError, KeyError):
-            raise ConfigurationError("Cannot read the local MCP credential store") from None
+        except (OSError, InvalidToken, ValueError, KeyError) as error:
+            message = "Cannot read the local MCP credential store"
+            if isinstance(error, ConfigurationError) and str(error) == 'credential_missing':
+                message += "; retry mcp-login --force to reset saved credentials"
+            raise ConfigurationError(message) from None
 
     async def put(self, key, value, *, collection=None, ttl=None):
+        """Atomically encrypt a record and report recovery for a retired key."""
         try:
-            cipher = self._cipher(create=True)
+            cipher = await asyncio.to_thread(self._cipher, create=True)
             payload = json.dumps({'value': dict(value), 'expiry': time.time() + float(ttl) if ttl is not None else None}).encode()
             descriptor, temporary = tempfile.mkstemp(dir=self.directory, prefix='.credential-')
             try:
@@ -128,8 +143,11 @@ class PrivateOAuthStore:
             finally:
                 if os.path.exists(temporary):
                     os.unlink(temporary)
-        except (OSError, ValueError):
-            raise ConfigurationError("Cannot save the local MCP credential store") from None
+        except (OSError, ValueError) as error:
+            message = "Cannot save the local MCP credential store"
+            if isinstance(error, ConfigurationError) and str(error) == 'credential_missing':
+                message += "; retry mcp-login --force to reset saved credentials"
+            raise ConfigurationError(message) from None
 
     async def delete(self, key, *, collection=None):
         path = self._path(key, collection)
@@ -142,11 +160,16 @@ class PrivateOAuthStore:
             raise ConfigurationError("Cannot clear the local MCP credential store") from None
 
     def clear(self):
+        """Retire the key and remove cache files; interrupted cleanup can be retried."""
         if not self.directory.exists():
             return
         if linked_path(self.directory):
             raise ConfigurationError("MCP credential directories must not be symbolic links")
         try:
+            key = self.directory / 'key'
+            if key.exists():
+                from .credentials import retire_key
+                retire_key(self._read(key))
             for path in self.directory.iterdir():
                 path.unlink()
             self.directory.rmdir()
@@ -386,12 +409,13 @@ async def login_server(settings, name, *, progress=None, timeout=300, force=Fals
     from .mcp import server_toolset
     server = oauth_server(settings, name)
     if force:
-        PrivateOAuthStore(settings, name, server).clear()
+        await asyncio.to_thread(PrivateOAuthStore(settings, name, server).clear)
     callback = LoopbackCallback()
     try:
         async with asyncio.timeout(timeout), callback.listen(server.oauth.callback_port, server.oauth.callback_host) as port:
             provider = oauth_provider(settings, name, server, callback=callback, port=port, progress=progress, timeout=timeout)
-            source = server_toolset(name, server, settings, auth=provider, init_timeout=timeout + 5)
+            source = await asyncio.to_thread(server_toolset, name, server, settings,
+                                             auth=provider, init_timeout=timeout + 5)
             async with source:
                 tools = await source.list_tools()
             return {'server': name, 'authenticated': True, 'tool_count': len(tools), 'credentials': 'host_local'}

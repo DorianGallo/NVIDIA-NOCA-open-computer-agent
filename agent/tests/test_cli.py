@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+from tests.fixtures.credential_backend import install_unit_credential_backend, credential_environment
+
 from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
@@ -8,10 +10,13 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 from nemocua_agent.cli import build_parser, main
 from test_config import VALID
+
+
+install_unit_credential_backend()
 
 
 def invoke(args):
@@ -22,13 +27,108 @@ def invoke(args):
 
 
 class CommandTests(unittest.TestCase):
+    def test_control_and_mcp_commands_do_not_resolve_unrelated_credentials(self):
+        """Dispatch metadata and MCP operations while model/service vault entries are offline."""
+        from nemocua_agent.config import ConfigurationError
+        from nemocua_agent.store import Store
+        from test_credentials import REF
+
+        state = self.root / "state"
+        Store(state, create=True).create_task("saved", "Control persisted data", "sequential")
+        self.config.write_text(f'[models.default]\nmodel="test"\nbase_url="https://example.invalid"\napi_key_ref="{REF}"\n'
+                               f'[parser]\napi_key_ref="{REF}"\n[services]\nauth_token_ref="{REF}"\n')
+        prefix = ["--config", str(self.config), "--state-dir", str(state)]
+        cases = (
+            (["respond", "--task-id", "saved", "--request-id", "q", "--answer", "yes"],
+             "nemocua_agent.store.Store.respond", False),
+            (["replan", "--task-id", "saved", "--message", "Update"],
+             "nemocua_agent.store.Store.queue_control", False),
+            (["mcp-check", "--server", "documents"], "nemocua_agent.mcp.check_server", True),
+            (["mcp-login", "--server", "documents"], "nemocua_agent.mcp_oauth.login_server", True),
+            (["mcp-logout", "--server", "documents"], "nemocua_agent.mcp_oauth.logout_server", False),
+            (["mcp-relay", "--ssh-config", str(self.root / "ssh"), "--ssh-host", "host", "--socket",
+              str(self.root / "socket"), "--server", "documents", "--sandbox", "vm", "--instance", "instance"],
+             "nemocua_agent.mcp_relay.host_relay", True),
+        )
+        with patch("nemocua_agent.credentials.read", side_effect=ConfigurationError("credential_backend_unavailable")) as read:
+            for args, target, asynchronous in cases:
+                with self.subTest(command=args[0]), patch(target, **(
+                        {"new_callable": AsyncMock} if asynchronous else {})) as dispatch:
+                    dispatch.return_value = {}
+                    code, out, _ = invoke(prefix + args)
+                    self.assertEqual(code, 0, out)
+                    dispatch.assert_called_once()
+            for args in (["lite-tools"], ["lite-start"], ["lite-status"], ["lite-terminate"]):
+                with self.subTest(command=args[0]):
+                    code, out, _ = invoke(prefix + args)
+                    self.assertEqual(code, 0, out)
+            read.assert_not_called()
+
+    def test_service_commands_resolve_service_credentials_without_model_credentials(self):
+        """Keep service actions authenticated without requiring unrelated provider keys."""
+        from nemocua_agent.config import ConfigurationError
+        from nemocua_agent.store import Store
+        from test_credentials import REF
+
+        service_ref = REF[:-32] + "d" * 32
+        state = self.root / "state"
+        Store(state, create=True).create_task("saved", "Control persisted data", "sequential")
+        self.config.write_text(f'[models.default]\nmodel="test"\nbase_url="https://example.invalid"\napi_key_ref="{REF}"\n'
+                               f'[services]\nauth_token_ref="{service_ref}"\n')
+
+        def read(reference):
+            """Keep the service token available while the provider token is offline."""
+            if reference != service_ref:
+                raise ConfigurationError("credential_backend_unavailable")
+            return b"synthetic-service-token"
+
+        for args, target in ((["lite-view"], "nemocua_agent.lite.view"),
+                             (["lite-request", "--service", "terminal", "--method", "GET", "--path", "/health/live"],
+                              "nemocua_agent.lite.request"),
+                             (["pause", "--task-id", "saved"], "nemocua_agent.orchestrator.control_task"),
+                             (["stop", "--task-id", "saved"], "nemocua_agent.orchestrator.control_task")):
+            with self.subTest(command=args[0]), patch("nemocua_agent.credentials.read", side_effect=read) as lookup, \
+                    patch(target, new_callable=AsyncMock, return_value={}) as dispatch:
+                code, out, _ = invoke(["--config", str(self.config), "--state-dir", str(state), *args])
+                self.assertEqual(code, 0, out)
+                lookup.assert_called_once_with(service_ref)
+                settings = dispatch.call_args.kwargs.get("settings") or dispatch.call_args.args[0]
+                self.assertEqual(settings.services.auth_token.get_secret_value(), "synthetic-service-token")
+
+    def test_saved_task_inspection_does_not_require_available_credentials(self):
+        """Keep saved task inspection available while the host vault is offline."""
+        from nemocua_agent.config import ConfigurationError
+        from nemocua_agent.store import Store
+        from test_credentials import REF
+
+        state = self.root / "state"
+        Store(state, create=True).create_task("saved", "Inspect persisted data", "sequential")
+        self.config.write_text('[models.default]\nmodel="test"\n'
+                               f'base_url="https://example.invalid"\napi_key_ref="{REF}"\n')
+        prefix = ["--config", str(self.config), "--state-dir", str(state)]
+        with patch("nemocua_agent.credentials.read", side_effect=ConfigurationError(
+                "credential_backend_unavailable")) as read:
+            for command in ("status", "list", "result", "events", "config"):
+                args = [command] + (["--task-id", "saved"] if command not in ("list", "config") else [])
+                with self.subTest(command=command):
+                    code, out, _ = invoke(prefix + args)
+                    self.assertEqual(code, 0, out)
+            read.assert_not_called()
+            for args in (["config", "--check"],
+                         ["run", "--task-id", "new", "--query", "Execute", "--mode", "sequential"]):
+                with self.subTest(execution=args):
+                    code, out, _ = invoke(prefix + args)
+                    self.assertEqual(code, 2)
+                    self.assertEqual(json.loads(out)["error"]["code"], "invalid_configuration")
+            self.assertEqual(read.call_count, 2)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         self.config = self.root / "agent.toml"
         self.config.write_text(VALID)
-        self.env = patch.dict(os.environ, {}, clear=True)
+        self.env = patch.dict(os.environ, credential_environment(), clear=True)
         self.env.start()
         self.addCleanup(self.env.stop)
 

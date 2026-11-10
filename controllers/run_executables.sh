@@ -73,6 +73,13 @@ for env_file in .env config.env config.env.linux; do
     fi
 done
 
+if [ "${NEMOCUA_SECURE_CREDENTIALS:-0}" = 1 ]; then
+    : "${CREDENTIALS_DIRECTORY:?secure service credentials are missing}"
+    export NEMOCUA_SERVICE_CREDENTIAL_FORMAT=sha256-v1
+    export NEMOCUA_SERVICE_TLS_KEY_FILE="$CREDENTIALS_DIRECTORY/nemocua-tls-key"
+    test -r "$NEMOCUA_SERVICE_TLS_KEY_FILE" || exit 1
+fi
+
 HOST_SETUP_HINT="Run: sudo -E ./nemocua-host-setup.sh"
 
 find_screenshot_tool() {
