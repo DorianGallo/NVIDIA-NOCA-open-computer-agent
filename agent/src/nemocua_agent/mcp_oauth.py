@@ -416,7 +416,8 @@ async def login_server(settings, name, *, progress=None, timeout=300, force=Fals
     try:
         async with asyncio.timeout(timeout), callback.listen(server.oauth.callback_port, server.oauth.callback_host) as port:
             provider = oauth_provider(settings, name, server, callback=callback, port=port, progress=progress, timeout=timeout)
-            source = server_toolset(name, server, settings, auth=provider, init_timeout=timeout + 5)
+            source = await asyncio.to_thread(server_toolset, name, server, settings,
+                                             auth=provider, init_timeout=timeout + 5)
             async with source:
                 tools = await source.list_tools()
             return {'server': name, 'authenticated': True, 'tool_count': len(tools), 'credentials': 'host_local'}

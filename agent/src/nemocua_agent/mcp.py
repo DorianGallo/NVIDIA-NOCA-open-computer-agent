@@ -96,7 +96,7 @@ class IsolatedMCPToolset(AbstractToolset):
             try:
                 # Environment references and OAuth stores are resolved inside the
                 # protected lifecycle, rather than before executor error handling.
-                self.source = self.factory()
+                self.source = await asyncio.to_thread(self.factory)
                 await self.source.__aenter__()
                 self.entered = True
                 return self
@@ -395,7 +395,7 @@ async def check_server(settings: Settings, name: str) -> dict:
     server = settings.mcp.servers.get(name)
     if server is None:
         raise MCPConnectionError(name, "mcp_server_not_registered")
-    source = server_toolset(name, server, settings)
+    source = await asyncio.to_thread(server_toolset, name, server, settings)
     async with source:
         tools = await source.list_tools()
         transport = "relay" if server.relay else "http" if server.url else "stdio"

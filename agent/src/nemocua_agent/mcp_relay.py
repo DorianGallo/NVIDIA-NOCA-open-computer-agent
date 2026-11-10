@@ -87,8 +87,9 @@ async def upstream(settings, name, http_failures):
         return httpx2.AsyncClient(event_hooks={"response": [observe_response]}, **kwargs)
 
     async with AsyncExitStack() as stack:
+        reference_headers, reference_env = await asyncio.to_thread(resolve_mcp, server)
         if server.url:
-            headers = {**_environment(server.headers_env), **resolve_mcp(server)[0]}
+            headers = {**_environment(server.headers_env), **reference_headers}
             if any("\r" in value or "\n" in value for value in headers.values()):
                 raise ConfigurationError("Invalid MCP header environment value")
             if server.authorization is not None:
@@ -109,7 +110,7 @@ async def upstream(settings, name, http_failures):
             errlog = stack.enter_context(open(os.devnull, "w"))
             streams = await stack.enter_async_context(stdio_client(StdioServerParameters(
                 command=server.command, args=server.args, cwd=server.cwd,
-                env={**_environment(server.env_vars), **resolve_mcp(server)[1]}), errlog=errlog))
+                env={**_environment(server.env_vars), **reference_env}), errlog=errlog))
         yield streams[:2]
 
 
