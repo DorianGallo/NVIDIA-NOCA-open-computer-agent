@@ -357,11 +357,11 @@ func TestGitHubCLIReleaseTagRuleAcceptsStableAndDevBuildTags(t *testing.T) {
 }
 
 func TestHostedDocsLinkToGitHubRepository(t *testing.T) {
+	// Repository access belongs in shared navigation and setup pages; workflow
+	// pages can link to installation without repeating external repository links.
 	for _, path := range []string{
-		"docs/overview.mdx",
 		"fern/docs.yml",
 		"docs/docs/vm-byovm.mdx",
-		"docs/quickstart/index.mdx",
 		"docs/quickstart/installation.mdx",
 	} {
 		t.Run(path, func(t *testing.T) {
@@ -412,12 +412,20 @@ func TestHostedDocsExplainInstallationAndComputerUse(t *testing.T) {
 		"hosted_docs/docs/overview.mdx": {
 			"/docs/quickstart/installation", "/docs/quickstart", "/docs/docs/tui",
 			"OpenShell", "Desktop", "Browser", "Terminal", "Chrome DevTools Protocol",
-			"../assets/videos/nemocua.mp4", repositoryURL + "/releases",
+			"../assets/videos/nemocua.mp4",
+		},
+		"hosted_docs/docs/quickstart/index.mdx": {
+			"/docs/quickstart/installation", "/docs/quickstart/requirements",
 		},
 		"hosted_docs/docs/quickstart/installation.mdx": {
-			"nemocua_<version>_<os>_<arch>.tar.gz", "checksums.txt", "nemocua version",
-			"Linux amd64", "Linux arm64", "macOS Intel", "macOS Apple Silicon",
-			"nemocua agent-skill install", "/docs/docs/agent-skills",
+			"curl -fsSL " + repositoryURL + "/releases/latest/download/install.sh | sh",
+			"NEMOCUA_INSTALL_VERSION", "NEMOCUA_INSTALL_DIR", "~/.local/bin",
+			"SHA-256", "checksums.txt", "nemocua version",
+			"/docs/quickstart/requirements#operator-host",
+			"nemocua agent-skill install", "/docs/docs/artifacts-and-skills#release-installer",
+		},
+		"hosted_docs/docs/quickstart/requirements.mdx": {
+			"Linux amd64 or arm64", "macOS Apple Silicon (arm64)", "Windows through WSL2",
 		},
 	} {
 		t.Run(path, func(t *testing.T) {
@@ -506,15 +514,11 @@ func TestAgentSkillInstallerScriptDocumentsPublishedSkill(t *testing.T) {
 	}
 }
 
-func TestAgentSkillsConfigurationPageDocumentsInstallFlow(t *testing.T) {
-	path := filepath.Join("..", "..", "hosted_docs", "docs", "docs", "agent-skills.mdx")
-	content, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatalf("ReadFile(%q) error = %v", path, err)
-	}
-	page := string(content)
+func TestArtifactsAndSkillsPageDocumentsLocalAgentSkillInstallFlow(t *testing.T) {
+	const path = "hosted_docs/docs/docs/artifacts-and-skills.mdx"
+	page := readRepositoryFile(t, path)
 	for _, want := range []string{
-		"Agent Skills",
+		"## Local-agent skill",
 		"nemocua agent-skill install",
 		"--agent codex",
 		"--dry-run",
@@ -522,9 +526,11 @@ func TestAgentSkillsConfigurationPageDocumentsInstallFlow(t *testing.T) {
 		"~/.claude/skills/nemocua-cli",
 		"~/.agents/skills/nemocua-cli",
 		"nemocua agent-skill uninstall",
+		"curl -fsSL " + repositoryURL + "/releases/latest/download/install-agent-skill.sh | sh",
+		"NEMOCUA_AGENT_SKILL_VERSION", "nemocua-cli.tar.gz", "checksums.txt", "SHA-256",
 	} {
 		if !strings.Contains(page, want) {
-			t.Fatalf("hosted_docs/docs/docs/agent-skills.mdx missing %q", want)
+			t.Errorf("%s missing %q", path, want)
 		}
 	}
 }
