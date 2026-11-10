@@ -28,9 +28,10 @@ runtime. Required third-party sources, notices and compliance build inputs are
 retained under `/opt/nemocua/`. `.dockerignore` restricts the build context.
 The runtime includes `python3-venv` so task commands can create Python virtual
 environments, as they could in the original Python-based image.
-The build uses the NVIDIA-managed `24.04` tag. The base tag, APT repositories,
-and build-backend ranges can change on later builds; the build does not claim
-byte-for-byte reproducibility.
+The build pins the NVIDIA-managed Ubuntu `24.04` image to the multi-platform
+digest recorded in the [publishing evidence](container-publishing.md#approved-base).
+APT repositories and build-backend ranges can change on later builds; the build
+does not claim byte-for-byte reproducibility.
 The package capture check rejects changes to reviewed runtime identities.
 
 The entrypoint is `nemocua-agent`, with `--help` as its default argument. There is

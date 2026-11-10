@@ -5,6 +5,7 @@
 
 import importlib.util
 import hashlib
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -20,6 +21,26 @@ class PublishingChecks(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("publishing_checks", SCRIPT)
         cls.checks = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cls.checks)
+
+    def test_reviewed_base_is_pinned_and_matches_the_dockerfile(self):
+        root = SCRIPT.parents[1]
+        plan, *_ = self.checks.check_config(root)
+        self.assertIn(f"FROM {plan['base_image']} AS base", (root / "Dockerfile").read_text().splitlines())
+
+    def test_unpinned_or_unapproved_base_images_are_rejected(self):
+        for base in (
+            "nvcr.io/nvidia/base/ubuntu:24.04",
+            "ubuntu:24.04@sha256:" + "0" * 64,
+            "nvcr.io/nvidia/base/ubuntu:22.04@sha256:" + "0" * 64,
+            "nvcr.io/nvidia/base/ubuntu:24.04@sha256:invalid",
+        ):
+            with self.subTest(base=base), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                (root / "compliance").mkdir()
+                (root / "compliance/licenses.json").write_text("{}")
+                (root / "compliance/source-plan.json").write_text(json.dumps({"base_image": base}))
+                with self.assertRaisesRegex(ValueError, "pinned by SHA-256 digest"):
+                    self.checks.check_config(root)
 
     def test_undefined_and_indeterminate_licenses_are_rejected(self):
         for expression in ("", "Unknown", "NOASSERTION", "Other", "LicenseRef-Unspecified", "MIT OR"):

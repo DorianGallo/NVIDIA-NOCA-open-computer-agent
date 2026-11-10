@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "base_image": "nvcr.io/nvidia/base/ubuntu:24.04",
+  "base_image": "nvcr.io/nvidia/base/ubuntu:24.04@sha256:d9461f428eea54e553add3a5158a0f245c6e1ea73efc59fff8e98e3d4a38e378",
   "base_approval": "Ubuntu 24.04 \u2014 Bug 4960044",
   "base_source_archive": "https://developer.download.nvidia.com/assets/dlfw/cuda_dl_base-26.10-cuda13.4-devel-ubuntu24.04.tar",
   "base_source_manifest_sha256": "8ffe8acc5f6834b4c01424786a1cdc60f1c05f3c42f2b553258966505c1f149f",

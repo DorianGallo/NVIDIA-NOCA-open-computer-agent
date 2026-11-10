@@ -42,9 +42,10 @@ import json, os
 from pathlib import Path
 root = Path('/opt/nemocua/open-source')
 index = json.loads((root / 'SOURCE_INDEX.json').read_text())
+plan = json.loads(Path('/opt/nemocua/build-inputs/compliance/source-plan.json').read_text())
 assert os.getuid() == 10001
 assert index['delivery'] == 'in-container'
-assert index['base_image'] == 'nvcr.io/nvidia/base/ubuntu:24.04'
+assert index['base_image'] == plan['base_image']
 assert (Path('/THIRD-PARTY.txt').read_bytes() == (root / 'THIRD-PARTY.txt').read_bytes())
 assert index['archives']
 for item in index['archives']:

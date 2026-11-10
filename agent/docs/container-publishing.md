@@ -11,7 +11,7 @@ Go CLI's sandbox provisioning have separate inventories and release reviews.
 | Defined licenses for all added packages | [License registry](../compliance/licenses.json), 100 reviewed package/version identities. SPDX expressions are checked against defined license and exception IDs. No unknown or indeterminate expressions pass. |
 | Terms for incorporated native code | [Source plan](../compliance/source-plan.json), 19 native components, wheel notices, and publisher SBOM declarations. Selected FreeType FTL and zstd BSD options are explicit. |
 | GPL/LGPL use and NVIDIA connections | [Use and linking report](../compliance/COPYLEFT_USAGE.md). Source-package copyright terms retain their per-file scope. |
-| Approved managed base | Ubuntu 24.04, approval reference Bug 4960044, from `nvcr.io/nvidia/base/ubuntu`. Build tag below. |
+| Approved managed base | Ubuntu 24.04, approval reference Bug 4960044, from `nvcr.io/nvidia/base/ubuntu`. Pinned digest below. |
 | Source delivery | Sources for additions and base-version supplements are shipped inside each final image. The NVIDIA-hosted base source archive covers the other base versions. Locations are below. |
 | Attribution delivery | Repository [THIRD-PARTY.txt](../../THIRD-PARTY.txt); inside the image at `/THIRD-PARTY.txt` and `/opt/nemocua/open-source/THIRD-PARTY.txt`. Original license files are retained. |
 | Source file notices | Imported NVIDIA source headers and added sidecars; upstream source archives retain their own headers and notices. `check-licenses.py` checks project headers and retained upstream hashes. |
@@ -24,13 +24,15 @@ Go CLI's sandbox provisioning have separate inventories and release reviews.
 The Dockerfile uses this exact `FROM` reference:
 
 ```dockerfile
-FROM nvcr.io/nvidia/base/ubuntu:24.04 AS base
+FROM nvcr.io/nvidia/base/ubuntu:24.04@sha256:d9461f428eea54e553add3a5158a0f245c6e1ea73efc59fff8e98e3d4a38e378 AS base
 ```
 
-Both packaging and runtime stages derive from that stage. The `24.04` tag can
-change. The retained image inventory records the exact base digest used in the
-last verified builds; refresh that evidence when the resolved base changes. The approval reference
-was supplied for Ubuntu 24.04; this record does not create or close an approval.
+Both packaging and runtime stages derive from that stage. The multi-platform
+digest was used by both successful container jobs in [Agent CI run 42715076761](https://github.com/NVIDIA/NemoCUA/actions/runs/42715076761).
+Later changes to the `24.04` tag do not change this build's base. Update the
+Dockerfile, source plan, and source coverage evidence together when adopting a
+new digest, then qualify both Linux architectures. The approval reference was
+supplied for Ubuntu 24.04; this record does not create or close an approval.
 The image's `/opt/nvidia/ubuntu-base-image/` files identify its package versions
 and build. Those metadata files alone are not source delivery.
 
@@ -89,13 +91,13 @@ the exact image digest. Regenerate the repository notices and image records
 when the base, APT package versions, or lockfile changes. Builds fail if installed
 package identities no longer match the reviewed registry.
 
-Agent CI pulls the current base tag and rebuilds the `build`, `runtime`, and
+Agent CI pulls the pinned base digest and rebuilds the `build`, `runtime`, and
 `source-bundle` stages for both trusted PRs and `main`. This forces fresh APT
 installs and source collection. Docker's normal layer cache does not detect APT
 repository updates. The wheel export reuses the build already tested in that job.
 These checks detect package changes before merge when the updates are available
-at PR build time. APT repositories and the base tag can still change between PR
-and `main` builds; these settings do not make those inputs reproducible.
+at PR build time. APT repositories can still change between PR and `main` builds;
+pinning the base does not make later package installations reproducible.
 
 Agent CI requires repository or organization secret `NGC_API_KEY`, with read
 access to this base. The username is the literal `$oauthtoken`. Configure the
