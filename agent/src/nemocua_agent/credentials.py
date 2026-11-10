@@ -30,11 +30,33 @@ def _error(code="credential_backend_unavailable"):
     return ConfigurationError(code)
 
 
-def _call(arguments, value=None):
-    """Invoke the trusted CLI without exposing secret values or provider errors."""
-    command = os.environ.get("NEMOCUA_CREDENTIAL_COMMAND") or shutil.which("nemocua")
+def _credential_command() -> str:
+    """Keep explicit trusted overrides and reject unsafe POSIX PATH discovery."""
+    override = os.environ.get("NEMOCUA_CREDENTIAL_COMMAND")
+    command = override or shutil.which("nemocua")
     if not command or not Path(command).is_absolute():
         raise _error()
+    if override or os.name == "nt":
+        return command
+    try:
+        selected = Path(command)
+        resolved = selected.resolve(strict=True)
+        trusted_owners = {0, os.getuid()}
+        for entry in {selected, resolved, *selected.parents, *resolved.parents}:
+            info = entry.stat()
+            if (entry.lstat().st_uid not in trusted_owners or info.st_uid not in trusted_owners
+                    or info.st_mode & (stat.S_IWGRP | stat.S_IWOTH)):
+                raise _error("credential_access_denied")
+        if not stat.S_ISREG(resolved.stat().st_mode):
+            raise _error("credential_access_denied")
+        return str(resolved)
+    except (OSError, RuntimeError):
+        raise _error("credential_access_denied") from None
+
+
+def _call(arguments, value=None):
+    """Invoke the trusted CLI without exposing secret values or provider errors."""
+    command = _credential_command()
     root = os.environ.get("NEMOCUA_CREDENTIAL_ROOT") or str(Path.home() / ".nemocua")
     try:
         result = subprocess.run([command, "credentials", "--root", root, *arguments],

@@ -16,6 +16,13 @@ Model and parser settings accept `api_key_ref` or `api_key_file`; services accep
 
 `NEMOCUA_CREDENTIAL_ROOT` selects the host metadata root. `NEMOCUA_CREDENTIAL_COMMAND` may select an absolute trusted CLI executable. The CLI automatically binds its own executable when launching host companion agents. Neither grants sandbox access to the host store. Managed linking delivers the sandbox's service token over stdin, saves only an `auth_token_file` path, and removes it on unlink. Linux runtime files require owner-only permissions, regular-file ownership, no symlinks, and a tmpfs/ramfs mount.
 
+For direct POSIX agent runs without an explicit command override, automatic
+`PATH` discovery requires the executable and its ancestor directories to be owned
+by the current user or root and not writable by group or others. Symlink targets
+are checked too. If discovery is rejected, install the CLI in a private or
+system-owned location, or explicitly configure an absolute trusted executable
+with `NEMOCUA_CREDENTIAL_COMMAND`. Explicit overrides remain trusted host settings.
+
 MCP uses `authorization_ref` for a complete Authorization header, `headers_ref` for named HTTP headers, and `env_ref` for stdio environment entries. Header names and sources are validated, and credential references stay on the host relay. Environment-variable-name sources remain supported. Rotating a reference generation changes its authorization binding; routine OAuth refresh retains its cache key identity.
 
 Linux OAuth and relay key files contain `NCU1:<reference>` markers. Existing plaintext Fernet keys must be explicitly migrated with the host CLI before use. Migration preserves the existing key, encrypted caches, and authorization database. Logout retires its cache key. Windows current-user DPAPI and the existing macOS adapter remain unchanged.

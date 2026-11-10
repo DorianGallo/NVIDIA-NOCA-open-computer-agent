@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import tempfile
 import sys
+import subprocess
 import unittest
 from unittest.mock import patch
 
@@ -27,6 +28,29 @@ SCALAR_SOURCES = (
 
 
 class CredentialTests(unittest.TestCase):
+    @unittest.skipIf(os.name == "nt", "POSIX executable ownership and permissions")
+    def test_path_discovery_accepts_a_trusted_system_executable(self):
+        """Keep direct runs working with executables in protected system directories."""
+        with patch.dict(os.environ, {"NEMOCUA_CREDENTIAL_COMMAND": ""}), \
+                patch.object(credentials.shutil, "which", return_value="/bin/sh"):
+            self.assertEqual(credentials._credential_command(), str(Path("/bin/sh").resolve()))
+
+    @unittest.skipIf(os.name == "nt", "POSIX executable ownership and permissions")
+    def test_unsafe_path_discovery_never_receives_secret_bytes(self):
+        """Reject a replacement CLI in a shared writable directory before invocation."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            root.chmod(0o777)
+            command = root / "nemocua"
+            command.write_text("#!/bin/sh\nexit 0\n"); command.chmod(0o755)
+            with patch.dict(os.environ, {"NEMOCUA_CREDENTIAL_COMMAND": "", "PATH": str(root)}), \
+                    patch.object(subprocess, "run") as run:
+                with self.assertRaisesRegex(ConfigurationError, "^credential_access_denied$"):
+                    credentials.protect_key(b"synthetic-cache-key")
+                run.assert_not_called()
+            with patch.dict(os.environ, {"NEMOCUA_CREDENTIAL_COMMAND": str(command)}):
+                self.assertEqual(credentials._credential_command(), str(command))
+
     @unittest.skipIf(os.name == "nt", "POSIX synthetic CLI fixture")
     def test_key_publication_race_retires_only_the_losing_key(self):
         """Keep the winner's backend key usable when another creator publishes first."""
