@@ -506,7 +506,7 @@ The host router exposes a fixed API base and resolves model aliases per request.
 
 ```bash
 # Run in a shell where NVIDIA_API_KEY is already exported.
-nemocua router provider create --name nvidia-prod --type nvidia --base-url https://integrate.api.nvidia.com --from-existing
+nemocua router provider create --name nvidia-prod --type nvidia --from-existing
 nemocua router route add --alias nemocua/planning --provider nvidia-prod --model '<available-model-id>' --timeout 60
 nemocua router route add --alias nemocua/general --provider nvidia-prod --model '<available-vision-model-id>' --timeout 60
 nemocua router start
@@ -533,13 +533,13 @@ The agent's default model aliases do not create router routes automatically. The
 
 | Type | Default base URL | Default key environment variable |
 |---|---|---|
-| `nvidia` | `https://inference-api.nvidia.com` | `NVIDIA_API_KEY` |
+| `nvidia` | `https://integrate.api.nvidia.com` | `NVIDIA_API_KEY` |
 | `nvcf` | `https://api.nvcf.nvidia.com` | `NVCF_API_KEY` |
 | `openai` | `https://api.openai.com` | `OPENAI_API_KEY` |
 | `anthropic` | `https://api.anthropic.com` | `ANTHROPIC_API_KEY` |
 | `local` | Explicit `--base-url` required | None required |
 
-Use the endpoint assigned to the account or deployment; public NVIDIA examples use `https://integrate.api.nvidia.com`. For model APIs, the router appends `/v1/...` to `base_url`; do not include that suffix twice. Parser providers require the complete function POST URL rather than only the NVCF origin.
+NVIDIA providers default to `https://integrate.api.nvidia.com`. Set `--base-url` only to override the default for your deployment. For model APIs, the router appends `/v1/...` to `base_url`; do not include that suffix twice. Parser providers require the complete function POST URL rather than only the NVCF origin.
 
 The Anthropic adapter converts system messages, base64 image data URIs, tool definitions, tool calls/results, and tool-selection controls. It maps text, tool calls, stop reasons, and token usage back to Chat Completions responses; streaming converts text and tool-argument deltas to Chat Completions SSE chunks. Remote image URLs are not converted to Anthropic image blocks.
 
@@ -591,7 +591,6 @@ routes:
 providers:
   nvidia-prod:
     type: nvidia
-    base_url: https://integrate.api.nvidia.com
     api_key_env: NVIDIA_API_KEY
 ```
 

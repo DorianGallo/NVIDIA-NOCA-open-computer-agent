@@ -184,7 +184,7 @@ class ProviderTests(unittest.TestCase):
             self.assertEqual(manifest.read_text(), 'existing gateway')
 
     def test_configs_preserve_models(self):
-        expected = {'nvidia': 'nvidia/qwen/qwen3.8-flash-next',
+        expected = {'nvidia': 'minimaxai/minimax-m3.1-flash',
                     'openai': 'gpt-6-luna', 'anthropic': 'claude-sonnet-5-5'}
         for provider, model in expected.items():
             config = json.loads((run.HERE / 'configs' / f'{provider}.json').read_text())

@@ -559,7 +559,7 @@ nemocua router
 │   │   [--from-existing]            Validate that the API key env var is already set
 │   │
 │   │   Preset defaults by type:
-│   │     nvidia    → https://inference-api.nvidia.com   NVIDIA_API_KEY
+│   │     nvidia    → https://integrate.api.nvidia.com   NVIDIA_API_KEY
 │   │     nvcf      → https://api.nvcf.nvidia.com        NVCF_API_KEY
 │   │     openai    → https://api.openai.com             OPENAI_API_KEY
 │   │     anthropic → https://api.anthropic.com          ANTHROPIC_API_KEY

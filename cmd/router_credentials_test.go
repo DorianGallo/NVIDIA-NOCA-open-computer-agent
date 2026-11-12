@@ -147,7 +147,7 @@ func (apiKeyErrorReader) Read([]byte) (int, error) {
 }
 
 func TestRouterProviderEnvironmentReferenceDoesNotReadStdin(t *testing.T) {
-	seedRouterConfig(t, nil)
+	cfgPath := seedRouterConfig(t, nil)
 	t.Setenv("NVIDIA_API_KEY", "existing-secret")
 	command, _ := providerCredentialCommand(t, routerProviderCreateCmd)
 	command.SetIn(apiKeyErrorReader{})
@@ -155,4 +155,12 @@ func TestRouterProviderEnvironmentReferenceDoesNotReadStdin(t *testing.T) {
 	if err := command.Execute(); err != nil {
 		t.Fatal(err)
 	}
+	cfg, err := router.LoadConfig(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := cfg.Providers["env-provider"].BaseURL; got != "https://integrate.api.nvidia.com" {
+		t.Fatalf("persisted NVIDIA default = %q", got)
+	}
+
 }

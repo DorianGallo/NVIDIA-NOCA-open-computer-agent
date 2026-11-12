@@ -89,7 +89,7 @@ router environment and are redacted from captured command logs.
 ## Agent and scorer
 
 - `configs/*.json` are ordinary router configs. Models: NVIDIA
-  `nvidia/qwen/qwen3.8-flash-next`, OpenAI
+  `minimaxai/minimax-m3.1-flash`, OpenAI
   `gpt-6-luna`, Anthropic `claude-sonnet-5-5`. All share `live-test/file-writer`.
 - `agent.toml` is the default agent configuration. `configs/openai.toml` supplies
   the same settings plus `reasoning_effort = "none"`, required for function tools
@@ -158,3 +158,11 @@ reply calls back to OpenAI `tool_calls`. The runner passes `--approve-tools`
 automatically and checks fresh task execution; approval/resume and model switching
 require separate scenarios. OpenAI Responses is a separate TOML API choice and
 is not exercised by these Chat Completions tests. Anthropic Responses is rejected.
+
+To test NVIDIA routing directly without a VM or sandbox, export `NVIDIA_API_KEY`
+and run `NEMOCUA_NVIDIA_LIVE=1 go test ./internal/router -run '^TestNVIDIALiveRouter$' -v -count=1`
+from the repository root. This opt-in test calls the default NVIDIA endpoint
+through an isolated HTTP router and checks chat, streaming, and tool calls.
+
+The live router test defaults to `minimaxai/minimax-m3.1-flash`. Set
+`NEMOCUA_NVIDIA_LIVE_MODEL` to exercise another model authorized for your key.

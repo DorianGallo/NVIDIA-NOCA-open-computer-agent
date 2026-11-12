@@ -472,7 +472,7 @@ nemocua router route add \
 Provider defaults are intentionally different:
 
 ```text
-nvidia endpoint: https://inference-api.nvidia.com → NVIDIA_API_KEY
+nvidia endpoint: https://integrate.api.nvidia.com → NVIDIA_API_KEY
 nvcf endpoint:   https://api.nvcf.nvidia.com      → NVCF_API_KEY
 ```
 

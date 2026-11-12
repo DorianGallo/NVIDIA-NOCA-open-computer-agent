@@ -263,7 +263,7 @@ func TestInferenceProvidersUseCompactTableWhenNarrow(t *testing.T) {
 		Providers: []state.Provider{{
 			Name:     "nvidia",
 			Type:     "nvidia",
-			Endpoint: "https://inference-api.nvidia.com/v1",
+			Endpoint: "https://integrate.api.nvidia.com/v1",
 			KeyLabel: "NVIDIA_API_KEY",
 			Status:   "ok",
 			Models:   []string{"model-a", "model-b"},
@@ -588,5 +588,18 @@ func TestSetupWizardRouteStepBlocksDuplicateAlias(t *testing.T) {
 
 	if rt.setupCalls != 0 {
 		t.Fatalf("expected SetupRoute to be blocked by duplicate alias, got %d calls", rt.setupCalls)
+	}
+}
+
+func TestNVIDIAWizardDefaults(t *testing.T) {
+	if got := defaultBaseURLHint("nvidia"); got != "optional · default https://integrate.api.nvidia.com" {
+		t.Fatalf("NVIDIA endpoint hint = %q", got)
+	}
+	presets := modelPresets("nvidia", "chat")
+	if len(presets) != 1 || presets[0] != "minimaxai/minimax-m3.1-flash" {
+		t.Fatalf("NVIDIA chat presets = %v", presets)
+	}
+	if got := modelPresets("nvidia", "parser"); len(got) != 1 || got[0] != "omni-parser" {
+		t.Fatalf("parser presets = %v", got)
 	}
 }

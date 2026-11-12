@@ -13,7 +13,7 @@ func TestDefaultBaseURL(t *testing.T) {
 		providerType string
 		want         string
 	}{
-		{"nvidia", "https://inference-api.nvidia.com"},
+		{"nvidia", "https://integrate.api.nvidia.com"},
 		{"nvcf", "https://api.nvcf.nvidia.com"},
 		{"openai", "https://api.openai.com"},
 		{"anthropic", "https://api.anthropic.com"},

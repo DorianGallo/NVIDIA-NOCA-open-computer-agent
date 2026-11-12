@@ -458,7 +458,7 @@ func TestGitHubMigrationDocsExplainDistribution(t *testing.T) {
 		},
 		"hosted_docs/docs/docs/vm-byovm.mdx":  {"GitHub", "GH_TOKEN", "GITHUB_TOKEN", ".manifest.json"},
 		"hosted_docs/docs/docs/managed.mdx":   {"ghcr.io/nvidia/nemocua:latest", "Cosign", "signature"},
-		"hosted_docs/docs/docs/inference.mdx": {"--base-url https://integrate.api.nvidia.com", "https://inference-api.nvidia.com"},
+		"hosted_docs/docs/docs/inference.mdx": {"--type nvidia --from-existing", "NVIDIA providers default to the public API endpoint"},
 	} {
 		t.Run(path, func(t *testing.T) {
 			content, err := os.ReadFile(filepath.Join("..", "..", filepath.FromSlash(path)))

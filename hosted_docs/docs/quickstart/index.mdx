@@ -29,8 +29,7 @@ Expect gateway status `connected` and lifecycle `running`. `gateway info` report
 This example uses NVIDIA's public inference endpoint. Export `NVIDIA_API_KEY` from your credential source into this terminal before creating the provider and starting the router. Replace both model placeholders with IDs available to your account. The native configuration uses Chat Completions; the general model must accept screenshots and support the agent's tool calls. Both aliases may use the same model if it meets these requirements:
 
 ```bash
-nemocua router provider create --name docs-nvidia --type nvidia \
-  --base-url https://integrate.api.nvidia.com --from-existing
+nemocua router provider create --name docs-nvidia --type nvidia --from-existing
 nemocua router route add --alias nemocua/planning --provider docs-nvidia \
   --model '<planning-model-id>' --timeout 180
 nemocua router route add --alias nemocua/general --provider docs-nvidia \

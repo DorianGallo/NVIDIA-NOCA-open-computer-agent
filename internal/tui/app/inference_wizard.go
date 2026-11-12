@@ -8,6 +8,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/NVIDIA/NemoCUA/internal/router"
 	"github.com/NVIDIA/NemoCUA/internal/tui/state"
 	"github.com/NVIDIA/NemoCUA/internal/tui/ui"
 )
@@ -44,12 +45,8 @@ func defaultKeyEnv(providerType string) string {
 
 func defaultBaseURLHint(providerType string) string {
 	switch providerType {
-	case "nvidia":
-		return "optional · default https://inference-api.nvidia.com"
-	case "openai":
-		return "optional · default https://api.openai.com"
-	case "anthropic":
-		return "optional · default https://api.anthropic.com"
+	case "nvidia", "openai", "anthropic":
+		return "optional · default " + router.DefaultBaseURL(providerType)
 	default:
 		return "optional for hosted providers"
 	}
@@ -61,7 +58,7 @@ func modelPresets(providerType, capability string) []string {
 	}
 	switch providerType {
 	case "nvidia":
-		return []string{"aws/anthropic/bedrock-claude-opus-4-6", "nvidia/nvidia/nemotron-3-super-v3"}
+		return []string{"minimaxai/minimax-m3.1-flash"}
 	case "openai":
 		return []string{"gpt-4o", "gpt-4o-mini"}
 	case "anthropic":
