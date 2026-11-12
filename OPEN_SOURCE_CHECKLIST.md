@@ -23,7 +23,7 @@ This checklist applies to the current GitHub migration branch. Completed items d
 - [ ] Confirm outbound licensing and complete NVIDIA legal review.
 - [ ] Add or review SPDX identifiers and sidecars for NVIDIA-authored files.
 - [x] Refresh Go and npm dependency inventories from the current source and lock files; include missing separately installed components.
-- [x] Collect upstream notices for the configured Go 1.26.10 release toolchain, declared Go modules, and vendored browser code.
+- [x] Collect upstream notices for the configured Go 1.26.11 release toolchain, declared Go modules, and vendored browser code.
 - [x] Collect upstream notices and artifact evidence for the ten reported services v0.1.0 license findings; document component and license corrections in `third_party/inventories/controllers/README.md`.
 - [x] Inspect all three services v0.1.0 archives; retain notices under `third_party/licenses/` and artifact coverage and Rust source-reference records under `third_party/inventories/controllers/`.
 - [x] Collect defined licenses and attribution under `third_party/licenses/`, with agent image additions and source-delivery evidence under `third_party/inventories/agent-image/`.

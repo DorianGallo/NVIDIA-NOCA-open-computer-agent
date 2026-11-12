@@ -309,7 +309,7 @@
       ]
     },
     {
-      "path": "third_party/licenses/go-stdlib/go1.26.10/LICENSE",
+      "path": "third_party/licenses/go-stdlib/go1.26.11/LICENSE",
       "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
       "sources": [
         {
@@ -319,7 +319,7 @@
       ]
     },
     {
-      "path": "third_party/licenses/go-stdlib/go1.26.10/PATENTS",
+      "path": "third_party/licenses/go-stdlib/go1.26.11/PATENTS",
       "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc",
       "sources": [
         {
@@ -329,8 +329,8 @@
       ]
     },
     {
-      "path": "third_party/licenses/go-stdlib/go1.26.10/THIRD_PARTY_NOTICES",
-      "sha256": "66fcbad6440905514bcb0b71fa2df85730c845db188c71c72e7fc2bceb1c6595",
+      "path": "third_party/licenses/go-stdlib/go1.26.11/THIRD_PARTY_NOTICES",
+      "sha256": "868528a58a67af60be704336057d0e951adfe64a6b7de7bd6da9ba41e799f0a4",
       "sources": [
         {
           "inventory": "THIRD_PARTY_DEPENDENCIES.csv",
@@ -967,7 +967,7 @@
       ]
     },
     {
-      "path": "third_party/licenses/go/golang.org/x/crypto@v0.56.0/LICENSE",
+      "path": "third_party/licenses/go/golang.org/x/crypto@v0.59.0/LICENSE",
       "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
       "sources": [
         {
@@ -977,7 +977,7 @@
       ]
     },
     {
-      "path": "third_party/licenses/go/golang.org/x/crypto@v0.56.0/PATENTS",
+      "path": "third_party/licenses/go/golang.org/x/crypto@v0.59.0/PATENTS",
       "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc",
       "sources": [
         {
@@ -987,7 +987,7 @@
       ]
     },
     {
-      "path": "third_party/licenses/go/golang.org/x/net@v0.57.0/LICENSE",
+      "path": "third_party/licenses/go/golang.org/x/net@v0.62.0/LICENSE",
       "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
       "sources": [
         {
@@ -997,7 +997,7 @@
       ]
     },
     {
-      "path": "third_party/licenses/go/golang.org/x/net@v0.57.0/PATENTS",
+      "path": "third_party/licenses/go/golang.org/x/net@v0.62.0/PATENTS",
       "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc",
       "sources": [
         {
@@ -1017,7 +1017,7 @@
       ]
     },
     {
-      "path": "third_party/licenses/go/golang.org/x/sync@v0.24.0/LICENSE",
+      "path": "third_party/licenses/go/golang.org/x/sync@v0.25.0/LICENSE",
       "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
       "sources": [
         {
@@ -1027,7 +1027,7 @@
       ]
     },
     {
-      "path": "third_party/licenses/go/golang.org/x/sync@v0.24.0/PATENTS",
+      "path": "third_party/licenses/go/golang.org/x/sync@v0.25.0/PATENTS",
       "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc",
       "sources": [
         {
@@ -1037,7 +1037,7 @@
       ]
     },
     {
-      "path": "third_party/licenses/go/golang.org/x/sys@v0.49.0/LICENSE",
+      "path": "third_party/licenses/go/golang.org/x/sys@v0.50.0/LICENSE",
       "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
       "sources": [
         {
@@ -1047,7 +1047,7 @@
       ]
     },
     {
-      "path": "third_party/licenses/go/golang.org/x/sys@v0.49.0/PATENTS",
+      "path": "third_party/licenses/go/golang.org/x/sys@v0.50.0/PATENTS",
       "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc",
       "sources": [
         {
@@ -1057,7 +1057,7 @@
       ]
     },
     {
-      "path": "third_party/licenses/go/golang.org/x/term@v0.45.0/LICENSE",
+      "path": "third_party/licenses/go/golang.org/x/term@v0.48.0/LICENSE",
       "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
       "sources": [
         {
@@ -1067,7 +1067,7 @@
       ]
     },
     {
-      "path": "third_party/licenses/go/golang.org/x/term@v0.45.0/PATENTS",
+      "path": "third_party/licenses/go/golang.org/x/term@v0.48.0/PATENTS",
       "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc",
       "sources": [
         {
@@ -1077,7 +1077,7 @@
       ]
     },
     {
-      "path": "third_party/licenses/go/golang.org/x/text@v0.41.0/LICENSE",
+      "path": "third_party/licenses/go/golang.org/x/text@v0.44.0/LICENSE",
       "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
       "sources": [
         {
@@ -1087,7 +1087,7 @@
       ]
     },
     {
-      "path": "third_party/licenses/go/golang.org/x/text@v0.41.0/PATENTS",
+      "path": "third_party/licenses/go/golang.org/x/text@v0.44.0/PATENTS",
       "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc",
       "sources": [
         {

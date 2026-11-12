@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  GO_VERSION: 1.26.10
+  GO_VERSION: 1.26.11
   AGENT_IMAGE_REPOSITORY: ghcr.io/nvidia/nemocua
 
 jobs:

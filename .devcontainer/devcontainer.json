@@ -20,7 +20,7 @@
   },
   "remoteUser": "vscode",
   "containerEnv": {
-    "GOTOOLCHAIN": "local",
+    "GOTOOLCHAIN": "auto",
     "GOPATH": "/home/vscode/go",
     "GOCACHE": "/home/vscode/.cache/go-build"
   },

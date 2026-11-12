@@ -5,6 +5,7 @@ package ciconfig_test
 
 import (
 	"encoding/json"
+	"go/version"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -587,4 +588,26 @@ func readRepositoryFile(t *testing.T, path string) string {
 		t.Fatalf("read %s: %v", path, err)
 	}
 	return string(content)
+}
+
+// The module minimum prevents local builds from silently using the vulnerable
+// standard library; CI and releases must use the same patched baseline.
+func TestGoToolchainSecurityBaseline(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "go.mod"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	match := regexp.MustCompile(`(?m)^go (\S+)$`).FindStringSubmatch(string(data))
+	if len(match) != 2 {
+		t.Fatal("go.mod has no Go version directive")
+	}
+	minimum := match[1]
+	if version.Compare("go"+minimum, "go1.26.11") < 0 {
+		t.Fatalf("Go minimum %s predates the GO-2026-6859 fix", minimum)
+	}
+	for _, name := range []string{"ci.yml", "release.yml"} {
+		if got := readActionsWorkflow(t, name).Env["GO_VERSION"]; got != minimum {
+			t.Errorf("%s Go version %q differs from module minimum %q", name, got, minimum)
+		}
+	}
 }
