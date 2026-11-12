@@ -70,99 +70,116 @@ func TestNVIDIALiveRouter(t *testing.T) {
 			name = "stream"
 		}
 		t.Run(name, func(t *testing.T) {
-			body, _ := json.Marshal(map[string]any{"model": "test/chat", "messages": []map[string]string{{"role": "user", "content": "Reply with exactly ROUTER_OK."}}, "max_tokens": 1024, "stream": stream, "chat_template_kwargs": map[string]any{"thinking": false}})
-			resp, err := client.Post(server.URL+"/v1/chat/completions", "application/json", strings.NewReader(string(body)))
+			body, err := json.Marshal(map[string]any{"model": "test/chat", "messages": []map[string]string{{"role": "user", "content": "Reply with exactly ROUTER_OK."}}, "max_tokens": 1024, "stream": stream, "chat_template_kwargs": map[string]any{"thinking": false}})
 			if err != nil {
 				t.Fatal(err)
 			}
-			defer resp.Body.Close()
-			data, err := io.ReadAll(resp.Body)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if resp.StatusCode != 200 {
-				t.Fatalf("upstream status %d: %s", resp.StatusCode, data)
-			}
+			data, header := postNVIDIAChat(t, client, server.URL, string(body))
 			if stream {
-				if !strings.Contains(resp.Header.Get("Content-Type"), "text/event-stream") {
-					t.Fatalf("expected SSE content type, got %q", resp.Header.Get("Content-Type"))
-				}
-				var content strings.Builder
-				done := false
-				for _, line := range strings.Split(string(data), "\n") {
-					if !strings.HasPrefix(line, "data:") {
-						continue
-					}
-					payload := strings.TrimSpace(strings.TrimPrefix(line, "data:"))
-					if payload == "[DONE]" {
-						done = true
-						continue
-					}
-					var chunk struct {
-						Choices []struct{ Delta struct{ Content string } }
-					}
-					if err := json.Unmarshal([]byte(payload), &chunk); err != nil {
-						t.Fatal(err)
-					}
-					for _, choice := range chunk.Choices {
-						content.WriteString(choice.Delta.Content)
-					}
-				}
-				if !done || !strings.Contains(content.String(), "ROUTER_OK") {
-					t.Fatalf("incomplete SSE response: %s", data)
-				}
+				assertNVIDIAStream(t, data, header)
 			} else {
-				var result struct {
-					Choices []struct{ Message struct{ Content string } }
-				}
-				if err := json.Unmarshal(data, &result); err != nil {
-					t.Fatal(err)
-				}
-				if len(result.Choices) == 0 || !strings.Contains(result.Choices[0].Message.Content, "ROUTER_OK") {
-					t.Fatalf("unexpected completion: %s", data)
-				}
+				assertNVIDIACompletion(t, data)
 			}
 		})
 	}
 	t.Run("tool_call", func(t *testing.T) {
 		body := `{"model":"test/chat","messages":[{"role":"user","content":"Call report_result with value ROUTER_OK."}],"tools":[{"type":"function","function":{"name":"report_result","description":"Report the result","parameters":{"type":"object","properties":{"value":{"type":"string"}},"required":["value"]}}}],"tool_choice":{"type":"function","function":{"name":"report_result"}},"max_tokens":1024,"chat_template_kwargs":{"thinking":false}}`
-		resp, err := client.Post(server.URL+"/v1/chat/completions", "application/json", strings.NewReader(body))
-		if err != nil {
+		data, _ := postNVIDIAChat(t, client, server.URL, body)
+		assertNVIDIAToolCall(t, data)
+	})
+}
+
+func postNVIDIAChat(t *testing.T, client *http.Client, baseURL, body string) ([]byte, http.Header) {
+	t.Helper()
+	resp, err := client.Post(baseURL+"/v1/chat/completions", "application/json", strings.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := resp.Body.Close(); err != nil {
+			t.Errorf("close response body: %v", err)
+		}
+	}()
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("upstream status %d: %s", resp.StatusCode, data)
+	}
+	return data, resp.Header
+}
+
+func assertNVIDIAStream(t *testing.T, data []byte, header http.Header) {
+	t.Helper()
+	if !strings.Contains(header.Get("Content-Type"), "text/event-stream") {
+		t.Fatalf("expected SSE content type, got %q", header.Get("Content-Type"))
+	}
+	var content strings.Builder
+	done := false
+	for _, line := range strings.Split(string(data), "\n") {
+		if !strings.HasPrefix(line, "data:") {
+			continue
+		}
+		payload := strings.TrimSpace(strings.TrimPrefix(line, "data:"))
+		if payload == "[DONE]" {
+			done = true
+			continue
+		}
+		var chunk struct {
+			Choices []struct{ Delta struct{ Content string } }
+		}
+		if err := json.Unmarshal([]byte(payload), &chunk); err != nil {
 			t.Fatal(err)
 		}
-		defer resp.Body.Close()
-		data, err := io.ReadAll(resp.Body)
-		if err != nil {
-			t.Fatal(err)
+		for _, choice := range chunk.Choices {
+			content.WriteString(choice.Delta.Content)
 		}
-		if resp.StatusCode != 200 {
-			t.Fatalf("status %d: %s", resp.StatusCode, data)
-		}
-		var result struct {
-			Choices []struct {
-				Message struct {
-					ToolCalls []struct {
-						Function struct {
-							Name      string
-							Arguments string
-						}
-					} `json:"tool_calls"`
-				}
+	}
+	if !done || !strings.Contains(content.String(), "ROUTER_OK") {
+		t.Fatalf("incomplete SSE response: %s", data)
+	}
+}
+
+func assertNVIDIACompletion(t *testing.T, data []byte) {
+	t.Helper()
+	var result struct {
+		Choices []struct{ Message struct{ Content string } }
+	}
+	if err := json.Unmarshal(data, &result); err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Choices) == 0 || !strings.Contains(result.Choices[0].Message.Content, "ROUTER_OK") {
+		t.Fatalf("unexpected completion: %s", data)
+	}
+}
+
+func assertNVIDIAToolCall(t *testing.T, data []byte) {
+	t.Helper()
+	var result struct {
+		Choices []struct {
+			Message struct {
+				ToolCalls []struct {
+					Function struct {
+						Name      string
+						Arguments string
+					}
+				} `json:"tool_calls"`
 			}
 		}
-		if err := json.Unmarshal(data, &result); err != nil {
-			t.Fatal(err)
-		}
-		if len(result.Choices) == 0 || len(result.Choices[0].Message.ToolCalls) == 0 {
-			t.Fatalf("missing tool call: %s", data)
-		}
-		call := result.Choices[0].Message.ToolCalls[0].Function
-		var args map[string]string
-		if err := json.Unmarshal([]byte(call.Arguments), &args); err != nil {
-			t.Fatal(err)
-		}
-		if call.Name != "report_result" || args["value"] != "ROUTER_OK" {
-			t.Fatalf("unexpected tool call: %s", data)
-		}
-	})
+	}
+	if err := json.Unmarshal(data, &result); err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Choices) == 0 || len(result.Choices[0].Message.ToolCalls) == 0 {
+		t.Fatalf("missing tool call: %s", data)
+	}
+	call := result.Choices[0].Message.ToolCalls[0].Function
+	var args map[string]string
+	if err := json.Unmarshal([]byte(call.Arguments), &args); err != nil {
+		t.Fatal(err)
+	}
+	if call.Name != "report_result" || args["value"] != "ROUTER_OK" {
+		t.Fatalf("unexpected tool call: %s", data)
+	}
 }
