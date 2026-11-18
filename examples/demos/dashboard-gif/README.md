@@ -8,7 +8,7 @@ A small analytics dashboard is running on the VM. The agent has to find and inst
 - Coordinating two things at once, the recording and the clicks through the site.
 - Meeting exact output rules: full-screen 1920x1080 with nothing else in frame, at least 5 seconds, under 1 MiB without shrinking the picture.
 
-Our recorded run took about 80 model requests.
+Our recorded run took about 80 model requests. In a test through the CLI steps below, with Claude Opus 5.5 on both routes, the agent had a valid `promo.gif` (1920x1080, 17.5 seconds, 778 KB) after about 25 minutes, then stalled on a terminal command during its final checks and we stopped it at 37 minutes.
 
 ## Files
 
@@ -52,4 +52,5 @@ A good result shows all seven pages, only the web page (no taskbar or other wind
 - The agent installs software with `sudo` on the VM. Use a VM you are happy to throw away.
 - Which recorder it picks, and whether that recorder works on the VM's desktop, varies. A failed install can cost a lot of steps.
 - Getting under 1 MiB at full resolution usually means fewer colours and frames, so the GIF can look rough.
+- A run can stall after the GIF is already saved, as our test did. Check the Desktop for `promo.gif` before assuming nothing was produced, and end the run with `nemocua task stop`.
 - The agent's own check is the only verification. Play the GIF yourself.

@@ -30,13 +30,13 @@ vm_sudo "$vm" "
   set -e
   export DEBIAN_FRONTEND=noninteractive
   if ! command -v kicad >/dev/null 2>&1; then
-    apt-get update -qq
-    apt-get install -y --no-install-recommends software-properties-common ca-certificates gnupg unzip
+    apt-get -o DPkg::Lock::Timeout=600 -o Acquire::Retries=3 update -qq
+    apt-get -o DPkg::Lock::Timeout=600 -o Acquire::Retries=3 install -y --no-install-recommends software-properties-common ca-certificates gnupg unzip
     add-apt-repository -y ppa:kicad/kicad-10.0-releases
-    apt-get update -qq
-    apt-get install -y kicad
+    apt-get -o DPkg::Lock::Timeout=600 -o Acquire::Retries=3 update -qq
+    apt-get -o DPkg::Lock::Timeout=600 -o Acquire::Retries=3 install -y kicad
   fi
-  command -v unzip >/dev/null 2>&1 || apt-get install -y unzip
+  command -v unzip >/dev/null 2>&1 || apt-get -o DPkg::Lock::Timeout=600 -o Acquire::Retries=3 install -y unzip
 "
 
 vm_push "$vm" "$here/inputs/design_review_notes.txt" "$desktop/design_review_notes.txt"

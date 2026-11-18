@@ -28,8 +28,8 @@ vm_sudo "$vm" "
   set -e
   export DEBIAN_FRONTEND=noninteractive
   if ! command -v node >/dev/null 2>&1 || ! command -v unzip >/dev/null 2>&1; then
-    apt-get update -qq
-    apt-get install -y --no-install-recommends nodejs unzip
+    apt-get -o DPkg::Lock::Timeout=600 -o Acquire::Retries=3 update -qq
+    apt-get -o DPkg::Lock::Timeout=600 -o Acquire::Retries=3 install -y --no-install-recommends nodejs unzip
   fi
 "
 
