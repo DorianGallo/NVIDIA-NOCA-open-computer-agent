@@ -1,14 +1,16 @@
 # Demo tasks you can run yourself
 
-These are the tasks behind the [task demo videos](../../README.md#task-demos). Each folder has the exact request we gave the agent, a script that prepares the target VM, and the input files or a script that downloads them.
+These are real tasks NemoCUA has completed, including three from the [task demo videos](../../README.md#task-demos). Each folder has the exact request we gave the agent, a script that prepares the target VM, and the input files or a script that downloads them.
 
 | Demo | What the agent does | Our recorded run | Inputs |
 | --- | --- | --- | --- |
+| [Copy a photo's colour grade](gimp-color-grade/) | Studies a before-and-after pair of photos and gives a second photo the same look in GIMP. | About 30 model requests | Downloaded |
+| [Record a GIF walkthrough of a dashboard](dashboard-gif/) | Installs a screen recorder, records a click-through of a seven-page site and exports a GIF under 1 MiB. | About 80 model requests | Downloaded |
 | [Find where a photo was taken](photo-geolocation/) | Reads the clues in one street photo, matches the scene in Google Street View and saves the coordinates. | About 30 minutes | Included |
 | [Fix a heart-rate monitor circuit board](kicad-heart-rate/) | In KiCad, adds a missing chip to the schematic, wires it, places it on the board and routes the copper. | About 2.6 hours | Downloaded |
 | [Book a train trip for two](train-booking/) | Books a two-leg rail journey on a sold-out route, within the travellers' rules on seats, arrival time and cost. | About 1.7 hours | Downloaded |
 
-Start with the photo demo. It is the shortest and needs no downloads.
+The first two are the quickest. The photo demo is the only one that needs no downloads. The last three are the ones in the videos.
 
 ## Before you start
 
@@ -30,7 +32,7 @@ From the demo's folder:
 
 ```bash
 ./fetch-inputs.sh                         # only for demos whose inputs are downloaded
-./setup.sh <vm-name>                      # puts the files on the VM and opens the app
+./setup.sh <vm-name>                      # puts the files on the VM and starts what the demo needs
 nemocua task start demo --task-id <any-id> --approve-tools --query "$(cat prompt.txt)"
 ```
 
@@ -74,7 +76,7 @@ Any vision-capable model with tool calling can attempt these tasks. Weaker model
 ## What to expect
 
 - **Runs differ.** The agent plans each run from scratch. Steps, timing and the final answer will not match the video exactly, and a run can fail where ours succeeded.
-- **They are long and use many model calls.** The two longer recorded runs made about 260 and 290 model requests each, most with screenshots attached. Check your provider's pricing and rate limits first.
-- **The VM is not the one in the videos.** We recorded on a cloud machine with Google Chrome on Ubuntu's default desktop. `nemocua vm create` gives you an Xfce desktop with a different browser, so the screen will look different.
-- **Two demos use live or third-party material.** The photo demo depends on Google Maps as it is today. The other two download files that belong to the [OSWorld-V2](https://github.com/xlang-ai/OSWorld-V2) benchmark; see each README.
+- **Some are long and use many model calls.** The two longest recorded runs made about 260 and 290 model requests each, most with screenshots attached. Check your provider's pricing and rate limits first.
+- **The VM is not the one in the videos.** We recorded on a cloud machine with Google Chrome on Ubuntu's default desktop. `nemocua vm create` gives you an Xfce desktop, and the agent browses in its own Chromium window, so the screen will look different.
+- **The demos use live or third-party material.** The photo demo depends on Google Maps as it is today. The others download files that belong to the [OSWorld-V2](https://github.com/xlang-ai/OSWorld-V2) benchmark; see each README.
 - **Nothing here scores the result.** Each README says what a good outcome looks like so you can judge it yourself.

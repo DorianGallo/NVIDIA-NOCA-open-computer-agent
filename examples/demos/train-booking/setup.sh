@@ -4,7 +4,7 @@
 #
 # Prepare a NemoCUA VM for the train booking demo: run the mock Trippza booking
 # site inside the VM on http://localhost:3000, put the travellers' details and
-# the rail map on the Desktop, and open the site in the browser.
+# the rail map on the Desktop.
 # Run ./fetch-inputs.sh first. Running this again resets the site: all bookings
 # are forgotten and ticket availability starts over.
 #
@@ -24,8 +24,6 @@ for f in trippza_site.zip initial_state.json desktop_file.zip; do
   fi
 done
 
-site="$VM_HOME/.local/share/trippza-demo"
-
 vm_sudo "$vm" "
   set -e
   export DEBIAN_FRONTEND=noninteractive
@@ -39,40 +37,5 @@ vm_push "$vm" "$here/inputs/trippza_site.zip" "/tmp/trippza_site.zip"
 vm_push "$vm" "$here/inputs/initial_state.json" "/tmp/trippza_initial_state.json"
 vm_push "$vm" "$here/inputs/desktop_file.zip" "/tmp/trippza_desktop.zip"
 
-# The site archive was made on Windows, so its entries use backslashes. Python
-# extracts those as folders; some unzip builds do not.
-vm_run "$vm" "
-  set -e
-  pkill -f '$site/server.js' || true
-  rm -rf '$site'
-  mkdir -p '$site'
-  python3 - '$site' <<'PY'
-import sys, zipfile, pathlib
-dest = pathlib.Path(sys.argv[1]).resolve()
-with zipfile.ZipFile('/tmp/trippza_site.zip') as z:
-    for info in z.infolist():
-        name = info.filename.replace('\\\\', '/')
-        target = (dest / name).resolve()
-        if dest not in target.parents and target != dest:
-            raise SystemExit('unsafe path in archive: ' + info.filename)
-        if name.endswith('/'):
-            target.mkdir(parents=True, exist_ok=True)
-            continue
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(z.read(info))
-PY
-  cp /tmp/trippza_initial_state.json '$site/initial_state.json'
-  unzip -qo /tmp/trippza_desktop.zip -d '$VM_HOME/Desktop/'
-  rm -f /tmp/trippza_site.zip /tmp/trippza_initial_state.json /tmp/trippza_desktop.zip
-  cd '$site'
-  nohup setsid node server.js > '$site/server.log' 2>&1 &
-  for i in \$(seq 1 30); do
-    curl -fsS -o /dev/null http://localhost:3000/ && exit 0
-    sleep 1
-  done
-  echo 'the booking site did not start; see $site/server.log' >&2
-  exit 1
-"
-vm_open "$vm" "xdg-open http://localhost:3000"
-
-echo "Ready: the Trippza site is running on $vm at http://localhost:3000 and open in the browser."
+vm_script "$vm" "$here/start-site-on-vm.sh"
+echo "Ready: the Trippza site is running on $vm at http://localhost:3000."

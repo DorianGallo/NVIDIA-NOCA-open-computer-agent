@@ -15,9 +15,9 @@ https://github.com/user-attachments/assets/da739ef7-cf95-408b-bf85-b91bb732b55d
 
 | File | Purpose |
 | --- | --- |
-| [`prompt.txt`](prompt.txt) | The request. It is the one we used, plus the site's local address. |
+| [`prompt.txt`](prompt.txt) | The request. It is the one we used, except that it gives the site's local address instead of saying the site is already open. |
 | [`fetch-inputs.sh`](fetch-inputs.sh) | Downloads the mock booking site (27 MB), its starting data and the Desktop files into `inputs/` |
-| [`setup.sh`](setup.sh) | Runs the site inside the VM at `http://localhost:3000`, puts the Desktop files in place and opens the site in the browser |
+| [`setup.sh`](setup.sh) | Runs the site inside the VM at `http://localhost:3000`, and puts the Desktop files in place |
 
 The input files belong to the OSWorld-V2 benchmark (task 065) and are not part of this repository. `fetch-inputs.sh` downloads them from the gated Hugging Face dataset [`xlangai/osworld_v2_assets_gated`](https://huggingface.co/datasets/xlangai/osworld_v2_assets_gated) under that dataset's terms. Request access on the dataset page, then log in:
 

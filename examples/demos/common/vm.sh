@@ -60,3 +60,13 @@ vm_open() {
   shift
   vm_run "$vm" "DISPLAY=$VM_DISPLAY nohup setsid $* >/dev/null 2>&1 &"
 }
+
+# vm_script <vm> <local script> [args...]: copy a script into the VM and run it
+# with bash as the desktop user.
+vm_script() {
+  local vm="$1" script="$2" remote
+  shift 2
+  remote="/tmp/demo-script-$$-$(basename "$script")"
+  vm_push "$vm" "$script" "$remote"
+  multipass exec "$vm" -- sudo -u "$VM_USER" -H bash "$remote" "$@"
+}
