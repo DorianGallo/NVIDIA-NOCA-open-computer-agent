@@ -19,24 +19,32 @@ https://github.com/user-attachments/assets/da739ef7-cf95-408b-bf85-b91bb732b55d
 | [`fetch-inputs.sh`](fetch-inputs.sh) | Downloads the mock booking site (27 MB), its starting data and the Desktop files into `inputs/` |
 | [`setup.sh`](setup.sh) | Runs the site inside the VM at `http://localhost:3000`, and puts the Desktop files in place |
 
-The input files belong to the OSWorld-V2 benchmark (task 065) and are not part of this repository. `fetch-inputs.sh` downloads them from the gated Hugging Face dataset [`xlangai/osworld_v2_assets_gated`](https://huggingface.co/datasets/xlangai/osworld_v2_assets_gated) under that dataset's terms. Request access on the dataset page, then log in:
-
-```bash
-pip install -U huggingface_hub
-hf auth login
-```
+The input files belong to the OSWorld-V2 benchmark (task 065) and are not part of this repository. `fetch-inputs.sh` downloads them from the gated Hugging Face dataset [`xlangai/osworld_v2_assets_gated`](https://huggingface.co/datasets/xlangai/osworld_v2_assets_gated) under that dataset's terms.
 
 "Trippza" is a mock site. The travellers, ID documents and bank card are made-up test data, and no real payment happens.
 
+## Before you run
+
+1. Do the one-time steps in [Before you start](../README.md#before-you-start).
+2. Get access to the input files. Request access on the [dataset page](https://huggingface.co/datasets/xlangai/osworld_v2_assets_gated), then install the Hugging Face CLI and log in:
+
+   ```bash
+   pip install -U huggingface_hub
+   hf auth login
+   ```
+
 ## Run it
 
-Do the one-time steps in [Before you start](../README.md#before-you-start), then:
+From the repository root:
 
 ```bash
+cd examples/demos/train-booking
 ./fetch-inputs.sh
 ./setup.sh <vm-name>
 nemocua task start demo --task-id train-1 --approve-tools --query "$(cat prompt.txt)"
 ```
+
+Expect one to two hours; it depends on when seats are released. The run does not tell you when it finishes or pauses, so [follow it and answer anything it is waiting for](../README.md#follow-the-run).
 
 Start the task soon after `setup.sh`: the site begins releasing tickets as soon as it starts. Run `setup.sh` again to reset the site before another attempt.
 

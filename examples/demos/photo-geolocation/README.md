@@ -20,12 +20,15 @@ https://github.com/user-attachments/assets/8cd154a8-71b7-4f92-9f50-07876b8655f0
 
 ## Run it
 
-Do the one-time steps in [Before you start](../README.md#before-you-start), then:
+Do the one-time steps in [Before you start](../README.md#before-you-start). Then, from the repository root:
 
 ```bash
+cd examples/demos/photo-geolocation
 ./setup.sh <vm-name>
 nemocua task start demo --task-id photo-1 --approve-tools --query "$(cat prompt.txt)"
 ```
+
+Expect about 30 minutes. The run does not tell you when it finishes or pauses, so [follow it and answer anything it is waiting for](../README.md#follow-the-run).
 
 The VM needs internet access for Google Maps.
 

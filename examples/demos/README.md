@@ -14,9 +14,22 @@ The first two are the quickest. The photo demo is the only one that needs no dow
 
 ## Before you start
 
-This is the whole one-time setup, in order. You do not need to follow the quick start or the router guide as well; they are linked only for more detail. If you already have a running gateway, router, VM or sandbox, skip that step and reuse it, as long as the sandbox is linked to the VM you will run `setup.sh` against.
+**Already set up?** Go straight to [Check that everything is ready](#check-that-everything-is-ready), then do only the steps whose check fails. The sandbox must be linked to the VM you will run `setup.sh` against.
 
-1. **Install the tools.** You need Docker, [Multipass](https://multipass.run) and the `nemocua` CLI ([build or download it](../../README.md#quick-start)). Multipass is required here even though the CLI also supports other targets, because the setup scripts copy files into the VM with the `multipass` command.
+**New here?** This is the whole one-time setup, in order. You do not need to follow the quick start or the router guide as well.
+
+1. **Install the tools.** You need Docker and [Multipass](https://multipass.run). Multipass is required here even though the CLI also supports other targets, because the setup scripts copy files into the VM with the `multipass` command.
+
+   Then get the `nemocua` CLI and put it on your `PATH`, since every command below calls it as `nemocua`. Either download an archive from [GitHub Releases](https://github.com/NVIDIA/NemoCUA/releases), or build it with Go:
+
+   ```bash
+   git clone https://github.com/NVIDIA/NemoCUA.git
+   cd NemoCUA
+   go build -o nemocua .
+   export PATH="$PWD:$PATH"
+   ```
+
+   The `export` lasts for the current shell. Add it to your shell profile, or copy `nemocua` into a folder already on your `PATH`, to keep it.
 
 2. **Start the gateway.**
 
@@ -24,7 +37,7 @@ This is the whole one-time setup, in order. You do not need to follow the quick 
    nemocua gateway start
    ```
 
-3. **Add a model provider and the two routes.** Use the endpoint, key and model ID for your own account; the model must accept images and tool calls. The example is for an NVIDIA endpoint; `--type` also takes `openai`, `anthropic` and `local`. See [Model settings](#model-settings) for what we used.
+3. **Add a model provider and the two routes.** Use the endpoint, key and model ID for your own account; the model must accept images and tool calls, including forced tool calls (a `tool_choice` that requires a tool), which the planner uses. The example is for an NVIDIA endpoint; `--type` also takes `openai`, `anthropic` and `local`. See [Model settings](#model-settings) for what we used.
 
    ```bash
    export NVIDIA_API_KEY="<your-api-key>"
@@ -56,23 +69,51 @@ This is the whole one-time setup, in order. You do not need to follow the quick 
 
 ### Check that everything is ready
 
-Run these before the first demo. Each one should match the right-hand column; if it does not, fix that step before going on.
+Run these before the first demo. Each one should match the middle column; if it does not, redo the step in the last column before going on.
 
-| Command | What you should see |
-| --- | --- |
-| `nemocua gateway status` | The gateway reported as connected |
-| `nemocua router status` | `Status: running`, and a route table with both `nemocua/planning` and `nemocua/general` |
-| `nemocua vm list` | Your VM with `STATUS` `ready` and `demo` under `LINKED_SANDBOX` |
-| `nemocua sandbox status demo` | The sandbox running and linked to your VM |
-| `nemocua router probe demo` | Success. This checks that the sandbox can reach the router. |
+| Command | What you should see | If not |
+| --- | --- | --- |
+| `nemocua gateway status` | `Status: connected` | Step 2 |
+| `nemocua router status` | `Status: running`, then a table listing both `nemocua/planning` and `nemocua/general` | Steps 3 and 4 |
+| `nemocua vm list` | A row for your VM with `STATUS` `ready` and `demo` under `LINKED_SANDBOX` | Steps 5 and 6 |
+| `multipass exec <vm-name> -- ls /opt/nemocua/services` | A folder named for the services version of the CLI release you are using, for example `0.0.1` | [Refresh the VM base](#refresh-the-vm-base) |
+| `nemocua sandbox status demo` | The sandbox running and linked to your VM | Step 6 |
+| `nemocua router probe demo` | Success. This checks that the sandbox can reach the router. | Steps 4 and 6 |
+
+For example, a working gateway and router print:
+
+```console
+$ nemocua gateway status
+Gateway: nemocua-bc7ed570421d
+Server: https://127.0.0.1:8081
+Status: connected
+...
+
+$ nemocua router status
+Status:  running (PID 12345)
+
+ALIAS             PROVIDER     MODEL       CAPABILITY  TIMEOUT
+nemocua/general   my-provider  <model-id>  chat        600
+nemocua/planning  my-provider  <model-id>  chat        600
+```
+
+#### Refresh the VM base
+
+`nemocua vm create` builds a base VM named `nemocua-vm-base` the first time, and makes every later VM by cloning it. A new VM therefore gets the services that were installed when the base was built, even after you update the CLI or pass `--service-tag`, and it still reports `ready`. If the services version above is older than you expect, remove the base and create the VM again so that the base is rebuilt:
+
+```bash
+multipass delete --purge nemocua-vm-base
+nemocua vm create
+```
 
 `nemocua vm credentials <vm-name>` shows the "View desktop" link again.
 
 ## Run a demo
 
-From the demo's folder:
+Each demo's README has its own steps and expected run time. They all follow this pattern, starting from the repository root:
 
 ```bash
+cd examples/demos/<demo-folder>
 ./fetch-inputs.sh                         # only for demos whose inputs are downloaded
 ./setup.sh <vm-name>                      # puts the files on the VM and starts what the demo needs
 nemocua task start demo --task-id <any-id> --approve-tools --query "$(cat prompt.txt)"
@@ -80,7 +121,9 @@ nemocua task start demo --task-id <any-id> --approve-tools --query "$(cat prompt
 
 `--approve-tools` lets the agent act without asking you to approve each tool. Leave it out to approve actions yourself.
 
-Follow the run and read the outcome:
+### Follow the run
+
+A run does not tell you when it finishes. Check on it and read the outcome with:
 
 ```bash
 nemocua task status demo --task-id <any-id>

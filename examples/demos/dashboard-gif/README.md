@@ -18,22 +18,30 @@ Our recorded run took about 80 model requests. In a test through the CLI steps b
 | [`fetch-inputs.sh`](fetch-inputs.sh) | Downloads the sample dashboard (12 KB) into `inputs/` |
 | [`setup.sh`](setup.sh) | Serves the dashboard inside the VM at `http://localhost:4000` |
 
-The dashboard belongs to the OSWorld-V2 benchmark (task 045) and is not part of this repository. `fetch-inputs.sh` downloads it from the gated Hugging Face dataset [`xlangai/osworld_v2_assets_gated`](https://huggingface.co/datasets/xlangai/osworld_v2_assets_gated) under that dataset's terms. Request access on the dataset page, then log in:
+The dashboard belongs to the OSWorld-V2 benchmark (task 045) and is not part of this repository. `fetch-inputs.sh` downloads it from the gated Hugging Face dataset [`xlangai/osworld_v2_assets_gated`](https://huggingface.co/datasets/xlangai/osworld_v2_assets_gated) under that dataset's terms.
 
-```bash
-pip install -U huggingface_hub
-hf auth login
-```
+## Before you run
+
+1. Do the one-time steps in [Before you start](../README.md#before-you-start).
+2. Get access to the input files. Request access on the [dataset page](https://huggingface.co/datasets/xlangai/osworld_v2_assets_gated), then install the Hugging Face CLI and log in:
+
+   ```bash
+   pip install -U huggingface_hub
+   hf auth login
+   ```
 
 ## Run it
 
-Do the one-time steps in [Before you start](../README.md#before-you-start), then:
+From the repository root:
 
 ```bash
+cd examples/demos/dashboard-gif
 ./fetch-inputs.sh
 ./setup.sh <vm-name>
 nemocua task start demo --task-id gif-1 --approve-tools --query "$(cat prompt.txt)"
 ```
+
+Expect 25 to 40 minutes. The run does not tell you when it finishes or pauses, so [follow it and answer anything it is waiting for](../README.md#follow-the-run).
 
 The VM needs internet access so the agent can install a recorder.
 

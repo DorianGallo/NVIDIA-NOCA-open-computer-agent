@@ -19,22 +19,30 @@ https://github.com/user-attachments/assets/2b87ab4d-2849-4391-a2aa-ca0aa6e4cf0b
 | [`fetch-inputs.sh`](fetch-inputs.sh) | Downloads the KiCad project (2.4 MB) and the design brief into `inputs/` |
 | [`setup.sh`](setup.sh) | Installs KiCad 10, puts the project and brief on the VM's Desktop and opens the project |
 
-The input files belong to the OSWorld-V2 benchmark (task 107) and are not part of this repository. `fetch-inputs.sh` downloads them from the gated Hugging Face dataset [`xlangai/osworld_v2_assets_gated`](https://huggingface.co/datasets/xlangai/osworld_v2_assets_gated) under that dataset's terms. Request access on the dataset page, then log in:
+The input files belong to the OSWorld-V2 benchmark (task 107) and are not part of this repository. `fetch-inputs.sh` downloads them from the gated Hugging Face dataset [`xlangai/osworld_v2_assets_gated`](https://huggingface.co/datasets/xlangai/osworld_v2_assets_gated) under that dataset's terms.
 
-```bash
-pip install -U huggingface_hub
-hf auth login
-```
+## Before you run
+
+1. Do the one-time steps in [Before you start](../README.md#before-you-start).
+2. Get access to the input files. Request access on the [dataset page](https://huggingface.co/datasets/xlangai/osworld_v2_assets_gated), then install the Hugging Face CLI and log in:
+
+   ```bash
+   pip install -U huggingface_hub
+   hf auth login
+   ```
 
 ## Run it
 
-Do the one-time steps in [Before you start](../README.md#before-you-start), then:
+From the repository root:
 
 ```bash
+cd examples/demos/kicad-heart-rate
 ./fetch-inputs.sh
 ./setup.sh <vm-name>
 nemocua task start demo --task-id kicad-1 --approve-tools --query "$(cat prompt.txt)"
 ```
+
+Expect two to three hours. The run does not tell you when it finishes or pauses, so [follow it and answer anything it is waiting for](../README.md#follow-the-run).
 
 The first `setup.sh` on a VM installs KiCad from the KiCad project's package archive, which is a large download.
 
