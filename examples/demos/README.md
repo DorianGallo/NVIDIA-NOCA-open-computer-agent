@@ -14,17 +14,59 @@ The first two are the quickest. The photo demo is the only one that needs no dow
 
 ## Before you start
 
-1. Build or install the CLI and check the requirements in the [quick start](../../README.md#quick-start). The setup scripts here need [Multipass](https://multipass.run), because they copy files into the VM with the `multipass` command.
-2. Set up a model provider and the two routes `nemocua/planning` and `nemocua/general`, then start the gateway and the router. Follow the [model router setup](../../docs/cli/README.md#model-router-clean-start). See [Model settings](#model-settings) for the models we used.
-3. Create a VM and a sandbox, and link them:
+This is the whole one-time setup, in order. You do not need to follow the quick start or the router guide as well; they are linked only for more detail. If you already have a running gateway, router, VM or sandbox, skip that step and reuse it, as long as the sandbox is linked to the VM you will run `setup.sh` against.
+
+1. **Install the tools.** You need Docker, [Multipass](https://multipass.run) and the `nemocua` CLI ([build or download it](../../README.md#quick-start)). Multipass is required here even though the CLI also supports other targets, because the setup scripts copy files into the VM with the `multipass` command.
+
+2. **Start the gateway.**
 
    ```bash
-   nemocua vm create                       # prints the VM name (vm-<number>) and a "View desktop" link
+   nemocua gateway start
+   ```
+
+3. **Add a model provider and the two routes.** Use the endpoint, key and model ID for your own account; the model must accept images and tool calls. The example is for an NVIDIA endpoint; `--type` also takes `openai`, `anthropic` and `local`. See [Model settings](#model-settings) for what we used.
+
+   ```bash
+   export NVIDIA_API_KEY="<your-api-key>"
+   nemocua router provider create --name my-provider --type nvidia --base-url <provider-base-url> --from-existing
+   nemocua router route add --alias nemocua/planning --provider my-provider --model '<model-id>' --timeout 600
+   nemocua router route add --alias nemocua/general  --provider my-provider --model '<model-id>' --timeout 600
+   ```
+
+4. **Start the router.** Run it in the same shell as the key.
+
+   ```bash
+   nemocua router start
+   ```
+
+5. **Create the VM.** This prints the VM name (`vm-<number>`) and a "View desktop" link. Open the link in a browser to watch the agent work.
+
+   ```bash
+   nemocua vm create
+   ```
+
+6. **Create the sandbox and link it to the VM.**
+
+   ```bash
    nemocua sandbox create --name demo
    nemocua sandbox link demo <vm-name>
    ```
 
-   Open the "View desktop" link in a browser to watch the agent work. `nemocua vm list` and `nemocua vm credentials <vm-name>` show the name and link again.
+   `sandbox create` pulls the agent image `ghcr.io/nvidia/nemocua:latest`. If that pull fails with "not found" or "unauthorized", either log Docker in to `ghcr.io` (see [registry access](../../docs/cli/README.md#configuration)) or pick a published tag with `--base-tag <tag>`.
+
+### Check that everything is ready
+
+Run these before the first demo. Each one should match the right-hand column; if it does not, fix that step before going on.
+
+| Command | What you should see |
+| --- | --- |
+| `nemocua gateway status` | The gateway reported as connected |
+| `nemocua router status` | `Status: running`, and a route table with both `nemocua/planning` and `nemocua/general` |
+| `nemocua vm list` | Your VM with `STATUS` `ready` and `demo` under `LINKED_SANDBOX` |
+| `nemocua sandbox status demo` | The sandbox running and linked to your VM |
+| `nemocua router probe demo` | Success. This checks that the sandbox can reach the router. |
+
+`nemocua vm credentials <vm-name>` shows the "View desktop" link again.
 
 ## Run a demo
 
@@ -46,7 +88,25 @@ nemocua task events demo --task-id <any-id> --limit 20
 nemocua task result demo --task-id <any-id>
 ```
 
-The agent may stop to ask you a question. `nemocua task feedback list demo --task-id <any-id>` lists open questions, and `nemocua task respond demo --task-id <any-id> --request-id <id> --message "..."` answers one. `nemocua task stop` ends a run early.
+### When a run is waiting for you
+
+A run does not notify you when it pauses. Check `task status` now and then: `awaiting_input` means it is waiting for you, and nothing will happen until you answer and resume. There are two reasons it pauses, even with `--approve-tools`:
+
+- **A file transfer that would overwrite an existing file.** This always asks for approval.
+- **A question from the agent.**
+
+List what is open, answer it, then resume the same task:
+
+```bash
+nemocua task feedback list demo --task-id <any-id>
+nemocua task respond demo --task-id <any-id> --request-id <id> --decision approve   # approval; or --decision deny
+nemocua task respond demo --task-id <any-id> --request-id <id> --message "..."      # answer to a question
+nemocua task start demo --task-id <any-id>                                          # resume
+```
+
+Resume with the same `--task-id` and without `--query` or `--approve-tools`; the task keeps the approval choice it started with. On resume the agent first takes a new screenshot of the VM. If that fails, the resume exits with `target_revalidation_failed` and the task stays in `awaiting_input`; check that the VM desktop is reachable, then resume again.
+
+`nemocua task stop demo --task-id <any-id>` ends a run early.
 
 To repeat a demo, run `./setup.sh <vm-name>` again and start a task with a new `--task-id`. Each setup script resets what its demo changes. For a fully clean machine, make a new VM.
 

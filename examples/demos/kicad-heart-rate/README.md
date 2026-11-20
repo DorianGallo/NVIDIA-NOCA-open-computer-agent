@@ -47,7 +47,7 @@ To look at the result, open the project on the VM's desktop: U2 should be presen
 ## Limits
 
 - This is a long run. It needs a model that handles small on-screen targets well.
-- In our run the agent asked one question part-way through and was told to continue on its own judgement. If yours asks, answer it as described in [Run a demo](../README.md#run-a-demo).
+- In our run the agent asked one question part-way through and was told to continue on its own judgement. If yours asks, answer it as described in [When a run is waiting for you](../README.md#when-a-run-is-waiting-for-you).
 - The recorded run used KiCad 10 on an x86-64 machine. On an Apple silicon Mac the VM is ARM: we checked that `setup.sh` installs KiCad 10 and opens the project there, but have not done a full agent run on it.
 - On a new VM, KiCad starts with its first-run setup dialog. The agent has to click through it before it reaches the project.
 - The agent's own final check is the only verification. It can report success with design-rule problems still on the board, so inspect the board yourself before trusting it.
