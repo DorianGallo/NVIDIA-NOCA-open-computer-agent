@@ -52,7 +52,7 @@ This is the whole one-time setup, in order. You do not need to follow the quick 
    nemocua sandbox link demo <vm-name>
    ```
 
-   `sandbox create` pulls the agent image `ghcr.io/nvidia/nemocua:latest`. If that pull fails with "not found" or "unauthorized", either log Docker in to `ghcr.io` (see [registry access](../../docs/cli/README.md#configuration)) or pick a published tag with `--base-tag <tag>`.
+   `sandbox create` pulls the agent image `ghcr.io/nvidia/nemocua:latest` and verifies its signature. To use a specific release instead, add `--base-tag <tag>`.
 
 ### Check that everything is ready
 
