@@ -1,0 +1,47 @@
+#!/bin/bash
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+# Write, publish and summarise the report of one OSWorld run, on the self-hosted osworld runner.
+# Called by the osworld-weekly workflow after a full run, or for a "[osworld-report]" rebuild.
+# Env: BENCHMARK (1.0 or 2.1), RUN (run folder name), NVIDIA_API_KEY (the gateway key; when empty, the
+# host's AWS Secrets Manager key is used), RUN_URL, GITHUB_STEP_SUMMARY, RUNNER_TEMP.
+set -uo pipefail
+: "${BENCHMARK:?}" "${RUN:?}"
+case "$BENCHMARK" in
+  1.0) harness="$HOME/osworld/september-2026-osworld-1.0" ;;
+  2.1) harness="$HOME/osworld/weekly-2.1" ;;
+  *) echo "::error::unknown benchmark '$BENCHMARK'"; exit 1 ;;
+esac
+run_dir="$harness/results_nemocua/$RUN"
+out="${RUNNER_TEMP:-/tmp}/osworld-report"
+rm -rf "$out" && mkdir -p "$out"
+
+if [ ! -f "$run_dir/results.csv" ]; then
+  # A rebuild of a run whose host copy was removed: fetch what the report reads (no recordings).
+  prefix=$([ "$BENCHMARK" = 1.0 ] && echo results/osworld-1.0 || echo results)
+  echo "fetching $RUN from S3"
+  aws s3 sync --only-show-errors "s3://osworld-runner-729428182847-us-east-1/$prefix/$RUN" "$out/run/$RUN" \
+    --exclude '*.mp4' --exclude '*.webm' --exclude '*.png' --exclude '*.jpg' --exclude '*.sqlite3-shm' \
+    || { echo "::error::cannot fetch $RUN from S3"; exit 1; }
+  # results.csv holds the host paths of the task logs; point them at the downloaded copy.
+  sed -i "s#$run_dir/#$out/run/$RUN/#g" "$out/run/$RUN/results.csv"
+  run_dir="$out/run/$RUN"
+fi
+
+if [ -z "${NVIDIA_API_KEY:-}" ]; then
+  NVIDIA_API_KEY=$(aws secretsmanager get-secret-value --region us-east-1 \
+    --secret-id "${NVIDIA_API_KEY_SECRET_ID:-nemocua-bench/nvidia-api-key}" --query SecretString --output text 2>/dev/null) \
+    || { NVIDIA_API_KEY=""; echo "::warning::no gateway key; the report has no failure analysis"; }
+fi
+export NVIDIA_API_KEY
+
+python3 "$(dirname "$0")/osworld_report.py" --benchmark "$BENCHMARK" --run-dir "$run_dir" \
+  --out-dir "$out" --harness "$harness" --publish --github-run-url "${RUN_URL:-}"
+status=$?
+
+report=$(ls -1 "$out"/osworld*.md 2>/dev/null | head -1)
+if [ -n "$report" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  { echo; echo "---"; echo; cat "$report"; } >> "$GITHUB_STEP_SUMMARY"
+fi
+exit $status

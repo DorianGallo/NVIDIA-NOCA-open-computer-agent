@@ -9,15 +9,23 @@
 # Secrets Manager. The job builds the agent from this checkout, runs the tasks, streams each finished
 # task into the log and writes the results to the job summary. Traces sync to S3 every 5 minutes.
 # The agent runs on GPT 6.2 Astra, with OSWorld's accessibility tree on by default (both versions).
+# After a full run, .github/scripts/osworld_report writes the run report
+# (osworld<benchmark>_<model><version>_<effort>_<date>.md): the settings and commands behind the
+# result, a task-by-task comparison with the latest earlier full run of the same benchmark, and an
+# LLM failure analysis of every task below 1.0. It is uploaded as an artifact and to S3 (reports/).
+# A pushed commit whose message starts with "[osworld-report] <1.0|2.1> <run name>" rebuilds the
+# report of that run (e.g. after a counting decision in its S3 decisions.json) without running tasks.
 name: OSWorld weekly
 # Run title: benchmark and mode, or "not run" for a push without a marker (its jobs are skipped).
 run-name: >-
   OSWorld ${{ inputs.benchmark
   || (github.event.schedule == '0 6 * * 1' && '2.1')
   || (github.event_name == 'push' && startsWith(github.event.head_commit.message, '[osworld-2.1-') && '2.1')
+  || (github.event_name == 'push' && startsWith(github.event.head_commit.message, '[osworld-report] 2.1') && '2.1')
   || '1.0' }} ${{ inputs.mode
   || (github.event_name == 'push' && (startsWith(github.event.head_commit.message, '[osworld-smoke]')
       || startsWith(github.event.head_commit.message, '[osworld-2.1-smoke]')) && 'smoke')
+  || (github.event_name == 'push' && startsWith(github.event.head_commit.message, '[osworld-report]') && 'report rebuild')
   || (github.event_name == 'push' && !startsWith(github.event.head_commit.message, '[osworld-full]')
       && !startsWith(github.event.head_commit.message, '[osworld-2.1-full]') && 'not run (no marker)')
   || 'full' }} on ${{ github.ref_name }}
@@ -63,12 +71,14 @@ jobs:
       || startsWith(github.event.head_commit.message, '[osworld-smoke]')
       || startsWith(github.event.head_commit.message, '[osworld-2.1-full]')
       || startsWith(github.event.head_commit.message, '[osworld-2.1-smoke]')
+      || startsWith(github.event.head_commit.message, '[osworld-report]')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       run: ${{ steps.plan.outputs.run }}
       benchmark: ${{ steps.plan.outputs.benchmark }}
       mode: ${{ steps.plan.outputs.mode }}
+      report_run: ${{ steps.plan.outputs.report_run }}
     steps:
       - name: Decide what to run
         id: plan
@@ -95,11 +105,17 @@ jobs:
                 '[osworld-smoke]'*) mode=smoke ;;
                 '[osworld-2.1-full]'*) benchmark=2.1 ;;
                 '[osworld-2.1-smoke]'*) benchmark=2.1 mode=smoke ;;
+                '[osworld-report]'*)
+                  # "[osworld-report] <1.0|2.1> <run name>": rebuild that run's report, run no tasks.
+                  run=false
+                  read -r _ benchmark report_run _ <<< "$MESSAGE"
+                  case "$benchmark" in 1.0|2.1) ;; *) echo "::error::usage: [osworld-report] <1.0|2.1> <run name>"; exit 1 ;; esac
+                  [[ $report_run =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::bad run name '$report_run'"; exit 1; } ;;
                 *) run=false ;;
               esac ;;
           esac
-          echo "run=$run benchmark=$benchmark mode=$mode"
-          { echo "run=$run"; echo "benchmark=$benchmark"; echo "mode=$mode"; } >> "$GITHUB_OUTPUT"
+          echo "run=$run benchmark=$benchmark mode=$mode report_run=${report_run:-}"
+          { echo "run=$run"; echo "benchmark=$benchmark"; echo "mode=$mode"; echo "report_run=${report_run:-}"; } >> "$GITHUB_OUTPUT"
 
   osworld:
     name: OSWorld ${{ needs.plan.outputs.benchmark }} (${{ needs.plan.outputs.mode }}, GPT 6.2 Astra)
@@ -124,6 +140,7 @@ jobs:
           persist-credentials: false
 
       - name: Run OSWorld
+        id: osworld
         env:
           BENCHMARK: ${{ needs.plan.outputs.benchmark }}
           MODE: ${{ needs.plan.outputs.mode }}
@@ -146,3 +163,62 @@ jobs:
             *) echo "::error::unknown benchmark '$BENCHMARK'"; exit 1 ;;
           esac
           exec bash "$harness/scripts/launch/weekly_run.sh" "$GITHUB_WORKSPACE" "$MODE" "$CONCURRENCY"
+
+      # The run report: after a full run, even a failed one, unless the workflow was cancelled.
+      # A report failure does not fail the job; the run's own result stands.
+      - name: Write the run report
+        if: ${{ !cancelled() && needs.plan.outputs.mode == 'full' && steps.osworld.outputs.run != '' }}
+        continue-on-error: true
+        timeout-minutes: 360
+        env:
+          BENCHMARK: ${{ needs.plan.outputs.benchmark }}
+          RUN: ${{ steps.osworld.outputs.run }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash .github/scripts/osworld_report/run_report.sh
+
+      - name: Upload the run report
+        if: ${{ !cancelled() && needs.plan.outputs.mode == 'full' && steps.osworld.outputs.run != '' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: osworld-report-${{ steps.osworld.outputs.run }}
+          path: |
+            ${{ runner.temp }}/osworld-report/*.md
+            ${{ runner.temp }}/osworld-report/*.json
+          if-no-files-found: warn
+
+  # Rebuild one run's report ("[osworld-report] <1.0|2.1> <run name>"), queued behind any running benchmark.
+  report:
+    name: OSWorld ${{ needs.plan.outputs.benchmark }} report (${{ needs.plan.outputs.report_run }})
+    needs: plan
+    if: github.repository == 'NVIDIA/NemoCUA' && needs.plan.outputs.report_run != ''
+    runs-on: [self-hosted, osworld]
+    environment: model-gateway
+    concurrency:
+      group: osworld-weekly
+      cancel-in-progress: false
+    timeout-minutes: 360
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Write the run report
+        env:
+          BENCHMARK: ${{ needs.plan.outputs.benchmark }}
+          RUN: ${{ needs.plan.outputs.report_run }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash .github/scripts/osworld_report/run_report.sh
+
+      - name: Upload the run report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: osworld-report-${{ needs.plan.outputs.report_run }}
+          path: |
+            ${{ runner.temp }}/osworld-report/*.md
+            ${{ runner.temp }}/osworld-report/*.json
+          if-no-files-found: warn
