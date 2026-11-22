@@ -141,6 +141,18 @@ class ReportTests(unittest.TestCase):
         self.assertIn("**025: counted as 0.** grading failed", md)
         self.assertIn("| `openai/openai/gpt-6.2-astra` | xhigh | 128000 | yes |", md)
 
+    def test_skills_disabled_in_frozen_build_is_reported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = load_run(make_run(Path(tmp)), "2.1")
+            self.assertTrue(rep.skills_enabled(run))
+            build = Path(tmp) / "agent" / "nemocua_agent"
+            build.mkdir(parents=True)
+            (build / "config.py").write_text("class SkillSettings(SettingsModel):\n    enabled: bool = False\n")
+            run.settings["agent_folder"] = str(build.parent)
+            self.assertFalse(rep.skills_enabled(run))
+            scores = {t.task_id: t.score for t in run.tasks}
+            self.assertIn("disabled for this run", rep.render(run, scores, None, {}, {}, {}, ""))
+
     def test_redact(self):
         self.assertEqual(rep.redact("key nvapi-abcdefghijklmnopqrstuvwxyz0123 and 0123456789abcdef0123456789abcdef01234567"),
                          "key [redacted] and [redacted]")

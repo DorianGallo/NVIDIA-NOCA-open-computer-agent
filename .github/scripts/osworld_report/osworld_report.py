@@ -83,6 +83,18 @@ def run_s3(run: Run) -> str:
     return f"{BUCKET}/{RUN_PREFIX[run.benchmark]}/{run.name}"
 
 
+def skills_enabled(run: Run) -> bool:
+    """False when the run's settings or its frozen agent build turn skills off ([skills] enabled = false)."""
+    if run.settings.get("NEMOCUA_AGENT_SKILLS__ENABLED", "").strip().lower() in ("false", "0", "no"):
+        return False
+    folder = run.settings.get("agent_folder")
+    config = Path(folder) / "nemocua_agent" / "config.py" if folder else None
+    if config and config.exists():
+        m = re.search(r"class SkillSettings\b.*?\n\s+enabled: bool = (True|False)", config.read_text(), re.S)
+        return not (m and m.group(1) == "False")
+    return True
+
+
 def read_decisions(run: Run, local: Path | None) -> dict[str, dict]:
     text = local.read_text() if local and local.exists() else s3_read(f"{run_s3(run)}/decisions.json")
     return json.loads(text) if text else {}
@@ -282,7 +294,10 @@ def render(run: Run, scores: dict, prev: dict | None, prev_scores: dict, finding
         "", "## Agent", "",
         f"- **Build:** NemoCUA `{run.agent_ref or 'n/a'}` at **{run.agent_sha[:7]}**"
         + (f"; frozen build `{Path(s['agent_folder']).name}`" if s.get("agent_folder") else "") + ".",
-        f"- **Skills packaged:** {skills}. Skills are general know-how for an application or kind of work "
+        f"- **Skills packaged:** {skills}"
+        + ("; **disabled for this run** (`[skills] enabled = false`), so the agent saw none of them"
+           if not skills_enabled(run) else "")
+        + ". Skills are general know-how for an application or kind of work "
         "(where settings live, reliable ways to do common operations, pitfalls, how to verify a result); "
         "they hold no task answers.",
         f"- **Tools:** terminal {'on' if s.get('NEMOCUA_TERMINAL') == '1' else 'off'}; accessibility tree "
