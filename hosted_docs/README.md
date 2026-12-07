@@ -21,7 +21,7 @@ After installing Git LFS, hydrate the demo from the repository root:
 
 ```bash
 git lfs install --local
-git lfs pull --include="hosted_docs/assets/videos/nemocua.mp4"
+git lfs pull --include="hosted_docs/assets/videos/noca.mp4"
 ```
 
 ## Local preview

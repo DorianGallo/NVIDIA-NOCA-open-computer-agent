@@ -420,7 +420,7 @@ func TestHostedDocsExplainInstallationAndComputerUse(t *testing.T) {
 		"hosted_docs/docs/overview.mdx": {
 			"/docs/quickstart/installation", "/docs/quickstart", "/docs/docs/tui",
 			"OpenShell", "Desktop", "Browser", "Terminal", "Chrome DevTools Protocol",
-			"../assets/videos/nemocua.mp4",
+			"../assets/videos/noca.mp4",
 		},
 		"hosted_docs/docs/quickstart/index.mdx": {
 			"/docs/quickstart/installation", "/docs/quickstart/requirements",
