@@ -3,20 +3,28 @@
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue)](LICENSE)
 [![Security Policy](https://img.shields.io/badge/Security-Report%20a%20Vulnerability-red)](SECURITY.md)
 
-NOCA is a computer-use agent that plans and carries out tasks on a real desktop, browser and terminal, together with the tooling to run it safely at scale. You describe a goal in plain language. The agent breaks it into steps, controls a target machine to complete them, checks its own work against what you asked for, and saves every step so a task can be paused, inspected and resumed.
+NOCA is a research project for studying how AI agents plan, use tools and assess results across desktop, browser and terminal environments. The repository provides an experimental agent implementation and tools to set up target machines, configure models, run tasks and inspect execution records.
+
+## Research focus
+
+- **Planning and execution:** investigate how agents turn natural-language goals into actions across graphical applications, browsers and shells.
+- **Model configurations:** compare models used for planning, execution and assessment.
+- **Task analysis:** inspect recorded actions, intermediate state and outcomes to study agent behavior and failure cases.
+
+The code, setup guides and example runs support experimentation and evaluation.
 
 https://github.com/user-attachments/assets/d6643463-1858-4f4f-a8e6-17afe879b778
 
-Eight VMs, eight sandboxes and eight tasks running in parallel, all scripted from one terminal.
+An example experiment with eight VMs, eight sandboxes and eight tasks running in parallel, scripted from one terminal.
 
 ## What is in this repository
 
 | Component | What it does | Start here |
 | --- | --- | --- |
 | **CLI** (Go) | Creates and manages VMs and agent sandboxes, routes model requests, and starts and monitors tasks. | [CLI documentation](docs/cli/README.md) |
-| **Agent** (Python) | Plans, executes and verifies tasks with computer, browser and terminal tools. Runs inside an [OpenShell](https://github.com/NVIDIA/OpenShell) sandbox. | [`agent/`](agent/) and [agent documentation](agent/docs/README.md) |
+| **Agent** (Python) | Experimental planning, tool execution and result assessment with computer, browser and terminal tools. Runs inside an [OpenShell](https://github.com/NVIDIA/OpenShell) sandbox. | [`agent/`](agent/) and [agent documentation](agent/docs/README.md) |
 | **VM services** | HTTPS services on the target machine that let the agent control its screen, browser and terminal. Published as GitHub release archives and installed by the CLI. | [VM usage](docs/cli/README.md#vm-usage) |
-| **Documentation site** | Operator handbook with quickstart, guides and CLI reference, built with Fern from `hosted_docs/`. | [`hosted_docs/`](hosted_docs/README.md) |
+| **Documentation site** | Setup guides, architecture notes and CLI reference, built with Fern from `hosted_docs/`. | [`hosted_docs/`](hosted_docs/README.md) |
 
 ## How it works
 
@@ -25,11 +33,11 @@ Eight VMs, eight sandboxes and eight tasks running in parallel, all scripted fro
 1. You or your automation run CLI commands. The CLI provisions a target VM (Multipass, or your own machine over SSH) and starts the computer, browser and terminal services on it.
 2. The CLI creates an OpenShell sandbox from the agent image and links it to the VM.
 3. The agent in the sandbox calls the VM's services over HTTPS and asks the model endpoint you configured what to do next. The CLI's router keeps provider credentials out of the sandbox.
-4. Task state is saved as it goes, so you can read events and logs, answer questions or approve actions, and pause, resume or stop at any point.
+4. Task state and execution events are saved for inspection. You can read logs, respond to input requests, review tool approvals and control task execution through the CLI.
 
 See the [architecture overview](docs/architecture.md) and the [agent architecture](agent/docs/architecture.md) for details.
 
-## Quick start
+## Run an experiment
 
 You need Docker (Docker Engine, Docker Desktop or Colima), network access to download OpenShell, and either [Multipass](https://multipass.run) or an SSH-reachable machine to use as the target.
 
@@ -43,7 +51,7 @@ cd NemoCUA
 go build -o nemocua .
 ```
 
-Create a target VM and a sandbox, then run a task:
+Create a target VM and a sandbox, then run an example task:
 
 ```bash
 nemocua vm create                  # provision a local Ubuntu VM with the desktop services
@@ -59,16 +67,16 @@ Tasks need a model endpoint. Configure a provider and route first with the [mode
 
 The agent is a Python package in [`agent/`](agent/), built on [Pydantic AI](https://ai.pydantic.dev). It is published as the container image `ghcr.io/nvidia/nemocua`, which the CLI pulls and verifies when it creates a sandbox.
 
-- **Plan, act, verify.** A planner turns your request into steps. Executors run them with computer, browser or terminal tools, and an assessor checks each requirement against evidence before a task counts as done.
-- **You stay in control.** Anything that could change the target pauses for approval, and the agent can stop to ask you a question.
-- **Bring your own models.** Each role can use a different OpenAI-compatible endpoint. No model weights are bundled.
-- **Extensible.** Add tools from [MCP servers](agent/docs/guides/mcp.md), or drive the target directly with no model in [Lite mode](agent/docs/guides/lite.md).
+- **Agent roles:** a planner proposes steps, executors act through computer, browser or terminal tools, and an assessor evaluates results against task requirements.
+- **Approvals and feedback:** configurable tool approvals and input requests let a researcher inspect actions and provide feedback during a run.
+- **Model configuration:** each role can use a different OpenAI-compatible endpoint. No model weights are bundled.
+- **Tool access:** connect tools from [MCP servers](agent/docs/guides/mcp.md), or send direct controller requests without a model in [Lite mode](agent/docs/guides/lite.md).
 
 To run the agent on its own, follow the [agent README](agent/README.md).
 
-## Task demos
+## Example experiments
 
-Each demo is a real NOCA run, sped up to about three minutes with the steps captioned on screen.
+Each recording shows an individual NOCA run, sped up to about three minutes with the steps captioned on screen. Results depend on the configured model, task and target environment.
 
 ### Find where a photo was taken
 
