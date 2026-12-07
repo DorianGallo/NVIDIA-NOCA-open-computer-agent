@@ -7,8 +7,8 @@
   "platforms": [
     {
       "platform": "linux/arm64",
-      "image_id": "sha256:510b5427eabbb32341d9657c63777a646e8172b8784cde92725f678ff99de3f5",
-      "local_tag": "nemocua-agent:oss-refresh-arm64",
+      "image_id": "sha256:c1957f6c62fddbd16d5c7081c6992c7bca58d884ede90b6cefe33f32923cf61b",
+      "local_tag": "nemocua-agent:noca-expat-arm64",
       "base_package_count": 92,
       "final_package_count": 128,
       "added_os_packages": 36,
@@ -39,12 +39,12 @@
           "zlib1g"
         ]
       },
-      "notice_sha256": "e58ca1e6c6ca624152e27681799bc6e2109d837ae25e2291106bb2a7340b242c"
+      "notice_sha256": "4478dba0849800a404dabf8756de7b5e47e10927d96bfb730adbf0934ac08c56"
     },
     {
       "platform": "linux/amd64",
-      "image_id": "sha256:eec7ae62a641e9ceb696d75713fec0109875a93cc595e6840803f75132d13ba3",
-      "local_tag": "nemocua-agent:oss-refresh-amd64",
+      "image_id": "sha256:421a14a01f7ed4e0beab5a1aacabc0cbfb6405ef03ca3391af3d0936b56fa8af",
+      "local_tag": "nemocua-agent:noca-expat-amd64",
       "base_package_count": 92,
       "final_package_count": 128,
       "added_os_packages": 36,
@@ -75,7 +75,7 @@
           "zlib1g"
         ]
       },
-      "notice_sha256": "e58ca1e6c6ca624152e27681799bc6e2109d837ae25e2291106bb2a7340b242c"
+      "notice_sha256": "22c4539e7bfaefa6aeb68ca345ed629a8c13c3dc16f0c8018ac93737d253ebae"
     }
   ],
   "source_delivery_status": "Sources and patches delivered inside each inspected final image and validated by check-publishing.py; formal release approval and signing are separate.",

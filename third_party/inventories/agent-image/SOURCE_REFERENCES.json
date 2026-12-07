@@ -194,20 +194,6 @@
     "source_sha256": "",
     "source_delivery": "in-container",
     "delivered_archives": {
-      "linux/arm64": [
-        {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/expat-2.6.1-2ubuntu0.8/expat_2.6.1-2ubuntu0.8.debian.tar.xz",
-          "sha256": "44ca7dac0705beb326e7e4ccb71765ee24a55a1b6a08540f992f2007f5b5480c"
-        },
-        {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/expat-2.6.1-2ubuntu0.8/expat_2.6.1-2ubuntu0.8.dsc",
-          "sha256": "6da8e044308aea94a080c0514f0bceec6584b8e8cd15b921dc9d0e3694be5368"
-        },
-        {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/expat-2.6.1-2ubuntu0.8/expat_2.6.1.orig.tar.gz",
-          "sha256": "14113ed69357172a0bf5a268793c8b5b01afc77c7a2e5fb8dd0b06cb87c02c4a"
-        }
-      ],
       "linux/amd64": [
         {
           "path": "/opt/nemocua/open-source/sources/ubuntu/expat-2.6.1-2ubuntu0.8/expat_2.6.1-2ubuntu0.8.debian.tar.xz",
@@ -223,7 +209,38 @@
         }
       ]
     },
-    "upstream_build_input": "https://launchpad.net/ubuntu/+source/expat/2.6.1-2ubuntu0.8"
+    "upstream_build_input": "https://launchpad.net/ubuntu/+source/expat/2.6.1-2ubuntu0.8",
+    "platforms": [
+      "linux/amd64"
+    ]
+  },
+  {
+    "kind": "ubuntu",
+    "source_package": "expat",
+    "source_version": "2.6.1-2ubuntu0.9",
+    "source_reference": "https://launchpad.net/ubuntu/+source/expat/2.6.1-2ubuntu0.9",
+    "source_sha256": "",
+    "source_delivery": "in-container",
+    "delivered_archives": {
+      "linux/arm64": [
+        {
+          "path": "/opt/nemocua/open-source/sources/ubuntu/expat-2.6.1-2ubuntu0.9/expat_2.6.1-2ubuntu0.9.debian.tar.xz",
+          "sha256": "dce86506cfcdd6fde2ea103b1d8603dc5d0c3af31a38e273110506a2f2ecc233"
+        },
+        {
+          "path": "/opt/nemocua/open-source/sources/ubuntu/expat-2.6.1-2ubuntu0.9/expat_2.6.1-2ubuntu0.9.dsc",
+          "sha256": "7bb8dfeb2560251e5e3172eb9aa6f16f7ac4dcb07b3c5c7f66d19110cc98bcb2"
+        },
+        {
+          "path": "/opt/nemocua/open-source/sources/ubuntu/expat-2.6.1-2ubuntu0.9/expat_2.6.1.orig.tar.gz",
+          "sha256": "14113ed69357172a0bf5a268793c8b5b01afc77c7a2e5fb8dd0b06cb87c02c4a"
+        }
+      ]
+    },
+    "upstream_build_input": "https://launchpad.net/ubuntu/+source/expat/2.6.1-2ubuntu0.9",
+    "platforms": [
+      "linux/arm64"
+    ]
   },
   {
     "kind": "ubuntu",

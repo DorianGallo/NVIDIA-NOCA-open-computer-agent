@@ -31,10 +31,10 @@ class PublishingChecks(unittest.TestCase):
         plan = {"base_manifest_range": [0, len(manifest) - 1],
                 "base_source_archive": "https://example.invalid/base.tar",
                 "base_source_manifest_sha256": hashlib.sha256(manifest).hexdigest(),
-                "base_source_supplements": []}
+                "base_source_supplements": [], "primary_sources": []}
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
-            (output / "inventory.json").write_text(json.dumps({"base_packages": {
+            (output / "inventory.json").write_text(json.dumps({"platform": "linux/arm64", "base_packages": {
                 name: {"version": "2", "source_package": name, "source_version": "2"}
                 for name in ("apt", "other")}}))
             with patch.object(prepare.urllib.request, "urlopen", return_value=response), \
@@ -50,6 +50,63 @@ class PublishingChecks(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("publishing_checks", SCRIPT)
         cls.checks = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cls.checks)
+        spec = importlib.util.spec_from_file_location("platform_prepare", SCRIPT.with_name("prepare-publishing.py"))
+        cls.prepare = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.prepare)
+
+    def test_platform_reviews_reject_unreviewed_package_versions(self):
+        """Accept each architecture's exact version and reject the other version."""
+        versions = {"amd64": "2.6.1-2ubuntu0.8", "arm64": "2.6.1-2ubuntu0.9"}
+        registry = {"packages": [
+            {"kind": "ubuntu", "name": "libexpat1", "version": version, "platforms": ["linux/" + arch]}
+            for arch, version in versions.items()
+        ]}
+        for arch, reviewed in versions.items():
+            for version in versions.values():
+                with self.subTest(arch=arch, version=version), tempfile.TemporaryDirectory() as directory:
+                    output = Path(directory)
+                    packages = {"libexpat1": {"version": version, "source_package": "expat", "source_version": version}}
+                    with patch.object(self.prepare.subprocess, "check_output", return_value=arch + "\n"), \
+                            patch.object(self.prepare.Path, "read_text", return_value=""), \
+                            patch.object(self.prepare.Path, "glob", return_value=[]), \
+                            patch.object(self.prepare, "installed_packages", return_value=packages), \
+                            patch.object(self.prepare.importlib.metadata, "distributions", return_value=[]):
+                        if version != reviewed:
+                            with self.assertRaisesRegex(RuntimeError, "new license/source review"):
+                                self.prepare.capture(output, {"base_image": "reviewed-base"}, registry)
+                            continue
+                        self.prepare.capture(output, {"base_image": "reviewed-base"}, registry)
+                    self.assertEqual(json.loads((output / "inventory.json").read_text())["platform"], "linux/" + arch)
+
+    def test_invalid_platform_scopes_are_rejected(self):
+        """Reject missing architecture context and malformed review scopes."""
+        for module in (self.checks, self.prepare):
+            for scope in ([], ["linux/arm"], "linux/amd64"):
+                with self.subTest(module=module.__name__, scope=scope), self.assertRaises(ValueError):
+                    module.platform_records([{"platforms": scope}], "linux/amd64")
+            with self.assertRaises(ValueError):
+                module.platform_records([], "linux/unknown")
+
+    def test_every_platform_package_requires_a_matching_reviewed_source(self):
+        """Do not let a source scope silently omit the ARM64 Expat revision."""
+        root = SCRIPT.parents[1]
+        registry = json.loads((root / "compliance/licenses.json").read_text())
+        plan = json.loads((root / "compliance/source-plan.json").read_text())
+        source = next(p for p in plan["primary_sources"]
+                      if p["source_package"] == "expat" and p["platforms"] == ["linux/arm64"])
+        source["platforms"] = ["linux/amd64"]
+        with patch.object(Path, "read_text", side_effect=[json.dumps(registry), json.dumps(plan)]):
+            with self.assertRaisesRegex(ValueError, "Missing reviewed source for linux/arm64: libexpat1"):
+                self.checks.check_config(root)
+
+    def test_bundle_rejects_a_source_index_for_another_platform(self):
+        """Keep source evidence bound to the architecture of the image inventory."""
+        with tempfile.TemporaryDirectory() as directory:
+            bundle = Path(directory)
+            (bundle / "inventory.json").write_text(json.dumps({"platform": "linux/arm64"}))
+            (bundle / "SOURCE_INDEX.json").write_text(json.dumps({"platform": "linux/amd64"}))
+            with self.assertRaisesRegex(ValueError, "does not match the image platform"):
+                self.checks.check_bundle(SCRIPT.parents[1], bundle)
 
     def test_reviewed_base_is_pinned_and_matches_the_dockerfile(self):
         """Reject a build base that differs from the reviewed source plan."""
@@ -216,7 +273,7 @@ class SourceDownloadTests(unittest.TestCase):
         output = self.root / "bundle"
         output.mkdir()
         (output / "inventory.json").write_text(json.dumps({
-            "base_packages": {}, "rustc_commits": [], "embedded_declared_components": [],
+            "platform": "linux/arm64", "base_packages": {}, "rustc_commits": [], "embedded_declared_components": [],
         }))
         response = MagicMock(status=206)
         response.__enter__.return_value = response

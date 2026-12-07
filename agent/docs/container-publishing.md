@@ -8,7 +8,7 @@ Go CLI's sandbox provisioning have separate inventories and release reviews.
 
 | Requirement | Implementation and evidence |
 | --- | --- |
-| Defined licenses for all added packages | [License registry](../compliance/licenses.json), 101 reviewed package/version identities. SPDX expressions are checked against defined license and exception IDs. No unknown or indeterminate expressions pass. |
+| Defined licenses for all added packages | [License registry](../compliance/licenses.json), 101 reviewed package/version identities per image. SPDX expressions are checked against defined license and exception IDs. No unknown or indeterminate expressions pass. |
 | Terms for incorporated native code | [Source plan](../compliance/source-plan.json), 19 native components, wheel notices, and publisher SBOM declarations. Selected FreeType FTL and zstd BSD options are explicit. |
 | GPL/LGPL use and NVIDIA connections | [Use and linking report](../compliance/COPYLEFT_USAGE.md). Source-package copyright terms retain their per-file scope. |
 | Approved managed base | Ubuntu 24.04, approval reference Bug 4960044, from `nvcr.io/nvidia/base/ubuntu`. Pinned digest below. |
@@ -66,7 +66,8 @@ HTTP 5xx responses up to three total attempts, with 1s and 2s delays. Permanent
 HTTP errors and checksum mismatches stop the build. Download errors report the
 archive name and URL.
 
-`licenses.json` defines 22 SPDX LicenseRefs with exact copyright texts and hashes
+`licenses.json` defines 23 version-specific SPDX LicenseRefs, with 22 selected
+for each image, using exact copyright texts and hashes
 for Ubuntu source-package per-file terms. A LicenseRef is a defined set of terms,
 not an unknown-license placeholder. Public-domain statements and custom terms
 remain verbatim. A broad copyright file does not make every binary GPL licensed.

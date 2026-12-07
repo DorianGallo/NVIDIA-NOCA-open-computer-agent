@@ -17,8 +17,9 @@ builds. Regenerate them when the base or added package versions change. These ar
 test builds, not signed releases.
 
 Each platform adds 36 Ubuntu packages and 64 runtime Python distributions, and
-updates the base package `libssl3t64`. [SUMMARY.csv](SUMMARY.csv) has 101
-package/version rows. Unchanged `grep`, `bash`, and `libseccomp2` are excluded;
+updates the base package `libssl3t64`. [SUMMARY.csv](SUMMARY.csv) records those
+101 identities per platform, with separate Expat rows for the two architectures.
+Unchanged `grep`, `bash`, and `libseccomp2` are excluded;
 an added dependency such as `libexpat1` is included. The agent's own Apache-2.0 code is under `agent/`.
 Build-only tools and development packages are excluded from the runtime summary.
 
@@ -31,13 +32,14 @@ Build-only tools and development packages are excluded from the runtime summary.
 | [LICENSE_SOURCES.json](LICENSE_SOURCES.json) | Verbatim notice locations, origins, and SHA-256 hashes. |
 | [EMBEDDED_WHEELS.json](EMBEDDED_WHEELS.json) | Runtime pip/setuptools bootstrap wheels, notices, and matching Ubuntu source scope. |
 | [NATIVE_COMPONENTS.csv](NATIVE_COMPONENTS.csv) | The 19 reviewed native source components incorporated into installed wheels, their licenses, source paths, and supporting evidence. |
-| [SOURCE_REFERENCES.json](SOURCE_REFERENCES.json) | The 86 primary source identities, in-container delivery paths and hashes, with separate upstream ingestion URLs. |
+| [SOURCE_REFERENCES.json](SOURCE_REFERENCES.json) | The primary source identities, in-container delivery paths and hashes, with separate upstream ingestion URLs. |
 | [SOURCE_INDEX.json](SOURCE_INDEX.json) | Actual source archive paths and hashes from the inspected build, including base supplements and Rust source closure. Source-only closure entries do not prove runtime presence. |
 | [Shared Python notices](../../licenses/python/), [Ubuntu notices](../../licenses/ubuntu/), and [common terms](../../licenses/common/ubuntu/) | Unmodified license, copyright, author, and notice files copied from the current images. Identical platform copies share one file; original image paths and platform evidence remain in the JSON records. |
 | [fastmcp-slim](../../licenses/python/fastmcp-slim@4.1.6/) and [logfire-api](../../licenses/python/logfire-api@5.4.0/) | Exact upstream license supplements. |
 
-[The license registry](../../../agent/compliance/licenses.json) defines 22
-SPDX LicenseRefs using exact Ubuntu per-file copyright texts and hashes under
+[The license registry](../../../agent/compliance/licenses.json) defines 23
+version-specific SPDX LicenseRefs, with 22 selected per image. They use exact
+Ubuntu per-file copyright texts and hashes under
 `agent/third_party/licenses/ubuntu-sources/`. These are defined terms, not unknown
 licenses. Source-package notices can cover differently licensed files; their
 labels must not be applied as one blanket license to every binary.
@@ -68,6 +70,12 @@ version-specific notice paths and LicenseRefs retain those exact terms. Both
 inspected images also contain the APT security update for CVE-2026-109518.
 All seven container checks and the source-delivery validator pass on each
 architecture; AMD64 checks ran under emulation on an ARM64 host.
+
+The Expat review is scoped by platform: ARM64 uses `2.6.1-2ubuntu0.9`, while
+AMD64 uses `2.6.1-2ubuntu0.8`, matching the versions available from Ubuntu during
+this review. Their copyright texts are identical. The package inventory, notices,
+and source archives select the exact reviewed revision for each platform.
+Unreviewed versions still fail the build.
 
 The prior 2026-11-05 review recorded the following AOM archive comparison:
 Generated AOM 3.14.1 source archives also have new archive hashes. Comparison

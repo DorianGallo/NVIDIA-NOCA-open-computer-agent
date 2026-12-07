@@ -31,6 +31,21 @@ CACHE = Path("/var/cache/nemocua-sources")
 LEGAL = re.compile(r"^(license|licence|copying|copyright|notice|authors|patents)([._-].*)?$", re.I)
 
 
+def platform_records(records, platform):
+    """Select exact reviewed records for one supported image platform."""
+    supported = {"linux/amd64", "linux/arm64"}
+    if platform not in supported:
+        raise ValueError(f"Unsupported publishing platform: {platform}")
+    result = []
+    for record in records:
+        platforms = record.get("platforms", sorted(supported))
+        if not isinstance(platforms, list) or not platforms or any(not isinstance(p, str) or p not in supported for p in platforms):
+            raise ValueError(f"Invalid publishing platforms: {platforms}")
+        if platform in platforms:
+            result.append(record)
+    return result
+
+
 def digest(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -106,6 +121,8 @@ def installed_packages():
 
 
 def capture(output, plan, registry):
+    platform = "linux/" + subprocess.check_output(["dpkg", "--print-architecture"], text=True).strip()
+    packages = platform_records(registry["packages"], platform)
     baseline = {}
     for line in Path("/opt/nemocua/base-packages.tsv").read_text().splitlines():
         name, version, source, source_version = line.split("\t")
@@ -141,7 +158,7 @@ def capture(output, plan, registry):
                     rb"/rustc/([a-f0-9]{40})/", dist.locate_file(item).read_bytes(),
                 ))
     normalize = lambda value: re.sub(r"[-_.]+", "-", value).lower()
-    expected = {(p["kind"], normalize(p["name"]), p["version"]) for p in registry["packages"]}
+    expected = {(p["kind"], normalize(p["name"]), p["version"]) for p in packages}
     observed = {("ubuntu", normalize(n), p["version"]) for n, p in added.items()}
     observed.update(("python", normalize(p["name"]), p["version"]) for p in python)
     if expected != observed:
@@ -174,7 +191,7 @@ def capture(output, plan, registry):
                 target.write_bytes(wheel.read(name))
                 notices[str(path) + ":" + name] = str(target.relative_to(output))
     write_json(output / "inventory.json", {
-        "base_image": plan["base_image"], "base_packages": baseline,
+        "base_image": plan["base_image"], "platform": platform, "base_packages": baseline,
         "added_os_packages": added, "python": python, "rustc_commits": sorted(rustc),
         "runtime_notices": notices,
         "embedded_declared_components": embedded,
@@ -182,6 +199,8 @@ def capture(output, plan, registry):
 
 
 def attribution(output, plan, registry, archives):
+    inventory = json.loads((output / "inventory.json").read_text())
+    platform = inventory["platform"]
     text = [
         "THIRD-PARTY NOTICES — NOCA agent container\n",
         "Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.\n",
@@ -207,7 +226,7 @@ def attribution(output, plan, registry, archives):
             decoded = data.decode("latin-1")
         text.extend([f"\n{'=' * 72}\n{label}\n{'=' * 72}\n", decoded, "\n"])
 
-    for package in registry["packages"]:
+    for package in platform_records(registry["packages"], platform):
         text.append(f"{package['kind']}: {package['name']} {package['version']} — {package['expression']}\n")
     for package in plan["native_sources"]:
         text.append(f"Incorporated native code: {package['name']} {package['version']} — {package['license']}\n")
@@ -216,9 +235,8 @@ def attribution(output, plan, registry, archives):
         text.append(f"Source closure: {package['name']} {package['version']} — {package['expression']}\n")
         if package["authors"]:
             text.append("Authors: " + "; ".join(package["authors"]) + "\n")
-    for definition in registry["definitions"]:
+    for definition in platform_records(registry["definitions"], platform):
         append(definition["id"], (ROOT / definition["text"]).read_bytes())
-    inventory = json.loads((output / "inventory.json").read_text())
     for origin, relative in sorted(inventory["runtime_notices"].items()):
         append(origin, (output / relative).read_bytes())
     for archive in archives:
@@ -237,6 +255,7 @@ def attribution(output, plan, registry, archives):
 def collect(output, plan, registry):
     """Deliver exact reviewed sources, rejecting every uncovered base package."""
     inventory = json.loads((output / "inventory.json").read_text())
+    primary_sources = platform_records(plan["primary_sources"], inventory["platform"])
     start, end = plan["base_manifest_range"]
     request = urllib.request.Request(plan["base_source_archive"], headers={"Range": f"bytes={start}-{end}"})
     with urllib.request.urlopen(request, timeout=90) as response:
@@ -267,7 +286,7 @@ def collect(output, plan, registry):
         raise RuntimeError("Uncovered approved-base source versions: " + "; ".join(uncovered))
     archives = []
     tasks = []
-    for item in plan["primary_sources"]:
+    for item in primary_sources:
         if item["kind"] == "python":
             name = item["source_package"] + "-" + item["source_version"]
             url = item["source_reference"]
@@ -313,7 +332,7 @@ def collect(output, plan, registry):
             archives.append(fetch((submodule + "-" + sha,
                                    "sources/rust-stdlib-submodules/" + submodule.split("/")[-1] + "-" + sha + ".tar.gz", url, "")))
 
-    ubuntu = {(i["source_package"], i["source_version"]) for i in plan["primary_sources"] if i["kind"] == "ubuntu"}
+    ubuntu = {(i["source_package"], i["source_version"]) for i in primary_sources if i["kind"] == "ubuntu"}
     ubuntu.update((i["source_package"], i["source_version"]) for i in plan["base_source_supplements"])
     for name, version in sorted(ubuntu):
         directory = output / "sources/ubuntu" / (name + "-" + version)
@@ -429,13 +448,13 @@ def collect(output, plan, registry):
     write_json(output / "SOURCE_LICENSES.json", source_licenses)
     attribution(output, plan, registry, archives)
     write_json(output / "SOURCE_INDEX.json", {
-        "delivery": "in-container", "source_directory": str(output / "sources"),
+        "delivery": "in-container", "platform": inventory["platform"], "source_directory": str(output / "sources"),
         "repository": plan["source_repository"], "base_image": plan["base_image"],
         "base_source_archive": plan["base_source_archive"],
         "base_source_supplements": plan["base_source_supplements"], "archives": archives,
         "base_source_coverage": {"matched_in_nvidia_archive": matched,
                                  "covered_by_in_container_supplements": supplemented},
-        "coverage": {"primary_source_packages": len(plan["primary_sources"]),
+        "coverage": {"primary_source_packages": len(primary_sources),
                      "native_source_packages": len(plan["native_sources"]),
                      "rust_compiler_commits": inventory["rustc_commits"],
                      "cargo_registry_packages": len(crates)},

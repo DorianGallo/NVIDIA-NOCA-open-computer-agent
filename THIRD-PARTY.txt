@@ -40,7 +40,8 @@ python: jsonschema-specifications 2025.9.1 — MIT
 ubuntu: libbsd0 0.12.1-1build1.1 — LicenseRef-Ubuntu-libbsd-0.12.1-1build1.1
 ubuntu: libcbor0.10 0.10.2-1.2ubuntu2 — LicenseRef-Ubuntu-libcbor-0.10.2-1.2ubuntu2
 ubuntu: libedit2 3.1-20230828-1build1 — LicenseRef-Ubuntu-libedit-3.1-20230828-1build1
-ubuntu: libexpat1 2.6.1-2ubuntu0.8 — LicenseRef-Ubuntu-expat-2.6.1-2ubuntu0.8
+ubuntu (linux/amd64): libexpat1 2.6.1-2ubuntu0.8 — LicenseRef-Ubuntu-expat-2.6.1-2ubuntu0.8
+ubuntu (linux/arm64): libexpat1 2.6.1-2ubuntu0.9 — LicenseRef-Ubuntu-expat-2.6.1-2ubuntu0.9
 ubuntu: libfido2-1 1.14.0-1build3 — LicenseRef-Ubuntu-libfido2-1.14.0-1build3
 ubuntu: libgssapi-krb5-2 1.20.1-6ubuntu2.12 — LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.12
 ubuntu: libk5crypto3 1.20.1-6ubuntu2.12 — LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.12
@@ -2084,7 +2085,7 @@ License: BSD-3-clause
 
 
 ========================================================================
-LicenseRef-Ubuntu-expat-2.6.1-2ubuntu0.8
+LicenseRef-Ubuntu-expat-2.6.1-2ubuntu0.9
 ========================================================================
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: Expat
@@ -7925,7 +7926,7 @@ Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 ========================================================================
 /usr/local/lib/python3.12/dist-packages/nemocua_agent-0.1.0.dist-info/licenses/NOTICE
 ========================================================================
-NeMoCUA
+NVIDIA Open Computer Agent (NOCA)
 Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 
 This product includes software developed by NVIDIA CORPORATION & AFFILIATES and third-party software. See THIRD_PARTY_NOTICES.md, THIRD_PARTY_DEPENDENCIES.csv, THIRD_PARTY_NPM_DEPENDENCIES.csv, and third_party/licenses/ for third-party attribution, licenses, and inventory scope.
@@ -45537,7 +45538,7 @@ License: ...
 
 
 ========================================================================
-Source archive expat-2.6.1-2ubuntu0.8: libexpat-R_2_6_1/COPYING
+Source archive expat-2.6.1-2ubuntu0.9: libexpat-R_2_6_1/COPYING
 ========================================================================
 Copyright (c) 1998-2000 Thai Open Source Software Center Ltd and Clark Cooper
 Copyright (c) 2001-2022 Expat maintainers
@@ -45563,7 +45564,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
 ========================================================================
-Source archive expat-2.6.1-2ubuntu0.8: libexpat-R_2_6_1/expat/AUTHORS
+Source archive expat-2.6.1-2ubuntu0.9: libexpat-R_2_6_1/expat/AUTHORS
 ========================================================================
 Expat is brought to you by:
 
