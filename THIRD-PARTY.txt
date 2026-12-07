@@ -13,7 +13,7 @@ python: anyio 4.16.0 — MIT
 python: attrs 26.1.0 — MIT
 python: Authlib 1.9.3 — BSD-3-Clause
 python: beartype 0.23.1 — MIT
-ubuntu: ca-certificates 20260816ubuntu0.24.04.2 — LicenseRef-Ubuntu-ca-certificates-20260816ubuntu0.24.04.2
+ubuntu: ca-certificates 20261130ubuntu0.24.04.1 — LicenseRef-Ubuntu-ca-certificates-20261130ubuntu0.24.04.1
 python: cachetools 7.2.8 — MIT
 python: caio 0.12.10 — Apache-2.0
 python: certifi 2026.10.23 — MPL-2.0
@@ -40,18 +40,19 @@ python: jsonschema-specifications 2025.9.1 — MIT
 ubuntu: libbsd0 0.12.1-1build1.1 — LicenseRef-Ubuntu-libbsd-0.12.1-1build1.1
 ubuntu: libcbor0.10 0.10.2-1.2ubuntu2 — LicenseRef-Ubuntu-libcbor-0.10.2-1.2ubuntu2
 ubuntu: libedit2 3.1-20230828-1build1 — LicenseRef-Ubuntu-libedit-3.1-20230828-1build1
-ubuntu: libexpat1 2.6.1-2ubuntu0.6 — LicenseRef-Ubuntu-expat-2.6.1-2ubuntu0.6
+ubuntu: libexpat1 2.6.1-2ubuntu0.8 — LicenseRef-Ubuntu-expat-2.6.1-2ubuntu0.8
 ubuntu: libfido2-1 1.14.0-1build3 — LicenseRef-Ubuntu-libfido2-1.14.0-1build3
-ubuntu: libgssapi-krb5-2 1.20.1-6ubuntu2.10 — LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.10
-ubuntu: libk5crypto3 1.20.1-6ubuntu2.10 — LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.10
+ubuntu: libgssapi-krb5-2 1.20.1-6ubuntu2.12 — LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.12
+ubuntu: libk5crypto3 1.20.1-6ubuntu2.12 — LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.12
 ubuntu: libkeyutils1 1.6.3-3build1 — LicenseRef-Ubuntu-keyutils-1.6.3-3build1
-ubuntu: libkrb5-3 1.20.1-6ubuntu2.10 — LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.10
-ubuntu: libkrb5support0 1.20.1-6ubuntu2.10 — LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.10
-ubuntu: libpython3.12-minimal 3.12.3-1ubuntu0.17 — LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.17
-ubuntu: libpython3.12-stdlib 3.12.3-1ubuntu0.17 — LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.17
+ubuntu: libkrb5-3 1.20.1-6ubuntu2.12 — LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.12
+ubuntu: libkrb5support0 1.20.1-6ubuntu2.12 — LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.12
+ubuntu: libpython3.12-minimal 3.12.3-1ubuntu0.18 — LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.18
+ubuntu: libpython3.12-stdlib 3.12.3-1ubuntu0.18 — LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.18
 ubuntu: libpython3-stdlib 3.12.3-0ubuntu2.1 — LicenseRef-Ubuntu-python3-defaults-3.12.3-0ubuntu2.1
 ubuntu: libreadline8t64 8.2-4build1 — LicenseRef-Ubuntu-readline-8.2-4build1
-ubuntu: libsqlite3-0 3.45.1-1ubuntu2.9 — LicenseRef-Ubuntu-sqlite3-3.45.1-1ubuntu2.9
+ubuntu: libsqlite3-0 3.45.1-1ubuntu2.12 — LicenseRef-Ubuntu-sqlite3-3.45.1-1ubuntu2.12
+ubuntu: libssl3t64 3.0.13-0ubuntu3.18 — LicenseRef-Ubuntu-openssl-3.0.13-0ubuntu3.18
 python: logfire-api 5.4.0 — MIT
 python: markdown-it-py 4.2.0 — MIT
 python: mcp 2.3.0 — MIT
@@ -61,7 +62,7 @@ ubuntu: media-types 10.1.0 — LicenseRef-Ubuntu-media-types-10.1.0
 ubuntu: netbase 6.4 — LicenseRef-Ubuntu-netbase-6.4
 python: openai 3.44.0 — Apache-2.0
 ubuntu: openssh-client 1:9.6p1-3ubuntu13.20 — LicenseRef-Ubuntu-openssh-1-9.6p1-3ubuntu13.20
-ubuntu: openssl 3.0.13-0ubuntu3.16 — LicenseRef-Ubuntu-openssl-3.0.13-0ubuntu3.16
+ubuntu: openssl 3.0.13-0ubuntu3.18 — LicenseRef-Ubuntu-openssl-3.0.13-0ubuntu3.18
 python: opentelemetry-api 1.45.2 — Apache-2.0
 python: pillow 13.0.0 — MIT-CMU
 python: platformdirs 4.14.3 — MIT
@@ -77,9 +78,9 @@ python: PyJWT 2.15.1 — MIT
 python: python-dotenv 1.2.4 — BSD-3-Clause
 python: python-multipart 0.0.33 — Apache-2.0
 ubuntu: python3 3.12.3-0ubuntu2.1 — LicenseRef-Ubuntu-python3-defaults-3.12.3-0ubuntu2.1
-ubuntu: python3.12 3.12.3-1ubuntu0.17 — LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.17
-ubuntu: python3.12-minimal 3.12.3-1ubuntu0.17 — LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.17
-ubuntu: python3.12-venv 3.12.3-1ubuntu0.17 — LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.17
+ubuntu: python3.12 3.12.3-1ubuntu0.18 — LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.18
+ubuntu: python3.12-minimal 3.12.3-1ubuntu0.18 — LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.18
+ubuntu: python3.12-venv 3.12.3-1ubuntu0.18 — LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.18
 ubuntu: python3-minimal 3.12.3-0ubuntu2.1 — LicenseRef-Ubuntu-python3-defaults-3.12.3-0ubuntu2.1
 ubuntu: python3-pip 24.0+dfsg-1ubuntu1.3 — LicenseRef-Ubuntu-python-pip-24.0-dfsg-1ubuntu1.3
 ubuntu: python3-pip-whl 24.0+dfsg-1ubuntu1.3 — LicenseRef-Ubuntu-python-pip-24.0-dfsg-1ubuntu1.3
@@ -103,7 +104,7 @@ python: tiktoken 0.14.0 — MIT
 python: truststore 0.10.5 — MIT
 python: typing_extensions 4.16.0 — PSF-2.0
 python: typing-inspection 0.4.4 — MIT
-ubuntu: tzdata 2026e-0ubuntu0.24.04.1 — LicenseRef-Ubuntu-tzdata-2026e-0ubuntu0.24.04.1
+ubuntu: tzdata 2026f-0ubuntu0.24.04.1 — LicenseRef-Ubuntu-tzdata-2026f-0ubuntu0.24.04.1
 python: urllib3 2.8.0 — MIT
 python: uvicorn 0.54.0 — BSD-3-Clause
 Incorporated native code: freetype 2.14.3 — FTL
@@ -1020,7 +1021,7 @@ License: GPL-2+
 
 
 ========================================================================
-LicenseRef-Ubuntu-ca-certificates-20260816ubuntu0.24.04.2
+LicenseRef-Ubuntu-ca-certificates-20261130ubuntu0.24.04.1
 ========================================================================
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Source: http://ftp.debian.org/debian/pool/main/c/ca-certificates/
@@ -2083,7 +2084,7 @@ License: BSD-3-clause
 
 
 ========================================================================
-LicenseRef-Ubuntu-expat-2.6.1-2ubuntu0.6
+LicenseRef-Ubuntu-expat-2.6.1-2ubuntu0.8
 ========================================================================
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: Expat
@@ -2222,7 +2223,7 @@ License: ISC
 
 
 ========================================================================
-LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.10
+LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.12
 ========================================================================
 This package was debianized by Sam Hartman <hartmans@permabit.com> on
 Thu, 19 Oct 2000 16:05:06 -0400.
@@ -3658,7 +3659,7 @@ License: LGPL-2+
 
 
 ========================================================================
-LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.17
+LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.18
 ========================================================================
 This package was put together by Klee Dienes <klee@debian.org> from 
 sources from ftp.python.org:/pub/python, based on the Debianization by 
@@ -5084,7 +5085,7 @@ License: GPL-3
 
 
 ========================================================================
-LicenseRef-Ubuntu-sqlite3-3.45.1-1ubuntu2.9
+LicenseRef-Ubuntu-sqlite3-3.45.1-1ubuntu2.12
 ========================================================================
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: sqlite3
@@ -5428,7 +5429,7 @@ License: BSD-2-clause
 
 
 ========================================================================
-LicenseRef-Ubuntu-openssl-3.0.13-0ubuntu3.16
+LicenseRef-Ubuntu-openssl-3.0.13-0ubuntu3.18
 ========================================================================
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: OpenSSL
@@ -6107,7 +6108,7 @@ License: GPL-2+
 
 
 ========================================================================
-LicenseRef-Ubuntu-tzdata-2026e-0ubuntu0.24.04.1
+LicenseRef-Ubuntu-tzdata-2026f-0ubuntu0.24.04.1
 ========================================================================
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Source: https://www.iana.org/time-zones
@@ -7963,8 +7964,11 @@ license and incorporated-software terms, Ubuntu package copyright files, and
 notices for bundled native libraries and tools. Those installed files must be
 retained and checked against each released image.
 
-The repository's `third_party/` collection records added and
-updated packages above the exact Ubuntu 24.04 base in the inspected agent builds.
+The repository's [shared license collection](third_party/licenses/README.md)
+holds package notices for the CLI, controllers, agent image, and documentation.
+The [agent image inventory](third_party/inventories/agent-image/README.md)
+records added and updated packages above the exact Ubuntu 24.04 base in the
+inspected agent builds.
 Unchanged approved-base packages are excluded from our added-software
 source-delivery scope. Source references and notices do not establish completed
 source delivery: matching sources and patches for added dependencies and
@@ -44581,6 +44585,74 @@ DEALINGS IN THE SOFTWARE.
 
 
 ========================================================================
+Source archive apt-2.8.4ubuntu0.1: apt-2.8.4ubuntu0.1/AUTHORS
+========================================================================
+The  project contributors:
+
+Michael Vogt <mvo@debian.org>
+- Development, bug fixes
+
+David Kalnischkies <kalnischkies+debian@gmail.com>
+- Development, bug fixes
+
+Julian Andres Klode
+- Development, bug fixes
+
+Past Contributors:
+
+Robert Collins <robert.collins@canonical.com>
+- Change the package index Info methods to allow apt-cache policy to be useful
+  when using several different archives on the same host.
+
+Christian Perrier <bubulle@debian.org>
+- Translations hero/coordinator
+
+Eugene V. Lyubimkin
+- Development, bug fixes
+
+Otavio Salvador
+- Development, bug fixes
+
+Luca Bruno
+- Development, bug fixes
+
+CVS:jgg Jason Gunthorpe <jgg@debian.org>
+- The Mad Cow incarnate
+
+CVS:mdz Matt Zimmerman <mdz@debian.org>
+- Ongoing maintenance and coordination of development
+
+CVS:piefel Michael Piefel <piefel@debian.org>
+- i18n and l10n
+
+CVS:che Ben Gertzfield <che@debian.org>
+- Packaging and Releases
+
+CVS:bod Brendan O'Dea <bod@debian.org>
+- Perl Bindings
+
+CVS:tausq Randolph Chung <tausq@debian.org>
+- Patches, Fixes, Debugging, GUIs and Releases
+
+Isaac Jones <ijones@syntaxpolice.org> and Colin Walters <walters@debian.org>
+        Initial implementation of authentication support (Release.gpg)
+
+Brian White <bcwhite@verisim.com> - Project originator
+Tom Lees <tom@lpsg.demon.co.uk> - DPKG documentation and ideas
+Behan Webster <behanw@verisim.com> - Original GUI design
+Scott Ellis <storm@gate.net> - Original packaging and beta releases
+Branden Robinson <branden@purdue.edu> - Man Page Documentation
+Manoj Srivastava <srivasta@datasync.com> - 1st Generation FTP method and
+                                           dselect setup script
+Adam Heath <doogie@debian.org> - 2nd Generation FTP method author
+Ben Collins <bcollins@debian.org> - Initial RSH method
+Many other bug reports through the Debian Bug system
+
+NOTE: The ChangeLog generator will parse for names and email addresses. The
+'CVS:<name>' tag should indicate who this pair refers to.
+
+
+========================================================================
 Source archive audit-1:3.1.2-2.1ubuntu0.1: audit-3.1.2/AUTHORS
 ========================================================================
 This program was started by Rik Faith.
@@ -45454,7 +45526,7 @@ Public License instead of this License.
 
 
 ========================================================================
-Source archive ca-certificates-20260816ubuntu0.24.04.2: ca-certificates-20260816ubuntu0.24.04.1/examples/ca-certificates-local/debian/copyright
+Source archive ca-certificates-20261130ubuntu0.24.04.1: ca-certificates-20261130ubuntu0.24.04.1/examples/ca-certificates-local/debian/copyright
 ========================================================================
 Format: http://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 
@@ -45465,7 +45537,7 @@ License: ...
 
 
 ========================================================================
-Source archive expat-2.6.1-2ubuntu0.6: libexpat-R_2_6_1/COPYING
+Source archive expat-2.6.1-2ubuntu0.8: libexpat-R_2_6_1/COPYING
 ========================================================================
 Copyright (c) 1998-2000 Thai Open Source Software Center Ltd and Clark Cooper
 Copyright (c) 2001-2022 Expat maintainers
@@ -45491,7 +45563,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
 ========================================================================
-Source archive expat-2.6.1-2ubuntu0.6: libexpat-R_2_6_1/expat/AUTHORS
+Source archive expat-2.6.1-2ubuntu0.8: libexpat-R_2_6_1/expat/AUTHORS
 ========================================================================
 Expat is brought to you by:
 
@@ -46359,7 +46431,7 @@ That's all there is to it!
 
 
 ========================================================================
-Source archive krb5-1.20.1-6ubuntu2.10: krb5-1.20.1/doc/copyright.rst
+Source archive krb5-1.20.1-6ubuntu2.12: krb5-1.20.1/doc/copyright.rst
 ========================================================================
 Copyright
 =========
@@ -46372,7 +46444,7 @@ information.
 
 
 ========================================================================
-Source archive krb5-1.20.1-6ubuntu2.10: krb5-1.20.1/doc/html/copyright.html
+Source archive krb5-1.20.1-6ubuntu2.12: krb5-1.20.1/doc/html/copyright.html
 ========================================================================
 
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
@@ -46512,7 +46584,7 @@ information.</p>
 </html>
 
 ========================================================================
-Source archive krb5-1.20.1-6ubuntu2.10: krb5-1.20.1/doc/notice.rst
+Source archive krb5-1.20.1-6ubuntu2.12: krb5-1.20.1/doc/notice.rst
 ========================================================================
 Copyright |copy| 1985-2022 by the Massachusetts Institute of Technology.
 
@@ -47758,7 +47830,7 @@ CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 
 ========================================================================
-Source archive krb5-1.20.1-6ubuntu2.10: krb5-1.20.1/src/plugins/preauth/spake/AUTHORS
+Source archive krb5-1.20.1-6ubuntu2.12: krb5-1.20.1/src/plugins/preauth/spake/AUTHORS
 ========================================================================
 # This is the official list of fiat-crypto authors for copyright purposes.
 # This file is distinct from the CONTRIBUTORS files.
@@ -47779,7 +47851,7 @@ Massachusetts Institute of Technology
 
 
 ========================================================================
-Source archive krb5-1.20.1-6ubuntu2.10: krb5-1.20.1/src/include/copyright.h
+Source archive krb5-1.20.1-6ubuntu2.12: krb5-1.20.1/src/include/copyright.h
 ========================================================================
 /* -*- mode: c; c-basic-offset: 4; indent-tabs-mode: nil -*- */
 /*
@@ -47825,7 +47897,7 @@ Source archive krb5-1.20.1-6ubuntu2.10: krb5-1.20.1/src/include/copyright.h
 
 
 ========================================================================
-Source archive krb5-1.20.1-6ubuntu2.10: krb5-1.20.1/src/windows/installer/wix/lang/license.rtf
+Source archive krb5-1.20.1-6ubuntu2.12: krb5-1.20.1/src/windows/installer/wix/lang/license.rtf
 ========================================================================
 {\rtf1\ansi\ansicpg1252\deff0\deflang1033\deflangfe1033{\fonttbl{\f0\fmodern\fprq1\fcharset0 Courier New;}{\f1\froman\fprq2\fcharset0 Times New Roman;}}
 {\*\generator Msftedit 5.41.15.1507;}\viewkind4\uc1\pard\nowidctlpar\tx916\tx1832\tx2748\tx3664\tx4580\tx5496\tx6412\tx7328\tx8244\tx9160\tx10076\tx10992\tx11908\tx12824\tx13740\tx14656\f0\fs20 Copyright Notice and Legal Administrivia\par
@@ -47931,7 +48003,7 @@ Thanks to the members of the Kerberos V5 development team at MIT, both past and 
  
 
 ========================================================================
-Source archive krb5-1.20.1-6ubuntu2.10: krb5-1.20.1/src/lib/gssapi/LICENSE
+Source archive krb5-1.20.1-6ubuntu2.12: krb5-1.20.1/src/lib/gssapi/LICENSE
 ========================================================================
 [ NOTE: MIT has only incorporated the mechglue and spnego change, and
 not the incremental propagation changes.  The filenames are different
@@ -48027,7 +48099,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
 ========================================================================
-Source archive krb5-1.20.1-6ubuntu2.10: krb5-1.20.1/src/util/ss/copyright.h
+Source archive krb5-1.20.1-6ubuntu2.12: krb5-1.20.1/src/util/ss/copyright.h
 ========================================================================
 /* -*- mode: c; c-basic-offset: 4; indent-tabs-mode: nil -*- */
 /*
@@ -48054,7 +48126,7 @@ Source archive krb5-1.20.1-6ubuntu2.10: krb5-1.20.1/src/util/ss/copyright.h
 
 
 ========================================================================
-Source archive krb5-1.20.1-6ubuntu2.10: krb5-1.20.1/NOTICE
+Source archive krb5-1.20.1-6ubuntu2.12: krb5-1.20.1/NOTICE
 ========================================================================
 Copyright (C) 1985-2022 by the Massachusetts Institute of Technology.
 
@@ -49881,7 +49953,7 @@ $OpenBSD: LICENCE,v 1.20 2017/04/30 23:26:16 djm Exp $
 
 
 ========================================================================
-Source archive openssl-3.0.13-0ubuntu3.16: openssl-3.0.13/AUTHORS.md
+Source archive openssl-3.0.13-0ubuntu3.18: openssl-3.0.13/AUTHORS.md
 ========================================================================
 Authors
 =======
@@ -49934,6 +50006,183 @@ Individuals
  * Tomáš Mráz
  * Ulf Möller
  * Viktor Dukhovni
+
+
+========================================================================
+Source archive pcre2-10.42-4ubuntu2.2: pcre2-10.42/LICENCE
+========================================================================
+PCRE2 LICENCE
+-------------
+
+PCRE2 is a library of functions to support regular expressions whose syntax
+and semantics are as close as possible to those of the Perl 5 language.
+
+Releases 10.00 and above of PCRE2 are distributed under the terms of the "BSD"
+licence, as specified below, with one exemption for certain binary
+redistributions. The documentation for PCRE2, supplied in the "doc" directory,
+is distributed under the same terms as the software itself. The data in the
+testdata directory is not copyrighted and is in the public domain.
+
+The basic library functions are written in C and are freestanding. Also
+included in the distribution is a just-in-time compiler that can be used to
+optimize pattern matching. This is an optional feature that can be omitted when
+the library is built.
+
+
+THE BASIC LIBRARY FUNCTIONS
+---------------------------
+
+Written by:       Philip Hazel
+Email local part: Philip.Hazel
+Email domain:     gmail.com
+
+Retired from University of Cambridge Computing Service,
+Cambridge, England.
+
+Copyright (c) 1997-2022 University of Cambridge
+All rights reserved.
+
+
+PCRE2 JUST-IN-TIME COMPILATION SUPPORT
+--------------------------------------
+
+Written by:       Zoltan Herczeg
+Email local part: hzmester
+Email domain:     freemail.hu
+
+Copyright(c) 2010-2022 Zoltan Herczeg
+All rights reserved.
+
+
+STACK-LESS JUST-IN-TIME COMPILER
+--------------------------------
+
+Written by:       Zoltan Herczeg
+Email local part: hzmester
+Email domain:     freemail.hu
+
+Copyright(c) 2009-2022 Zoltan Herczeg
+All rights reserved.
+
+
+THE "BSD" LICENCE
+-----------------
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+    * Redistributions of source code must retain the above copyright notices,
+      this list of conditions and the following disclaimer.
+
+    * Redistributions in binary form must reproduce the above copyright
+      notices, this list of conditions and the following disclaimer in the
+      documentation and/or other materials provided with the distribution.
+
+    * Neither the name of the University of Cambridge nor the names of any
+      contributors may be used to endorse or promote products derived from this
+      software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
+LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGE.
+
+
+EXEMPTION FOR BINARY LIBRARY-LIKE PACKAGES
+------------------------------------------
+
+The second condition in the BSD licence (covering binary redistributions) does
+not apply all the way down a chain of software. If binary package A includes
+PCRE2, it must respect the condition, but if package B is software that
+includes package A, the condition is not imposed on package B unless it uses
+PCRE2 independently.
+
+End
+
+
+========================================================================
+Source archive pcre2-10.42-4ubuntu2.2: pcre2-10.42/cmake/COPYING-CMAKE-SCRIPTS
+========================================================================
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+1. Redistributions of source code must retain the copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+3. The name of the author may not be used to endorse or promote products 
+   derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY EXPRESS OR
+IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES
+OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT,
+INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
+THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+========================================================================
+Source archive pcre2-10.42-4ubuntu2.2: pcre2-10.42/COPYING
+========================================================================
+PCRE2 LICENCE
+
+Please see the file LICENCE in the PCRE2 distribution for licensing details.
+
+End
+
+
+========================================================================
+Source archive pcre2-10.42-4ubuntu2.2: pcre2-10.42/AUTHORS
+========================================================================
+THE MAIN PCRE2 LIBRARY CODE
+---------------------------
+
+Written by:       Philip Hazel
+Email local part: Philip.Hazel
+Email domain:     gmail.com
+
+Retired from University of Cambridge Computing Service,
+Cambridge, England.
+
+Copyright (c) 1997-2022 University of Cambridge
+All rights reserved
+
+
+PCRE2 JUST-IN-TIME COMPILATION SUPPORT
+--------------------------------------
+
+Written by:       Zoltan Herczeg
+Email local part: hzmester
+Emain domain:     freemail.hu
+
+Copyright(c) 2010-2022 Zoltan Herczeg
+All rights reserved.
+
+
+STACK-LESS JUST-IN-TIME COMPILER
+--------------------------------
+
+Written by:       Zoltan Herczeg
+Email local part: hzmester
+Emain domain:     freemail.hu
+
+Copyright(c) 2009-2022 Zoltan Herczeg
+All rights reserved.
+
+####
 
 
 ========================================================================
@@ -51195,7 +51444,7 @@ You can also obtain it by writing to the Free Software Foundation, Inc.,
 
 
 ========================================================================
-Source archive python3.12-3.12.3-1ubuntu0.17: Python-3.12.3/Doc/copyright.rst
+Source archive python3.12-3.12.3-1ubuntu0.18: Python-3.12.3/Doc/copyright.rst
 ========================================================================
 *********
 Copyright
@@ -51219,7 +51468,7 @@ See :ref:`history-and-license` for complete license and permissions information.
 
 
 ========================================================================
-Source archive python3.12-3.12.3-1ubuntu0.17: Python-3.12.3/Doc/license.rst
+Source archive python3.12-3.12.3-1ubuntu0.18: Python-3.12.3/Doc/license.rst
 ========================================================================
 .. highlight:: none
 
@@ -52326,7 +52575,7 @@ which is distributed under the MIT license::
 
 
 ========================================================================
-Source archive python3.12-3.12.3-1ubuntu0.17: Python-3.12.3/Mac/BuildScript/resources/License.rtf
+Source archive python3.12-3.12.3-1ubuntu0.18: Python-3.12.3/Mac/BuildScript/resources/License.rtf
 ========================================================================
 {\rtf1\ansi\ansicpg1252\cocoartf2513
 \cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fswiss\fcharset0 Helvetica-Bold;\f1\fswiss\fcharset0 Helvetica;\f2\fmodern\fcharset0 CourierNewPS-BoldMT;
@@ -52495,7 +52744,7 @@ This installer incorporates portions of the following third-party software:\
 
 
 ========================================================================
-Source archive python3.12-3.12.3-1ubuntu0.17: Python-3.12.3/Tools/msi/bundle/bootstrap/LICENSE.txt
+Source archive python3.12-3.12.3-1ubuntu0.18: Python-3.12.3/Tools/msi/bundle/bootstrap/LICENSE.txt
 ========================================================================
 This license applies to the bootstrapper application that is embedded within the installer. It has no impact on the licensing for the rest of the installer or Python itself, as no code covered by this license exists in any other part of the product.
 
@@ -53204,7 +53453,7 @@ Public License instead of this License.  But first, please read
 
 
 ========================================================================
-Source archive sqlite3-3.45.1-1ubuntu2.9: www/copyright-release.pdf
+Source archive sqlite3-3.45.1-1ubuntu2.12: www/copyright-release.pdf
 ========================================================================
 %PDF-1.2
 %Çì¢
@@ -53293,7 +53542,7 @@ startxref
 
 
 ========================================================================
-Source archive sqlite3-3.45.1-1ubuntu2.9: www/copyright.html
+Source archive sqlite3-3.45.1-1ubuntu2.12: www/copyright.html
 ========================================================================
 <!DOCTYPE html>
 <html><head>
@@ -53537,7 +53786,7 @@ from scratch.
 
 
 ========================================================================
-Source archive sqlite3-3.45.1-1ubuntu2.9: www/copyright-release.html
+Source archive sqlite3-3.45.1-1ubuntu2.12: www/copyright-release.html
 ========================================================================
 <html>
 <title>SQLite Copyright Release Template</title>
@@ -53652,7 +53901,7 @@ Name (printed):
 
 
 ========================================================================
-Source archive sqlite3-3.45.1-1ubuntu2.9: sqlite3-3.45.1/LICENSE.md
+Source archive sqlite3-3.45.1-1ubuntu2.12: sqlite3-3.45.1/LICENSE.md
 ========================================================================
 The author disclaims copyright to this source code.  In place of
 a legal notice, here is a blessing:
@@ -53663,7 +53912,7 @@ a legal notice, here is a blessing:
 
 
 ========================================================================
-Source archive sqlite3-3.45.1-1ubuntu2.9: sqlite3-3.45.1/autoconf/tea/license.terms
+Source archive sqlite3-3.45.1-1ubuntu2.12: sqlite3-3.45.1/autoconf/tea/license.terms
 ========================================================================
 The author disclaims copyright to this source code.  In place of
 a legal notice, here is a blessing:
@@ -54035,7 +54284,7 @@ Public License instead of this License.
 
 
 ========================================================================
-Source archive tzdata-2026e-0ubuntu0.24.04.1: LICENSE
+Source archive tzdata-2026f-0ubuntu0.24.04.1: LICENSE
 ========================================================================
 Unless specified below, all files in the tz code and data (including
 this LICENSE file) are in the public domain.

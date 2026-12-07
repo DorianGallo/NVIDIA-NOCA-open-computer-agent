@@ -1,5 +1,5 @@
 {
-  "review_date": "2026-11-05",
+  "review_date": "2026-12-07",
   "base_image": "nvcr.io/nvidia/base/ubuntu:24.04@sha256:d9461f428eea54e553add3a5158a0f245c6e1ea73efc59fff8e98e3d4a38e378",
   "base_approval": "Ubuntu 24.04 \u2014 Bug 4960044",
   "base_source_archive": "https://developer.download.nvidia.com/assets/dlfw/cuda_dl_base-26.10-cuda13.4-devel-ubuntu24.04.tar",
@@ -7,14 +7,14 @@
   "platforms": [
     {
       "platform": "linux/arm64",
-      "image_id": "sha256:08a5ab0354aab36a9540f0abdde5b08d534d5b584ec47c0bf011aba3a7f66b62",
-      "local_tag": "nemocua-agent:ca-review-fix",
+      "image_id": "sha256:510b5427eabbb32341d9657c63777a646e8172b8784cde92725f678ff99de3f5",
+      "local_tag": "nemocua-agent:oss-refresh-arm64",
       "base_package_count": 92,
       "final_package_count": 128,
       "added_os_packages": 36,
-      "updated_os_packages": 0,
+      "updated_os_packages": 1,
       "added_runtime_python_distributions": 64,
-      "source_archive_count": 469,
+      "source_archive_count": 474,
       "source_coverage": {
         "primary_source_packages": 86,
         "native_source_packages": 19,
@@ -27,8 +27,10 @@
         "cargo_registry_packages": 291
       },
       "base_source_coverage": {
-        "matched_in_nvidia_archive": 86,
+        "matched_in_nvidia_archive": 84,
         "covered_by_in_container_supplements": [
+          "apt",
+          "libapt-pkg6.0t64",
           "libaudit-common",
           "libaudit1",
           "liblzma5",
@@ -37,18 +39,18 @@
           "zlib1g"
         ]
       },
-      "notice_sha256": "660fc3c0057167441aa16589f422b4089a035464ad7c70305bad16dd45210b53"
+      "notice_sha256": "e58ca1e6c6ca624152e27681799bc6e2109d837ae25e2291106bb2a7340b242c"
     },
     {
       "platform": "linux/amd64",
-      "image_id": "sha256:72a27a7f89d5ff06cdc54d710401ad59da73bb6ebced6ce4d9aba9fd525e96b8",
-      "local_tag": "nemocua-agent:ca-review-fix-amd64",
+      "image_id": "sha256:eec7ae62a641e9ceb696d75713fec0109875a93cc595e6840803f75132d13ba3",
+      "local_tag": "nemocua-agent:oss-refresh-amd64",
       "base_package_count": 92,
       "final_package_count": 128,
       "added_os_packages": 36,
-      "updated_os_packages": 0,
+      "updated_os_packages": 1,
       "added_runtime_python_distributions": 64,
-      "source_archive_count": 469,
+      "source_archive_count": 474,
       "source_coverage": {
         "primary_source_packages": 86,
         "native_source_packages": 19,
@@ -61,8 +63,10 @@
         "cargo_registry_packages": 291
       },
       "base_source_coverage": {
-        "matched_in_nvidia_archive": 86,
+        "matched_in_nvidia_archive": 84,
         "covered_by_in_container_supplements": [
+          "apt",
+          "libapt-pkg6.0t64",
           "libaudit-common",
           "libaudit1",
           "liblzma5",
@@ -71,11 +75,11 @@
           "zlib1g"
         ]
       },
-      "notice_sha256": "660fc3c0057167441aa16589f422b4089a035464ad7c70305bad16dd45210b53"
+      "notice_sha256": "e58ca1e6c6ca624152e27681799bc6e2109d837ae25e2291106bb2a7340b242c"
     }
   ],
   "source_delivery_status": "Sources and patches delivered inside each inspected final image and validated by check-publishing.py; formal release approval and signing are separate.",
   "first_party_agent_source": "agent/src/nemocua_agent/",
   "source_directory": "/opt/nemocua/open-source/sources",
-  "build_base_reference": "nvcr.io/nvidia/base/ubuntu:24.04"
+  "build_base_reference": "nvcr.io/nvidia/base/ubuntu:24.04@sha256:d9461f428eea54e553add3a5158a0f245c6e1ea73efc59fff8e98e3d4a38e378"
 }

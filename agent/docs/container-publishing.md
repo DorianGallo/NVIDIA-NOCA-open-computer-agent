@@ -8,7 +8,7 @@ Go CLI's sandbox provisioning have separate inventories and release reviews.
 
 | Requirement | Implementation and evidence |
 | --- | --- |
-| Defined licenses for all added packages | [License registry](../compliance/licenses.json), 100 reviewed package/version identities. SPDX expressions are checked against defined license and exception IDs. No unknown or indeterminate expressions pass. |
+| Defined licenses for all added packages | [License registry](../compliance/licenses.json), 101 reviewed package/version identities. SPDX expressions are checked against defined license and exception IDs. No unknown or indeterminate expressions pass. |
 | Terms for incorporated native code | [Source plan](../compliance/source-plan.json), 19 native components, wheel notices, and publisher SBOM declarations. Selected FreeType FTL and zstd BSD options are explicit. |
 | GPL/LGPL use and NVIDIA connections | [Use and linking report](../compliance/COPYLEFT_USAGE.md). Source-package copyright terms retain their per-file scope. |
 | Approved managed base | Ubuntu 24.04, approval reference Bug 4960044, from `nvcr.io/nvidia/base/ubuntu`. Pinned digest below. |
@@ -44,8 +44,8 @@ base sources on NVIDIA hosting. No written offer is used.
 | Material | Recipient location |
 | --- | --- |
 | Agent source and build recipe | [NVIDIA/NemoCUA agent source](https://github.com/NVIDIA/NemoCUA/tree/main/agent); installed `.py` modules under `/usr/local/lib/python3.12/dist-packages/nemocua_agent/`. Use the matching release revision for a shipped image. |
-| Unchanged base sources matching 86 binary versions | [NVIDIA base source archive](https://developer.download.nvidia.com/assets/dlfw/cuda_dl_base-26.10-cuda13.4-devel-ubuntu24.04.tar). Its verified package manifest is retained as `NVIDIA_BASE_SOURCE_MANIFEST.txt` inside the image. |
-| Six remaining base binaries | Four exact source packages for audit, systemd, xz-utils, and zlib, under `/opt/nemocua/open-source/sources/ubuntu/`. These supplement version differences in the NVIDIA archive. |
+| Unchanged base sources matching 84 binary versions | [NVIDIA base source archive](https://developer.download.nvidia.com/assets/dlfw/cuda_dl_base-26.10-cuda13.4-devel-ubuntu24.04.tar). Its verified package manifest is retained as `NVIDIA_BASE_SOURCE_MANIFEST.txt` inside the image. |
+| Eight remaining base binaries | Five exact source packages for apt, audit, systemd, xz-utils, and zlib, under `/opt/nemocua/open-source/sources/ubuntu/`. These supplement version differences in the NVIDIA archive. |
 | Added Ubuntu packages | `/opt/nemocua/open-source/sources/ubuntu/`, including exact `.dsc`, original archives, and distribution patches for 22 source identities. |
 | Added Python packages | `/opt/nemocua/open-source/sources/python/`, 64 source archives verified against `uv.lock`. Vendored Python sources remain in those archives. |
 | Native libraries incorporated into wheels | `/opt/nemocua/open-source/sources/native/`, including Pillow libraries, statically linked OpenSSL, and statically linked libffi. |

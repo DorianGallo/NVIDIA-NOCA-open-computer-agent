@@ -710,9 +710,9 @@
       "scope": "Exact distribution copyright file; preserve its per-file license applicability. This is a defined license-text reference, not an unknown-license fallback."
     },
     {
-      "id": "LicenseRef-Ubuntu-ca-certificates-20260816ubuntu0.24.04.2",
-      "name": "Ubuntu ca-certificates 20260816ubuntu0.24.04.2 per-file license terms",
-      "text": "third_party/licenses/ubuntu-sources/LicenseRef-Ubuntu-ca-certificates-20260816ubuntu0.24.04.2.txt",
+      "id": "LicenseRef-Ubuntu-ca-certificates-20261130ubuntu0.24.04.1",
+      "name": "Ubuntu ca-certificates 20261130ubuntu0.24.04.1 per-file license terms",
+      "text": "third_party/licenses/ubuntu-sources/LicenseRef-Ubuntu-ca-certificates-20261130ubuntu0.24.04.1.txt",
       "sha256": "e85e1bcad3a915dc7e6f41412bc5bdeba275cadd817896ea0451f2140a93967c",
       "scope": "Exact distribution copyright file; preserve its per-file license applicability. This is a defined license-text reference, not an unknown-license fallback."
     },
@@ -738,9 +738,9 @@
       "scope": "Exact distribution copyright file; preserve its per-file license applicability. This is a defined license-text reference, not an unknown-license fallback."
     },
     {
-      "id": "LicenseRef-Ubuntu-expat-2.6.1-2ubuntu0.6",
-      "name": "Ubuntu expat 2.6.1-2ubuntu0.6 per-file license terms",
-      "text": "third_party/licenses/ubuntu-sources/LicenseRef-Ubuntu-expat-2.6.1-2ubuntu0.6.txt",
+      "id": "LicenseRef-Ubuntu-expat-2.6.1-2ubuntu0.8",
+      "name": "Ubuntu expat 2.6.1-2ubuntu0.8 per-file license terms",
+      "text": "third_party/licenses/ubuntu-sources/LicenseRef-Ubuntu-expat-2.6.1-2ubuntu0.8.txt",
       "sha256": "60919fe1a156395ff14511bb6ff79756c50ade2fff59ac60c9bae1d8a7fe6292",
       "scope": "Exact distribution copyright file; preserve its per-file license applicability. This is a defined license-text reference, not an unknown-license fallback."
     },
@@ -752,9 +752,9 @@
       "scope": "Exact distribution copyright file; preserve its per-file license applicability. This is a defined license-text reference, not an unknown-license fallback."
     },
     {
-      "id": "LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.10",
-      "name": "Ubuntu krb5 1.20.1-6ubuntu2.10 per-file license terms",
-      "text": "third_party/licenses/ubuntu-sources/LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.10.txt",
+      "id": "LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.12",
+      "name": "Ubuntu krb5 1.20.1-6ubuntu2.12 per-file license terms",
+      "text": "third_party/licenses/ubuntu-sources/LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.12.txt",
       "sha256": "936728f4181718f42951b881c1e8f1386bf6b2723c4fbc533c374d6f42c71816",
       "scope": "Exact distribution copyright file; preserve its per-file license applicability. This is a defined license-text reference, not an unknown-license fallback."
     },
@@ -766,9 +766,9 @@
       "scope": "Exact distribution copyright file; preserve its per-file license applicability. This is a defined license-text reference, not an unknown-license fallback."
     },
     {
-      "id": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.17",
-      "name": "Ubuntu python3.12 3.12.3-1ubuntu0.17 per-file license terms",
-      "text": "third_party/licenses/ubuntu-sources/LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.17.txt",
+      "id": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.18",
+      "name": "Ubuntu python3.12 3.12.3-1ubuntu0.18 per-file license terms",
+      "text": "third_party/licenses/ubuntu-sources/LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.18.txt",
       "sha256": "f1cbf908e1daa8789b389fdcf17811ed36b675d736b39a103591399861350382",
       "scope": "Exact distribution copyright file; preserve its per-file license applicability. This is a defined license-text reference, not an unknown-license fallback."
     },
@@ -787,9 +787,9 @@
       "scope": "Exact distribution copyright file; preserve its per-file license applicability. This is a defined license-text reference, not an unknown-license fallback."
     },
     {
-      "id": "LicenseRef-Ubuntu-sqlite3-3.45.1-1ubuntu2.9",
-      "name": "Ubuntu sqlite3 3.45.1-1ubuntu2.9 per-file license terms",
-      "text": "third_party/licenses/ubuntu-sources/LicenseRef-Ubuntu-sqlite3-3.45.1-1ubuntu2.9.txt",
+      "id": "LicenseRef-Ubuntu-sqlite3-3.45.1-1ubuntu2.12",
+      "name": "Ubuntu sqlite3 3.45.1-1ubuntu2.12 per-file license terms",
+      "text": "third_party/licenses/ubuntu-sources/LicenseRef-Ubuntu-sqlite3-3.45.1-1ubuntu2.12.txt",
       "sha256": "78e9df8f8153c91c762ec970b82d224ac4d30f05aa7773e7e17e268141e53873",
       "scope": "Exact distribution copyright file; preserve its per-file license applicability. This is a defined license-text reference, not an unknown-license fallback."
     },
@@ -815,9 +815,9 @@
       "scope": "Exact distribution copyright file; preserve its per-file license applicability. This is a defined license-text reference, not an unknown-license fallback."
     },
     {
-      "id": "LicenseRef-Ubuntu-openssl-3.0.13-0ubuntu3.16",
-      "name": "Ubuntu openssl 3.0.13-0ubuntu3.16 per-file license terms",
-      "text": "third_party/licenses/ubuntu-sources/LicenseRef-Ubuntu-openssl-3.0.13-0ubuntu3.16.txt",
+      "id": "LicenseRef-Ubuntu-openssl-3.0.13-0ubuntu3.18",
+      "name": "Ubuntu openssl 3.0.13-0ubuntu3.18 per-file license terms",
+      "text": "third_party/licenses/ubuntu-sources/LicenseRef-Ubuntu-openssl-3.0.13-0ubuntu3.18.txt",
       "sha256": "6a7da622fe0637a334d2a8fc470852d2ffb77d9a2b2f930f854e32a41ad6ef35",
       "scope": "Exact distribution copyright file; preserve its per-file license applicability. This is a defined license-text reference, not an unknown-license fallback."
     },
@@ -850,9 +850,9 @@
       "scope": "Exact distribution copyright file; preserve its per-file license applicability. This is a defined license-text reference, not an unknown-license fallback."
     },
     {
-      "id": "LicenseRef-Ubuntu-tzdata-2026e-0ubuntu0.24.04.1",
-      "name": "Ubuntu tzdata 2026e-0ubuntu0.24.04.1 per-file license terms",
-      "text": "third_party/licenses/ubuntu-sources/LicenseRef-Ubuntu-tzdata-2026e-0ubuntu0.24.04.1.txt",
+      "id": "LicenseRef-Ubuntu-tzdata-2026f-0ubuntu0.24.04.1",
+      "name": "Ubuntu tzdata 2026f-0ubuntu0.24.04.1 per-file license terms",
+      "text": "third_party/licenses/ubuntu-sources/LicenseRef-Ubuntu-tzdata-2026f-0ubuntu0.24.04.1.txt",
       "sha256": "97fad960bf4aea7cb5faf6dc8a536bf91bf85a69a7869cfa8254a0162134c1d8",
       "scope": "Exact distribution copyright file; preserve its per-file license applicability. This is a defined license-text reference, not an unknown-license fallback."
     }
@@ -946,14 +946,14 @@
     {
       "kind": "ubuntu",
       "name": "ca-certificates",
-      "version": "20260816ubuntu0.24.04.2",
-      "expression": "LicenseRef-Ubuntu-ca-certificates-20260816ubuntu0.24.04.2",
+      "version": "20261130ubuntu0.24.04.1",
+      "expression": "LicenseRef-Ubuntu-ca-certificates-20261130ubuntu0.24.04.1",
       "upstream_declaration": "Per-file declarations: GPL-2+; MPL-2.0",
       "source_package": "ca-certificates",
-      "source_version": "20260816ubuntu0.24.04.2",
+      "source_version": "20261130ubuntu0.24.04.1",
       "evidence": [
-        "third_party/licenses/ubuntu/ca-certificates@20260816ubuntu0.24.04.2/copyright",
-        "third_party/licenses/ubuntu/ca-certificates@20260816ubuntu0.24.04.2/examples/ca-certificates-local/debian/copyright"
+        "third_party/licenses/ubuntu/ca-certificates@20261130ubuntu0.24.04.1/copyright",
+        "third_party/licenses/ubuntu/ca-certificates@20261130ubuntu0.24.04.1/examples/ca-certificates-local/debian/copyright"
       ]
     },
     {
@@ -1273,13 +1273,13 @@
     {
       "kind": "ubuntu",
       "name": "libexpat1",
-      "version": "2.6.1-2ubuntu0.6",
-      "expression": "LicenseRef-Ubuntu-expat-2.6.1-2ubuntu0.6",
+      "version": "2.6.1-2ubuntu0.8",
+      "expression": "LicenseRef-Ubuntu-expat-2.6.1-2ubuntu0.8",
       "upstream_declaration": "Per-file declarations: MIT",
       "source_package": "expat",
-      "source_version": "2.6.1-2ubuntu0.6",
+      "source_version": "2.6.1-2ubuntu0.8",
       "evidence": [
-        "third_party/licenses/ubuntu/libexpat1@2.6.1-2ubuntu0.6/copyright"
+        "third_party/licenses/ubuntu/libexpat1@2.6.1-2ubuntu0.8/copyright"
       ]
     },
     {
@@ -1297,25 +1297,25 @@
     {
       "kind": "ubuntu",
       "name": "libgssapi-krb5-2",
-      "version": "1.20.1-6ubuntu2.10",
-      "expression": "LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.10",
+      "version": "1.20.1-6ubuntu2.12",
+      "expression": "LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.12",
       "upstream_declaration": "See retained Ubuntu copyright",
       "source_package": "krb5",
-      "source_version": "1.20.1-6ubuntu2.10",
+      "source_version": "1.20.1-6ubuntu2.12",
       "evidence": [
-        "third_party/licenses/ubuntu/libgssapi-krb5-2@1.20.1-6ubuntu2.10/copyright"
+        "third_party/licenses/ubuntu/libgssapi-krb5-2@1.20.1-6ubuntu2.12/copyright"
       ]
     },
     {
       "kind": "ubuntu",
       "name": "libk5crypto3",
-      "version": "1.20.1-6ubuntu2.10",
-      "expression": "LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.10",
+      "version": "1.20.1-6ubuntu2.12",
+      "expression": "LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.12",
       "upstream_declaration": "See retained Ubuntu copyright",
       "source_package": "krb5",
-      "source_version": "1.20.1-6ubuntu2.10",
+      "source_version": "1.20.1-6ubuntu2.12",
       "evidence": [
-        "third_party/licenses/ubuntu/libk5crypto3@1.20.1-6ubuntu2.10/copyright"
+        "third_party/licenses/ubuntu/libk5crypto3@1.20.1-6ubuntu2.12/copyright"
       ]
     },
     {
@@ -1333,49 +1333,49 @@
     {
       "kind": "ubuntu",
       "name": "libkrb5-3",
-      "version": "1.20.1-6ubuntu2.10",
-      "expression": "LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.10",
+      "version": "1.20.1-6ubuntu2.12",
+      "expression": "LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.12",
       "upstream_declaration": "See retained Ubuntu copyright",
       "source_package": "krb5",
-      "source_version": "1.20.1-6ubuntu2.10",
+      "source_version": "1.20.1-6ubuntu2.12",
       "evidence": [
-        "third_party/licenses/ubuntu/libkrb5-3@1.20.1-6ubuntu2.10/copyright"
+        "third_party/licenses/ubuntu/libkrb5-3@1.20.1-6ubuntu2.12/copyright"
       ]
     },
     {
       "kind": "ubuntu",
       "name": "libkrb5support0",
-      "version": "1.20.1-6ubuntu2.10",
-      "expression": "LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.10",
+      "version": "1.20.1-6ubuntu2.12",
+      "expression": "LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.12",
       "upstream_declaration": "See retained Ubuntu copyright",
       "source_package": "krb5",
-      "source_version": "1.20.1-6ubuntu2.10",
+      "source_version": "1.20.1-6ubuntu2.12",
       "evidence": [
-        "third_party/licenses/ubuntu/libkrb5support0@1.20.1-6ubuntu2.10/copyright"
+        "third_party/licenses/ubuntu/libkrb5support0@1.20.1-6ubuntu2.12/copyright"
       ]
     },
     {
       "kind": "ubuntu",
       "name": "libpython3.12-minimal",
-      "version": "3.12.3-1ubuntu0.17",
-      "expression": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.17",
+      "version": "3.12.3-1ubuntu0.18",
+      "expression": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.18",
       "upstream_declaration": "Per-file declarations: * Permission to use this software in any way is granted without; * Permission to use, copy, modify, and distribute this software and; By obtaining, using, and/or copying this software and/or its; Permission  is  hereby granted,  free  of charge,  to  any person; Permission is hereby granted, free of charge, to any person obtaining; Permission to use, copy, modify, and distribute this software and; Permission to use, copy, modify, and distribute this software and its; Permission to use, copy, modify, and distribute this software for any; Redistribution and use in source and binary forms, with or without; The following text includes the Python license and licenses and; This software is provided 'as-is', without any express or implied; This software is provided as-is, without express or implied",
       "source_package": "python3.12",
-      "source_version": "3.12.3-1ubuntu0.17",
+      "source_version": "3.12.3-1ubuntu0.18",
       "evidence": [
-        "third_party/licenses/ubuntu/libpython3.12-minimal@3.12.3-1ubuntu0.17/copyright"
+        "third_party/licenses/ubuntu/libpython3.12-minimal@3.12.3-1ubuntu0.18/copyright"
       ]
     },
     {
       "kind": "ubuntu",
       "name": "libpython3.12-stdlib",
-      "version": "3.12.3-1ubuntu0.17",
-      "expression": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.17",
+      "version": "3.12.3-1ubuntu0.18",
+      "expression": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.18",
       "upstream_declaration": "Per-file declarations: * Permission to use this software in any way is granted without; * Permission to use, copy, modify, and distribute this software and; By obtaining, using, and/or copying this software and/or its; Permission  is  hereby granted,  free  of charge,  to  any person; Permission is hereby granted, free of charge, to any person obtaining; Permission to use, copy, modify, and distribute this software and; Permission to use, copy, modify, and distribute this software and its; Permission to use, copy, modify, and distribute this software for any; Redistribution and use in source and binary forms, with or without; The following text includes the Python license and licenses and; This software is provided 'as-is', without any express or implied; This software is provided as-is, without express or implied",
       "source_package": "python3.12",
-      "source_version": "3.12.3-1ubuntu0.17",
+      "source_version": "3.12.3-1ubuntu0.18",
       "evidence": [
-        "third_party/licenses/ubuntu/libpython3.12-stdlib@3.12.3-1ubuntu0.17/copyright"
+        "third_party/licenses/ubuntu/libpython3.12-stdlib@3.12.3-1ubuntu0.18/copyright"
       ]
     },
     {
@@ -1405,13 +1405,25 @@
     {
       "kind": "ubuntu",
       "name": "libsqlite3-0",
-      "version": "3.45.1-1ubuntu2.9",
-      "expression": "LicenseRef-Ubuntu-sqlite3-3.45.1-1ubuntu2.9",
+      "version": "3.45.1-1ubuntu2.12",
+      "expression": "LicenseRef-Ubuntu-sqlite3-3.45.1-1ubuntu2.12",
       "upstream_declaration": "Per-file declarations: GPL-2+; public-domain",
       "source_package": "sqlite3",
-      "source_version": "3.45.1-1ubuntu2.9",
+      "source_version": "3.45.1-1ubuntu2.12",
       "evidence": [
-        "third_party/licenses/ubuntu/libsqlite3-0@3.45.1-1ubuntu2.9/copyright"
+        "third_party/licenses/ubuntu/libsqlite3-0@3.45.1-1ubuntu2.12/copyright"
+      ]
+    },
+    {
+      "kind": "ubuntu",
+      "name": "libssl3t64",
+      "version": "3.0.13-0ubuntu3.18",
+      "expression": "LicenseRef-Ubuntu-openssl-3.0.13-0ubuntu3.18",
+      "upstream_declaration": "Per-file declarations: Apache-2.0; Artistic; Artistic or GPL-1+; GPL-1+",
+      "source_package": "openssl",
+      "source_version": "3.0.13-0ubuntu3.18",
+      "evidence": [
+        "third_party/licenses/ubuntu/libssl3t64@3.0.13-0ubuntu3.18/copyright"
       ]
     },
     {
@@ -1527,13 +1539,13 @@
     {
       "kind": "ubuntu",
       "name": "openssl",
-      "version": "3.0.13-0ubuntu3.16",
-      "expression": "LicenseRef-Ubuntu-openssl-3.0.13-0ubuntu3.16",
+      "version": "3.0.13-0ubuntu3.18",
+      "expression": "LicenseRef-Ubuntu-openssl-3.0.13-0ubuntu3.18",
       "upstream_declaration": "Per-file declarations: Apache-2.0; Artistic; Artistic or GPL-1+; GPL-1+",
       "source_package": "openssl",
-      "source_version": "3.0.13-0ubuntu3.16",
+      "source_version": "3.0.13-0ubuntu3.18",
       "evidence": [
-        "third_party/licenses/ubuntu/openssl@3.0.13-0ubuntu3.16/copyright"
+        "third_party/licenses/ubuntu/openssl@3.0.13-0ubuntu3.18/copyright"
       ]
     },
     {
@@ -1721,37 +1733,37 @@
     {
       "kind": "ubuntu",
       "name": "python3.12",
-      "version": "3.12.3-1ubuntu0.17",
-      "expression": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.17",
+      "version": "3.12.3-1ubuntu0.18",
+      "expression": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.18",
       "upstream_declaration": "Per-file declarations: * Permission to use this software in any way is granted without; * Permission to use, copy, modify, and distribute this software and; By obtaining, using, and/or copying this software and/or its; Permission  is  hereby granted,  free  of charge,  to  any person; Permission is hereby granted, free of charge, to any person obtaining; Permission to use, copy, modify, and distribute this software and; Permission to use, copy, modify, and distribute this software and its; Permission to use, copy, modify, and distribute this software for any; Redistribution and use in source and binary forms, with or without; The following text includes the Python license and licenses and; This software is provided 'as-is', without any express or implied; This software is provided as-is, without express or implied",
       "source_package": "python3.12",
-      "source_version": "3.12.3-1ubuntu0.17",
+      "source_version": "3.12.3-1ubuntu0.18",
       "evidence": [
-        "third_party/licenses/ubuntu/python3.12@3.12.3-1ubuntu0.17/copyright"
+        "third_party/licenses/ubuntu/python3.12@3.12.3-1ubuntu0.18/copyright"
       ]
     },
     {
       "kind": "ubuntu",
       "name": "python3.12-minimal",
-      "version": "3.12.3-1ubuntu0.17",
-      "expression": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.17",
+      "version": "3.12.3-1ubuntu0.18",
+      "expression": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.18",
       "upstream_declaration": "Per-file declarations: * Permission to use this software in any way is granted without; * Permission to use, copy, modify, and distribute this software and; By obtaining, using, and/or copying this software and/or its; Permission  is  hereby granted,  free  of charge,  to  any person; Permission is hereby granted, free of charge, to any person obtaining; Permission to use, copy, modify, and distribute this software and; Permission to use, copy, modify, and distribute this software and its; Permission to use, copy, modify, and distribute this software for any; Redistribution and use in source and binary forms, with or without; The following text includes the Python license and licenses and; This software is provided 'as-is', without any express or implied; This software is provided as-is, without express or implied",
       "source_package": "python3.12",
-      "source_version": "3.12.3-1ubuntu0.17",
+      "source_version": "3.12.3-1ubuntu0.18",
       "evidence": [
-        "third_party/licenses/ubuntu/python3.12-minimal@3.12.3-1ubuntu0.17/copyright"
+        "third_party/licenses/ubuntu/python3.12-minimal@3.12.3-1ubuntu0.18/copyright"
       ]
     },
     {
       "kind": "ubuntu",
       "name": "python3.12-venv",
-      "version": "3.12.3-1ubuntu0.17",
-      "expression": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.17",
+      "version": "3.12.3-1ubuntu0.18",
+      "expression": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.18",
       "upstream_declaration": "Per-file declarations: * Permission to use this software in any way is granted without; * Permission to use, copy, modify, and distribute this software and; By obtaining, using, and/or copying this software and/or its; Permission  is  hereby granted,  free  of charge,  to  any person; Permission is hereby granted, free of charge, to any person obtaining; Permission to use, copy, modify, and distribute this software and; Permission to use, copy, modify, and distribute this software and its; Permission to use, copy, modify, and distribute this software for any; Redistribution and use in source and binary forms, with or without; The following text includes the Python license and licenses and; This software is provided 'as-is', without any express or implied; This software is provided as-is, without express or implied",
       "source_package": "python3.12",
-      "source_version": "3.12.3-1ubuntu0.17",
+      "source_version": "3.12.3-1ubuntu0.18",
       "evidence": [
-        "third_party/licenses/ubuntu/python3.12-venv@3.12.3-1ubuntu0.17/copyright"
+        "third_party/licenses/ubuntu/python3.12-venv@3.12.3-1ubuntu0.18/copyright"
       ]
     },
     {
@@ -2037,13 +2049,13 @@
     {
       "kind": "ubuntu",
       "name": "tzdata",
-      "version": "2026e-0ubuntu0.24.04.1",
-      "expression": "LicenseRef-Ubuntu-tzdata-2026e-0ubuntu0.24.04.1",
+      "version": "2026f-0ubuntu0.24.04.1",
+      "expression": "LicenseRef-Ubuntu-tzdata-2026f-0ubuntu0.24.04.1",
       "upstream_declaration": "Per-file declarations: ICU; public-domain",
       "source_package": "tzdata",
-      "source_version": "2026e-0ubuntu0.24.04.1",
+      "source_version": "2026f-0ubuntu0.24.04.1",
       "evidence": [
-        "third_party/licenses/ubuntu/tzdata@2026e-0ubuntu0.24.04.1/copyright"
+        "third_party/licenses/ubuntu/tzdata@2026f-0ubuntu0.24.04.1/copyright"
       ]
     },
     {

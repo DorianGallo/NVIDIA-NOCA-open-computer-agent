@@ -22,6 +22,20 @@ class ContainerTests(unittest.TestCase):
         return self.docker("run", "--rm", "--read-only", "--tmpfs", "/tmp",
                            *options, os.environ["NEMOCUA_CONTAINER_IMAGE"], *args, success=success)
 
+    def test_apt_packages_include_cve_2026_109518_fix(self):
+        """Reject a final image with missing or vulnerable Ubuntu 24.04 APT packages."""
+        self.run_image("-ec", """
+for package in apt libapt-pkg6.0t64; do
+    status="$(dpkg-query -W -f='${db:Status-Status}' "$package")"
+    version="$(dpkg-query -W -f='${Version}' "$package")"
+    if [ "$status" != installed ] || ! dpkg --compare-versions "$version" ge 2.8.4ubuntu0.1; then
+        printf '%s %s (%s): CVE-2026-109518 requires 2.8.4ubuntu0.1 or later\\n' \
+            "$package" "$version" "$status" >&2
+        exit 1
+    fi
+done
+""", options=("--entrypoint", "/bin/sh"))
+
     def test_python_on_system_path_without_shell_initialization(self):
         for executable in ("python", "python3", "/usr/local/bin/python3"):
             with self.subTest(executable=executable):

@@ -20,24 +20,24 @@
     "kind": "ubuntu",
     "name": "ca-certificates",
     "binary": "ca-certificates",
-    "version": "20260816ubuntu0.24.04.2",
+    "version": "20261130ubuntu0.24.04.1",
     "source": "ca-certificates",
-    "source_version": "20260816ubuntu0.24.04.2",
+    "source_version": "20261130ubuntu0.24.04.1",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-ca-certificates-20260816ubuntu0.24.04.2",
+    "licenses": "LicenseRef-Ubuntu-ca-certificates-20261130ubuntu0.24.04.1",
     "files": [
-      "third_party/licenses/ubuntu/ca-certificates@20260816ubuntu0.24.04.2/copyright",
-      "third_party/licenses/ubuntu/ca-certificates@20260816ubuntu0.24.04.2/examples/ca-certificates-local/debian/copyright"
+      "third_party/licenses/ubuntu/ca-certificates@20261130ubuntu0.24.04.1/copyright",
+      "third_party/licenses/ubuntu/ca-certificates@20261130ubuntu0.24.04.1/examples/ca-certificates-local/debian/copyright"
     ],
     "upstream_license_declaration": "Per-file declarations: GPL-2+; MPL-2.0",
     "platform": "linux/arm64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/ca-certificates-20260816ubuntu0.24.04.2/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/ca-certificates-20261130ubuntu0.24.04.1/"
   },
   {
     "kind": "ubuntu",
     "name": "libbsd0",
-    "binary": "libbsd0:arm64",
+    "binary": "libbsd0",
     "version": "0.12.1-1build1.1",
     "source": "libbsd",
     "source_version": "0.12.1-1build1.1",
@@ -54,7 +54,7 @@
   {
     "kind": "ubuntu",
     "name": "libcbor0.10",
-    "binary": "libcbor0.10:arm64",
+    "binary": "libcbor0.10",
     "version": "0.10.2-1.2ubuntu2",
     "source": "libcbor",
     "source_version": "0.10.2-1.2ubuntu2",
@@ -71,7 +71,7 @@
   {
     "kind": "ubuntu",
     "name": "libedit2",
-    "binary": "libedit2:arm64",
+    "binary": "libedit2",
     "version": "3.1-20230828-1build1",
     "source": "libedit",
     "source_version": "3.1-20230828-1build1",
@@ -88,24 +88,24 @@
   {
     "kind": "ubuntu",
     "name": "libexpat1",
-    "binary": "libexpat1:arm64",
-    "version": "2.6.1-2ubuntu0.6",
+    "binary": "libexpat1",
+    "version": "2.6.1-2ubuntu0.8",
     "source": "expat",
-    "source_version": "2.6.1-2ubuntu0.6",
+    "source_version": "2.6.1-2ubuntu0.8",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-expat-2.6.1-2ubuntu0.6",
+    "licenses": "LicenseRef-Ubuntu-expat-2.6.1-2ubuntu0.8",
     "files": [
-      "third_party/licenses/ubuntu/libexpat1@2.6.1-2ubuntu0.6/copyright"
+      "third_party/licenses/ubuntu/libexpat1@2.6.1-2ubuntu0.8/copyright"
     ],
     "upstream_license_declaration": "Per-file declarations: MIT",
     "platform": "linux/arm64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/expat-2.6.1-2ubuntu0.6/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/expat-2.6.1-2ubuntu0.8/"
   },
   {
     "kind": "ubuntu",
     "name": "libfido2-1",
-    "binary": "libfido2-1:arm64",
+    "binary": "libfido2-1",
     "version": "1.14.0-1build3",
     "source": "libfido2",
     "source_version": "1.14.0-1build3",
@@ -122,41 +122,41 @@
   {
     "kind": "ubuntu",
     "name": "libgssapi-krb5-2",
-    "binary": "libgssapi-krb5-2:arm64",
-    "version": "1.20.1-6ubuntu2.10",
+    "binary": "libgssapi-krb5-2",
+    "version": "1.20.1-6ubuntu2.12",
     "source": "krb5",
-    "source_version": "1.20.1-6ubuntu2.10",
+    "source_version": "1.20.1-6ubuntu2.12",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.10",
+    "licenses": "LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.12",
     "files": [
-      "third_party/licenses/ubuntu/libgssapi-krb5-2@1.20.1-6ubuntu2.10/copyright"
+      "third_party/licenses/ubuntu/libgssapi-krb5-2@1.20.1-6ubuntu2.12/copyright"
     ],
     "upstream_license_declaration": "See retained Ubuntu copyright",
     "platform": "linux/arm64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/krb5-1.20.1-6ubuntu2.10/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/krb5-1.20.1-6ubuntu2.12/"
   },
   {
     "kind": "ubuntu",
     "name": "libk5crypto3",
-    "binary": "libk5crypto3:arm64",
-    "version": "1.20.1-6ubuntu2.10",
+    "binary": "libk5crypto3",
+    "version": "1.20.1-6ubuntu2.12",
     "source": "krb5",
-    "source_version": "1.20.1-6ubuntu2.10",
+    "source_version": "1.20.1-6ubuntu2.12",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.10",
+    "licenses": "LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.12",
     "files": [
-      "third_party/licenses/ubuntu/libk5crypto3@1.20.1-6ubuntu2.10/copyright"
+      "third_party/licenses/ubuntu/libk5crypto3@1.20.1-6ubuntu2.12/copyright"
     ],
     "upstream_license_declaration": "See retained Ubuntu copyright",
     "platform": "linux/arm64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/krb5-1.20.1-6ubuntu2.10/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/krb5-1.20.1-6ubuntu2.12/"
   },
   {
     "kind": "ubuntu",
     "name": "libkeyutils1",
-    "binary": "libkeyutils1:arm64",
+    "binary": "libkeyutils1",
     "version": "1.6.3-3build1",
     "source": "keyutils",
     "source_version": "1.6.3-3build1",
@@ -173,41 +173,41 @@
   {
     "kind": "ubuntu",
     "name": "libkrb5-3",
-    "binary": "libkrb5-3:arm64",
-    "version": "1.20.1-6ubuntu2.10",
+    "binary": "libkrb5-3",
+    "version": "1.20.1-6ubuntu2.12",
     "source": "krb5",
-    "source_version": "1.20.1-6ubuntu2.10",
+    "source_version": "1.20.1-6ubuntu2.12",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.10",
+    "licenses": "LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.12",
     "files": [
-      "third_party/licenses/ubuntu/libkrb5-3@1.20.1-6ubuntu2.10/copyright"
+      "third_party/licenses/ubuntu/libkrb5-3@1.20.1-6ubuntu2.12/copyright"
     ],
     "upstream_license_declaration": "See retained Ubuntu copyright",
     "platform": "linux/arm64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/krb5-1.20.1-6ubuntu2.10/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/krb5-1.20.1-6ubuntu2.12/"
   },
   {
     "kind": "ubuntu",
     "name": "libkrb5support0",
-    "binary": "libkrb5support0:arm64",
-    "version": "1.20.1-6ubuntu2.10",
+    "binary": "libkrb5support0",
+    "version": "1.20.1-6ubuntu2.12",
     "source": "krb5",
-    "source_version": "1.20.1-6ubuntu2.10",
+    "source_version": "1.20.1-6ubuntu2.12",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.10",
+    "licenses": "LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.12",
     "files": [
-      "third_party/licenses/ubuntu/libkrb5support0@1.20.1-6ubuntu2.10/copyright"
+      "third_party/licenses/ubuntu/libkrb5support0@1.20.1-6ubuntu2.12/copyright"
     ],
     "upstream_license_declaration": "See retained Ubuntu copyright",
     "platform": "linux/arm64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/krb5-1.20.1-6ubuntu2.10/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/krb5-1.20.1-6ubuntu2.12/"
   },
   {
     "kind": "ubuntu",
     "name": "libpython3-stdlib",
-    "binary": "libpython3-stdlib:arm64",
+    "binary": "libpython3-stdlib",
     "version": "3.12.3-0ubuntu2.1",
     "source": "python3-defaults",
     "source_version": "3.12.3-0ubuntu2.1",
@@ -224,41 +224,41 @@
   {
     "kind": "ubuntu",
     "name": "libpython3.12-minimal",
-    "binary": "libpython3.12-minimal:arm64",
-    "version": "3.12.3-1ubuntu0.17",
+    "binary": "libpython3.12-minimal",
+    "version": "3.12.3-1ubuntu0.18",
     "source": "python3.12",
-    "source_version": "3.12.3-1ubuntu0.17",
+    "source_version": "3.12.3-1ubuntu0.18",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.17",
+    "licenses": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.18",
     "files": [
-      "third_party/licenses/ubuntu/libpython3.12-minimal@3.12.3-1ubuntu0.17/copyright"
+      "third_party/licenses/ubuntu/libpython3.12-minimal@3.12.3-1ubuntu0.18/copyright"
     ],
     "upstream_license_declaration": "Per-file declarations: * Permission to use this software in any way is granted without; * Permission to use, copy, modify, and distribute this software and; By obtaining, using, and/or copying this software and/or its; Permission  is  hereby granted,  free  of charge,  to  any person; Permission is hereby granted, free of charge, to any person obtaining; Permission to use, copy, modify, and distribute this software and; Permission to use, copy, modify, and distribute this software and its; Permission to use, copy, modify, and distribute this software for any; Redistribution and use in source and binary forms, with or without; The following text includes the Python license and licenses and; This software is provided 'as-is', without any express or implied; This software is provided as-is, without express or implied",
     "platform": "linux/arm64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.17/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.18/"
   },
   {
     "kind": "ubuntu",
     "name": "libpython3.12-stdlib",
-    "binary": "libpython3.12-stdlib:arm64",
-    "version": "3.12.3-1ubuntu0.17",
+    "binary": "libpython3.12-stdlib",
+    "version": "3.12.3-1ubuntu0.18",
     "source": "python3.12",
-    "source_version": "3.12.3-1ubuntu0.17",
+    "source_version": "3.12.3-1ubuntu0.18",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.17",
+    "licenses": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.18",
     "files": [
-      "third_party/licenses/ubuntu/libpython3.12-stdlib@3.12.3-1ubuntu0.17/copyright"
+      "third_party/licenses/ubuntu/libpython3.12-stdlib@3.12.3-1ubuntu0.18/copyright"
     ],
     "upstream_license_declaration": "Per-file declarations: * Permission to use this software in any way is granted without; * Permission to use, copy, modify, and distribute this software and; By obtaining, using, and/or copying this software and/or its; Permission  is  hereby granted,  free  of charge,  to  any person; Permission is hereby granted, free of charge, to any person obtaining; Permission to use, copy, modify, and distribute this software and; Permission to use, copy, modify, and distribute this software and its; Permission to use, copy, modify, and distribute this software for any; Redistribution and use in source and binary forms, with or without; The following text includes the Python license and licenses and; This software is provided 'as-is', without any express or implied; This software is provided as-is, without express or implied",
     "platform": "linux/arm64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.17/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.18/"
   },
   {
     "kind": "ubuntu",
     "name": "libreadline8t64",
-    "binary": "libreadline8t64:arm64",
+    "binary": "libreadline8t64",
     "version": "8.2-4build1",
     "source": "readline",
     "source_version": "8.2-4build1",
@@ -275,19 +275,36 @@
   {
     "kind": "ubuntu",
     "name": "libsqlite3-0",
-    "binary": "libsqlite3-0:arm64",
-    "version": "3.45.1-1ubuntu2.9",
+    "binary": "libsqlite3-0",
+    "version": "3.45.1-1ubuntu2.12",
     "source": "sqlite3",
-    "source_version": "3.45.1-1ubuntu2.9",
+    "source_version": "3.45.1-1ubuntu2.12",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-sqlite3-3.45.1-1ubuntu2.9",
+    "licenses": "LicenseRef-Ubuntu-sqlite3-3.45.1-1ubuntu2.12",
     "files": [
-      "third_party/licenses/ubuntu/libsqlite3-0@3.45.1-1ubuntu2.9/copyright"
+      "third_party/licenses/ubuntu/libsqlite3-0@3.45.1-1ubuntu2.12/copyright"
     ],
     "upstream_license_declaration": "Per-file declarations: GPL-2+; public-domain",
     "platform": "linux/arm64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/sqlite3-3.45.1-1ubuntu2.9/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/sqlite3-3.45.1-1ubuntu2.12/"
+  },
+  {
+    "kind": "ubuntu",
+    "name": "libssl3t64",
+    "binary": "libssl3t64",
+    "version": "3.0.13-0ubuntu3.18",
+    "source": "openssl",
+    "source_version": "3.0.13-0ubuntu3.18",
+    "base_version": "3.0.13-0ubuntu3.16",
+    "change": "updated",
+    "licenses": "LicenseRef-Ubuntu-openssl-3.0.13-0ubuntu3.18",
+    "files": [
+      "third_party/licenses/ubuntu/libssl3t64@3.0.13-0ubuntu3.18/copyright"
+    ],
+    "upstream_license_declaration": "Per-file declarations: Apache-2.0; Artistic; Artistic or GPL-1+; GPL-1+",
+    "platform": "linux/arm64",
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/openssl-3.0.13-0ubuntu3.18/"
   },
   {
     "kind": "ubuntu",
@@ -344,18 +361,18 @@
     "kind": "ubuntu",
     "name": "openssl",
     "binary": "openssl",
-    "version": "3.0.13-0ubuntu3.16",
+    "version": "3.0.13-0ubuntu3.18",
     "source": "openssl",
-    "source_version": "3.0.13-0ubuntu3.16",
+    "source_version": "3.0.13-0ubuntu3.18",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-openssl-3.0.13-0ubuntu3.16",
+    "licenses": "LicenseRef-Ubuntu-openssl-3.0.13-0ubuntu3.18",
     "files": [
-      "third_party/licenses/ubuntu/openssl@3.0.13-0ubuntu3.16/copyright"
+      "third_party/licenses/ubuntu/openssl@3.0.13-0ubuntu3.18/copyright"
     ],
     "upstream_license_declaration": "Per-file declarations: Apache-2.0; Artistic; Artistic or GPL-1+; GPL-1+",
     "platform": "linux/arm64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/openssl-3.0.13-0ubuntu3.16/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/openssl-3.0.13-0ubuntu3.18/"
   },
   {
     "kind": "ubuntu",
@@ -514,52 +531,52 @@
     "kind": "ubuntu",
     "name": "python3.12",
     "binary": "python3.12",
-    "version": "3.12.3-1ubuntu0.17",
+    "version": "3.12.3-1ubuntu0.18",
     "source": "python3.12",
-    "source_version": "3.12.3-1ubuntu0.17",
+    "source_version": "3.12.3-1ubuntu0.18",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.17",
+    "licenses": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.18",
     "files": [
-      "third_party/licenses/ubuntu/python3.12@3.12.3-1ubuntu0.17/copyright"
+      "third_party/licenses/ubuntu/python3.12@3.12.3-1ubuntu0.18/copyright"
     ],
     "upstream_license_declaration": "Per-file declarations: * Permission to use this software in any way is granted without; * Permission to use, copy, modify, and distribute this software and; By obtaining, using, and/or copying this software and/or its; Permission  is  hereby granted,  free  of charge,  to  any person; Permission is hereby granted, free of charge, to any person obtaining; Permission to use, copy, modify, and distribute this software and; Permission to use, copy, modify, and distribute this software and its; Permission to use, copy, modify, and distribute this software for any; Redistribution and use in source and binary forms, with or without; The following text includes the Python license and licenses and; This software is provided 'as-is', without any express or implied; This software is provided as-is, without express or implied",
     "platform": "linux/arm64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.17/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.18/"
   },
   {
     "kind": "ubuntu",
     "name": "python3.12-minimal",
     "binary": "python3.12-minimal",
-    "version": "3.12.3-1ubuntu0.17",
+    "version": "3.12.3-1ubuntu0.18",
     "source": "python3.12",
-    "source_version": "3.12.3-1ubuntu0.17",
+    "source_version": "3.12.3-1ubuntu0.18",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.17",
+    "licenses": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.18",
     "files": [
-      "third_party/licenses/ubuntu/python3.12-minimal@3.12.3-1ubuntu0.17/copyright"
+      "third_party/licenses/ubuntu/python3.12-minimal@3.12.3-1ubuntu0.18/copyright"
     ],
     "upstream_license_declaration": "Per-file declarations: * Permission to use this software in any way is granted without; * Permission to use, copy, modify, and distribute this software and; By obtaining, using, and/or copying this software and/or its; Permission  is  hereby granted,  free  of charge,  to  any person; Permission is hereby granted, free of charge, to any person obtaining; Permission to use, copy, modify, and distribute this software and; Permission to use, copy, modify, and distribute this software and its; Permission to use, copy, modify, and distribute this software for any; Redistribution and use in source and binary forms, with or without; The following text includes the Python license and licenses and; This software is provided 'as-is', without any express or implied; This software is provided as-is, without express or implied",
     "platform": "linux/arm64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.17/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.18/"
   },
   {
     "kind": "ubuntu",
     "name": "python3.12-venv",
     "binary": "python3.12-venv",
-    "version": "3.12.3-1ubuntu0.17",
+    "version": "3.12.3-1ubuntu0.18",
     "source": "python3.12",
-    "source_version": "3.12.3-1ubuntu0.17",
+    "source_version": "3.12.3-1ubuntu0.18",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.17",
+    "licenses": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.18",
     "files": [
-      "third_party/licenses/ubuntu/python3.12-venv@3.12.3-1ubuntu0.17/copyright"
+      "third_party/licenses/ubuntu/python3.12-venv@3.12.3-1ubuntu0.18/copyright"
     ],
     "upstream_license_declaration": "Per-file declarations: * Permission to use this software in any way is granted without; * Permission to use, copy, modify, and distribute this software and; By obtaining, using, and/or copying this software and/or its; Permission  is  hereby granted,  free  of charge,  to  any person; Permission is hereby granted, free of charge, to any person obtaining; Permission to use, copy, modify, and distribute this software and; Permission to use, copy, modify, and distribute this software and its; Permission to use, copy, modify, and distribute this software for any; Redistribution and use in source and binary forms, with or without; The following text includes the Python license and licenses and; This software is provided 'as-is', without any express or implied; This software is provided as-is, without express or implied",
     "platform": "linux/arm64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.17/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.18/"
   },
   {
     "kind": "ubuntu",
@@ -599,18 +616,18 @@
     "kind": "ubuntu",
     "name": "tzdata",
     "binary": "tzdata",
-    "version": "2026e-0ubuntu0.24.04.1",
+    "version": "2026f-0ubuntu0.24.04.1",
     "source": "tzdata",
-    "source_version": "2026e-0ubuntu0.24.04.1",
+    "source_version": "2026f-0ubuntu0.24.04.1",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-tzdata-2026e-0ubuntu0.24.04.1",
+    "licenses": "LicenseRef-Ubuntu-tzdata-2026f-0ubuntu0.24.04.1",
     "files": [
-      "third_party/licenses/ubuntu/tzdata@2026e-0ubuntu0.24.04.1/copyright"
+      "third_party/licenses/ubuntu/tzdata@2026f-0ubuntu0.24.04.1/copyright"
     ],
     "upstream_license_declaration": "Per-file declarations: ICU; public-domain",
     "platform": "linux/arm64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/tzdata-2026e-0ubuntu0.24.04.1/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/tzdata-2026f-0ubuntu0.24.04.1/"
   },
   {
     "kind": "python",
@@ -1668,24 +1685,24 @@
     "kind": "ubuntu",
     "name": "ca-certificates",
     "binary": "ca-certificates",
-    "version": "20260816ubuntu0.24.04.2",
+    "version": "20261130ubuntu0.24.04.1",
     "source": "ca-certificates",
-    "source_version": "20260816ubuntu0.24.04.2",
+    "source_version": "20261130ubuntu0.24.04.1",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-ca-certificates-20260816ubuntu0.24.04.2",
+    "licenses": "LicenseRef-Ubuntu-ca-certificates-20261130ubuntu0.24.04.1",
     "files": [
-      "third_party/licenses/ubuntu/ca-certificates@20260816ubuntu0.24.04.2/copyright",
-      "third_party/licenses/ubuntu/ca-certificates@20260816ubuntu0.24.04.2/examples/ca-certificates-local/debian/copyright"
+      "third_party/licenses/ubuntu/ca-certificates@20261130ubuntu0.24.04.1/copyright",
+      "third_party/licenses/ubuntu/ca-certificates@20261130ubuntu0.24.04.1/examples/ca-certificates-local/debian/copyright"
     ],
     "upstream_license_declaration": "Per-file declarations: GPL-2+; MPL-2.0",
     "platform": "linux/amd64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/ca-certificates-20260816ubuntu0.24.04.2/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/ca-certificates-20261130ubuntu0.24.04.1/"
   },
   {
     "kind": "ubuntu",
     "name": "libbsd0",
-    "binary": "libbsd0:amd64",
+    "binary": "libbsd0",
     "version": "0.12.1-1build1.1",
     "source": "libbsd",
     "source_version": "0.12.1-1build1.1",
@@ -1702,7 +1719,7 @@
   {
     "kind": "ubuntu",
     "name": "libcbor0.10",
-    "binary": "libcbor0.10:amd64",
+    "binary": "libcbor0.10",
     "version": "0.10.2-1.2ubuntu2",
     "source": "libcbor",
     "source_version": "0.10.2-1.2ubuntu2",
@@ -1719,7 +1736,7 @@
   {
     "kind": "ubuntu",
     "name": "libedit2",
-    "binary": "libedit2:amd64",
+    "binary": "libedit2",
     "version": "3.1-20230828-1build1",
     "source": "libedit",
     "source_version": "3.1-20230828-1build1",
@@ -1736,24 +1753,24 @@
   {
     "kind": "ubuntu",
     "name": "libexpat1",
-    "binary": "libexpat1:amd64",
-    "version": "2.6.1-2ubuntu0.6",
+    "binary": "libexpat1",
+    "version": "2.6.1-2ubuntu0.8",
     "source": "expat",
-    "source_version": "2.6.1-2ubuntu0.6",
+    "source_version": "2.6.1-2ubuntu0.8",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-expat-2.6.1-2ubuntu0.6",
+    "licenses": "LicenseRef-Ubuntu-expat-2.6.1-2ubuntu0.8",
     "files": [
-      "third_party/licenses/ubuntu/libexpat1@2.6.1-2ubuntu0.6/copyright"
+      "third_party/licenses/ubuntu/libexpat1@2.6.1-2ubuntu0.8/copyright"
     ],
     "upstream_license_declaration": "Per-file declarations: MIT",
     "platform": "linux/amd64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/expat-2.6.1-2ubuntu0.6/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/expat-2.6.1-2ubuntu0.8/"
   },
   {
     "kind": "ubuntu",
     "name": "libfido2-1",
-    "binary": "libfido2-1:amd64",
+    "binary": "libfido2-1",
     "version": "1.14.0-1build3",
     "source": "libfido2",
     "source_version": "1.14.0-1build3",
@@ -1770,41 +1787,41 @@
   {
     "kind": "ubuntu",
     "name": "libgssapi-krb5-2",
-    "binary": "libgssapi-krb5-2:amd64",
-    "version": "1.20.1-6ubuntu2.10",
+    "binary": "libgssapi-krb5-2",
+    "version": "1.20.1-6ubuntu2.12",
     "source": "krb5",
-    "source_version": "1.20.1-6ubuntu2.10",
+    "source_version": "1.20.1-6ubuntu2.12",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.10",
+    "licenses": "LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.12",
     "files": [
-      "third_party/licenses/ubuntu/libgssapi-krb5-2@1.20.1-6ubuntu2.10/copyright"
+      "third_party/licenses/ubuntu/libgssapi-krb5-2@1.20.1-6ubuntu2.12/copyright"
     ],
     "upstream_license_declaration": "See retained Ubuntu copyright",
     "platform": "linux/amd64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/krb5-1.20.1-6ubuntu2.10/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/krb5-1.20.1-6ubuntu2.12/"
   },
   {
     "kind": "ubuntu",
     "name": "libk5crypto3",
-    "binary": "libk5crypto3:amd64",
-    "version": "1.20.1-6ubuntu2.10",
+    "binary": "libk5crypto3",
+    "version": "1.20.1-6ubuntu2.12",
     "source": "krb5",
-    "source_version": "1.20.1-6ubuntu2.10",
+    "source_version": "1.20.1-6ubuntu2.12",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.10",
+    "licenses": "LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.12",
     "files": [
-      "third_party/licenses/ubuntu/libk5crypto3@1.20.1-6ubuntu2.10/copyright"
+      "third_party/licenses/ubuntu/libk5crypto3@1.20.1-6ubuntu2.12/copyright"
     ],
     "upstream_license_declaration": "See retained Ubuntu copyright",
     "platform": "linux/amd64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/krb5-1.20.1-6ubuntu2.10/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/krb5-1.20.1-6ubuntu2.12/"
   },
   {
     "kind": "ubuntu",
     "name": "libkeyutils1",
-    "binary": "libkeyutils1:amd64",
+    "binary": "libkeyutils1",
     "version": "1.6.3-3build1",
     "source": "keyutils",
     "source_version": "1.6.3-3build1",
@@ -1821,41 +1838,41 @@
   {
     "kind": "ubuntu",
     "name": "libkrb5-3",
-    "binary": "libkrb5-3:amd64",
-    "version": "1.20.1-6ubuntu2.10",
+    "binary": "libkrb5-3",
+    "version": "1.20.1-6ubuntu2.12",
     "source": "krb5",
-    "source_version": "1.20.1-6ubuntu2.10",
+    "source_version": "1.20.1-6ubuntu2.12",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.10",
+    "licenses": "LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.12",
     "files": [
-      "third_party/licenses/ubuntu/libkrb5-3@1.20.1-6ubuntu2.10/copyright"
+      "third_party/licenses/ubuntu/libkrb5-3@1.20.1-6ubuntu2.12/copyright"
     ],
     "upstream_license_declaration": "See retained Ubuntu copyright",
     "platform": "linux/amd64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/krb5-1.20.1-6ubuntu2.10/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/krb5-1.20.1-6ubuntu2.12/"
   },
   {
     "kind": "ubuntu",
     "name": "libkrb5support0",
-    "binary": "libkrb5support0:amd64",
-    "version": "1.20.1-6ubuntu2.10",
+    "binary": "libkrb5support0",
+    "version": "1.20.1-6ubuntu2.12",
     "source": "krb5",
-    "source_version": "1.20.1-6ubuntu2.10",
+    "source_version": "1.20.1-6ubuntu2.12",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.10",
+    "licenses": "LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.12",
     "files": [
-      "third_party/licenses/ubuntu/libkrb5support0@1.20.1-6ubuntu2.10/copyright"
+      "third_party/licenses/ubuntu/libkrb5support0@1.20.1-6ubuntu2.12/copyright"
     ],
     "upstream_license_declaration": "See retained Ubuntu copyright",
     "platform": "linux/amd64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/krb5-1.20.1-6ubuntu2.10/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/krb5-1.20.1-6ubuntu2.12/"
   },
   {
     "kind": "ubuntu",
     "name": "libpython3-stdlib",
-    "binary": "libpython3-stdlib:amd64",
+    "binary": "libpython3-stdlib",
     "version": "3.12.3-0ubuntu2.1",
     "source": "python3-defaults",
     "source_version": "3.12.3-0ubuntu2.1",
@@ -1872,41 +1889,41 @@
   {
     "kind": "ubuntu",
     "name": "libpython3.12-minimal",
-    "binary": "libpython3.12-minimal:amd64",
-    "version": "3.12.3-1ubuntu0.17",
+    "binary": "libpython3.12-minimal",
+    "version": "3.12.3-1ubuntu0.18",
     "source": "python3.12",
-    "source_version": "3.12.3-1ubuntu0.17",
+    "source_version": "3.12.3-1ubuntu0.18",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.17",
+    "licenses": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.18",
     "files": [
-      "third_party/licenses/ubuntu/libpython3.12-minimal@3.12.3-1ubuntu0.17/copyright"
+      "third_party/licenses/ubuntu/libpython3.12-minimal@3.12.3-1ubuntu0.18/copyright"
     ],
     "upstream_license_declaration": "Per-file declarations: * Permission to use this software in any way is granted without; * Permission to use, copy, modify, and distribute this software and; By obtaining, using, and/or copying this software and/or its; Permission  is  hereby granted,  free  of charge,  to  any person; Permission is hereby granted, free of charge, to any person obtaining; Permission to use, copy, modify, and distribute this software and; Permission to use, copy, modify, and distribute this software and its; Permission to use, copy, modify, and distribute this software for any; Redistribution and use in source and binary forms, with or without; The following text includes the Python license and licenses and; This software is provided 'as-is', without any express or implied; This software is provided as-is, without express or implied",
     "platform": "linux/amd64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.17/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.18/"
   },
   {
     "kind": "ubuntu",
     "name": "libpython3.12-stdlib",
-    "binary": "libpython3.12-stdlib:amd64",
-    "version": "3.12.3-1ubuntu0.17",
+    "binary": "libpython3.12-stdlib",
+    "version": "3.12.3-1ubuntu0.18",
     "source": "python3.12",
-    "source_version": "3.12.3-1ubuntu0.17",
+    "source_version": "3.12.3-1ubuntu0.18",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.17",
+    "licenses": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.18",
     "files": [
-      "third_party/licenses/ubuntu/libpython3.12-stdlib@3.12.3-1ubuntu0.17/copyright"
+      "third_party/licenses/ubuntu/libpython3.12-stdlib@3.12.3-1ubuntu0.18/copyright"
     ],
     "upstream_license_declaration": "Per-file declarations: * Permission to use this software in any way is granted without; * Permission to use, copy, modify, and distribute this software and; By obtaining, using, and/or copying this software and/or its; Permission  is  hereby granted,  free  of charge,  to  any person; Permission is hereby granted, free of charge, to any person obtaining; Permission to use, copy, modify, and distribute this software and; Permission to use, copy, modify, and distribute this software and its; Permission to use, copy, modify, and distribute this software for any; Redistribution and use in source and binary forms, with or without; The following text includes the Python license and licenses and; This software is provided 'as-is', without any express or implied; This software is provided as-is, without express or implied",
     "platform": "linux/amd64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.17/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.18/"
   },
   {
     "kind": "ubuntu",
     "name": "libreadline8t64",
-    "binary": "libreadline8t64:amd64",
+    "binary": "libreadline8t64",
     "version": "8.2-4build1",
     "source": "readline",
     "source_version": "8.2-4build1",
@@ -1923,19 +1940,36 @@
   {
     "kind": "ubuntu",
     "name": "libsqlite3-0",
-    "binary": "libsqlite3-0:amd64",
-    "version": "3.45.1-1ubuntu2.9",
+    "binary": "libsqlite3-0",
+    "version": "3.45.1-1ubuntu2.12",
     "source": "sqlite3",
-    "source_version": "3.45.1-1ubuntu2.9",
+    "source_version": "3.45.1-1ubuntu2.12",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-sqlite3-3.45.1-1ubuntu2.9",
+    "licenses": "LicenseRef-Ubuntu-sqlite3-3.45.1-1ubuntu2.12",
     "files": [
-      "third_party/licenses/ubuntu/libsqlite3-0@3.45.1-1ubuntu2.9/copyright"
+      "third_party/licenses/ubuntu/libsqlite3-0@3.45.1-1ubuntu2.12/copyright"
     ],
     "upstream_license_declaration": "Per-file declarations: GPL-2+; public-domain",
     "platform": "linux/amd64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/sqlite3-3.45.1-1ubuntu2.9/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/sqlite3-3.45.1-1ubuntu2.12/"
+  },
+  {
+    "kind": "ubuntu",
+    "name": "libssl3t64",
+    "binary": "libssl3t64",
+    "version": "3.0.13-0ubuntu3.18",
+    "source": "openssl",
+    "source_version": "3.0.13-0ubuntu3.18",
+    "base_version": "3.0.13-0ubuntu3.16",
+    "change": "updated",
+    "licenses": "LicenseRef-Ubuntu-openssl-3.0.13-0ubuntu3.18",
+    "files": [
+      "third_party/licenses/ubuntu/libssl3t64@3.0.13-0ubuntu3.18/copyright"
+    ],
+    "upstream_license_declaration": "Per-file declarations: Apache-2.0; Artistic; Artistic or GPL-1+; GPL-1+",
+    "platform": "linux/amd64",
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/openssl-3.0.13-0ubuntu3.18/"
   },
   {
     "kind": "ubuntu",
@@ -1992,18 +2026,18 @@
     "kind": "ubuntu",
     "name": "openssl",
     "binary": "openssl",
-    "version": "3.0.13-0ubuntu3.16",
+    "version": "3.0.13-0ubuntu3.18",
     "source": "openssl",
-    "source_version": "3.0.13-0ubuntu3.16",
+    "source_version": "3.0.13-0ubuntu3.18",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-openssl-3.0.13-0ubuntu3.16",
+    "licenses": "LicenseRef-Ubuntu-openssl-3.0.13-0ubuntu3.18",
     "files": [
-      "third_party/licenses/ubuntu/openssl@3.0.13-0ubuntu3.16/copyright"
+      "third_party/licenses/ubuntu/openssl@3.0.13-0ubuntu3.18/copyright"
     ],
     "upstream_license_declaration": "Per-file declarations: Apache-2.0; Artistic; Artistic or GPL-1+; GPL-1+",
     "platform": "linux/amd64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/openssl-3.0.13-0ubuntu3.16/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/openssl-3.0.13-0ubuntu3.18/"
   },
   {
     "kind": "ubuntu",
@@ -2162,52 +2196,52 @@
     "kind": "ubuntu",
     "name": "python3.12",
     "binary": "python3.12",
-    "version": "3.12.3-1ubuntu0.17",
+    "version": "3.12.3-1ubuntu0.18",
     "source": "python3.12",
-    "source_version": "3.12.3-1ubuntu0.17",
+    "source_version": "3.12.3-1ubuntu0.18",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.17",
+    "licenses": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.18",
     "files": [
-      "third_party/licenses/ubuntu/python3.12@3.12.3-1ubuntu0.17/copyright"
+      "third_party/licenses/ubuntu/python3.12@3.12.3-1ubuntu0.18/copyright"
     ],
     "upstream_license_declaration": "Per-file declarations: * Permission to use this software in any way is granted without; * Permission to use, copy, modify, and distribute this software and; By obtaining, using, and/or copying this software and/or its; Permission  is  hereby granted,  free  of charge,  to  any person; Permission is hereby granted, free of charge, to any person obtaining; Permission to use, copy, modify, and distribute this software and; Permission to use, copy, modify, and distribute this software and its; Permission to use, copy, modify, and distribute this software for any; Redistribution and use in source and binary forms, with or without; The following text includes the Python license and licenses and; This software is provided 'as-is', without any express or implied; This software is provided as-is, without express or implied",
     "platform": "linux/amd64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.17/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.18/"
   },
   {
     "kind": "ubuntu",
     "name": "python3.12-minimal",
     "binary": "python3.12-minimal",
-    "version": "3.12.3-1ubuntu0.17",
+    "version": "3.12.3-1ubuntu0.18",
     "source": "python3.12",
-    "source_version": "3.12.3-1ubuntu0.17",
+    "source_version": "3.12.3-1ubuntu0.18",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.17",
+    "licenses": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.18",
     "files": [
-      "third_party/licenses/ubuntu/python3.12-minimal@3.12.3-1ubuntu0.17/copyright"
+      "third_party/licenses/ubuntu/python3.12-minimal@3.12.3-1ubuntu0.18/copyright"
     ],
     "upstream_license_declaration": "Per-file declarations: * Permission to use this software in any way is granted without; * Permission to use, copy, modify, and distribute this software and; By obtaining, using, and/or copying this software and/or its; Permission  is  hereby granted,  free  of charge,  to  any person; Permission is hereby granted, free of charge, to any person obtaining; Permission to use, copy, modify, and distribute this software and; Permission to use, copy, modify, and distribute this software and its; Permission to use, copy, modify, and distribute this software for any; Redistribution and use in source and binary forms, with or without; The following text includes the Python license and licenses and; This software is provided 'as-is', without any express or implied; This software is provided as-is, without express or implied",
     "platform": "linux/amd64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.17/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.18/"
   },
   {
     "kind": "ubuntu",
     "name": "python3.12-venv",
     "binary": "python3.12-venv",
-    "version": "3.12.3-1ubuntu0.17",
+    "version": "3.12.3-1ubuntu0.18",
     "source": "python3.12",
-    "source_version": "3.12.3-1ubuntu0.17",
+    "source_version": "3.12.3-1ubuntu0.18",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.17",
+    "licenses": "LicenseRef-Ubuntu-python3.12-3.12.3-1ubuntu0.18",
     "files": [
-      "third_party/licenses/ubuntu/python3.12-venv@3.12.3-1ubuntu0.17/copyright"
+      "third_party/licenses/ubuntu/python3.12-venv@3.12.3-1ubuntu0.18/copyright"
     ],
     "upstream_license_declaration": "Per-file declarations: * Permission to use this software in any way is granted without; * Permission to use, copy, modify, and distribute this software and; By obtaining, using, and/or copying this software and/or its; Permission  is  hereby granted,  free  of charge,  to  any person; Permission is hereby granted, free of charge, to any person obtaining; Permission to use, copy, modify, and distribute this software and; Permission to use, copy, modify, and distribute this software and its; Permission to use, copy, modify, and distribute this software for any; Redistribution and use in source and binary forms, with or without; The following text includes the Python license and licenses and; This software is provided 'as-is', without any express or implied; This software is provided as-is, without express or implied",
     "platform": "linux/amd64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.17/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.18/"
   },
   {
     "kind": "ubuntu",
@@ -2247,18 +2281,18 @@
     "kind": "ubuntu",
     "name": "tzdata",
     "binary": "tzdata",
-    "version": "2026e-0ubuntu0.24.04.1",
+    "version": "2026f-0ubuntu0.24.04.1",
     "source": "tzdata",
-    "source_version": "2026e-0ubuntu0.24.04.1",
+    "source_version": "2026f-0ubuntu0.24.04.1",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-tzdata-2026e-0ubuntu0.24.04.1",
+    "licenses": "LicenseRef-Ubuntu-tzdata-2026f-0ubuntu0.24.04.1",
     "files": [
-      "third_party/licenses/ubuntu/tzdata@2026e-0ubuntu0.24.04.1/copyright"
+      "third_party/licenses/ubuntu/tzdata@2026f-0ubuntu0.24.04.1/copyright"
     ],
     "upstream_license_declaration": "Per-file declarations: ICU; public-domain",
     "platform": "linux/amd64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/tzdata-2026e-0ubuntu0.24.04.1/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/tzdata-2026f-0ubuntu0.24.04.1/"
   },
   {
     "kind": "python",
