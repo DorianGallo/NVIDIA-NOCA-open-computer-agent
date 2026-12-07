@@ -36,6 +36,12 @@ supplied for Ubuntu 24.04; this record does not create or close an approval.
 The image's `/opt/nvidia/ubuntu-base-image/` files identify its package versions
 and build. Those metadata files alone are not source delivery.
 
+Expat is pinned to `libexpat1=2.6.1-2ubuntu0.9` in both the build and runtime
+APT installation steps. The same exact revision is recorded in the license
+registry and source plan for AMD64 and ARM64. A mirror must provide that revision
+for the build to proceed. Matching sources and distribution patches are delivered
+inside each final image.
+
 ## Source delivery locations
 
 The selected delivery method is source inside the container, with the approved
@@ -66,8 +72,7 @@ HTTP 5xx responses up to three total attempts, with 1s and 2s delays. Permanent
 HTTP errors and checksum mismatches stop the build. Download errors report the
 archive name and URL.
 
-`licenses.json` defines 23 version-specific SPDX LicenseRefs, with 22 selected
-for each image, using exact copyright texts and hashes
+`licenses.json` defines 22 SPDX LicenseRefs with exact copyright texts and hashes
 for Ubuntu source-package per-file terms. A LicenseRef is a defined set of terms,
 not an unknown-license placeholder. Public-domain statements and custom terms
 remain verbatim. A broad copyright file does not make every binary GPL licensed.

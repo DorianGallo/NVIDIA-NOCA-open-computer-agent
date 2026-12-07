@@ -14,21 +14,6 @@ import urllib.parse
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def platform_records(records, platform):
-    """Select exact reviewed records for one supported image platform."""
-    supported = {"linux/amd64", "linux/arm64"}
-    if platform not in supported:
-        raise ValueError(f"Unsupported publishing platform: {platform}")
-    result = []
-    for record in records:
-        platforms = record.get("platforms", sorted(supported))
-        if not isinstance(platforms, list) or not platforms or any(not isinstance(p, str) or p not in supported for p in platforms):
-            raise ValueError(f"Invalid publishing platforms: {platforms}")
-        if platform in platforms:
-            result.append(record)
-    return result
-
-
 def check_expression(expression, identifiers, definitions, exceptions=frozenset()):
     if not isinstance(expression, str) or not expression.strip():
         raise ValueError("Missing license expression")
@@ -117,13 +102,6 @@ def check_config(root):
         check_expression(package["expression"], identifiers, definitions, exceptions)
     for package in plan["native_sources"]:
         check_expression(package["license"], identifiers, definitions, exceptions)
-    for platform in ("linux/amd64", "linux/arm64"):
-        platform_records(registry["definitions"], platform)
-        sources = {(p["kind"], p["source_package"], p["source_version"])
-                   for p in platform_records(plan["primary_sources"], platform)}
-        for package in platform_records(registry["packages"], platform):
-            if (package["kind"], package["source_package"], package["source_version"]) not in sources:
-                raise ValueError(f"Missing reviewed source for {platform}: {package['name']} {package['version']}")
     return plan, registry, identifiers, definitions, exceptions
 
 
@@ -131,10 +109,6 @@ def check_bundle(root, bundle):
     plan, registry, identifiers, definitions, exceptions = check_config(root)
     source = json.loads((bundle / "SOURCE_INDEX.json").read_text())
     inventory = json.loads((bundle / "inventory.json").read_text())
-    platform = inventory["platform"]
-    packages = platform_records(registry["packages"], platform)
-    if source["platform"] != platform:
-        raise ValueError("The source inventory does not match the image platform")
     if source["base_image"] != plan["base_image"] or inventory["base_image"] != plan["base_image"]:
         raise ValueError("The source inventory does not match the approved base")
     if source["delivery"] != "in-container":
@@ -147,14 +121,14 @@ def check_bundle(root, bundle):
     notice = (bundle / "THIRD-PARTY.txt").read_text()
     if "NVIDIA CORPORATION & AFFILIATES" not in notice:
         raise ValueError("Missing NVIDIA copyright attribution")
-    for package in packages:
+    for package in registry["packages"]:
         if f"{package['name']} {package['version']}" not in notice:
             raise ValueError(f"Missing package attribution: {package['name']}")
     components = set()
     for entry in source["archives"]:
         check_archive(bundle, entry)
         components.add(entry["component"])
-    required = {p["source_package"] + "-" + p["source_version"] for p in platform_records(plan["primary_sources"], platform)}
+    required = {p["source_package"] + "-" + p["source_version"] for p in plan["primary_sources"]}
     required.update(p["source_package"] + "-" + p["source_version"] for p in plan["base_source_supplements"])
     required.update(p["name"] + "-" + p["version"] for p in plan["native_sources"])
     required.update("rust-" + commit for commit in inventory["rustc_commits"])
@@ -176,7 +150,7 @@ def check_bundle(root, bundle):
     covered = {(p["name"], p["version"]) for p in source_licenses}
     if declared - covered:
         raise ValueError(f"Publisher-declared Cargo source coverage is incomplete: {sorted(declared - covered)}")
-    print(f"Publishing evidence passes: {len(packages)} added packages, "
+    print(f"Publishing evidence passes: {len(registry['packages'])} added packages, "
           f"{len(source['archives'])} source files, NVIDIA base source coverage and attribution.")
 
 

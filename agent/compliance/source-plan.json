@@ -83,24 +83,10 @@
     {
       "kind": "ubuntu",
       "source_package": "expat",
-      "source_version": "2.6.1-2ubuntu0.8",
-      "source_reference": "https://launchpad.net/ubuntu/+source/expat/2.6.1-2ubuntu0.8",
-      "source_sha256": "",
-      "source_delivery": "not verified; source archives are not included in this notice collection",
-      "platforms": [
-        "linux/amd64"
-      ]
-    },
-    {
-      "kind": "ubuntu",
-      "source_package": "expat",
       "source_version": "2.6.1-2ubuntu0.9",
       "source_reference": "https://launchpad.net/ubuntu/+source/expat/2.6.1-2ubuntu0.9",
       "source_sha256": "",
-      "source_delivery": "not verified; source archives are not included in this notice collection",
-      "platforms": [
-        "linux/arm64"
-      ]
+      "source_delivery": "not verified; source archives are not included in this notice collection"
     },
     {
       "kind": "ubuntu",

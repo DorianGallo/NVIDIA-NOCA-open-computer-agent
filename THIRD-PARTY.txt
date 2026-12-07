@@ -40,8 +40,7 @@ python: jsonschema-specifications 2025.9.1 — MIT
 ubuntu: libbsd0 0.12.1-1build1.1 — LicenseRef-Ubuntu-libbsd-0.12.1-1build1.1
 ubuntu: libcbor0.10 0.10.2-1.2ubuntu2 — LicenseRef-Ubuntu-libcbor-0.10.2-1.2ubuntu2
 ubuntu: libedit2 3.1-20230828-1build1 — LicenseRef-Ubuntu-libedit-3.1-20230828-1build1
-ubuntu (linux/amd64): libexpat1 2.6.1-2ubuntu0.8 — LicenseRef-Ubuntu-expat-2.6.1-2ubuntu0.8
-ubuntu (linux/arm64): libexpat1 2.6.1-2ubuntu0.9 — LicenseRef-Ubuntu-expat-2.6.1-2ubuntu0.9
+ubuntu: libexpat1 2.6.1-2ubuntu0.9 — LicenseRef-Ubuntu-expat-2.6.1-2ubuntu0.9
 ubuntu: libfido2-1 1.14.0-1build3 — LicenseRef-Ubuntu-libfido2-1.14.0-1build3
 ubuntu: libgssapi-krb5-2 1.20.1-6ubuntu2.12 — LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.12
 ubuntu: libk5crypto3 1.20.1-6ubuntu2.12 — LicenseRef-Ubuntu-krb5-1.20.1-6ubuntu2.12

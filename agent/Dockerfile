@@ -12,7 +12,8 @@ RUN mkdir -p /opt/nemocua \
 
 FROM base AS build
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates python3 python3-venv \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates libexpat1=2.6.1-2ubuntu0.9 python3 python3-venv \
     && rm -rf /var/lib/apt/lists/* \
     && python3 -m venv /opt/build-venv
 ENV PATH="/opt/build-venv/bin:${PATH}"
@@ -37,7 +38,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     SHELL=/bin/bash
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        bash ca-certificates libseccomp2 openssh-client procps python3 python3-pip python3-venv sshpass \
+        bash ca-certificates libexpat1=2.6.1-2ubuntu0.9 libseccomp2 openssh-client procps python3 python3-pip python3-venv sshpass \
     && rm -rf /var/lib/apt/lists/* \
     # Sandbox/SSH terminals may omit /usr/local/bin from PATH. Keep both names
     # on the system PATH using the same interpreter as the installed agent.

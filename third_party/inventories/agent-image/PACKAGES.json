@@ -1754,18 +1754,18 @@
     "kind": "ubuntu",
     "name": "libexpat1",
     "binary": "libexpat1",
-    "version": "2.6.1-2ubuntu0.8",
+    "version": "2.6.1-2ubuntu0.9",
     "source": "expat",
-    "source_version": "2.6.1-2ubuntu0.8",
+    "source_version": "2.6.1-2ubuntu0.9",
     "base_version": "",
     "change": "added",
-    "licenses": "LicenseRef-Ubuntu-expat-2.6.1-2ubuntu0.8",
+    "licenses": "LicenseRef-Ubuntu-expat-2.6.1-2ubuntu0.9",
     "files": [
-      "third_party/licenses/ubuntu/libexpat1@2.6.1-2ubuntu0.8/copyright"
+      "third_party/licenses/ubuntu/libexpat1@2.6.1-2ubuntu0.9/copyright"
     ],
     "upstream_license_declaration": "Per-file declarations: MIT",
     "platform": "linux/amd64",
-    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/expat-2.6.1-2ubuntu0.8/"
+    "source_delivery": "/opt/nemocua/open-source/sources/ubuntu/expat-2.6.1-2ubuntu0.9/"
   },
   {
     "kind": "ubuntu",
