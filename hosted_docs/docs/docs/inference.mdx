@@ -103,7 +103,7 @@ nemocua router route add --alias nemocua/parser --provider screen-parser \
 nemocua sandbox edit cua-1 --parser
 ```
 
-Parser requests use the router's `/v1/completions` endpoint and require a nonempty `image` string. The handler posts only the image field to the complete provider URL and returns the upstream response body and status. It does not translate model protocols or stream parser output. Do not split the function URL between provider and model fields. Provider credentials and a reachable deployment are required separately from installing NeMoCUA.
+Parser requests use the router's `/v1/completions` endpoint and require a nonempty `image` string. The handler posts only the image field to the complete provider URL and returns the upstream response body and status. It does not translate model protocols or stream parser output. Do not split the function URL between provider and model fields. Provider credentials and a reachable deployment are required separately from installing NOCA.
 
 Enable parsing with `sandbox create --parser` or `sandbox edit <sandbox> --parser`; disable it with `--no-parser`. These flags change only `[parser].enabled`, preserving the configured model, URL, key, and timeout. Target link changes preserve parser settings. Native and Lite support parsing; Codex rejects parser flags.
 

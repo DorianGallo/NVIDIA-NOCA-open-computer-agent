@@ -150,7 +150,7 @@ func (m Model) commandPaletteEntriesForMode() []ui.PaletteCmd {
 	}
 	out = append(out,
 		ui.PaletteCmd{ID: helpOpenCommandID, Label: "Open help overlay", Hint: "?"},
-		ui.PaletteCmd{ID: "quit", Label: "Quit NemoCUA-CLI", Hint: "q"},
+		ui.PaletteCmd{ID: "quit", Label: "Quit NOCA CLI", Hint: "q"},
 	)
 	return out
 }
@@ -632,7 +632,7 @@ var commandCatalog = []commandSpec{
 		selectedVMName(),
 		runWithInitial(),
 	),
-	{ID: "quit", Label: "Quit NemoCUA-CLI", Hint: "q", Handler: handlerQuit},
+	{ID: "quit", Label: "Quit NOCA CLI", Hint: "q", Handler: handlerQuit},
 }
 
 func (m Model) dispatchCatalogCommand(id string) (tea.Model, tea.Cmd) {

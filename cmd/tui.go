@@ -14,7 +14,7 @@ import (
 
 var tuiCmd = &cobra.Command{
 	Use:   "tui",
-	Short: "Launch the NeMoCUA operator TUI",
+	Short: "Launch the NOCA operator TUI",
 	Long:  "Interactive terminal UI for sandboxes, VMs, tasks, inference routing, logs, and settings.",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if output != "text" {

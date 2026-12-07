@@ -6,7 +6,7 @@ These tests exercise real Docker, OpenShell, router, and sandbox resources. They
 
 [`providers/run.py`](providers/README.md) creates a fresh gateway, router, and
 native agent sandbox for each of NVIDIA, OpenAI, and Anthropic. The installed
-NeMoCUA agent starts through `nemocua task start`, reads an uploaded input,
+NOCA agent starts through `nemocua task start`, reads an uploaded input,
 and uses its `task_command` Bash tool to write a file. A separate sandbox exec
 waits for the agent to exit and scores the exact contents. An existing VM registration satisfies the CLI link requirement;
 the task itself uses only sandbox-local tools. Run
@@ -65,7 +65,7 @@ The test exits before mutation if it finds any of the following:
 
 - an existing managed gateway manifest;
 - a tracked sandbox in `~/.nemocua/sandboxes.yaml`;
-- a live NeMoCUA router process.
+- a live NOCA router process.
 
 You must explicitly acknowledge destructive cleanup:
 
@@ -89,7 +89,7 @@ The script creates two sandboxes. It destroys one individually, then stops and d
 Run from anywhere inside the checkout; the script resolves the repository from its own location. Override it only when necessary:
 
 ```bash
-REPO=/path/to/NemoCUA \
+REPO=/path/to/NOCA \
 NEMOCUA_E2E_DESTROY_ALL=YES \
 ./live_tests/managed_gateway_e2e.sh
 ```

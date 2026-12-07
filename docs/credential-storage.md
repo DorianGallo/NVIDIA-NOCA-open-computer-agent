@@ -1,6 +1,6 @@
 # Linux credential storage
 
-Linux saves NeMoCUA credentials in an operating-system protected backend. Secret Service uses the desktop user's default login collection over the session bus. An explicitly selected `systemd` backend uses `systemd-creds` and OS-managed keys for headless processes. Locked, unavailable, denied, or unsupported backends fail without an unlock prompt or plaintext fallback.
+Linux saves NOCA credentials in an operating-system protected backend. Secret Service uses the desktop user's default login collection over the session bus. An explicitly selected `systemd` backend uses `systemd-creds` and OS-managed keys for headless processes. Locked, unavailable, denied, or unsupported backends fail without an unlock prompt or plaintext fallback.
 
 ```text
 CLI / trusted host agent
@@ -11,7 +11,7 @@ CLI / trusted host agent
           |                              +--> configuration / recovery journal
           +--> Secret Service item
           +--> systemd-creds ciphertext (explicit backend)
-                           OS key remains outside NeMoCUA's directory
+                           OS key remains outside NOCA's directory
 ```
 
 References contain no secret or resource name. Normal metadata, lists, health responses, journals, and errors exclude secret values. `credentials read <reference> --raw` and `vm credentials <name>` explicitly reveal credentials.
@@ -23,7 +23,7 @@ nemocua credentials configure --backend secret-service
 nemocua credentials doctor
 ```
 
-Create/unlock the default collection through the desktop's own controls. NeMoCUA never invokes Secret Service unlock/prompt operations.
+Create/unlock the default collection through the desktop's own controls. NOCA never invokes Secret Service unlock/prompt operations.
 
 For an explicitly managed headless account, select `--backend systemd`. Root uses the system host key. Unprivileged use requires a systemd version and configuration supporting user credentials. `doctor` performs an actual encryption/decryption round trip and fails when unsupported. Backend selection cannot silently switch. A metadata backup alone cannot recover OS-encrypted secrets on another machine.
 

@@ -1,6 +1,6 @@
 # Deployment and authentication
 
-Deploy each controller on the computer that owns its resources and connect with an HTTPS client. Source entrypoints and native executables run independently of the NeMoCUA CLI and agent. Use the intended desktop user for computer and graphical browser operation; a standalone terminal service needs only its shell and filesystem access. A client in a container or sandbox must use a reachable target address, because its `localhost` refers to itself.
+Deploy each controller on the computer that owns its resources and connect with an HTTPS client. Source entrypoints and native executables run independently of the NOCA CLI and agent. Use the intended desktop user for computer and graphical browser operation; a standalone terminal service needs only its shell and filesystem access. A client in a container or sandbox must use a reachable target address, because its `localhost` refers to itself.
 
 ## Platform requirements
 
@@ -154,7 +154,7 @@ must cover that name. The macOS runner loads the first existing `.env`,
 
 Run without sudo in the logged-in user's Aqua session. The launchd jobs carry
 selected environment variables explicitly because launchd does not inherit a
-shell environment. The runner forwards browser, NeMoCUA, and computer-listener
+shell environment. The runner forwards browser, NOCA, and computer-listener
 settings; it does not forward arbitrary terminal-specific environment variables.
 Use the terminal's configuration file for the settings consumed by its lifespan,
 or use the source runner for configurable listener host/port. Job definitions are `logs/<controller>.plist`, with launcher
@@ -182,7 +182,7 @@ package. All use the same mandatory TLS/token environment. Stop the process you
 started through its console or owning process manager; service health and native
 input permissions remain separate checks.
 
-## Optional NeMoCUA CLI deployment
+## Optional NOCA CLI deployment
 
 The host CLI downloads or reuses a signed controller archive, verifies its manifest, provisions target authentication and TLS, and starts the bundle:
 

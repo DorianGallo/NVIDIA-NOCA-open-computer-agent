@@ -1,6 +1,6 @@
 ---
 title: CLI guide
-description: Understand the resources, setup order, and execution workflows managed by the NeMoCUA CLI.
+description: Understand the resources, setup order, and execution workflows managed by the NOCA CLI.
 ---
 
 `nemocua` manages agent sandboxes, target machines, inference, and task execution from the operator host. The CLI stores resource identities and configuration locally; the sandbox runtime stores task history; controllers execute operations on the linked target.
@@ -32,13 +32,13 @@ The target can be prepared before the gateway or router. The dependency that mat
 
 | Mode | Action selection | Required model setup | Start with |
 | --- | --- | --- | --- |
-| Native | NeMoCUA planner and executors | `nemocua/planning` for the planner; `nemocua/general` for executor and vision roles; packaged model API is Chat Completions | `nemocua sandbox create`, then `nemocua task start` |
+| Native | NOCA planner and executors | `nemocua/planning` for the planner; `nemocua/general` for executor and vision roles; packaged model API is Chat Completions | `nemocua sandbox create`, then `nemocua task start` |
 | Codex | Codex task runner | `nemocua/general` with an upstream supporting `/v1/responses` | `nemocua sandbox create --codex`, then `nemocua task start` |
 | Lite | Operator, script, or local coding agent | No reasoning-model route; `nemocua/parser` only when screenshot parsing is enabled | `nemocua sandbox create --lite`, then `nemocua task session start`, `nemocua task view`, and `nemocua task send` |
 
 These aliases are the names requested by the packaged sandbox configuration. Each router alias maps to a provider registration and its upstream model ID; `nemocua/general` is not a provider model name. The runtime is selected at sandbox creation. Native and Codex run autonomous tasks; Lite records explicit requests selected by its caller.
 
-## Using NeMoCUA
+## Using NOCA
 
 | Section | What it covers |
 | --- | --- |

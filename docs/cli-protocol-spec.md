@@ -1,8 +1,8 @@
-# NeMoCUA Managed Harness Task Execution
+# NOCA Managed Harness Task Execution
 
 This document describes the task-execution path implemented by the `nemocua task` command group today.
 
-![Implemented NeMoCUA architecture](architecture.svg)
+![Implemented NOCA architecture](architecture.svg)
 
 ---
 
@@ -48,19 +48,19 @@ This document does not define:
 
 ## OpenShell gateway contract
 
-The public gateway surface is fixed to `start`, `status`, `info`, `select`, `stop`, and `destroy`. NeMoCUA accepts exactly OpenShell `v0.1.4`.
+The public gateway surface is fixed to `start`, `status`, `info`, `select`, `stop`, and `destroy`. NOCA accepts exactly OpenShell `v0.1.4`.
 
 `gateway start` creates or restarts the managed schema-2 gateway. The CLI uses mTLS user RPC authorization; OpenShell owns sandbox bearer-token bootstrap and lifecycle. TLS remains enabled and unauthenticated protected RPCs are denied. The service uses file-backed Ed25519 JWT keys with upstream session defaults, a pinned supervisor image, and an explicit Docker Unix socket. On macOS the numeric supervisor callback address comes from Docker host-network DNS and is included in server certificate SANs; Linux uses loopback. Gateway configuration preflight must pass before service startup.
 
 For a new gateway, `start` computes all deterministic artifact contents and hashes before atomically creating a `provisioning` manifest without replacement. It then creates or verifies each planned artifact. Rerunning `start` after interruption recreates missing artifacts, accepts exact hash matches, and refuses renderer or on-disk drift without overwriting it.
 
-The managed launchd/systemd identity is derived from the canonical gateway-state path and is stable across registration names. Before a lifecycle mutation, NeMoCUA reconciles the exact service with its PID, executable, UID, configuration, port, and SQLite database users. Unknown database holders cause a non-mutating failure. `stop` persists `stopped` only after the job, process, listener, and database handle are gone; it does not automatically escalate to SIGKILL. Incompatible manifest schemas and unowned service identities are rejected.
+The managed launchd/systemd identity is derived from the canonical gateway-state path and is stable across registration names. Before a lifecycle mutation, NOCA reconciles the exact service with its PID, executable, UID, configuration, port, and SQLite database users. Unknown database holders cause a non-mutating failure. `stop` persists `stopped` only after the job, process, listener, and database handle are gone; it does not automatically escalate to SIGKILL. Incompatible manifest schemas and unowned service identities are rejected.
 
 Gateway ownership is always `owned`; other manifest values are invalid. `select` accepts only the exact managed name. Status, info, stop, and sandbox operations use the manifest binding instead of an arbitrary active OpenShell registration. `destroy` requires confirmation, inventories and deletes every sandbox individually across all workspaces, clears the local registry, and then removes the exact service, registration, and gateway state while retaining the pinned binary cache.
 
 Task commands, managed log reads, router policy repairs/probes, and VM unlink cleanup carry the exact manifest gateway and endpoint. Sandbox-specific calls carry the record's workspace, defaulting explicitly to `default`. Incomplete or mismatched bindings fail before runtime resolution. Router startup is independent of gateway availability and never creates OpenShell providers or inference routes. The generated sandbox policy authorizes the fixed HTTP endpoint `http://host.openshell.internal:8090/v1`; port overrides and conflicting advertised URLs are rejected. `router probe` repairs only the owned router policy block before probing. Inventory uses `--page-size`/`--page-token`; asynchronous accepted deletions are reconciled before removing state.
 
-OpenShell release archives and their separate official checksum manifests use fixed `v0.1.4` URLs. Exact external binaries are linked into the NeMoCUA cache after a version probe; their targets are never overwritten or removed.
+OpenShell release archives and their separate official checksum manifests use fixed `v0.1.4` URLs. Exact external binaries are linked into the NOCA cache after a version probe; their targets are never overwritten or removed.
 | **Linked VM** | A VM record associated with a sandbox through `nemocua sandbox link <sandbox> <vm>`. Its IP is written into `/app/config/config.toml` inside the sandbox as `[services].base_host`. |
 | **Parser-enabled sandbox** | A sandbox whose local record has `parser_enabled: true` and whose in-sandbox `/app/config/config.toml` has `[parser].enabled = true`. |
 | **Harness task** | A persisted task managed by the native agent module or Codex entrypoint inside the sandbox. |
@@ -276,7 +276,7 @@ python3 /app/run_with_harness.py --config /app/config/config.toml \
   --state-dir /app/.nemocua_runs <command> ...
 ```
 
-The runtime `--state-dir` value is an internal CLI implementation detail and is not exposed as a public NeMoCUA flag.
+The runtime `--state-dir` value is an internal CLI implementation detail and is not exposed as a public NOCA flag.
 
 ---
 

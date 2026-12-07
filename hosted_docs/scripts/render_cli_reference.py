@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-"""Render or check the command reference against a built NeMoCUA binary."""
+"""Render or check the command reference against a built NOCA binary."""
 
 import argparse
 import difflib

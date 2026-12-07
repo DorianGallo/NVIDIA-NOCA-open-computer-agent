@@ -1,6 +1,6 @@
 # Sandbox Task Workflow
 
-Use this workflow when the user wants NeMoCUA to perform work in a computer-use environment.
+Use this workflow when the user wants NOCA to perform work in a computer-use environment.
 
 1. Run `nemocua sandbox list` and `nemocua vm list`.
 2. If no suitable sandbox exists, run `nemocua sandbox create`.

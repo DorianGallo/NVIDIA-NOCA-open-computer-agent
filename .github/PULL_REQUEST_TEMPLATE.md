@@ -1,10 +1,10 @@
 # External contributions are not accepted
 
-This project is currently not accepting contributions. Pull requests from outside the NVIDIA NeMoCUA maintainer team will be closed without review. Please use GitHub Issues for reproducible bugs and feature requests, and follow `SECURITY.md` for vulnerability reports.
+This project is currently not accepting contributions. Pull requests from outside the NOCA maintainer team will be closed without review. Please use GitHub Issues for reproducible bugs and feature requests, and follow `SECURITY.md` for vulnerability reports.
 
 ## Maintainer change
 
-NVIDIA NeMoCUA maintainers should describe the problem, the proposed solution, and the validation performed.
+NOCA maintainers should describe the problem, the proposed solution, and the validation performed.
 
 ## Impact
 

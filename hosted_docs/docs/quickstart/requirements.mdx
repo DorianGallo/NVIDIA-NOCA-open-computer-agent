@@ -31,7 +31,7 @@ On a Linux operator host, VM registration stores credentials through a protected
 
 ### OpenShell runtime
 
-**OpenShell is used by every managed agent sandbox, including Lite.** `nemocua gateway start` resolves the pinned **v0.1.4** runtime, prepares its CLI/gateway/supervisor components, and starts the managed user service. A separate OpenShell installation is unnecessary. An existing exact-version binary can be reused; otherwise NeMoCUA downloads and checksums the required assets into its versioned cache.
+**OpenShell is used by every managed agent sandbox, including Lite.** `nemocua gateway start` resolves the pinned **v0.1.4** runtime, prepares its CLI/gateway/supervisor components, and starts the managed user service. A separate OpenShell installation is unnecessary. An existing exact-version binary can be reused; otherwise NOCA downloads and checksums the required assets into its versioned cache.
 
 Allow outbound HTTPS for runtime downloads and container-image pulls. The selected agent image and its signature repository must be reachable during verified creation, including when image layers are already cached. Configure private-image credentials as described in [Image registry access](/docs/docs/managed#image-registry-access). Target controller downloads and package installation have their own network requirements below.
 
@@ -56,7 +56,7 @@ For another Colima profile or Docker installation, substitute its actual absolut
 
 ### Cosign lookup
 
-Install [Cosign](https://docs.sigstore.dev/cosign/system_config/installation/) on the operator host. The release signing workflow pins **v3.1.3**. NeMoCUA checks these executable paths in order, without searching `PATH`:
+Install [Cosign](https://docs.sigstore.dev/cosign/system_config/installation/) on the operator host. The release signing workflow pins **v3.1.3**. NOCA checks these executable paths in order, without searching `PATH`:
 
 1. `/usr/bin/cosign`
 2. `/usr/local/bin/cosign`

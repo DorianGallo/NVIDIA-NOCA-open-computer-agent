@@ -6,7 +6,7 @@ max-toc-depth: 3
 
 ## System overview
 
-NeMoCUA separates orchestration on the operator host, agent execution inside a sandbox, and application control on a linked target. The Go CLI configures and starts these components; the agent runtime owns task execution and history.
+NOCA separates orchestration on the operator host, agent execution inside a sandbox, and application control on a linked target. The Go CLI configures and starts these components; the agent runtime owns task execution and history.
 
 The CLI exposes two groups of operations:
 
@@ -54,13 +54,13 @@ The CLI does not execute the agent's planning loop. Task records and execution h
 
 #### OpenShell managed gateway
 
-NeMoCUA uses OpenShell `v0.1.4` and creates sandboxes in its default workspace. It provisions one managed user service with TLS, mTLS user RPC authorization, OpenShell-managed sandbox bearer tokens, gateway signing keys, a persisted Docker Unix endpoint, and a digest-pinned supervisor.
+NOCA uses OpenShell `v0.1.4` and creates sandboxes in its default workspace. It provisions one managed user service with TLS, mTLS user RPC authorization, OpenShell-managed sandbox bearer tokens, gateway signing keys, a persisted Docker Unix endpoint, and a digest-pinned supervisor.
 
 The service identity derives from the canonical gateway-state directory. Commands use the gateway name and endpoint in its manifest, independently of an externally selected OpenShell registration. Sandbox records without gateway fields can use that manifest; incomplete or conflicting bindings fail before OpenShell operations run.
 
 Lifecycle commands reconcile the service definition, process identity, listening socket, and gateway SQLite database holders under a mutation lock. The manifest records `stopped` only after the service, process, listener, and database handles are inactive. Conflicting or unrecognized ownership prevents lifecycle mutation; a matching port alone is insufficient proof of ownership.
 
-`gateway select <gateway>` restores or selects the manifest's managed gateway; it does not switch NeMoCUA to an arbitrary gateway. `gateway destroy` requires confirmation, or `--yes`, and removes every sandbox hosted by that gateway across all workspaces, the local sandbox registry, service registration, and gateway state. The pinned binary cache remains.
+`gateway select <gateway>` restores or selects the manifest's managed gateway; it does not switch NOCA to an arbitrary gateway. `gateway destroy` requires confirmation, or `--yes`, and removes every sandbox hosted by that gateway across all workspaces, the local sandbox registry, service registration, and gateway state. The pinned binary cache remains.
 
 Sandbox creation saves a local creation intent, waits for OpenShell to report `Ready`, and reads the object back to verify identity, workspace, and ownership labels before marking the local record ready. The inference router has its own lifecycle and can run without the gateway. Router startup does not register an OpenShell inference provider.
 
@@ -84,7 +84,7 @@ Sandbox creation saves a local creation intent, waits for OpenShell to report `R
 
 ```mermaid
 flowchart LR
-  cli["NeMoCUA CLI"] --> gateway["Managed OpenShell gateway"]
+  cli["NOCA CLI"] --> gateway["Managed OpenShell gateway"]
   gateway --> native["Native agent sandbox"]
   gateway --> lite["Lite sandbox<br>native agent image"]
   gateway --> codex["Codex sandbox"]

@@ -1,6 +1,6 @@
 # Linux credential sources
 
-The trusted host agent resolves saved references through the installed NeMoCUA CLI. Install matching CLI/agent versions, configure `nemocua credentials configure --backend secret-service` (or an explicitly supported headless `systemd` backend), then run `nemocua credentials doctor`.
+The trusted host agent resolves saved references through the installed NOCA CLI. Install matching CLI/agent versions, configure `nemocua credentials configure --backend secret-service` (or an explicitly supported headless `systemd` backend), then run `nemocua credentials doctor`.
 
 ```text
 host settings: *_ref --> trusted CLI pipe --> OS-protected store

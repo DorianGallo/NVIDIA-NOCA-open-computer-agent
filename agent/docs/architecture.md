@@ -1,6 +1,6 @@
 # Architecture
 
-This page explains how the NemoCUA agent turns a request into finished work: the
+This page explains how the NOCA agent turns a request into finished work: the
 components involved, the life of a task, what the agent can do on a target, and how it
 keeps state so that work can be paused, inspected and recovered.
 
@@ -13,7 +13,7 @@ what to do next.
 
 ```mermaid
 flowchart LR
-    User([You / the NemoCUA CLI]) -->|run, status, respond, ...| CLI[nemocua-agent CLI]
+    User([You / the NOCA CLI]) -->|run, status, respond, ...| CLI[nemocua-agent CLI]
     CLI --> Orch[Orchestrator]
     Orch <--> Store[(Local SQLite store<br>+ artifacts)]
     Orch --> Planner[Planner]

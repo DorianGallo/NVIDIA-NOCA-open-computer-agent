@@ -1,6 +1,6 @@
 # Maintainers
 
-NeMoCUA is maintained by the NVIDIA NeMoCUA maintainers.
+NOCA is maintained by the NOCA maintainers.
 
 The initial named-maintainer list and GitHub handles must be confirmed before the repository is made public. Until then, review ownership is managed by the NVIDIA team responsible for this repository.
 

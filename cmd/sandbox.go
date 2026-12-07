@@ -37,7 +37,7 @@ var sandboxCmd = &cobra.Command{
 
 var gatewayCmd = &cobra.Command{
 	Use:   "gateway",
-	Short: "Manage the OpenShell gateway used by NeMoCUA",
+	Short: "Manage the OpenShell gateway used by NOCA",
 }
 
 var gatewayStatusCmd = &cobra.Command{
@@ -58,7 +58,7 @@ var gatewayStartCmd = &cobra.Command{
 
 var gatewayStopCmd = &cobra.Command{
 	Use:   "stop",
-	Short: "Stop the NeMoCUA-managed OpenShell gateway",
+	Short: "Stop the NOCA-managed OpenShell gateway",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return runGatewayStop(cmd.Context(), cmd.OutOrStdout())
 	},
@@ -66,7 +66,7 @@ var gatewayStopCmd = &cobra.Command{
 
 var gatewayDestroyCmd = &cobra.Command{
 	Use:   "destroy",
-	Short: "Destroy the NeMoCUA-managed OpenShell gateway",
+	Short: "Destroy the NOCA-managed OpenShell gateway",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return runGatewayDestroy(cmd.Context(), cmd.OutOrStdout(), mustGetBool(cmd, "yes"))
 	},
@@ -581,7 +581,7 @@ func init() {
 	sandboxCreateCmd.Flags().String("byovm", "", "SSH target for Bring Your Own VM mode (user@host)")
 	sandboxCreateCmd.Flags().Bool("codex", false, "Use the Codex sandbox image")
 	sandboxCreateCmd.Flags().String("base-tag", "", "Agent image tag; defaults to latest")
-	sandboxCreateCmd.Flags().String("agent-image", "", "NemoCUA agent image repository or full tag/digest reference")
+	sandboxCreateCmd.Flags().String("agent-image", "", "NOCA agent image repository or full tag/digest reference")
 	sandboxCreateCmd.Flags().String("pull-policy", "", "Sandbox image pull policy: always, missing, or never (default: always for latest, missing for versioned tags)")
 	sandboxCreateCmd.Flags().Bool("skip-image-verification", false, "Skip agent image signature verification for this creation (allows unsigned development images)")
 	sandboxCreateCmd.Flags().Bool("lite", false, "Create a Lite sandbox for direct service requests (task view, send and session)")

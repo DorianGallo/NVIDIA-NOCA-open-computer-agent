@@ -1,4 +1,4 @@
-# NeMoCUA services license review
+# NOCA services license review
 
 The expanded [Services v0.1.0 package collection](FULL_RELEASE_REVIEW.md) covers
 all packages identified by static inspection of the three release archives.
@@ -9,7 +9,7 @@ records from source references and identifies unresolved versions or notices.
 The review below preserves the evidence and open items for the original ten
 reported findings.
 
-This collection covers the ten reported license findings for NeMoCUA Services
+This collection covers the ten reported license findings for NOCA Services
 v0.1.0. It contains upstream license texts, attribution files, and evidence from
 the service archives. It is a targeted review, not a complete service SBOM or an
 OSRB approval record.

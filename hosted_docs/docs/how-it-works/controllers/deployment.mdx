@@ -132,7 +132,7 @@ The macOS bundle runner supplies the launchd environment:
 
 - Explicit credential environment variables override the default paths.
 - It loads the first existing `.env`, `config.env`, or `config.env.macos` in the package directory.
-- It forwards selected browser, NeMoCUA, and computer-listener settings; launchd does not inherit an interactive shell's full environment.
+- It forwards selected browser, NOCA, and computer-listener settings; launchd does not inherit an interactive shell's full environment.
 - Terminal initialization settings use its configuration file. Configurable terminal listener settings apply to the source runner.
 
 Jobs persist for the current login session; the runner does not install boot/login persistence. Stop removes this package's jobs. An interrupted launcher can leave `logs/macos-launcher.lock`; establish whether a launch is active before removing a stale lock.
@@ -145,7 +145,7 @@ The Windows runner starts the three executables with the configured console beha
 
 A controller can also run independently from its executable with the same TLS/token environment. Use the owning process manager or the process's console for termination, and verify process identity when multiple installations exist. Listener health, session access, and native permissions are separate checks.
 
-## Optional NeMoCUA CLI deployment
+## Optional NOCA CLI deployment
 
 The CLI can register a local or SSH-accessible target, select a signed controller archive, verify it, provision TLS/token credentials, and start the bundle. Local registration bypasses SSH. Remote registration requires target SSH access independently of later controller HTTPS access. `--service-tag` pins the controller version used by provisioning.
 

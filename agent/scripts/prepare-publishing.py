@@ -183,7 +183,7 @@ def capture(output, plan, registry):
 
 def attribution(output, plan, registry, archives):
     text = [
-        "THIRD-PARTY NOTICES — NeMoCUA agent container\n",
+        "THIRD-PARTY NOTICES — NOCA agent container\n",
         "Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.\n",
         "NVIDIA-authored agent code: Apache-2.0. Third-party terms are retained below.\n",
         "Source and build recipe: https://github.com/NVIDIA/NemoCUA/tree/main/agent\n",

@@ -28,7 +28,7 @@ nemocua actions [flags]
 
 ## agent-skill
 
-Install NeMoCUA Agent Skills
+Install NOCA Agent Skills
 
 ```text
 nemocua agent-skill [flags]
@@ -44,7 +44,7 @@ Subcommands: `install`, `uninstall`.
 
 ### agent-skill install
 
-Install the NeMoCUA CLI skill for local agents
+Install the NOCA CLI skill for local agents
 
 ```text
 nemocua agent-skill install [flags]
@@ -57,7 +57,7 @@ nemocua agent-skill install [flags]
 
 ### agent-skill uninstall
 
-Uninstall the NeMoCUA CLI skill from local agents
+Uninstall the NOCA CLI skill from local agents
 
 ```text
 nemocua agent-skill uninstall [flags]
@@ -201,7 +201,7 @@ Requires `--raw` and explicitly reveals secret bytes to stdout.
 
 ## gateway
 
-Manage the OpenShell gateway used by NeMoCUA
+Manage the OpenShell gateway used by NOCA
 
 ```text
 nemocua gateway [command]
@@ -211,7 +211,7 @@ Subcommands: `destroy`, `info`, `select`, `start`, `status`, `stop`.
 
 ### gateway destroy
 
-Destroy the NeMoCUA-managed OpenShell gateway
+Destroy the NOCA-managed OpenShell gateway
 
 ```text
 nemocua gateway destroy [flags]
@@ -259,7 +259,7 @@ nemocua gateway status [flags]
 
 ### gateway stop
 
-Stop the NeMoCUA-managed OpenShell gateway
+Stop the NOCA-managed OpenShell gateway
 
 ```text
 nemocua gateway stop [flags]
@@ -479,7 +479,7 @@ nemocua mcp remove <name> [flags]
 
 ## router
 
-Manage the NeMoCUA Model Router
+Manage the NOCA Model Router
 
 ```text
 nemocua router [command]
@@ -621,7 +621,7 @@ nemocua router route update <alias> [flags]
 
 ### router start
 
-Start the NeMoCUA Model Router
+Start the NOCA Model Router
 
 ```text
 nemocua router start [flags]
@@ -641,7 +641,7 @@ nemocua router status [flags]
 
 ### router stop
 
-Stop the NeMoCUA Model Router
+Stop the NOCA Model Router
 
 ```text
 nemocua router stop [flags]
@@ -667,7 +667,7 @@ nemocua sandbox create [flags]
 
 | Option | Meaning and default |
 | --- | --- |
-| `--agent-image string` | NemoCUA agent image repository or full tag/digest reference |
+| `--agent-image string` | NOCA agent image repository or full tag/digest reference |
 | `--base-tag string` | Agent image tag; defaults to latest |
 | `--codex` | Use the Codex sandbox image |
 | `--lite` | Create a Lite sandbox for direct service requests (task view, send and session) |
@@ -1145,12 +1145,12 @@ Subcommands: `local`.
 | --- | --- |
 | `--host string` | Host or IP address (required for --kind=byovm) |
 | `--instance string` | Multipass instance name (required for --kind=multipass) |
-| `--kind string` | VM kind (byovm\|multipass); defaults to byovm in non-interactive mode. Multipass add only provisions desktop access; use byovm to deploy NeMoCUA services |
+| `--kind string` | VM kind (byovm\|multipass); defaults to byovm in non-interactive mode. Multipass add only provisions desktop access; use byovm to deploy NOCA services |
 | `--name string` | Display name for the VM (required in non-interactive mode) |
 | `--os string` | Target OS (e.g. ubuntu-24.04, windows); default ubuntu-24.04 |
 | `--password-stdin` | Read SSH password from stdin (required in non-interactive mode) |
 | `--port int` | SSH port (default 22) |
-| `--service-tag string` | NeMoCUA services package tag (e.g. v0.0.6); overrides configured version |
+| `--service-tag string` | NOCA services package tag (e.g. v0.0.6); overrides configured version |
 | `--user string` | SSH username (required in non-interactive mode) |
 
 With no flags, opens interactive setup. Unattended registration requires name, user, password stdin, and host (BYOVM) or instance (Multipass). Multipass registration provisions desktop access only; BYOVM deploys controllers.
@@ -1167,7 +1167,7 @@ nemocua vm add local [flags]
 | --- | --- |
 | `--host string` | Override the automatically detected service address advertised to sandboxes |
 | `--name string` | Name for this machine in the VM registry (default "local") |
-| `--service-tag string` | NeMoCUA service package tag; uses the usual cache/download flow |
+| `--service-tag string` | NOCA service package tag; uses the usual cache/download flow |
 
 Provisions controllers on the operator machine without SSH. Choose an advertised address reachable from the sandbox. This does not establish SSH/SFTP artifact transport.
 
@@ -1181,7 +1181,7 @@ nemocua vm create [flags]
 
 | Option | Meaning and default |
 | --- | --- |
-| `--service-tag string` | NeMoCUA services package tag (e.g. v0.0.6); overrides configured version |
+| `--service-tag string` | NOCA services package tag (e.g. v0.0.6); overrides configured version |
 
 ### vm credentials
 
@@ -1229,7 +1229,7 @@ Unlinks associated sandboxes and removes registration and local controller trust
 
 ### vm services
 
-Inspect and control the NeMoCUA service bundle on a VM
+Inspect and control the NOCA service bundle on a VM
 
 ```text
 nemocua vm services [command]
@@ -1247,7 +1247,7 @@ nemocua vm services restart <name> [flags]
 
 ### vm services start
 
-Start the active NeMoCUA service bundle without rotating credentials
+Start the active NOCA service bundle without rotating credentials
 
 ```text
 nemocua vm services start <name> [flags]
@@ -1263,7 +1263,7 @@ nemocua vm services status <name> [flags]
 
 ### vm services stop
 
-Stop only service processes owned by the active NeMoCUA package
+Stop only service processes owned by the active NOCA package
 
 ```text
 nemocua vm services stop <name> [flags]

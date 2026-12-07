@@ -1,10 +1,10 @@
 # Governance
 
-NeMoCUA is maintained by the NVIDIA NeMoCUA maintainers.
+NOCA is maintained by the NOCA maintainers.
 
 ## Maintainer responsibilities
 
-- Review and merge repository changes from the NVIDIA NeMoCUA maintainer team.
+- Review and merge repository changes from the NOCA maintainer team.
 - Keep public documentation accurate and safe to follow.
 - Maintain tests, CI, release automation, licenses, and dependency records.
 - Keep the repository's external-contribution policy accurate and visible.

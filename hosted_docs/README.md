@@ -1,6 +1,6 @@
-# NeMoCUA CLI operator handbook
+# NOCA CLI operator handbook
 
-The handbook uses Fern 5.168.0. Pages are MDX in `docs/`, navigation is in `docs/index.yml`, media is in `assets/`, and hosting/theme settings are in `fern/`. The CLI guide is the first entry under Using NeMoCUA; the generated command catalogue is under Reference.
+The handbook uses Fern 5.168.0. Pages are MDX in `docs/`, navigation is in `docs/index.yml`, media is in `assets/`, and hosting/theme settings are in `fern/`. The CLI guide is the first entry under Using NOCA; the generated command catalogue is under Reference.
 
 ## Requirements
 

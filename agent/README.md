@@ -1,17 +1,17 @@
-# NemoCUA Agent
+# NVIDIA Open Computer Agent (NOCA) — agent runtime
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![Security Policy](https://img.shields.io/badge/Security-Report%20a%20Vulnerability-red)](../SECURITY.md)
 
-The NemoCUA agent is a computer-use agent that plans and carries out tasks on a real
+The NOCA agent is a computer-use agent that plans and carries out tasks on a real
 desktop, browser and terminal. You give it a goal in plain language. It breaks the
 goal into steps, runs each step with the right tools on a target machine, checks its
 own work against what you asked for, and saves everything it does so a task can be
 paused, inspected and resumed.
 
-The agent lives in [`agent/`](.) of the [NemoCUA repository](https://github.com/NVIDIA/NemoCUA).
-It is usually launched for you by the [NemoCUA CLI](../docs/cli/README.md), which provisions the
+The agent lives in [`agent/`](.) of the [NOCA repository](https://github.com/NVIDIA/NemoCUA).
+It is usually launched for you by the [NOCA CLI](../docs/cli/README.md), which provisions the
 sandbox, target machine and model routing, but it also runs on its own.
 
 ## How It Works
@@ -39,8 +39,8 @@ VM file transfers through the host relay: [host VM transfers](docs/guides/host-v
 ## Quickstart
 
 You need Python 3.12 or newer, [uv](https://docs.astral.sh/uv/), a model endpoint you can
-reach, and a target machine running the NemoCUA computer, browser and terminal services
-(the [NemoCUA CLI](../docs/cli/README.md) can set one up).
+reach, and a target machine running the NOCA computer, browser and terminal services
+(the [NOCA CLI](../docs/cli/README.md) can set one up).
 
 ```sh
 cd agent
@@ -124,7 +124,7 @@ The full list is in the [documentation index](docs/README.md).
 ## Running in a sandbox
 
 The agent image is built from [`Dockerfile`](Dockerfile) and published as
-`ghcr.io/nvidia/nemocua`. The NemoCUA CLI creates a sandbox from that image, syncs your
+`ghcr.io/nvidia/nemocua`. The NOCA CLI creates a sandbox from that image, syncs your
 model and service configuration into it, and starts tasks inside it. See the
 [container guide](docs/container.md) to build and run the image yourself.
 

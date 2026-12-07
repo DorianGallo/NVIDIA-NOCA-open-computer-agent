@@ -109,7 +109,7 @@ redacted in configuration output. `nemocua mcp add` can also store references to
 credentials (`--header-ref`, `--env-ref`, `--authorization-ref`); these are resolved
 only on the host.
 
-The agent reads only the NemoCUA registry and the environment references you name. It
+The agent reads only the NOCA registry and the environment references you name. It
 does not import another client's MCP configuration or browser session.
 
 ## Checking a server

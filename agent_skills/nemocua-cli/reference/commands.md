@@ -1,4 +1,4 @@
-# NeMoCUA Command Reference
+# NOCA Command Reference
 
 ## Core
 
@@ -9,7 +9,7 @@
 
 ## Gateway
 
-- `nemocua gateway start` creates or restarts the one NeMoCUA-managed OpenShell `v0.1.4` user service.
+- `nemocua gateway start` creates or restarts the one NOCA-managed OpenShell `v0.1.4` user service.
 - `nemocua gateway status` shows gateway status and connection information.
 - `nemocua gateway info` shows managed gateway details.
 - `nemocua gateway select <gateway>` accepts only the exact gateway recorded in the managed manifest and restores/selects its registration.

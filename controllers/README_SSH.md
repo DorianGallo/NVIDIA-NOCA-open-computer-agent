@@ -2,7 +2,7 @@
 
 SSH provides remote setup and a way to start processes; clients call the controller
 HTTPS APIs directly once those processes are running. You can deploy from source
-or copy a native package without registering a NeMoCUA VM or creating a sandbox.
+or copy a native package without registering a NOCA VM or creating a sandbox.
 For computer input and visible browser operation, start processes as the intended
 interactive desktop user.
 

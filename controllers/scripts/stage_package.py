@@ -32,7 +32,7 @@ HELPERS = {
 def collect_notices(output):
     entries = []
     records = []
-    text = ["NeMoCUA Controllers third-party attribution\n",
+    text = ["NOCA controllers third-party attribution\n",
             "Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.\n",
             "Scope: available build-environment notices, not a complete binary SBOM.\n",
             "Review incorporated components, native libraries and source delivery before release.\n\n"]

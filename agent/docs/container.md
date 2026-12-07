@@ -6,7 +6,7 @@ approved base, delivered sources, attribution, and release checks.
 
 ## Build
 
-Run these commands from `agent/` in the NeMoCUA repository:
+Run these commands from `agent/` in the NOCA repository:
 
 ```sh
 docker login nvcr.io

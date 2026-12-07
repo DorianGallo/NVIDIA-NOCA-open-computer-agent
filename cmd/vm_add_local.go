@@ -42,7 +42,7 @@ func newVMAddLocalCommand() *cobra.Command {
 	}
 	command.Flags().String("name", "local", "Name for this machine in the VM registry")
 	command.Flags().String("host", "", "Override the automatically detected service address advertised to sandboxes")
-	command.Flags().String(serviceTagFlagName, "", "NeMoCUA service package tag; uses the usual cache/download flow")
+	command.Flags().String(serviceTagFlagName, "", "NOCA service package tag; uses the usual cache/download flow")
 	return command
 }
 

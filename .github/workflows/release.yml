@@ -302,3 +302,9 @@ jobs:
           shopt -s nullglob
           assets=(dist/*.tar.gz dist/*.zip dist/*.manifest.json dist/*checksums.txt dist/*.sh dist/*image.json)
           gh release upload "${RELEASE_TAG}" "${assets[@]}" --clobber --repo "${GITHUB_REPOSITORY}"
+
+      - name: Set the public release name
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: gh release edit "$RELEASE_TAG" --title "NVIDIA Open Computer Agent (NOCA) $RELEASE_TAG" --repo "$GITHUB_REPOSITORY"

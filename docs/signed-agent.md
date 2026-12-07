@@ -131,7 +131,7 @@ native configuration and CLI compatibility checks still run. The image must
 support the native `list` command and pass the packaged config check.
 
 Lite sandboxes use the native image and are verified the same way.
-Codex images are outside this agent-key check. This is an explicit NeMoCUA
+Codex images are outside this agent-key check. This is an explicit NOCA
 verification policy, not a Docker or OpenShell requirement: `verifyAgentBaseImage`
 returns before calling Cosign whenever the selected runtime is not `native`.
 `--codex` selects `codex`; `--lite` selects `native`. An explicit Codex image digest pins its contents but
@@ -148,7 +148,7 @@ cosign verify --key <embedded-public-key-file> \
   <image-repository>@sha256:<selected-manifest-digest>
 ```
 
-After Cosign succeeds, NeMoCUA also checks its returned claims: signature type,
+After Cosign succeeds, NOCA also checks its returned claims: signature type,
 manifest digest, and repository identity must match the selected image or its
 approved upstream identity. The build then uses that exact verified digest.
 

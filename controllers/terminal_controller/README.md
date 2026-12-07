@@ -1,7 +1,7 @@
 # Terminal controller
 
 An independent FastAPI HTTPS service for shell commands and text-file operations.
-It runs on port 8002 and requires no desktop, browser, agent, or NeMoCUA CLI.
+It runs on port 8002 and requires no desktop, browser, agent, or NOCA CLI.
 One `TerminalService` owns a persistent shell shared by all clients: Bash on
 Linux/macOS and PowerShell on Windows. Commands execute with the server account's
 permissions and share shell variables and working-directory state.

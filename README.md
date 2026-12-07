@@ -1,9 +1,9 @@
-# NemoCUA
+# NVIDIA Open Computer Agent (NOCA)
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue)](LICENSE)
 [![Security Policy](https://img.shields.io/badge/Security-Report%20a%20Vulnerability-red)](SECURITY.md)
 
-NemoCUA is a computer-use agent that plans and carries out tasks on a real desktop, browser and terminal, together with the tooling to run it safely at scale. You describe a goal in plain language. The agent breaks it into steps, controls a target machine to complete them, checks its own work against what you asked for, and saves every step so a task can be paused, inspected and resumed.
+NOCA is a computer-use agent that plans and carries out tasks on a real desktop, browser and terminal, together with the tooling to run it safely at scale. You describe a goal in plain language. The agent breaks it into steps, controls a target machine to complete them, checks its own work against what you asked for, and saves every step so a task can be paused, inspected and resumed.
 
 https://github.com/user-attachments/assets/d6643463-1858-4f4f-a8e6-17afe879b778
 
@@ -20,7 +20,7 @@ Eight VMs, eight sandboxes and eight tasks running in parallel, all scripted fro
 
 ## How it works
 
-![NemoCUA architecture: the operator drives the CLI, which creates an OpenShell sandbox running the agent, which controls the target VM through HTTPS tool services](docs/architecture.png)
+![NOCA architecture: the operator drives the CLI, which creates an OpenShell sandbox running the agent, which controls the target VM through HTTPS tool services](docs/architecture.svg)
 
 1. You or your automation run CLI commands. The CLI provisions a target VM (Multipass, or your own machine over SSH) and starts the computer, browser and terminal services on it.
 2. The CLI creates an OpenShell sandbox from the agent image and links it to the VM.
@@ -32,6 +32,8 @@ See the [architecture overview](docs/architecture.md) and the [agent architectur
 ## Quick start
 
 You need Docker (Docker Engine, Docker Desktop or Colima), network access to download OpenShell, and either [Multipass](https://multipass.run) or an SSH-reachable machine to use as the target.
+
+The CLI command is `nemocua`.
 
 Build the CLI from source, or download an archive from [GitHub Releases](https://github.com/NVIDIA/NemoCUA/releases):
 
@@ -66,7 +68,7 @@ To run the agent on its own, follow the [agent README](agent/README.md).
 
 ## Task demos
 
-Each demo is a real NemoCUA run, sped up to about three minutes with the steps captioned on screen.
+Each demo is a real NOCA run, sped up to about three minutes with the steps captioned on screen.
 
 ### Find where a photo was taken
 
@@ -124,7 +126,7 @@ NVIDIA-authored project code is licensed under the Apache License 2.0; see [LICE
 
 | Source or collection | Component | License terms | License and notice files |
 | --- | --- | --- | --- |
-| [`agent/`](agent/) | NeMoCUA Python agent source | Apache-2.0 for NVIDIA-authored code; dependencies retain their own terms | [`agent/LICENSE`](agent/LICENSE), [`agent/NOTICE`](agent/NOTICE), and [agent dependency scope](THIRD_PARTY_NOTICES.md#agent-source) |
+| [`agent/`](agent/) | NOCA Python agent source | Apache-2.0 for NVIDIA-authored code; dependencies retain their own terms | [`agent/LICENSE`](agent/LICENSE), [`agent/NOTICE`](agent/NOTICE), and [agent dependency scope](THIRD_PARTY_NOTICES.md#agent-source) |
 | [`internal/vmdashboard/assets/vendor/novnc/`](internal/vmdashboard/assets/vendor/novnc/) | noVNC 1.6.0 and incorporated DES code | MPL-2.0, BSD-2-Clause, and BSD-3-Clause | [`LICENSE.txt`](internal/vmdashboard/assets/vendor/novnc/LICENSE.txt), [`LICENSE.MPL-2.0`](internal/vmdashboard/assets/vendor/novnc/docs/LICENSE.MPL-2.0), [`LICENSE.BSD-2-Clause`](internal/vmdashboard/assets/vendor/novnc/docs/LICENSE.BSD-2-Clause), [`LICENSE.BSD-3-Clause`](internal/vmdashboard/assets/vendor/novnc/docs/LICENSE.BSD-3-Clause), and retained copies under [`third_party/licenses/vendor/noVNC/`](third_party/licenses/vendor/noVNC/) |
 | [`internal/vmdashboard/assets/vendor/novnc/lib/vendor/pako/`](internal/vmdashboard/assets/vendor/novnc/lib/vendor/pako/) | pako | MIT | [`internal/vmdashboard/assets/vendor/novnc/lib/vendor/pako/LICENSE`](internal/vmdashboard/assets/vendor/novnc/lib/vendor/pako/LICENSE) and retained copy [`third_party/licenses/vendor/noVNC/LICENSE.pako-MIT`](third_party/licenses/vendor/noVNC/LICENSE.pako-MIT) |
 | Generated noVNC bundle | Babel helpers | MIT | [`internal/vmdashboard/assets/vendor/novnc/licenses/babel/LICENSE`](internal/vmdashboard/assets/vendor/novnc/licenses/babel/LICENSE) and retained copy [`third_party/licenses/vendor/babel/LICENSE`](third_party/licenses/vendor/babel/LICENSE) |
@@ -142,8 +144,8 @@ See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for attribution and distrib
 NOTICE AND DISCLAIMER: This software automatically retrieves, accesses or interacts with external materials.  Those retrieved materials are not distributed with this software and are governed solely by separate terms, conditions and licenses.  You are solely responsible for finding, reviewing and complying with all applicable terms, conditions, and licenses, and for verifying the security, integrity and suitability of any retrieved materials for your specific use case. This software is provided "AS IS", without warranty of any kind. The author makes no representations or warranties regarding any retrieved materials, and assumes no liability for any losses, damages, liabilities or legal consequences from your use or inability to use this software or any retrieved materials. Use this software and the retrieved materials at your own risk.
 
 Automatic NVIDIA retrievals include [OpenShell releases](https://github.com/NVIDIA/OpenShell/releases),
-[NeMoCUA agent images](https://github.com/NVIDIA/NemoCUA/pkgs/container/nemocua),
-and [NeMoCUA services release archives](https://github.com/NVIDIA/NemoCUA/releases).
+[NOCA agent images](https://github.com/NVIDIA/NemoCUA/pkgs/container/nemocua),
+and [NOCA services release archives](https://github.com/NVIDIA/NemoCUA/releases).
 The agent image build uses `nvcr.io/nvidia/base/ubuntu:24.04` from NVIDIA's registry.
 Configured model providers, MCP servers, and remote services retain their own
 terms. See [agent container publishing evidence](agent/docs/container-publishing.md)

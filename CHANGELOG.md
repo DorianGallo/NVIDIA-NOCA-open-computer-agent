@@ -1,6 +1,6 @@
 # Changelog
 
-Record notable NeMoCUA changes here. Release entries should correspond to published versions.
+Record notable NOCA changes here. Release entries should correspond to published versions.
 
 ## Unreleased
 
@@ -13,6 +13,8 @@ Record notable NeMoCUA changes here. Release entries should correspond to publis
 - A readiness checklist for the current GitHub migration.
 
 ### Changed
+
+- Use NVIDIA Open Computer Agent (NOCA) as the public product name. The `nemocua` command, package identifiers, and download locations stay the same.
 
 - Added SPDX headers to NVIDIA-authored source files while preserving third-party licenses.
 - Moved VM service-package discovery and downloads to GitHub Releases, including optional GitHub authentication and prerelease selection.

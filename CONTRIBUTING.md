@@ -1,8 +1,8 @@
-# Contributing to NeMoCUA
+# Contributing to NOCA
 
 This project is currently not accepting contributions.
 
-Please do not open pull requests. Pull requests from outside the NVIDIA NeMoCUA maintainer team will be closed without review. This policy may change in the future; if it does, this document and the README will be updated before external contributions are accepted.
+Please do not open pull requests. Pull requests from outside the NOCA maintainer team will be closed without review. This policy may change in the future; if it does, this document and the README will be updated before external contributions are accepted.
 
 You may open a GitHub Issue for a reproducible bug or feature request. By participating in project discussions, you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 

@@ -24,7 +24,7 @@ nemocua-agent [--config PATH] [--state-dir PATH] [--mcp-registry PATH] <command>
 | `replan --task-id ID --message TEXT` | Give a task new instructions. |
 | `lite-*` | Model-free direct requests. See [Lite mode](guides/lite.md). |
 | `mcp-check`, `mcp-login`, `mcp-logout` | Test and sign in to MCP servers. See [MCP servers](guides/mcp.md). |
-| `mcp-relay`, `mcp-control`, `secure-launch` | Host relay and sandbox plumbing that the NemoCUA CLI runs for you. You normally do not call these. See [MCP servers](guides/mcp.md#linked-sandboxes-and-host-credentials). |
+| `mcp-relay`, `mcp-control`, `secure-launch` | Host relay and sandbox plumbing that the NOCA CLI runs for you. You normally do not call these. See [MCP servers](guides/mcp.md#linked-sandboxes-and-host-credentials). |
 
 Task and server IDs are 1–128 ASCII letters, digits, dots, underscores or hyphens,
 starting with a letter or digit. Unknown or abbreviated flags are errors.
@@ -158,7 +158,7 @@ The agent controls the target through three HTTPS services.
 - `auth_header` (default `Authorization`) and a bearer token authenticate requests to
   the services.
 
-The agent does not discover or provision targets. Use the [NemoCUA CLI](../../docs/cli/README.md)
+The agent does not discover or provision targets. Use the [NOCA CLI](../../docs/cli/README.md)
 to set up a VM and its services.
 
 ## File transfers and skills

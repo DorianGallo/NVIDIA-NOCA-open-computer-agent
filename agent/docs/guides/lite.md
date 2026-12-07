@@ -6,13 +6,13 @@ to the target's computer, browser or terminal service. The agent only validates 
 request, sends it and records what happened.
 
 Use Lite mode when you want deterministic control, when you are building your own
-automation on top of NemoCUA, or when you want to test a target machine's services
+automation on top of NOCA, or when you want to test a target machine's services
 without model costs.
 
 Lite needs only the `[services]` section of the agent configuration. It does not need
 a model, a model provider or an API key.
 
-If you use the NemoCUA CLI, you rarely call these commands yourself: `nemocua task send`,
+If you use the NOCA CLI, you rarely call these commands yourself: `nemocua task send`,
 `nemocua task view` and `nemocua task session` run them inside a sandbox. This page
 describes the underlying `nemocua-agent` commands.
 

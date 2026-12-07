@@ -1,6 +1,6 @@
-# Native NeMoCUA agent router E2E
+# Native NOCA agent router E2E
 
-Each provider gets a **fresh managed gateway, router process, and native NeMoCUA
+Each provider gets a **fresh managed gateway, router process, and native NOCA
 sandbox**. The installed `nemocua-agent` plans and executes a task using its
 sandbox-local Bash tool (`task_command`), writes a nonce into a file in its task
 workspace, and exits. A separate sandbox exec scores the persisted native task
@@ -13,7 +13,7 @@ python3 live_tests/providers/run.py --vm local-mac nvidia --cli ./nemocua
 ```
 
 Requires host Python 3.9+, Go (unless `--cli` is supplied), Docker, Cosign, and access to
-the native NeMoCUA agent image. `--agent-image` overrides that image; it must have
+the native NOCA agent image. `--agent-image` overrides that image; it must have
 the real `nemocua_agent` package and `task_command` support installed. The sandbox
 must support the native agent's Landlock write guard. No custom model loop or
 replacement tools are installed by this test.

@@ -11,7 +11,7 @@ install_dir="${NEMOCUA_INSTALL_DIR:-"$HOME/.local/bin"}"
 case "$(uname -s)" in
 	Linux) os="linux" ;;
 	Darwin) os="darwin" ;;
-	*) echo "Unsupported OS: $(uname -s). NeMoCUA install artifacts currently support Linux and macOS only." >&2; exit 1 ;;
+	*) echo "Unsupported OS: $(uname -s). NOCA install artifacts currently support Linux and macOS only." >&2; exit 1 ;;
 esac
 
 case "${os}/$(uname -m)" in
@@ -52,7 +52,7 @@ download() {
 	fi
 }
 
-echo "Downloading NeMoCUA ${version} for ${os}/${arch}..."
+echo "Downloading NOCA ${version} for ${os}/${arch}..."
 download "${release_url}/checksums.txt" "${tmp_dir}/checksums.txt"
 
 if [ "$version" = "latest" ]; then

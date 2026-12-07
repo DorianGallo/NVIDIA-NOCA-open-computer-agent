@@ -1,11 +1,11 @@
 ---
 name: nemocua-cli
-description: Use when working with the NeMoCUA CLI to create or link computer-use sandboxes and VMs, send tasks, inspect logs, manage the model router, or discover supported Lite actions.
+description: Use when working with the NOCA CLI to create or link computer-use sandboxes and VMs, send tasks, inspect logs, manage the model router, or discover supported Lite actions.
 ---
 
-# NeMoCUA CLI
+# NOCA CLI
 
-Use `nemocua` to manage NeMoCUA computer-use sandboxes, linked VMs, tasks, logs, and routing. Prefer inspecting current state before changing it.
+Use `nemocua` to manage NOCA computer-use sandboxes, linked VMs, tasks, logs, and routing. Prefer inspecting current state before changing it.
 
 ## Workflow
 
@@ -20,7 +20,7 @@ Use `nemocua` to manage NeMoCUA computer-use sandboxes, linked VMs, tasks, logs,
 
 Lite mode sends direct Lite service requests from a Lite sandbox to the linked VM services on ports 8000, 8001, and 8002. It is useful for browser, desktop, and terminal control without creating a persisted harness task. Each command runs the sandbox's native agent (`lite-*` commands) and prints its JSON `data`; failures appear as `nemocua-agent: <code>: <message>`.
 
-1. Create or identify a VM with ready NeMoCUA services, then create a Lite sandbox with `nemocua sandbox create --lite`.
+1. Create or identify a VM with ready NOCA services, then create a Lite sandbox with `nemocua sandbox create --lite`.
 2. Link the sandbox to the VM with `nemocua sandbox link <sandbox> <vm>`.
 3. Check `nemocua sandbox info <sandbox>` and confirm the policy allows the linked VM host on ports 8000, 8001, and 8002.
 4. Start a Lite session with `nemocua task session start <sandbox>`. Only one session runs at a time; use `--force` only when replacing an already-running session (it ends as `interrupted`).
@@ -79,7 +79,7 @@ For broad Lite smoke tests, verify at least `nemocua task view`, one harmless co
 
 Ask for confirmation before running destructive commands such as `sandbox destroy`, `vm destroy`, `vm remove`, `task stop`, or `task destroy`.
 
-Also confirm `gateway destroy`. It permanently deletes every sandbox hosted by the NeMoCUA-managed gateway across all workspaces, then removes the service, exact registration, and gateway state. The pinned OpenShell binary cache remains.
+Also confirm `gateway destroy`. It permanently deletes every sandbox hosted by the NOCA-managed gateway across all workspaces, then removes the service, exact registration, and gateway state. The pinned OpenShell binary cache remains.
 
 Do not assume a sandbox is linked. If a task command reports that no VM is linked, run `nemocua sandbox link <sandbox> <vm>` after checking the intended VM.
 

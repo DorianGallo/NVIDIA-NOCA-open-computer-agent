@@ -1,6 +1,6 @@
-# NeMoCUA controllers
+# NVIDIA Open Computer Agent (NOCA) — controllers
 
-Three independent FastAPI services expose computer, browser, and terminal operations over authenticated HTTPS. Run any controller directly from Python or as a native executable, and call it from your own HTTP client. The controllers do not require the NeMoCUA Go CLI, an agent process, OpenShell, or a model provider. Each process owns its own state; start only the services your application needs.
+Three independent FastAPI services expose computer, browser, and terminal operations over authenticated HTTPS. Run any controller directly from Python or as a native executable, and call it from your own HTTP client. The controllers do not require the NOCA Go CLI, an agent process, OpenShell, or a model provider. Each process owns its own state; start only the services your application needs.
 
 | Service | Port | Responsibility |
 | --- | --- | --- |
@@ -351,7 +351,7 @@ Restart loses retained observations, browser sessions, operation records, and
 idempotency results; clients must obtain fresh identifiers and inspect uncertain
 effects before retrying actions.
 
-## Optional NeMoCUA CLI integration
+## Optional NOCA CLI integration
 
 The Go CLI can download signed packages, provision TLS/authentication, register a target, and connect an agent sandbox to the services:
 

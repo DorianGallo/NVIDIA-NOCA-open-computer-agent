@@ -1,5 +1,5 @@
 navigation:
-  - section: About NVIDIA NeMoCUA
+  - section: About NOCA
     skip-slug: true
     contents:
       - page: Overview
@@ -17,7 +17,7 @@ navigation:
       - page: Architecture
         path: ./architecture/index.mdx
         slug: docs/architecture
-  - section: Using NeMoCUA
+  - section: Using NOCA
     skip-slug: true
     contents:
       - page: CLI guide

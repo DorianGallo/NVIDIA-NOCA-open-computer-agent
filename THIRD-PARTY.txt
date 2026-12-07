@@ -1,4 +1,4 @@
-THIRD-PARTY NOTICES — NeMoCUA agent container
+THIRD-PARTY NOTICES — NOCA agent container
 Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 NVIDIA-authored agent code: Apache-2.0. Third-party terms are retained below.
 Source and build recipe: https://github.com/NVIDIA/NemoCUA/tree/main/agent

@@ -19,8 +19,8 @@ var (
 
 var rootCmd = &cobra.Command{
 	Use:          "nemocua",
-	Short:        "NeMoCUA CLI — orchestration layer for NeMoCUA",
-	Long:         "NeMoCUA CLI manages NeMoCUA Agent sandboxes, inference routing, and task execution for the NeMoCUA automation framework.",
+	Short:        "NVIDIA Open Computer Agent (NOCA) CLI",
+	Long:         "NVIDIA Open Computer Agent (NOCA) manages agent sandboxes, inference routing, and task execution.",
 	SilenceUsage: true,
 	CompletionOptions: cobra.CompletionOptions{
 		HiddenDefaultCmd: true,

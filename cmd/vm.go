@@ -1010,9 +1010,9 @@ func passwordKeyboardInteractive(password string) ssh.KeyboardInteractiveChallen
 
 func init() {
 	vmTestCmd.Flags().Bool("ssh-details", false, "Report negotiated SSH algorithms and the verified host-key fingerprint")
-	vmCreateCmd.Flags().String(serviceTagFlagName, "", "NeMoCUA services package tag (e.g. v0.0.6); overrides configured version")
+	vmCreateCmd.Flags().String(serviceTagFlagName, "", "NOCA services package tag (e.g. v0.0.6); overrides configured version")
 
-	vmAddCmd.Flags().String("kind", "", "VM kind (byovm|multipass); defaults to byovm in non-interactive mode. Multipass add only provisions desktop access; use byovm to deploy NeMoCUA services")
+	vmAddCmd.Flags().String("kind", "", "VM kind (byovm|multipass); defaults to byovm in non-interactive mode. Multipass add only provisions desktop access; use byovm to deploy NOCA services")
 	vmAddCmd.Flags().String("name", "", "Display name for the VM (required in non-interactive mode)")
 	vmAddCmd.Flags().String("user", "", "SSH username (required in non-interactive mode)")
 	vmAddCmd.Flags().String("password", "", "SSH password (deprecated; prefer --password-stdin)")
@@ -1021,7 +1021,7 @@ func init() {
 	vmAddCmd.Flags().String("os", "", "Target OS (e.g. ubuntu-24.04, windows); default ubuntu-24.04")
 	vmAddCmd.Flags().String("host", "", "Host or IP address (required for --kind=byovm)")
 	vmAddCmd.Flags().String("instance", "", "Multipass instance name (required for --kind=multipass)")
-	vmAddCmd.Flags().String(serviceTagFlagName, "", "NeMoCUA services package tag (e.g. v0.0.6); overrides configured version")
+	vmAddCmd.Flags().String(serviceTagFlagName, "", "NOCA services package tag (e.g. v0.0.6); overrides configured version")
 	_ = vmAddCmd.Flags().MarkDeprecated("password", "use --password-stdin instead")
 	_ = vmAddCmd.Flags().MarkHidden("password")
 

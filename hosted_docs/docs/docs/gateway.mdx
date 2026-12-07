@@ -3,7 +3,7 @@ title: Gateway
 description: Operate the managed OpenShell service that creates and controls agent sandboxes.
 ---
 
-The gateway manages OpenShell sandboxes and execution transport. NeMoCUA owns one gateway per operator state directory, using pinned OpenShell **v0.1.4**. The service runs under systemd's user manager on Linux or the logged-in user's launchd domain on macOS. The inference router and target controllers have separate lifecycles.
+The gateway manages OpenShell sandboxes and execution transport. NOCA owns one gateway per operator state directory, using pinned OpenShell **v0.1.4**. The service runs under systemd's user manager on Linux or the logged-in user's launchd domain on macOS. The inference router and target controllers have separate lifecycles.
 
 ## Prerequisites
 
@@ -38,7 +38,7 @@ Startup creates or reconciles the managed service, prepares TLS and gateway cred
 | Gateway / Server | Name and endpoint of this managed gateway |
 | Status | OpenShell connection state; successful startup reports `connected` |
 | Version | Observed runtime version when reachable |
-| Ownership | NeMoCUA-managed ownership recorded in the manifest |
+| Ownership | NOCA-managed ownership recorded in the manifest |
 | Lifecycle | Persisted transition such as `provisioning`, `starting`, `running`, `stopping`, `stopped`, or `destroying` |
 | Service state | Observed managed-service state when inspection succeeds |
 | Diagnostic / Destroy stage | Failure context or progress through interrupted destruction, when present |

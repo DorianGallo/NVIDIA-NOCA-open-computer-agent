@@ -10,7 +10,7 @@ An agent sandbox contains a runtime, configuration, uploaded inputs, and persist
 | Behavior | Native | Lite | Codex |
 | --- | --- | --- | --- |
 | Create | `sandbox create` | `sandbox create --lite` | `sandbox create --codex` |
-| Action selection | NeMoCUA planner/executors | Operator, script, or local coding agent | Codex task runner |
+| Action selection | NOCA planner/executors | Operator, script, or local coding agent | Codex task runner |
 | Model routes | `nemocua/planning` and `nemocua/general`, using Chat Completions by default | None for direct requests; `nemocua/parser` when parsing is enabled | `nemocua/general` through `/v1/responses` |
 | Autonomous task commands | Supported | Use Lite sessions instead | Supported |
 | Direct `task view` / `task send` | Not exposed for this mode | Supported | Not exposed for this mode |

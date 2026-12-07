@@ -1,3 +1,3 @@
-display_name: NeMoCUA CLI
-short_description: Manage NeMoCUA sandboxes, VMs, tasks, logs, and computer-use actions.
-default_prompt: Use NeMoCUA CLI to inspect state first, manage sandboxes and VMs carefully, and confirm before destructive operations.
+display_name: NOCA CLI
+short_description: Manage NOCA sandboxes, VMs, tasks, logs, and computer-use actions.
+default_prompt: Use NOCA CLI to inspect state first, manage sandboxes and VMs carefully, and confirm before destructive operations.

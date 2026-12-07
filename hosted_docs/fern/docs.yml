@@ -6,7 +6,7 @@ instances:
     custom-domain: docs.nvidia.com/nemocua
     multi-source: true
 
-title: NeMoCUA
+title: NVIDIA Open Computer Agent (NOCA)
 global-theme: nvidia
 # Local branding fallback when access to the shared theme is unavailable.
 # The authenticated NVIDIA global theme takes precedence over these values.
@@ -24,7 +24,7 @@ colors:
     light: '#FFFFFF'
     dark: '#111111'
 logo:
-  right-text: NeMoCUA
+  right-text: NOCA
 navbar-links:
   - type: github
     value: https://github.com/NVIDIA/NemoCUA

@@ -40,7 +40,7 @@ nemocua vm add local --name local-desktop
 
 `--name` defaults to `local`. `--host` overrides the advertised controller address; otherwise the CLI detects an address. Choose an address reachable from the sandbox. `--service-tag` selects the signed package. Local registration does not establish SSH/SFTP transport for artifact transfers.
 
-On Linux, run `sudo -v` before registration if prompted for prerequisite-installation access, and run NeMoCUA as the desktop user. On macOS, run as the logged-in desktop user without sudo.
+On Linux, run `sudo -v` before registration if prompted for prerequisite-installation access, and run NOCA as the desktop user. On macOS, run as the logged-in desktop user without sudo.
 
 ### Desktop requirements
 
@@ -58,7 +58,7 @@ Check [managed deployment availability](/docs/quickstart/requirements#managed-de
 
 ### Browser installation
 
-Browser provisioning occurs on the target machine. The agent sandbox does not install the target's browser. Browser packages and downloads are separate from the signed NeMoCUA controller archive.
+Browser provisioning occurs on the target machine. The agent sandbox does not install the target's browser. Browser packages and downloads are separate from the signed NOCA controller archive.
 
 #### Linux
 
@@ -188,7 +188,7 @@ nemocua vm destroy <vm-name>
 nemocua vm dashboard
 ```
 
-Use this dashboard for **local Multipass VMs** provisioned with NeMoCUA desktop access. The command starts a loopback web server and prints its URL. Open that URL in a browser and keep the command running while viewing the VM desktop.
+Use this dashboard for **local Multipass VMs** provisioned with NOCA desktop access. The command starts a loopback web server and prints its URL. Open that URL in a browser and keep the command running while viewing the VM desktop.
 
 BYOVM and `vm add local` registrations provision controllers without the VNC desktop metadata required by this workflow. Use the target's separately configured remote-desktop client or its physical display for those targets.
 

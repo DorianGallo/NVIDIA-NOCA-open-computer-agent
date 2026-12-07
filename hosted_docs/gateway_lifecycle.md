@@ -1,6 +1,6 @@
-# NeMoCUA managed gateway lifecycle
+# NOCA managed gateway lifecycle
 
-This document describes the current gateway-management implementation in NeMoCUA CLI, including provisioning, registration, service supervision, command scoping, sandbox and router use, stop/restart behavior, destructive teardown, failure handling, and the live end-to-end test that proves the lifecycle.
+This document describes the current gateway-management implementation in NOCA CLI, including provisioning, registration, service supervision, command scoping, sandbox and router use, stop/restart behavior, destructive teardown, failure handling, and the live end-to-end test that proves the lifecycle.
 
 The behavior documented here is based primarily on:
 
@@ -10,7 +10,7 @@ The behavior documented here is based primarily on:
 - `internal/openshell/runtime.go`
 - the managed sandbox and router call paths
 
-The word **managed** is important. NeMoCUA does not adopt an arbitrary OpenShell gateway, and it does not treat OpenShell's currently active registration as authoritative. It provisions and owns one gateway whose identity is recorded in a strict local manifest.
+The word **managed** is important. NOCA does not adopt an arbitrary OpenShell gateway, and it does not treat OpenShell's currently active registration as authoritative. It provisions and owns one gateway whose identity is recorded in a strict local manifest.
 
 ## Lifecycle at a glance
 
@@ -49,7 +49,7 @@ The durable manifest lifecycle values are `provisioning`, `running`, and `stoppe
 
 ## Ownership and identity model
 
-NeMoCUA manages exactly one gateway beneath `~/.nemocua/openshell/gateway/`. Its manifest is the authority for:
+NOCA manages exactly one gateway beneath `~/.nemocua/openshell/gateway/`. Its manifest is the authority for:
 
 - the generated gateway name;
 - the loopback HTTPS endpoint and port;
@@ -59,10 +59,10 @@ NeMoCUA manages exactly one gateway beneath `~/.nemocua/openshell/gateway/`. Its
 - the Docker Unix socket and Docker architecture;
 - the TLS and JWT locations;
 - the operating-system service manager, deterministic service identity, service definition, and definition hash;
-- whether NeMoCUA created an OpenShell registration;
+- whether NOCA created an OpenShell registration;
 - the durable lifecycle and timestamps.
 
-An OpenShell registration is only a client-side address-book entry. It is not proof that the process, data, or service belongs to NeMoCUA. Conversely, OpenShell's active registration is a user-level preference and is not used to choose the gateway for NeMoCUA sandbox, task, router, or log operations.
+An OpenShell registration is only a client-side address-book entry. It is not proof that the process, data, or service belongs to NOCA. Conversely, OpenShell's active registration is a user-level preference and is not used to choose the gateway for NOCA sandbox, task, router, or log operations.
 
 The managed gateway name has the form:
 
@@ -125,7 +125,7 @@ The manifest does not embed private keys. It records paths to credentials and ha
 
 ### Manifest schema and validation
 
-The current NeMoCUA manifest schema is version 1, independent of OpenShell’s gateway TOML schema version 2. Every load is strict:
+The current NOCA manifest schema is version 1, independent of OpenShell’s gateway TOML schema version 2. Every load is strict:
 
 - unknown YAML fields are rejected;
 - trailing YAML documents or data are rejected;
@@ -155,7 +155,7 @@ Status and info are observations and do not take the mutation lock. The current 
 
 ## Phase 0: prerequisites and binary resolution
 
-On the first `nemocua gateway start`, NeMoCUA resolves three OpenShell `v0.1.4` components:
+On the first `nemocua gateway start`, NOCA resolves three OpenShell `v0.1.4` components:
 
 1. the host `openshell` CLI;
 2. the host `openshell-gateway` service executable;
@@ -163,13 +163,13 @@ On the first `nemocua gateway start`, NeMoCUA resolves three OpenShell `v0.1.4` 
 
 The embedded compatibility manifest is itself validated. It must describe exactly the supported release, expected host alias, digest-pinned supervisor image, and the compiled platform asset set. Release URLs are restricted to the NVIDIA/OpenShell `v0.1.4` GitHub release.
 
-For the CLI, NeMoCUA first searches for a compatible external executable, including the explicit override, common per-user locations, `PATH`, and common system locations. A candidate is accepted only if it is executable and reports exactly the pinned version. NeMoCUA installs an atomic symlink in its cache and never modifies the external target.
+For the CLI, NOCA first searches for a compatible external executable, including the explicit override, common per-user locations, `PATH`, and common system locations. A candidate is accepted only if it is executable and reports exactly the pinned version. NOCA installs an atomic symlink in its cache and never modifies the external target.
 
 The gateway executable has a corresponding absolute-path override. The supervisor override is used only when the host can execute the Docker-architecture binary directly. Otherwise, missing components are downloaded from the fixed release, the release checksum manifest is downloaded, the archive SHA-256 is checked, the named executable is safely extracted, and its version or cached content hash is verified as appropriate.
 
 The resolved absolute paths and their actual file hashes are copied into the gateway manifest. This means a later replacement of an external binary behind a cache link is detected as manifest hash drift.
 
-Docker is mandatory for first-time provisioning. `DOCKER_HOST` defaults to `unix:///var/run/docker.sock`; when supplied, it must remain an absolute Unix socket URL. NeMoCUA runs `docker info --format {{.Architecture}}` against that exact socket, records the normalized socket and returned architecture, and resolves the matching sandbox supervisor. A TCP Docker endpoint is rejected.
+Docker is mandatory for first-time provisioning. `DOCKER_HOST` defaults to `unix:///var/run/docker.sock`; when supplied, it must remain an absolute Unix socket URL. NOCA runs `docker info --format {{.Architecture}}` against that exact socket, records the normalized socket and returned architecture, and resolves the matching sandbox supervisor. A TCP Docker endpoint is rejected.
 
 ## Phase 1: clean-state preflight
 
@@ -186,7 +186,7 @@ The error explicitly states that no second gateway was started or no files were 
 
 ## Phase 2: provisioning durable files
 
-The initial manifest is assembled with lifecycle `provisioning`. NeMoCUA then:
+The initial manifest is assembled with lifecycle `provisioning`. NOCA then:
 
 1. creates `data/`;
 2. renders and atomically writes `gateway.toml`;
@@ -211,7 +211,7 @@ The generated schema-2 configuration selects the Docker compute driver and enabl
 - the pinned v0.1.4 supervisor image and matching sandbox runtime override;
 - a credential-store encryption-key path within managed state.
 
-JWT `ttl_secs` is omitted. OpenShell owns sandbox bearer-token bootstrap and renewal. NeMoCUA runs gateway configuration preflight before service startup.
+JWT `ttl_secs` is omitted. OpenShell owns sandbox bearer-token bootstrap and renewal. NOCA runs gateway configuration preflight before service startup.
 
 ### Service environment
 
@@ -247,7 +247,7 @@ Before every start, the manager calls `Prepare`. This proves exclusive ownership
 
 ### macOS launchd
 
-The source plist lives inside the managed root. A symlink is installed in `~/Library/LaunchAgents/`; NeMoCUA refuses to replace a non-symlink or a link whose target is outside its managed root. The plist:
+The source plist lives inside the managed root. A symlink is installed in `~/Library/LaunchAgents/`; NOCA refuses to replace a non-symlink or a link whose target is outside its managed root. The plist:
 
 - runs the exact gateway executable;
 - embeds the five recorded environment values;
@@ -260,7 +260,7 @@ An already loaded verified service is `kickstart`ed. Otherwise it is bootstrappe
 
 The source unit also lives inside the managed root and is linked into `~/.config/systemd/user/`. It runs the exact executable, declares the managed non-secret settings with inline `Environment=` entries, restarts automatically, and is enabled for the default user target. Inline settings are visible to `systemctl show`, so ownership checks can verify them. Values use systemd quoting and percent escaping; executable arguments also escape command-dollar expansion. The separate hashed environment file remains a managed artifact. `EnvironmentFile=` is not used: its path grammar differs from command quoting, and its assignments are absent from the environment reported by `systemctl show`.
 
-NeMoCUA performs `systemctl --user daemon-reload` followed by `enable --now`. If the user systemd manager is unavailable at the reload step, it switches to the standalone fallback. Other systemd start failures are returned rather than silently changing supervision models.
+NOCA performs `systemctl --user daemon-reload` followed by `enable --now`. If the user systemd manager is unavailable at the reload step, it switches to the standalone fallback. Other systemd start failures are returned rather than silently changing supervision models.
 
 ### Linux standalone fallback
 
@@ -274,13 +274,13 @@ After service initiation, the manifest is saved as `running`, but the top-level 
 
 ## Phase 4: OpenShell registration and readiness
 
-NeMoCUA lists OpenShell registrations in JSON and reconciles only the manifest name:
+NOCA lists OpenShell registrations in JSON and reconciles only the manifest name:
 
 - if that name exists at a different endpoint, start fails with registration drift;
-- if it exists at the expected endpoint, NeMoCUA selects it;
-- if absent, NeMoCUA adds the exact loopback endpoint as a local registration using `OPENSHELL_LOCAL_TLS_DIR=<manifest tls_dir>`, records `registration_created: true`, saves the manifest, and selects it.
+- if it exists at the expected endpoint, NOCA selects it;
+- if absent, NOCA adds the exact loopback endpoint as a local registration using `OPENSHELL_LOCAL_TLS_DIR=<manifest tls_dir>`, records `registration_created: true`, saves the manifest, and selects it.
 
-Unrelated registrations are neither adopted nor deleted. First start does select the managed registration because OpenShell registration is part of initial setup. Later NeMoCUA operations still do not rely on that active selection.
+Unrelated registrations are neither adopted nor deleted. First start does select the managed registration because OpenShell registration is part of initial setup. Later NOCA operations still do not rely on that active selection.
 
 Readiness is polled every 500 milliseconds for at most 45 seconds by invoking OpenShell with explicit `--gateway <manifest-name> --gateway-endpoint <manifest-endpoint>`. Start succeeds only when status is `connected`, authentication is `authenticated`, and the reported version normalizes to exactly `0.1.4`. The top-level command then saves lifecycle `running` again and renders its success contract.
 
@@ -327,7 +327,7 @@ The live E2E test proves this with an active, unreachable decoy registration and
 
 New managed sandboxes are created in workspace `default` through the manifest-bound runtime. The local record captures:
 
-- the NeMoCUA sandbox name;
+- the NOCA sandbox name;
 - the live OpenShell object ID;
 - workspace;
 - gateway name and endpoint;
@@ -369,7 +369,7 @@ The service observer then compares durable lifecycle to actual state. It invento
 
 ### `nemocua gateway info`
 
-Info intentionally uses the same scoped status implementation. OpenShell's native `gateway info` can describe the independently active registration and does not honor explicit connection scope consistently, so NeMoCUA does not merge it into the managed view.
+Info intentionally uses the same scoped status implementation. OpenShell's native `gateway info` can describe the independently active registration and does not honor explicit connection scope consistently, so NOCA does not merge it into the managed view.
 
 ### `nemocua gateway select <name>`
 
@@ -381,14 +381,14 @@ Select is a repair operation, not a way to adopt a gateway. The supplied name mu
 
 The service manager first prepares and verifies ownership. It then locates the exact observed service. For launchd it performs `bootout`; for systemd it performs `disable --now`; for standalone it sends `SIGTERM` to the verified PID.
 
-Stopping is not considered complete when the supervisor command merely returns. For up to 90 seconds, at 250-millisecond intervals, NeMoCUA proves all of the following:
+Stopping is not considered complete when the supervisor command merely returns. For up to 90 seconds, at 250-millisecond intervals, NOCA proves all of the following:
 
 1. the observed PID is no longer alive;
 2. that PID no longer holds the SQLite database;
 3. the service is no longer loaded;
 4. no process listens on the gateway port.
 
-If no service is found, any database holder or port listener still blocks the stopped transition. Only after these conditions are clear does NeMoCUA clear the standalone PID, set lifecycle `stopped`, and save the manifest.
+If no service is found, any database holder or port listener still blocks the stopped transition. Only after these conditions are clear does NOCA clear the standalone PID, set lifecycle `stopped`, and save the manifest.
 
 OpenShell stops its managed workloads while preserving their persisted running intent. The service definition allows 60 seconds for graceful shutdown (`ExitTimeOut` on launchd; `TimeoutStopSec` and `KillMode=mixed` on systemd). This avoids terminating the compute driver before its stop sweep finishes.
 
@@ -480,7 +480,7 @@ These boundaries explain why recovery should normally use the same lifecycle com
 
 Lifecycle mutation is based on multiple mutually reinforcing observations rather than a PID file alone.
 
-For a service to be treated as managed, NeMoCUA checks the user ID, service manager, deterministic managed identity, exact executable, expected environment, database path, and service-definition location. Symlinks are canonicalized before containment checks.
+For a service to be treated as managed, NOCA checks the user ID, service manager, deterministic managed identity, exact executable, expected environment, database path, and service-definition location. Symlinks are canonicalized before containment checks.
 
 Before start, stop, or removal, the manager inventories all processes that have the SQLite database open and all processes listening on the gateway port. Every such PID must correspond to a verified managed service. Unknown PIDs are reported and are never killed automatically.
 
@@ -524,7 +524,7 @@ The test then performs and asserts the following full sequence:
 5. Stops, observes stopped status, restarts, and proves the same gateway reconnects.
 6. Adds and activates an unreachable external decoy at `http://127.0.0.1:9`.
 7. Proves `nemocua gateway select <decoy>` is rejected.
-8. Sets hostile OpenShell gateway, endpoint, and workspace environment variables for subsequent NeMoCUA commands.
+8. Sets hostile OpenShell gateway, endpoint, and workspace environment variables for subsequent NOCA commands.
 9. Proves managed status and info still return the real connected identity without changing the active decoy.
 10. Proves the new gateway has no live sandboxes.
 11. Creates a primary unlinked sandbox, discovers its generated name from list output, and checks local ID/name, managed gateway binding, endpoint, default workspace, live object ID, ready state, and empty VM link.
@@ -574,8 +574,8 @@ Automatic cleanup is best effort. A failed automatic gateway destroy prints the 
 ## Practical recovery rules
 
 - If status says `stopped`, use `nemocua gateway start`; do not add a new registration manually.
-- If the active OpenShell selection was changed, normal NeMoCUA operations remain manifest-scoped. Use `nemocua gateway select <manifest-name>` only when the OpenShell selection itself needs restoration.
+- If the active OpenShell selection was changed, normal NOCA operations remain manifest-scoped. Use `nemocua gateway select <manifest-name>` only when the OpenShell selection itself needs restoration.
 - If a recorded file hash changed, restore the exact managed file or intentionally destroy and reprovision after ensuring sandbox data is no longer needed. Do not edit the manifest to bless unknown state.
-- If an unknown PID holds the database or port, inspect it manually. NeMoCUA will not terminate it.
+- If an unknown PID holds the database or port, inspect it manually. NOCA will not terminate it.
 - If destroy partially fails, retain `~/.nemocua/openshell/gateway/` for diagnosis and retry. The teardown order is designed to keep identity evidence until service and registration removal have been proven safe.
 - Treat `gateway destroy` as irreversible for every sandbox on that gateway, including objects absent from the local registry and objects in non-default workspaces.

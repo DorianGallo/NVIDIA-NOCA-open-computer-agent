@@ -1,13 +1,13 @@
 ---
 title: Agent overview
-description: Components of the native NeMoCUA agent and how a request becomes finished work.
+description: Components of the native NOCA agent and how a request becomes finished work.
 ---
 
-The native agent is a Python program, `nemocua-agent`, that runs inside an OpenShell sandbox. It does not host the target machine. It controls a **target** through the three HTTPS [controllers](/docs/how-it-works#controllers) and asks one or more models what to do next. The [NeMoCUA CLI](/docs/docs/cli-reference) provisions the sandbox, links the target, and routes inference for you; this section explains what happens inside.
+The native agent is a Python program, `nemocua-agent`, that runs inside an OpenShell sandbox. It does not host the target machine. It controls a **target** through the three HTTPS [controllers](/docs/how-it-works#controllers) and asks one or more models what to do next. The [NOCA CLI](/docs/docs/cli-reference) provisions the sandbox, links the target, and routes inference for you; this section explains what happens inside.
 
 ```mermaid
 flowchart TB
-  user["You / the NeMoCUA CLI"] -->|"run, status, respond, ..."| cli["nemocua-agent CLI"]
+  user["You / the NOCA CLI"] -->|"run, status, respond, ..."| cli["nemocua-agent CLI"]
   cli --> orch["Orchestrator"]
   orch <--> store[("Local SQLite store<br>+ artifacts")]
   orch --> planner["Planner"]

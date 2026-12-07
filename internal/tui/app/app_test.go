@@ -220,13 +220,13 @@ func TestHeaderBrandRendersAboveBodyWithoutSandboxChip(t *testing.T) {
 	}
 	header := strings.Join(lines[:3], "\n")
 	footer := strings.Join(lines[len(lines)-2:], "\n")
-	if !strings.Contains(header, "NeMoCUA-CLI") {
+	if !strings.Contains(header, "NOCA CLI") {
 		t.Fatalf("header missing NeMoCUA brand:\n%s", header)
 	}
 	if strings.Contains(header, "sandbox:") || strings.Contains(header, "grace-pipeline-20260520132317") {
 		t.Fatalf("header should not render sandbox row:\n%s", header)
 	}
-	if strings.Contains(footer, "NeMoCUA-CLI") {
+	if strings.Contains(footer, "NOCA CLI") {
 		t.Fatalf("footer should not render NeMoCUA brand:\n%s", footer)
 	}
 	if strings.Contains(footer, "sandbox: grace-pipeline-20260520132317") {
@@ -247,7 +247,7 @@ func TestHeaderUsesSnapshotBuildVersion(t *testing.T) {
 	}
 
 	header := strings.Join(strings.Split(stripANSI(model.View()), "\n")[:3], "\n")
-	if !strings.Contains(header, "NeMoCUA-CLI  v 0.3.7") {
+	if !strings.Contains(header, "NOCA CLI  v 0.3.7") {
 		t.Fatalf("header should use snapshot build version:\n%s", header)
 	}
 	if strings.Contains(header, "v dev") {
@@ -281,7 +281,7 @@ func TestSimpleHeaderShowsMutedTargetAndTaskContext(t *testing.T) {
 	if len(lines) < 2 {
 		t.Fatalf("rendered view too short:\n%s", strings.Join(lines, "\n"))
 	}
-	if !strings.Contains(lines[0], "NeMoCUA-CLI  v dev") || !strings.Contains(lines[0], "router: running") || !strings.Contains(lines[0], "gateway: running") {
+	if !strings.Contains(lines[0], "NOCA CLI  v dev") || !strings.Contains(lines[0], "router: running") || !strings.Contains(lines[0], "gateway: running") {
 		t.Fatalf("identity row missing expected context:\n%s", lines[0])
 	}
 	if !strings.Contains(lines[1], "target: sbx-api-dev -> doc-vm") || !strings.Contains(lines[1], "task: 0 active · 0 queued") {
@@ -614,7 +614,7 @@ func TestFooterRendersOnlyHintsAndTime(t *testing.T) {
 	lines := strings.Split(stripANSI(model.View()), "\n")
 	footer := strings.Join(lines[len(lines)-2:], "\n")
 	statusLine := lines[len(lines)-1]
-	for _, banned := range []string{"NeMoCUA-CLI", "connected", "build dev"} {
+	for _, banned := range []string{"NOCA CLI", "connected", "build dev"} {
 		if strings.Contains(footer, banned) {
 			t.Fatalf("footer should only show shortcuts and time, found %q:\n%s", banned, footer)
 		}

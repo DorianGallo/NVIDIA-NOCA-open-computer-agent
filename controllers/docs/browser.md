@@ -47,7 +47,7 @@ Browser service startup does not load `.env`; export configuration explicitly.
 ## Direct authenticated client
 
 This example uses the single-token credential environment from the deployment
-guide. It does not use the NeMoCUA CLI or an agent. The `httpx` dependency is
+guide. It does not use the NOCA CLI or an agent. The `httpx` dependency is
 included in the controller environment:
 
 ```python

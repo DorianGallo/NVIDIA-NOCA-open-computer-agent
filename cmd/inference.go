@@ -42,12 +42,12 @@ const (
 
 var routerCmd = &cobra.Command{
 	Use:   "router",
-	Short: "Manage the NeMoCUA Model Router",
+	Short: "Manage the NOCA Model Router",
 }
 
 var routerStartCmd = &cobra.Command{
 	Use:   "start",
-	Short: "Start the NeMoCUA Model Router",
+	Short: "Start the NOCA Model Router",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		fg, _ := cmd.Flags().GetBool("foreground")
 		cfgPath := config.RouterConfigPath()
@@ -73,7 +73,7 @@ var routerStartCmd = &cobra.Command{
 
 var routerStopCmd = &cobra.Command{
 	Use:   "stop",
-	Short: "Stop the NeMoCUA Model Router",
+	Short: "Stop the NOCA Model Router",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cfgPath := config.RouterConfigPath()
 		sup, err := newSupervisor(cfgPath)

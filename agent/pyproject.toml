@@ -8,7 +8,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "nemocua-agent"
 version = "0.1.0"
-description = "NemoCUA agent CLI"
+description = "NVIDIA Open Computer Agent (NOCA) agent CLI"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md", "third_party/licenses/*/*", "third_party/LICENSE_SOURCES.json*"]
 readme = "README.md"

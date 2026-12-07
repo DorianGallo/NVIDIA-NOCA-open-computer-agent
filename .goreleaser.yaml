@@ -3,6 +3,9 @@
 
 version: 2
 
+release:
+  name_template: "NVIDIA Open Computer Agent (NOCA) {{ .Tag }}"
+
 builds:
   - id: nemocua
     main: .
