@@ -33,33 +33,33 @@
   {
     "kind": "ubuntu",
     "source_package": "ca-certificates",
-    "source_version": "20260816ubuntu0.24.04.2",
-    "source_reference": "https://launchpad.net/ubuntu/+source/ca-certificates/20260816ubuntu0.24.04.2",
+    "source_version": "20261130ubuntu0.24.04.1",
+    "source_reference": "https://launchpad.net/ubuntu/+source/ca-certificates/20261130ubuntu0.24.04.1",
     "source_sha256": "",
     "source_delivery": "in-container",
     "delivered_archives": {
       "linux/arm64": [
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/ca-certificates-20260816ubuntu0.24.04.2/ca-certificates_20260816ubuntu0.24.04.2.dsc",
-          "sha256": "0164d7c225d68f4fbaa85999105d8f8a9469c4a9a24db6291996f5360351c0f0"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/ca-certificates-20261130ubuntu0.24.04.1/ca-certificates_20261130ubuntu0.24.04.1.dsc",
+          "sha256": "e61cd3f29f50fa8d6819f1493640fc363c70242138888a78021289140904e9dd"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/ca-certificates-20260816ubuntu0.24.04.2/ca-certificates_20260816ubuntu0.24.04.2.tar.xz",
-          "sha256": "1d377f2d37bc8af1b49ec215582d269e3d6602a7318222669d008b40cf971f5b"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/ca-certificates-20261130ubuntu0.24.04.1/ca-certificates_20261130ubuntu0.24.04.1.tar.xz",
+          "sha256": "42e724f31f73046f24b21a225744c4668668e1a1bb17130528ad2731d5f84d83"
         }
       ],
       "linux/amd64": [
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/ca-certificates-20260816ubuntu0.24.04.2/ca-certificates_20260816ubuntu0.24.04.2.dsc",
-          "sha256": "0164d7c225d68f4fbaa85999105d8f8a9469c4a9a24db6291996f5360351c0f0"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/ca-certificates-20261130ubuntu0.24.04.1/ca-certificates_20261130ubuntu0.24.04.1.dsc",
+          "sha256": "e61cd3f29f50fa8d6819f1493640fc363c70242138888a78021289140904e9dd"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/ca-certificates-20260816ubuntu0.24.04.2/ca-certificates_20260816ubuntu0.24.04.2.tar.xz",
-          "sha256": "1d377f2d37bc8af1b49ec215582d269e3d6602a7318222669d008b40cf971f5b"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/ca-certificates-20261130ubuntu0.24.04.1/ca-certificates_20261130ubuntu0.24.04.1.tar.xz",
+          "sha256": "42e724f31f73046f24b21a225744c4668668e1a1bb17130528ad2731d5f84d83"
         }
       ]
     },
-    "upstream_build_input": "https://launchpad.net/ubuntu/+source/ca-certificates/20260816ubuntu0.24.04.2"
+    "upstream_build_input": "https://launchpad.net/ubuntu/+source/ca-certificates/20261130ubuntu0.24.04.1"
   },
   {
     "kind": "ubuntu",
@@ -189,41 +189,41 @@
   {
     "kind": "ubuntu",
     "source_package": "expat",
-    "source_version": "2.6.1-2ubuntu0.6",
-    "source_reference": "https://launchpad.net/ubuntu/+source/expat/2.6.1-2ubuntu0.6",
+    "source_version": "2.6.1-2ubuntu0.8",
+    "source_reference": "https://launchpad.net/ubuntu/+source/expat/2.6.1-2ubuntu0.8",
     "source_sha256": "",
     "source_delivery": "in-container",
     "delivered_archives": {
       "linux/arm64": [
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/expat-2.6.1-2ubuntu0.6/expat_2.6.1-2ubuntu0.6.debian.tar.xz",
-          "sha256": "95ae84284d153f5108255b21bc0e76f8cdabaf0bb74cdc61ef410f4b77146517"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/expat-2.6.1-2ubuntu0.8/expat_2.6.1-2ubuntu0.8.debian.tar.xz",
+          "sha256": "44ca7dac0705beb326e7e4ccb71765ee24a55a1b6a08540f992f2007f5b5480c"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/expat-2.6.1-2ubuntu0.6/expat_2.6.1-2ubuntu0.6.dsc",
-          "sha256": "d1a0cb48d939de61f2121669c941664b844d9a1adf9d8db28e000489df665070"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/expat-2.6.1-2ubuntu0.8/expat_2.6.1-2ubuntu0.8.dsc",
+          "sha256": "6da8e044308aea94a080c0514f0bceec6584b8e8cd15b921dc9d0e3694be5368"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/expat-2.6.1-2ubuntu0.6/expat_2.6.1.orig.tar.gz",
+          "path": "/opt/nemocua/open-source/sources/ubuntu/expat-2.6.1-2ubuntu0.8/expat_2.6.1.orig.tar.gz",
           "sha256": "14113ed69357172a0bf5a268793c8b5b01afc77c7a2e5fb8dd0b06cb87c02c4a"
         }
       ],
       "linux/amd64": [
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/expat-2.6.1-2ubuntu0.6/expat_2.6.1-2ubuntu0.6.debian.tar.xz",
-          "sha256": "95ae84284d153f5108255b21bc0e76f8cdabaf0bb74cdc61ef410f4b77146517"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/expat-2.6.1-2ubuntu0.8/expat_2.6.1-2ubuntu0.8.debian.tar.xz",
+          "sha256": "44ca7dac0705beb326e7e4ccb71765ee24a55a1b6a08540f992f2007f5b5480c"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/expat-2.6.1-2ubuntu0.6/expat_2.6.1-2ubuntu0.6.dsc",
-          "sha256": "d1a0cb48d939de61f2121669c941664b844d9a1adf9d8db28e000489df665070"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/expat-2.6.1-2ubuntu0.8/expat_2.6.1-2ubuntu0.8.dsc",
+          "sha256": "6da8e044308aea94a080c0514f0bceec6584b8e8cd15b921dc9d0e3694be5368"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/expat-2.6.1-2ubuntu0.6/expat_2.6.1.orig.tar.gz",
+          "path": "/opt/nemocua/open-source/sources/ubuntu/expat-2.6.1-2ubuntu0.8/expat_2.6.1.orig.tar.gz",
           "sha256": "14113ed69357172a0bf5a268793c8b5b01afc77c7a2e5fb8dd0b06cb87c02c4a"
         }
       ]
     },
-    "upstream_build_input": "https://launchpad.net/ubuntu/+source/expat/2.6.1-2ubuntu0.6"
+    "upstream_build_input": "https://launchpad.net/ubuntu/+source/expat/2.6.1-2ubuntu0.8"
   },
   {
     "kind": "ubuntu",
@@ -275,41 +275,41 @@
   {
     "kind": "ubuntu",
     "source_package": "krb5",
-    "source_version": "1.20.1-6ubuntu2.10",
-    "source_reference": "https://launchpad.net/ubuntu/+source/krb5/1.20.1-6ubuntu2.10",
+    "source_version": "1.20.1-6ubuntu2.12",
+    "source_reference": "https://launchpad.net/ubuntu/+source/krb5/1.20.1-6ubuntu2.12",
     "source_sha256": "",
     "source_delivery": "in-container",
     "delivered_archives": {
       "linux/arm64": [
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/krb5-1.20.1-6ubuntu2.10/krb5_1.20.1-6ubuntu2.10.debian.tar.xz",
-          "sha256": "e3a9136f4c3d93f41b5ffb3533ff472fedf52efecebaba79127fbc1fbdced6ca"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/krb5-1.20.1-6ubuntu2.12/krb5_1.20.1-6ubuntu2.12.debian.tar.xz",
+          "sha256": "c4c73827fcfa5216706f961d8c644afe822629c322bf6d15baac3767fbda0b3e"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/krb5-1.20.1-6ubuntu2.10/krb5_1.20.1-6ubuntu2.10.dsc",
-          "sha256": "58839693f92867ecb31e253dc61198a94166f17da3afb1f9b740dc112f511a4b"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/krb5-1.20.1-6ubuntu2.12/krb5_1.20.1-6ubuntu2.12.dsc",
+          "sha256": "77b14fb3160e5cebfb5b97188301715f412a90262d7b70f53a03cad322b0909b"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/krb5-1.20.1-6ubuntu2.10/krb5_1.20.1.orig.tar.gz",
+          "path": "/opt/nemocua/open-source/sources/ubuntu/krb5-1.20.1-6ubuntu2.12/krb5_1.20.1.orig.tar.gz",
           "sha256": "704aed49b19eb5a7178b34b2873620ec299db08752d6a8574f95d41879ab8851"
         }
       ],
       "linux/amd64": [
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/krb5-1.20.1-6ubuntu2.10/krb5_1.20.1-6ubuntu2.10.debian.tar.xz",
-          "sha256": "e3a9136f4c3d93f41b5ffb3533ff472fedf52efecebaba79127fbc1fbdced6ca"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/krb5-1.20.1-6ubuntu2.12/krb5_1.20.1-6ubuntu2.12.debian.tar.xz",
+          "sha256": "c4c73827fcfa5216706f961d8c644afe822629c322bf6d15baac3767fbda0b3e"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/krb5-1.20.1-6ubuntu2.10/krb5_1.20.1-6ubuntu2.10.dsc",
-          "sha256": "58839693f92867ecb31e253dc61198a94166f17da3afb1f9b740dc112f511a4b"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/krb5-1.20.1-6ubuntu2.12/krb5_1.20.1-6ubuntu2.12.dsc",
+          "sha256": "77b14fb3160e5cebfb5b97188301715f412a90262d7b70f53a03cad322b0909b"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/krb5-1.20.1-6ubuntu2.10/krb5_1.20.1.orig.tar.gz",
+          "path": "/opt/nemocua/open-source/sources/ubuntu/krb5-1.20.1-6ubuntu2.12/krb5_1.20.1.orig.tar.gz",
           "sha256": "704aed49b19eb5a7178b34b2873620ec299db08752d6a8574f95d41879ab8851"
         }
       ]
     },
-    "upstream_build_input": "https://launchpad.net/ubuntu/+source/krb5/1.20.1-6ubuntu2.10"
+    "upstream_build_input": "https://launchpad.net/ubuntu/+source/krb5/1.20.1-6ubuntu2.12"
   },
   {
     "kind": "ubuntu",
@@ -384,41 +384,41 @@
   {
     "kind": "ubuntu",
     "source_package": "python3.12",
-    "source_version": "3.12.3-1ubuntu0.17",
-    "source_reference": "https://launchpad.net/ubuntu/+source/python3.12/3.12.3-1ubuntu0.17",
+    "source_version": "3.12.3-1ubuntu0.18",
+    "source_reference": "https://launchpad.net/ubuntu/+source/python3.12/3.12.3-1ubuntu0.18",
     "source_sha256": "",
     "source_delivery": "in-container",
     "delivered_archives": {
       "linux/arm64": [
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.17/python3.12_3.12.3-1ubuntu0.17.debian.tar.xz",
-          "sha256": "17b15629cb10825924cf7b85055255080ec773133ae0f8b8ce5ea2eec90dd200"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.18/python3.12_3.12.3-1ubuntu0.18.debian.tar.xz",
+          "sha256": "7d7bbdc621b42e46261a0d6da7f0d8540c0fa7349ccb2f90915759323f26f926"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.17/python3.12_3.12.3-1ubuntu0.17.dsc",
-          "sha256": "941700b999737d869b80c3b5a0adc0996a0fd760b982e18551bd2104da779384"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.18/python3.12_3.12.3-1ubuntu0.18.dsc",
+          "sha256": "5868289bfce2ce74546f4dd674e00b351f3a22ec15914543b3b5f6be410cafb4"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.17/python3.12_3.12.3.orig.tar.xz",
+          "path": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.18/python3.12_3.12.3.orig.tar.xz",
           "sha256": "56bfef1fdfc1221ce6720e43a661e3eb41785dd914ce99698d8c7896af4bdaa1"
         }
       ],
       "linux/amd64": [
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.17/python3.12_3.12.3-1ubuntu0.17.debian.tar.xz",
-          "sha256": "17b15629cb10825924cf7b85055255080ec773133ae0f8b8ce5ea2eec90dd200"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.18/python3.12_3.12.3-1ubuntu0.18.debian.tar.xz",
+          "sha256": "7d7bbdc621b42e46261a0d6da7f0d8540c0fa7349ccb2f90915759323f26f926"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.17/python3.12_3.12.3-1ubuntu0.17.dsc",
-          "sha256": "941700b999737d869b80c3b5a0adc0996a0fd760b982e18551bd2104da779384"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.18/python3.12_3.12.3-1ubuntu0.18.dsc",
+          "sha256": "5868289bfce2ce74546f4dd674e00b351f3a22ec15914543b3b5f6be410cafb4"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.17/python3.12_3.12.3.orig.tar.xz",
+          "path": "/opt/nemocua/open-source/sources/ubuntu/python3.12-3.12.3-1ubuntu0.18/python3.12_3.12.3.orig.tar.xz",
           "sha256": "56bfef1fdfc1221ce6720e43a661e3eb41785dd914ce99698d8c7896af4bdaa1"
         }
       ]
     },
-    "upstream_build_input": "https://launchpad.net/ubuntu/+source/python3.12/3.12.3-1ubuntu0.17"
+    "upstream_build_input": "https://launchpad.net/ubuntu/+source/python3.12/3.12.3-1ubuntu0.18"
   },
   {
     "kind": "ubuntu",
@@ -462,49 +462,49 @@
   {
     "kind": "ubuntu",
     "source_package": "sqlite3",
-    "source_version": "3.45.1-1ubuntu2.9",
-    "source_reference": "https://launchpad.net/ubuntu/+source/sqlite3/3.45.1-1ubuntu2.9",
+    "source_version": "3.45.1-1ubuntu2.12",
+    "source_reference": "https://launchpad.net/ubuntu/+source/sqlite3/3.45.1-1ubuntu2.12",
     "source_sha256": "",
     "source_delivery": "in-container",
     "delivered_archives": {
       "linux/arm64": [
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/sqlite3-3.45.1-1ubuntu2.9/sqlite3_3.45.1-1ubuntu2.9.debian.tar.xz",
-          "sha256": "0d5c2b03160a06abba18bc6e41117ee76141aeca3542b6ffbd8dfd2b19dadf4b"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/sqlite3-3.45.1-1ubuntu2.12/sqlite3_3.45.1-1ubuntu2.12.debian.tar.xz",
+          "sha256": "f7eebde63597105d9b59bc5379796994835482455c0c7af136478026b11ad171"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/sqlite3-3.45.1-1ubuntu2.9/sqlite3_3.45.1-1ubuntu2.9.dsc",
-          "sha256": "26aa983a2fcf981df7ff7e1042b78b7e09f7dbc66a40bccd5eed2a112828a35d"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/sqlite3-3.45.1-1ubuntu2.12/sqlite3_3.45.1-1ubuntu2.12.dsc",
+          "sha256": "2368527c8f807778206d7862400e8c45521c7a6ba912af910da08b45d39b1274"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/sqlite3-3.45.1-1ubuntu2.9/sqlite3_3.45.1.orig-www.tar.xz",
+          "path": "/opt/nemocua/open-source/sources/ubuntu/sqlite3-3.45.1-1ubuntu2.12/sqlite3_3.45.1.orig-www.tar.xz",
           "sha256": "79b60798195a024d447e661e5bbc1eb40af50387ebf840e6f581190cc02064b6"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/sqlite3-3.45.1-1ubuntu2.9/sqlite3_3.45.1.orig.tar.xz",
+          "path": "/opt/nemocua/open-source/sources/ubuntu/sqlite3-3.45.1-1ubuntu2.12/sqlite3_3.45.1.orig.tar.xz",
           "sha256": "e32e817f7b4166a301f60b14a711871bfab7d35c1d7e29b585dfc479ae150aa4"
         }
       ],
       "linux/amd64": [
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/sqlite3-3.45.1-1ubuntu2.9/sqlite3_3.45.1-1ubuntu2.9.debian.tar.xz",
-          "sha256": "0d5c2b03160a06abba18bc6e41117ee76141aeca3542b6ffbd8dfd2b19dadf4b"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/sqlite3-3.45.1-1ubuntu2.12/sqlite3_3.45.1-1ubuntu2.12.debian.tar.xz",
+          "sha256": "f7eebde63597105d9b59bc5379796994835482455c0c7af136478026b11ad171"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/sqlite3-3.45.1-1ubuntu2.9/sqlite3_3.45.1-1ubuntu2.9.dsc",
-          "sha256": "26aa983a2fcf981df7ff7e1042b78b7e09f7dbc66a40bccd5eed2a112828a35d"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/sqlite3-3.45.1-1ubuntu2.12/sqlite3_3.45.1-1ubuntu2.12.dsc",
+          "sha256": "2368527c8f807778206d7862400e8c45521c7a6ba912af910da08b45d39b1274"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/sqlite3-3.45.1-1ubuntu2.9/sqlite3_3.45.1.orig-www.tar.xz",
+          "path": "/opt/nemocua/open-source/sources/ubuntu/sqlite3-3.45.1-1ubuntu2.12/sqlite3_3.45.1.orig-www.tar.xz",
           "sha256": "79b60798195a024d447e661e5bbc1eb40af50387ebf840e6f581190cc02064b6"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/sqlite3-3.45.1-1ubuntu2.9/sqlite3_3.45.1.orig.tar.xz",
+          "path": "/opt/nemocua/open-source/sources/ubuntu/sqlite3-3.45.1-1ubuntu2.12/sqlite3_3.45.1.orig.tar.xz",
           "sha256": "e32e817f7b4166a301f60b14a711871bfab7d35c1d7e29b585dfc479ae150aa4"
         }
       ]
     },
-    "upstream_build_input": "https://launchpad.net/ubuntu/+source/sqlite3/3.45.1-1ubuntu2.9"
+    "upstream_build_input": "https://launchpad.net/ubuntu/+source/sqlite3/3.45.1-1ubuntu2.12"
   },
   {
     "kind": "ubuntu",
@@ -610,41 +610,41 @@
   {
     "kind": "ubuntu",
     "source_package": "openssl",
-    "source_version": "3.0.13-0ubuntu3.16",
-    "source_reference": "https://launchpad.net/ubuntu/+source/openssl/3.0.13-0ubuntu3.16",
+    "source_version": "3.0.13-0ubuntu3.18",
+    "source_reference": "https://launchpad.net/ubuntu/+source/openssl/3.0.13-0ubuntu3.18",
     "source_sha256": "",
     "source_delivery": "in-container",
     "delivered_archives": {
       "linux/arm64": [
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/openssl-3.0.13-0ubuntu3.16/openssl_3.0.13-0ubuntu3.16.debian.tar.xz",
-          "sha256": "77893129922c917792dd187c2853fb36ce1c98597c442b42d8190252959b7f6c"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/openssl-3.0.13-0ubuntu3.18/openssl_3.0.13-0ubuntu3.18.debian.tar.xz",
+          "sha256": "41357bbeb710374973860b34f260e89d9dbd9a1ba3f46e2e78051562635ef6cd"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/openssl-3.0.13-0ubuntu3.16/openssl_3.0.13-0ubuntu3.16.dsc",
-          "sha256": "7d1e552a6f519836c352407e521bafdda7552ec6d1ba242968c35fc0e17f47b6"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/openssl-3.0.13-0ubuntu3.18/openssl_3.0.13-0ubuntu3.18.dsc",
+          "sha256": "cfececb74b9fda42437d811ae18541a29dc4fba956b0630003f20873a8637513"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/openssl-3.0.13-0ubuntu3.16/openssl_3.0.13.orig.tar.gz",
+          "path": "/opt/nemocua/open-source/sources/ubuntu/openssl-3.0.13-0ubuntu3.18/openssl_3.0.13.orig.tar.gz",
           "sha256": "88525753f79d3bec27d2fa7c66aa0b92b3aa9498dafd93d7cfa4b3780cdae313"
         }
       ],
       "linux/amd64": [
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/openssl-3.0.13-0ubuntu3.16/openssl_3.0.13-0ubuntu3.16.debian.tar.xz",
-          "sha256": "77893129922c917792dd187c2853fb36ce1c98597c442b42d8190252959b7f6c"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/openssl-3.0.13-0ubuntu3.18/openssl_3.0.13-0ubuntu3.18.debian.tar.xz",
+          "sha256": "41357bbeb710374973860b34f260e89d9dbd9a1ba3f46e2e78051562635ef6cd"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/openssl-3.0.13-0ubuntu3.16/openssl_3.0.13-0ubuntu3.16.dsc",
-          "sha256": "7d1e552a6f519836c352407e521bafdda7552ec6d1ba242968c35fc0e17f47b6"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/openssl-3.0.13-0ubuntu3.18/openssl_3.0.13-0ubuntu3.18.dsc",
+          "sha256": "cfececb74b9fda42437d811ae18541a29dc4fba956b0630003f20873a8637513"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/openssl-3.0.13-0ubuntu3.16/openssl_3.0.13.orig.tar.gz",
+          "path": "/opt/nemocua/open-source/sources/ubuntu/openssl-3.0.13-0ubuntu3.18/openssl_3.0.13.orig.tar.gz",
           "sha256": "88525753f79d3bec27d2fa7c66aa0b92b3aa9498dafd93d7cfa4b3780cdae313"
         }
       ]
     },
-    "upstream_build_input": "https://launchpad.net/ubuntu/+source/openssl/3.0.13-0ubuntu3.16"
+    "upstream_build_input": "https://launchpad.net/ubuntu/+source/openssl/3.0.13-0ubuntu3.18"
   },
   {
     "kind": "ubuntu",
@@ -805,49 +805,49 @@
   {
     "kind": "ubuntu",
     "source_package": "tzdata",
-    "source_version": "2026e-0ubuntu0.24.04.1",
-    "source_reference": "https://launchpad.net/ubuntu/+source/tzdata/2026e-0ubuntu0.24.04.1",
+    "source_version": "2026f-0ubuntu0.24.04.1",
+    "source_reference": "https://launchpad.net/ubuntu/+source/tzdata/2026f-0ubuntu0.24.04.1",
     "source_sha256": "",
     "source_delivery": "in-container",
     "delivered_archives": {
       "linux/arm64": [
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/tzdata-2026e-0ubuntu0.24.04.1/tzdata_2026e-0ubuntu0.24.04.1.debian.tar.xz",
-          "sha256": "3a4832de76177e0f77785b9a538a335ef8638c29f6986b844443dc3fe6dc6cb6"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/tzdata-2026f-0ubuntu0.24.04.1/tzdata_2026f-0ubuntu0.24.04.1.debian.tar.xz",
+          "sha256": "cca812a777bfd36a2c3e89e1acdab34540ed177e5a74f45ff31c90fa592a61eb"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/tzdata-2026e-0ubuntu0.24.04.1/tzdata_2026e-0ubuntu0.24.04.1.dsc",
-          "sha256": "144d0332baa9dfbc243284f41a2cd9e934aac66a68ca93e494d32625e8032cc3"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/tzdata-2026f-0ubuntu0.24.04.1/tzdata_2026f-0ubuntu0.24.04.1.dsc",
+          "sha256": "c35cb877198b7f9af1e225ff158dfda2af1e3b52b188c468126ebc73008d40da"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/tzdata-2026e-0ubuntu0.24.04.1/tzdata_2026e.orig.tar.gz",
-          "sha256": "b26882805f26aac59d5b222978e6580484b834ccdc98be89df2f05a6dc53a652"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/tzdata-2026f-0ubuntu0.24.04.1/tzdata_2026f.orig.tar.gz",
+          "sha256": "01b4a91cec5167ed48c11e8ab78f2048cead78ce94b0cafcad0ae8c5a3044d3d"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/tzdata-2026e-0ubuntu0.24.04.1/tzdata_2026e.orig.tar.gz.asc",
-          "sha256": "91b37052145786c4a238115bc69f5edb947d9cdd19164910c40c249be27a7eda"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/tzdata-2026f-0ubuntu0.24.04.1/tzdata_2026f.orig.tar.gz.asc",
+          "sha256": "21d673c017910cf47e392e2e8e23a855ed22456da16a9a26ae714bd1e723255d"
         }
       ],
       "linux/amd64": [
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/tzdata-2026e-0ubuntu0.24.04.1/tzdata_2026e-0ubuntu0.24.04.1.debian.tar.xz",
-          "sha256": "3a4832de76177e0f77785b9a538a335ef8638c29f6986b844443dc3fe6dc6cb6"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/tzdata-2026f-0ubuntu0.24.04.1/tzdata_2026f-0ubuntu0.24.04.1.debian.tar.xz",
+          "sha256": "cca812a777bfd36a2c3e89e1acdab34540ed177e5a74f45ff31c90fa592a61eb"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/tzdata-2026e-0ubuntu0.24.04.1/tzdata_2026e-0ubuntu0.24.04.1.dsc",
-          "sha256": "144d0332baa9dfbc243284f41a2cd9e934aac66a68ca93e494d32625e8032cc3"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/tzdata-2026f-0ubuntu0.24.04.1/tzdata_2026f-0ubuntu0.24.04.1.dsc",
+          "sha256": "c35cb877198b7f9af1e225ff158dfda2af1e3b52b188c468126ebc73008d40da"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/tzdata-2026e-0ubuntu0.24.04.1/tzdata_2026e.orig.tar.gz",
-          "sha256": "b26882805f26aac59d5b222978e6580484b834ccdc98be89df2f05a6dc53a652"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/tzdata-2026f-0ubuntu0.24.04.1/tzdata_2026f.orig.tar.gz",
+          "sha256": "01b4a91cec5167ed48c11e8ab78f2048cead78ce94b0cafcad0ae8c5a3044d3d"
         },
         {
-          "path": "/opt/nemocua/open-source/sources/ubuntu/tzdata-2026e-0ubuntu0.24.04.1/tzdata_2026e.orig.tar.gz.asc",
-          "sha256": "91b37052145786c4a238115bc69f5edb947d9cdd19164910c40c249be27a7eda"
+          "path": "/opt/nemocua/open-source/sources/ubuntu/tzdata-2026f-0ubuntu0.24.04.1/tzdata_2026f.orig.tar.gz.asc",
+          "sha256": "21d673c017910cf47e392e2e8e23a855ed22456da16a9a26ae714bd1e723255d"
         }
       ]
     },
-    "upstream_build_input": "https://launchpad.net/ubuntu/+source/tzdata/2026e-0ubuntu0.24.04.1"
+    "upstream_build_input": "https://launchpad.net/ubuntu/+source/tzdata/2026f-0ubuntu0.24.04.1"
   },
   {
     "kind": "python",

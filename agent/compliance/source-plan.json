@@ -51,8 +51,8 @@
     {
       "kind": "ubuntu",
       "source_package": "ca-certificates",
-      "source_version": "20260816ubuntu0.24.04.2",
-      "source_reference": "https://launchpad.net/ubuntu/+source/ca-certificates/20260816ubuntu0.24.04.2",
+      "source_version": "20261130ubuntu0.24.04.1",
+      "source_reference": "https://launchpad.net/ubuntu/+source/ca-certificates/20261130ubuntu0.24.04.1",
       "source_sha256": "",
       "source_delivery": "not verified; source archives are not included in this notice collection"
     },
@@ -83,8 +83,8 @@
     {
       "kind": "ubuntu",
       "source_package": "expat",
-      "source_version": "2.6.1-2ubuntu0.6",
-      "source_reference": "https://launchpad.net/ubuntu/+source/expat/2.6.1-2ubuntu0.6",
+      "source_version": "2.6.1-2ubuntu0.8",
+      "source_reference": "https://launchpad.net/ubuntu/+source/expat/2.6.1-2ubuntu0.8",
       "source_sha256": "",
       "source_delivery": "not verified; source archives are not included in this notice collection"
     },
@@ -99,8 +99,8 @@
     {
       "kind": "ubuntu",
       "source_package": "krb5",
-      "source_version": "1.20.1-6ubuntu2.10",
-      "source_reference": "https://launchpad.net/ubuntu/+source/krb5/1.20.1-6ubuntu2.10",
+      "source_version": "1.20.1-6ubuntu2.12",
+      "source_reference": "https://launchpad.net/ubuntu/+source/krb5/1.20.1-6ubuntu2.12",
       "source_sha256": "",
       "source_delivery": "not verified; source archives are not included in this notice collection"
     },
@@ -123,8 +123,8 @@
     {
       "kind": "ubuntu",
       "source_package": "python3.12",
-      "source_version": "3.12.3-1ubuntu0.17",
-      "source_reference": "https://launchpad.net/ubuntu/+source/python3.12/3.12.3-1ubuntu0.17",
+      "source_version": "3.12.3-1ubuntu0.18",
+      "source_reference": "https://launchpad.net/ubuntu/+source/python3.12/3.12.3-1ubuntu0.18",
       "source_sha256": "",
       "source_delivery": "not verified; source archives are not included in this notice collection"
     },
@@ -139,8 +139,8 @@
     {
       "kind": "ubuntu",
       "source_package": "sqlite3",
-      "source_version": "3.45.1-1ubuntu2.9",
-      "source_reference": "https://launchpad.net/ubuntu/+source/sqlite3/3.45.1-1ubuntu2.9",
+      "source_version": "3.45.1-1ubuntu2.12",
+      "source_reference": "https://launchpad.net/ubuntu/+source/sqlite3/3.45.1-1ubuntu2.12",
       "source_sha256": "",
       "source_delivery": "not verified; source archives are not included in this notice collection"
     },
@@ -171,8 +171,8 @@
     {
       "kind": "ubuntu",
       "source_package": "openssl",
-      "source_version": "3.0.13-0ubuntu3.16",
-      "source_reference": "https://launchpad.net/ubuntu/+source/openssl/3.0.13-0ubuntu3.16",
+      "source_version": "3.0.13-0ubuntu3.18",
+      "source_reference": "https://launchpad.net/ubuntu/+source/openssl/3.0.13-0ubuntu3.18",
       "source_sha256": "",
       "source_delivery": "not verified; source archives are not included in this notice collection"
     },
@@ -211,8 +211,8 @@
     {
       "kind": "ubuntu",
       "source_package": "tzdata",
-      "source_version": "2026e-0ubuntu0.24.04.1",
-      "source_reference": "https://launchpad.net/ubuntu/+source/tzdata/2026e-0ubuntu0.24.04.1",
+      "source_version": "2026f-0ubuntu0.24.04.1",
+      "source_reference": "https://launchpad.net/ubuntu/+source/tzdata/2026f-0ubuntu0.24.04.1",
       "source_sha256": "",
       "source_delivery": "not verified; source archives are not included in this notice collection"
     },

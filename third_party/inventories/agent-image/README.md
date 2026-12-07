@@ -16,10 +16,10 @@ Dockerfile pins that same digest; these records describe the last verified
 builds. Regenerate them when the base or added package versions change. These are
 test builds, not signed releases.
 
-Each platform adds 36 Ubuntu packages and 64 runtime Python distributions, with
-no changed base versions. [SUMMARY.csv](SUMMARY.csv) has 100 package/version
-rows. Unchanged `grep`, `bash`, and `libseccomp2` are excluded; an added dependency
-such as `libexpat1` is included. The agent's own Apache-2.0 code is under `agent/`.
+Each platform adds 36 Ubuntu packages and 64 runtime Python distributions, and
+updates the base package `libssl3t64`. [SUMMARY.csv](SUMMARY.csv) has 101
+package/version rows. Unchanged `grep`, `bash`, and `libseccomp2` are excluded;
+an added dependency such as `libexpat1` is included. The agent's own Apache-2.0 code is under `agent/`.
 Build-only tools and development packages are excluded from the runtime summary.
 
 ## Package licenses and notices
@@ -50,7 +50,7 @@ without restoring a full base package inventory to this summary.
 ## Source delivery
 
 Sources for additions, distribution patches, incorporated native libraries,
-Rust closure, and four base supplements are delivered inside the final image at
+Rust closure, and base-version supplements are delivered inside the final image at
 `/opt/nemocua/open-source/sources/`. The [NVIDIA base archive](https://developer.download.nvidia.com/assets/dlfw/cuda_dl_base-26.10-cuda13.4-devel-ubuntu24.04.tar)
 covers the other base versions. Upstream download URLs record build inputs;
 they are not used as the recipient delivery location.
@@ -61,7 +61,15 @@ for use, linking and NVIDIA software connections. Regenerate these records for
 the exact released images. Package/version drift fails the build's review check.
 Release approval and signing remain separate steps.
 
-The 2026-11-05 refresh includes `ca-certificates 20260816ubuntu0.24.04.2`.
+The 2026-12-07 refresh updates CA certificates, Expat, Kerberos, Python 3.12,
+SQLite, OpenSSL, and time-zone data to the versions supplied by Ubuntu. Their
+copyright files match the previously retained texts byte for byte. New
+version-specific notice paths and LicenseRefs retain those exact terms. Both
+inspected images also contain the APT security update for CVE-2026-109518.
+All seven container checks and the source-delivery validator pass on each
+architecture; AMD64 checks ran under emulation on an ARM64 host.
+
+The prior 2026-11-05 review recorded the following AOM archive comparison:
 Generated AOM 3.14.1 source archives also have new archive hashes. Comparison
 with the prior reviewed archive confirmed identical paths, file contents,
 modes, and links for all 1,523 entries; archive metadata differs. The source
