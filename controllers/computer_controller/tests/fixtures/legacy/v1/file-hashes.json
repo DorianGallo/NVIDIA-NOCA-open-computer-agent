@@ -1,5 +1,5 @@
 {
-  "browser_controller/README.md": "1f924b71c50f773f25a1a513a81442deb73dd388c47aeedcc476f6bcaef34866",
+  "browser_controller/README.md": "9117944de8eb71652cefa4c7228e0e851f68f0752de44f5a42fc326562fa21df",
   "browser_controller/__init__.py": "1c0456a0c70c64adbd15055642aa2c31376127c91aef8d49971fc4bc3dca953a",
   "browser_controller/api/__init__.py": "62a5321c0899ccd4059959663ff9cb484cb551e586ccc5f5d2eb509e89044ad6",
   "browser_controller/api/download_routes.py": "e631986a974bd0e5a56087e0da5d21c76fee95c7359e7857391a93155d0ca435",
@@ -48,7 +48,7 @@
   "scripts/browser_controller_linux.spec": "a32ec2b057d07c4db78441efc20d485540d87e2e8e01bc8afc9c4c93707aa0ea",
   "scripts/legacy_computer_controller.spec": "5f954ffdc4baebc0270a27ca3a3ed5bf30dfe81e755d1306ee1733cfa11c21ed",
   "scripts/terminal_controller.spec": "fce7567cacbd71bd337e83b6a6a9429fbc37fc011084c90b1f73be638215aa2f",
-  "terminal_controller/README.md": "d9a7337e9e7c73b36762eaf3a5349abaa18394de1692bbfadc7de27f1ba25419",
+  "terminal_controller/README.md": "2234d99f05896cfc2d4ef7414f7cd4ab761c9124156c1493c7e50c28c905ec8a",
   "terminal_controller/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "terminal_controller/api/__init__.py": "682cbae8b03465952e8a93769a150531e0109b74e6a2edbb5f166a1af46b9538",
   "terminal_controller/api/command_routes.py": "20601d7f4e62659521d63a1a16a18823e1b951eabd3cb9a532555946cf70fe4f",
