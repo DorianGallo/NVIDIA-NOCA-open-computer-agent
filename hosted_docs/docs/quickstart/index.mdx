@@ -1,17 +1,24 @@
----
-title: Quickstart
-description: Set up NOCA, run a desktop observation task, and inspect its result and recorded actions.
----
+## Run your first NOCA task
 
 Set up NOCA, connect an agent to an Ubuntu desktop, and ask it to describe what it sees. You will then inspect the answer and the recorded actions behind it.
 
-This guide uses an **Apple silicon Mac**, Colima for Docker, and Multipass for the target VM. Run the commands in Bash on your Mac and keep the same terminal open throughout. The task sends requests to your model provider and may incur inference charges.
+Choose the setup for your platform below, then use the shared steps to configure models and run a task. The macOS path uses Colima and a Multipass Ubuntu desktop. Linux and Windows through WSL2 have documented provisioning limits marked below. The task sends requests to your model provider and may incur inference charges.
 
 ## Setup
 
-### 1. Install the tools and CLI
+### 1. Prepare your platform
 
-Open Terminal and start Bash:
+Choose your operator platform: [macOS](index.mdx?language=macos#macos-setup) · [Linux](index.mdx?language=linux#linux-setup) · [Windows (WSL2)](index.mdx?language=wsl2#windows-wsl2-setup).
+
+<Tabs>
+
+<Tab title="macOS" language="macos">
+
+<a name="macos-setup"></a>
+
+#### macOS setup
+
+Use an Apple silicon Mac. Open Terminal and start Bash:
 
 ```bash
 bash
@@ -24,7 +31,95 @@ brew install go docker colima cosign
 brew install --cask multipass
 ```
 
-Build the CLI from the repository and add it to this terminal's `PATH`. If you already have a checkout, run the last two commands from its root instead:
+Start the Linux Docker engine and check the tools:
+
+```bash
+colima start
+export DOCKER_HOST="unix://$HOME/.colima/default/docker.sock"
+docker info
+multipass list
+cosign version
+```
+
+`docker info` must reach the Linux engine, `multipass list` must reach the daemon, and `cosign version` must find the verifier. Keep this terminal open for the remaining steps.
+
+</Tab>
+
+<Tab title="Linux" language="linux">
+
+<a name="linux-setup"></a>
+
+#### Linux setup
+
+Use an amd64 or arm64 Linux host with Git, Go, Docker Engine, Cosign, and `lsof` installed. Creating the desktop below also requires Multipass and host virtualization support. Run commands in Bash as your normal user, with permission to access Docker:
+
+```bash
+bash
+export DOCKER_HOST="unix:///var/run/docker.sock"
+docker info
+systemctl --user status
+cosign version
+multipass list
+```
+
+Docker must reach a Linux engine, and the systemd user manager must be available through your user D-Bus session. If Cosign is installed outside `/usr/bin`, `/usr/local/bin`, or `/opt/homebrew/bin`, set its executable path:
+
+```bash
+export NEMOCUA_COSIGN_BIN="$(command -v cosign)"
+"$NEMOCUA_COSIGN_BIN" version
+```
+
+**Engineering confirmation needed:** The [current platform requirements](https://github.com/NVIDIA/NemoCUA/blob/main/hosted_docs/docs/quickstart/requirements.mdx#managed-deployment-availability) document a Linux credential/package compatibility limit that blocks managed target provisioning and native sandbox linking. This quickstart's full Linux path needs compatible packages and validation before readers continue to desktop creation. Dependency installation commands also need to be qualified for a specific Linux distribution.
+
+</Tab>
+
+<Tab title="Windows (WSL2)" language="wsl2">
+
+<a name="windows-wsl2-setup"></a>
+
+#### Windows (WSL2) setup
+
+Run the Linux CLI inside Ubuntu on WSL2. These are not native Windows CLI instructions.
+
+If WSL2 is not installed, open PowerShell as administrator and run:
+
+```powershell
+wsl --install -d Ubuntu
+```
+
+Restart if prompted, open Ubuntu, and finish creating your Linux user. In PowerShell, check that Ubuntu uses version `2`:
+
+```powershell
+wsl --list --verbose
+```
+
+In the **Ubuntu terminal**, start Bash and check the session:
+
+```bash
+bash
+ps -p 1 -o comm=
+systemctl --user status
+```
+
+The first check must print `systemd`, and the second must reach your user service manager. Install Git, Go, Docker, Cosign, and `lsof` in Ubuntu. Use a Linux Docker engine exposed through an absolute Unix socket, then check it from the same Ubuntu shell:
+
+```bash
+export DOCKER_HOST="unix:///var/run/docker.sock"
+docker info
+cosign version
+```
+
+Use your actual socket path if it differs. Keep the checkout in the Linux filesystem, such as under `~/src`, and run the remaining commands in Ubuntu. WSL2 uses the Linux credential backend; it does not use Windows Credential Manager.
+
+**Engineering confirmation needed:** The Linux provisioning/linking limit above also applies here. Confirm the Ubuntu dependency setup, systemd user session, credential backend, and a supported desktop target path before publishing this as a complete WSL2 quickstart. Do not assume the Windows Multipass installation is usable from Ubuntu or that nested virtualization is available.
+
+</Tab>
+
+</Tabs>
+
+### 2. Build the CLI and start the gateway
+
+From the same Bash terminal, build the CLI and add it to this terminal's `PATH`. If you already have a checkout, run these commands from its root starting with `go build`:
 
 ```bash
 git clone https://github.com/NVIDIA/NemoCUA.git
@@ -34,21 +129,29 @@ export PATH="$PWD:$PATH"
 nemocua version
 ```
 
-Continue when `nemocua version` prints the CLI version. The repository's `go.mod` selects the required Go toolchain.
+For this source build, expect:
 
-### 2. Start Docker and the gateway
+```text
+nemocua dev (commit: none, built: unknown)
+```
+
+On Linux or WSL2, configure an unlocked Secret Service collection for credentials and check it before registering a target:
 
 ```bash
-colima start
-export DOCKER_HOST="unix://$HOME/.colima/default/docker.sock"
-docker info
-multipass list
-cosign version
+nemocua credentials configure --backend secret-service
+nemocua credentials doctor
+```
+
+A headless Linux host can instead use the systemd backend when `systemd-creds --user` encryption and decryption are available. See [credential backend setup](https://github.com/NVIDIA/NemoCUA/blob/main/docs/credential-storage.md) before selecting that alternative. Resolve any credential check failures before continuing.
+
+Start the gateway as the same user:
+
+```bash
 nemocua gateway start
 nemocua gateway status
 ```
 
-`docker info` must show a running Linux engine, `multipass list` must reach the daemon, and `cosign version` must find the verifier. Gateway status should report `connected`. NOCA downloads its pinned OpenShell runtime during gateway startup; you do not need to install OpenShell separately.
+Gateway status should report `connected`. NOCA downloads its pinned OpenShell runtime during gateway startup; you do not need to install OpenShell separately.
 
 ### 3. Configure the model endpoint
 
