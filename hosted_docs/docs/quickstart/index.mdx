@@ -3,13 +3,15 @@ title: Quickstart
 description: Configure a gateway and model routes, link a native sandbox to a desktop target, and run a screenshot task.
 ---
 
+Reading on GitHub? Use the **GitHub** links beside the documentation links below. The other links use routes for the published documentation site.
+
 This workflow creates a Multipass desktop target, links it to a native agent sandbox, and runs a task that captures and describes the desktop. Run all `nemocua` and Docker commands on the **operator host**. The target VM and sandbox remain allocated until you remove them.
 
-Before starting, [install the CLI](/docs/quickstart/installation) and satisfy [platform requirements](/docs/quickstart/requirements). This workflow uses Docker, Multipass, and Cosign on the operator host. Configure [registry credentials](/docs/docs/managed#image-registry-access) only if the selected image/signatures require authentication. Obtain access to a planning model and a vision-capable general model.
+Before starting, [install the CLI](/docs/quickstart/installation) ([GitHub](https://github.com/NVIDIA/NemoCUA/blob/main/hosted_docs/docs/quickstart/installation.mdx)) and satisfy [platform requirements](/docs/quickstart/requirements) ([GitHub](https://github.com/NVIDIA/NemoCUA/blob/main/hosted_docs/docs/quickstart/requirements.mdx)). This workflow uses Docker, Multipass, and Cosign on the operator host. Configure [registry credentials](/docs/docs/managed#image-registry-access) ([GitHub](https://github.com/NVIDIA/NemoCUA/blob/main/hosted_docs/docs/docs/managed.mdx#image-registry-access)) only if the selected image/signatures require authentication. Obtain access to a planning model and a vision-capable general model.
 
-Before using this workflow, check [managed deployment availability](/docs/quickstart/requirements#managed-deployment-availability) for the operator platform.
+Before using this workflow, check [managed deployment availability](/docs/quickstart/requirements#managed-deployment-availability) ([GitHub](https://github.com/NVIDIA/NemoCUA/blob/main/hosted_docs/docs/quickstart/requirements.mdx#managed-deployment-availability)) for the operator platform.
 
-If you already have a registered target with working controllers, use its name in step 3 and omit VM creation. See [Target machines](/docs/docs/vm-byovm) to prepare one. For requests selected by a local coding agent instead of an autonomous task, use [Lite](/docs/docs/managed#lite).
+If you already have a registered target with working controllers, use its name in step 3 and omit VM creation. See [Target machines](/docs/docs/vm-byovm) ([GitHub](https://github.com/NVIDIA/NemoCUA/blob/main/hosted_docs/docs/docs/vm-byovm.mdx)) to prepare one. For requests selected by a local coding agent instead of an autonomous task, use [Lite](/docs/docs/managed#lite) ([GitHub](https://github.com/NVIDIA/NemoCUA/blob/main/hosted_docs/docs/docs/managed.mdx#lite)).
 
 ## Experiment setup
 
@@ -29,7 +31,7 @@ The commands below select model IDs available to your account rather than pinnin
 
 ## 1. Check Docker and start the gateway
 
-Set the [Docker Unix socket](/docs/quickstart/requirements#docker-socket) in this terminal first. For Colima, use the [macOS socket example](/docs/quickstart/requirements#docker-on-macos).
+Set the [Docker Unix socket](/docs/quickstart/requirements#docker-socket) ([GitHub](https://github.com/NVIDIA/NemoCUA/blob/main/hosted_docs/docs/quickstart/requirements.mdx#docker-socket)) in this terminal first. For Colima, use the [macOS socket example](/docs/quickstart/requirements#docker-on-macos) ([GitHub](https://github.com/NVIDIA/NemoCUA/blob/main/hosted_docs/docs/quickstart/requirements.mdx#docker-on-macos)).
 
 ```bash
 docker ps
@@ -42,10 +44,11 @@ Expect gateway status `connected` and lifecycle `running`. `gateway info` report
 
 ## 2. Configure inference
 
-This example uses NVIDIA's public inference endpoint. Export `NVIDIA_API_KEY` from your credential source into this terminal before creating the provider and starting the router. Replace both model placeholders with IDs available to your account. The native configuration uses Chat Completions; the general model must accept screenshots and support the agent's tool calls. Both aliases may use the same model if it meets these requirements:
+This example uses NVIDIA's public inference endpoint at `https://integrate.api.nvidia.com`. The router adds `/v1/chat/completions` to this base URL for native-agent requests. Export `NVIDIA_API_KEY` from your credential source into this terminal before creating the provider and starting the router. Replace both model placeholders with IDs available to your account. The native configuration uses Chat Completions; the general model must accept screenshots and support the agent's tool calls. Both aliases may use the same model if it meets these requirements:
 
 ```bash
-nemocua router provider create --name docs-nvidia --type nvidia --from-existing
+nemocua router provider create --name docs-nvidia --type nvidia \
+  --base-url https://integrate.api.nvidia.com --from-existing
 nemocua router route add --alias nemocua/planning --provider docs-nvidia \
   --model '<planning-model-id>' --timeout 180
 nemocua router route add --alias nemocua/general --provider docs-nvidia \
@@ -58,7 +61,7 @@ nemocua router route list
 
 The example creates provider `docs-nvidia` and routes `nemocua/planning` and `nemocua/general`. If they already exist, inspect them and use `provider update` or `route update` to apply the intended configuration. The router inherits credentials from its startup environment; changing another terminal's environment does not update the daemon.
 
-Check that both aliases reference the intended provider/model and that router status reports a running service. These commands validate local configuration and process state. The task in step 5 makes the upstream model requests. [Inference](/docs/docs/inference) covers other providers and credential sources.
+Check that both aliases reference the intended provider/model and that router status reports a running service. These commands validate local configuration and process state. The task in step 5 makes the upstream model requests. [Inference](/docs/docs/inference) ([GitHub](https://github.com/NVIDIA/NemoCUA/blob/main/hosted_docs/docs/docs/inference.mdx)) covers other providers and credential sources.
 
 ## 3. Create and identify the target
 
@@ -112,7 +115,7 @@ nemocua task respond docs-native --task-id docs-screenshot-1 \
 nemocua task start docs-native --task-id docs-screenshot-1
 ```
 
-Use `--message` instead of `--decision` for an input question. Input requests appear in `task feedback list`; approvals appear in task status. See [Tasks](/docs/cua-task-management#questions-and-approvals).
+Use `--message` instead of `--decision` for an input question. Input requests appear in `task feedback list`; approvals appear in task status. See [Tasks](/docs/cua-task-management#questions-and-approvals) ([GitHub](https://github.com/NVIDIA/NemoCUA/blob/main/hosted_docs/docs/cua-task-management/index.mdx#questions-and-approvals)).
 
 ## 6. Verify the saved result
 
@@ -142,6 +145,6 @@ nemocua sandbox destroy docs-native
 nemocua vm destroy '<target-name>'
 ```
 
-Sandbox destruction removes its filesystem and task database. VM destruction deletes the Multipass target created in step 3; omit that command if you reused a target you intend to keep. The host gateway and router continue running. `gateway destroy` removes every sandbox hosted by that gateway across workspaces. See [Lifecycle and cleanup](/docs/docs/lifecycles) for service shutdown and resource ownership.
+Sandbox destruction removes its filesystem and task database. VM destruction deletes the Multipass target created in step 3; omit that command if you reused a target you intend to keep. The host gateway and router continue running. `gateway destroy` removes every sandbox hosted by that gateway across workspaces. See [Lifecycle and cleanup](/docs/docs/lifecycles) ([GitHub](https://github.com/NVIDIA/NemoCUA/blob/main/hosted_docs/docs/docs/lifecycles.mdx)) for service shutdown and resource ownership.
 
-Continue with [Tasks](/docs/cua-task-management), [Artifact transfers](/docs/docs/artifacts-and-skills#target-transfers), or [TUI](/docs/docs/tui).
+Continue with [Tasks](/docs/cua-task-management) ([GitHub](https://github.com/NVIDIA/NemoCUA/blob/main/hosted_docs/docs/cua-task-management/index.mdx)), [Artifact transfers](/docs/docs/artifacts-and-skills#target-transfers) ([GitHub](https://github.com/NVIDIA/NemoCUA/blob/main/hosted_docs/docs/docs/artifacts-and-skills.mdx#target-transfers)), or [TUI](/docs/docs/tui) ([GitHub](https://github.com/NVIDIA/NemoCUA/blob/main/hosted_docs/docs/docs/tui.mdx)).
