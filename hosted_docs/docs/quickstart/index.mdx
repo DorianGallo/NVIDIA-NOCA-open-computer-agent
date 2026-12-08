@@ -343,71 +343,128 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
 
 ## Run a simple experiment
 
-Ask the agent to capture and describe the desktop without changing files or applications. Use an unused task ID; this guide uses `docs-screenshot-1`:
+1. **Start the task.**
 
-```bash
-nemocua task start docs-native --task-id docs-screenshot-1 \
-  --query 'Take a screenshot of the current desktop and describe what is visible. Do not interact with applications or change files on the target.'
-nemocua task status docs-native --task-id docs-screenshot-1
-nemocua task events docs-native --task-id docs-screenshot-1 --limit 100
-```
+   Ask the agent to capture and describe the desktop without changing files or applications. Use an unused task ID; this guide uses `docs-screenshot-1`:
 
-`task start` acknowledges that the task started. Check `task status` again to see whether it has finished, and use `task events` to inspect model and tool activity.
+   ```bash
+   nemocua task start docs-native --task-id docs-screenshot-1 \
+     --query 'Take a screenshot of the current desktop and describe what is visible. Do not interact with applications or change files on the target.'
+   ```
+
+   The command acknowledges that the task started; it does not mean the task has finished.
+
+2. **Check progress.**
+
+   ```bash
+   nemocua task status docs-native --task-id docs-screenshot-1
+   ```
+
+   Repeat this check until the task finishes or asks for input.
+
+3. **Inspect the recorded activity.**
+
+   ```bash
+   nemocua task events docs-native --task-id docs-screenshot-1 --limit 100
+   ```
+
+   Use these events to inspect model and tool activity. If the task is waiting for you, follow the steps below; otherwise continue to **Check the result**.
 
 ### If the agent asks for input or approval
 
-Approvals remain enabled. If the task is waiting, inspect the request in `task status` or `task feedback list`:
+1. **Inspect the pending request.**
 
-```bash
-nemocua task feedback list docs-native --task-id docs-screenshot-1
-```
+   Approvals remain enabled. If the task is waiting, inspect the request in `task status` or list it:
 
-For an approval you want to grant, enter its request ID, approve it, and resume the same task:
+   ```bash
+   nemocua task feedback list docs-native --task-id docs-screenshot-1
+   ```
 
-```bash
-read -r -p 'Approval request ID: ' REQUEST_ID
-nemocua task respond docs-native --task-id docs-screenshot-1 \
-  --request-id "$REQUEST_ID" --decision approve
-nemocua task start docs-native --task-id docs-screenshot-1
-```
+2. **Respond to the request.**
 
-For a question, use `--message 'your answer'` instead of `--decision approve`, then resume. Do not add `--query` when resuming an existing task.
+   For an approval you want to grant, enter its request ID and approve it:
+
+   ```bash
+   read -r -p 'Approval request ID: ' REQUEST_ID
+   nemocua task respond docs-native --task-id docs-screenshot-1 \
+     --request-id "$REQUEST_ID" --decision approve
+   ```
+
+   For a question, use `--message 'your answer'` instead of `--decision approve`.
+
+3. **Resume the same task.**
+
+   ```bash
+   nemocua task start docs-native --task-id docs-screenshot-1
+   ```
+
+   Do not add `--query` when resuming an existing task.
 
 ## Check the result
 
-```bash
-nemocua task status docs-native --task-id docs-screenshot-1
-nemocua task result docs-native --task-id docs-screenshot-1
-nemocua task events docs-native --task-id docs-screenshot-1 --limit 100
-```
+1. **Confirm the task finished.**
 
-Check all three:
+   ```bash
+   nemocua task status docs-native --task-id docs-screenshot-1
+   ```
 
-- **Completion:** CLI state is `completed` (the native agent reports `succeeded`).
-- **Answer:** the description matches the desktop you can see in the View desktop window.
-- **Evidence:** the events include a screenshot observation or saved artifact reference. Compare that observation with the answer.
+   Look for CLI state `completed` (the native agent reports `succeeded`). A successful start command or router probe alone does not mean the task completed. If the task is waiting for you, answer and resume it.
 
-A successful start command or router probe alone does not mean the task completed. If the task is waiting for you, answer and resume it. Use a new task ID for a new experiment after a completed, failed, or stopped task.
+2. **Read the answer.**
+
+   ```bash
+   nemocua task result docs-native --task-id docs-screenshot-1
+   ```
+
+   Compare the description with the desktop you can see in the **View desktop** window.
+
+3. **Inspect the evidence.**
+
+   ```bash
+   nemocua task events docs-native --task-id docs-screenshot-1 --limit 100
+   ```
+
+   Look for a screenshot observation or saved artifact reference, and compare that observation with the answer. Use a new task ID for a new experiment after a completed, failed, or stopped task.
 
 ## What you just did
 
-You configured model routing, created a sandboxed agent and a separate desktop target, and ran a task through the target's controllers. You then inspected the result and the recorded actions used to produce it.
+You have:
 
-That is the starting point for studying agent behavior: give an agent a task, inspect what it did, and compare the outcome with what you requested. Planning and final assessment currently share a model configuration; execution models can be configured separately. Recorded task completion alone is not a security evaluation.
+- Configured model routing.
+- Created a sandboxed agent and a separate desktop target.
+- Run a task through the target's controllers.
+- Inspected the answer and recorded actions.
+
+Use this setup to study agent behavior and compare outcomes with the requested tasks. Planning and final assessment currently share a model configuration; execution models can be configured separately. Recorded task completion alone is not a security evaluation.
 
 ## Try another experiment
 
-Go to the [repeatable examples](https://github.com/NVIDIA/NemoCUA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/README.md) to choose an application task. That landing page explains each example and links to its prompt, input files, setup, and output checks. Reuse this setup and follow its readiness checks before starting the next task.
+1. **Choose an example.**
 
-For other model providers or existing target machines, see the [inference guide](https://github.com/NVIDIA/NemoCUA/blob/main/hosted_docs/docs/docs/inference.mdx) and [target setup guide](https://github.com/NVIDIA/NemoCUA/blob/main/hosted_docs/docs/docs/vm-byovm.mdx).
+   Go to the [repeatable examples](https://github.com/NVIDIA/NemoCUA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/README.md). That landing page explains each application task and links to its prompt, input files, setup, and output checks.
+
+2. **Prepare and run the example.**
+
+   Reuse this setup and follow the example's readiness checks before starting the next task. For other model providers or existing target machines, see the [inference guide](https://github.com/NVIDIA/NemoCUA/blob/main/hosted_docs/docs/docs/inference.mdx) and [target setup guide](https://github.com/NVIDIA/NemoCUA/blob/main/hosted_docs/docs/docs/vm-byovm.mdx).
 
 ## Optional cleanup
 
-Keep the resources if you want to try another task. When finished, save any results and artifacts you need, then remove the sandbox and target created here:
+Keep the resources if you want to try another task. When finished:
 
-```bash
-nemocua sandbox destroy docs-native
-nemocua vm destroy "$TARGET_VM"
-```
+1. **Save the results and artifacts you want to keep.**
 
-Sandbox deletion removes its task history and artifacts; VM deletion removes the target and its files. The host gateway and router remain running.
+   Do this before removing the sandbox or target.
+
+2. **Remove the sandbox created here.**
+
+   ```bash
+   nemocua sandbox destroy docs-native
+   ```
+
+3. **Remove the desktop target created here.**
+
+   ```bash
+   nemocua vm destroy "$TARGET_VM"
+   ```
+
+   These commands leave the shared gateway and router running.
