@@ -61,6 +61,8 @@ Use an Apple silicon Mac. Complete these steps in the same terminal.
 
    Continue when all three checks pass.
 
+Once these checks pass, your platform setup is complete. Next, [build the CLI and start the NOCA gateway](#build-the-cli-and-start-the-gateway).
+
 </Tab>
 
 <Tab title="Linux" language="linux">
@@ -69,23 +71,47 @@ Use an Apple silicon Mac. Complete these steps in the same terminal.
 
 #### Linux setup
 
-Use an amd64 or arm64 Linux host with Git, Go, Docker Engine, Cosign, and `lsof` installed. Creating the desktop below also requires Multipass and host virtualization support. Run commands in Bash as your normal user, with permission to access Docker:
+Use an amd64 or arm64 Linux host.
 
-```bash
-bash
-export DOCKER_HOST="unix:///var/run/docker.sock"
-docker info
-systemctl --user status
-cosign version
-multipass list
-```
+1. **Install the required tools.**
 
-Docker must reach a Linux engine, and the systemd user manager must be available through your user D-Bus session. If Cosign is installed outside `/usr/bin`, `/usr/local/bin`, or `/opt/homebrew/bin`, set its executable path:
+   You need Git, Go, Docker Engine, Cosign, and `lsof`. Creating the desktop below also requires Multipass and host virtualization support.
 
-```bash
-export NEMOCUA_COSIGN_BIN="$(command -v cosign)"
-"$NEMOCUA_COSIGN_BIN" version
-```
+2. **Start Bash and select the Docker socket.**
+
+   Run as your normal user, with permission to access Docker:
+
+   ```bash
+   bash
+   export DOCKER_HOST="unix:///var/run/docker.sock"
+   ```
+
+   Use your actual socket path if it differs. The `export` command produces no output.
+
+3. **Set the Cosign path if needed.**
+
+   If Cosign is installed outside `/usr/bin`, `/usr/local/bin`, or `/opt/homebrew/bin`, set its executable path:
+
+   ```bash
+   export NEMOCUA_COSIGN_BIN="$(command -v cosign)"
+   "$NEMOCUA_COSIGN_BIN" version
+   ```
+
+   The version command should print a `GitVersion:` line.
+
+4. **Run each check and compare its output.**
+
+   | Command | What you should see |
+   | --- | --- |
+   | `docker info` | A **Server** section with `OSType: linux`. |
+   | `systemctl --user status` | Your systemd user manager's status, rather than a connection-to-bus error. Press `q` if the output opens in a pager. |
+   | `cosign version` | Version information including a `GitVersion:` line. |
+   | `multipass list` | A VM list or `No instances found.` |
+
+   Continue when all checks pass.
+
+
+Once these checks pass, your platform setup is complete. Next, [build the CLI and start the NOCA gateway](#build-the-cli-and-start-the-gateway).
 
 </Tab>
 
@@ -97,147 +123,223 @@ export NEMOCUA_COSIGN_BIN="$(command -v cosign)"
 
 Run the Linux CLI inside Ubuntu on WSL2.
 
-If WSL2 is not installed, open PowerShell as administrator and run:
+1. **Install WSL2 if needed.**
 
-```powershell
-wsl --install -d Ubuntu
-```
+   Open PowerShell as administrator:
 
-Restart if prompted, open Ubuntu, and finish creating your Linux user. In PowerShell, check that Ubuntu uses version `2`:
+   ```powershell
+   wsl --install -d Ubuntu
+   ```
 
-```powershell
-wsl --list --verbose
-```
+   Restart if prompted, open Ubuntu, and finish creating your Linux user. Skip installation if Ubuntu is already set up in WSL2.
 
-In the **Ubuntu terminal**, start Bash and check the session:
+2. **Check the WSL version in PowerShell.**
 
-```bash
-bash
-ps -p 1 -o comm=
-systemctl --user status
-```
+   ```powershell
+   wsl --list --verbose
+   ```
 
-The first check must print `systemd`, and the second must reach your user service manager. Install Git, Go, Docker, Cosign, and `lsof` in Ubuntu. Use a Linux Docker engine exposed through an absolute Unix socket, then check it from the same Ubuntu shell:
+   Ubuntu must show `2` in the **VERSION** column.
 
-```bash
-export DOCKER_HOST="unix:///var/run/docker.sock"
-docker info
-cosign version
-```
+3. **Open Ubuntu and start Bash.**
 
-Use your actual socket path if it differs. Keep the checkout in the Linux filesystem, such as under `~/src`, and run the remaining commands in Ubuntu. WSL2 uses the Linux credential backend; it does not use Windows Credential Manager.
+   ```bash
+   bash
+   ```
+
+   Run the remaining commands in this Ubuntu terminal. Keep the checkout in the Linux filesystem, such as under `~/src`.
+
+4. **Install the tools and select the Docker socket.**
+
+   Install Git, Go, Docker, Cosign, and `lsof` in Ubuntu. Use a Linux Docker engine exposed through an absolute Unix socket:
+
+   ```bash
+   export DOCKER_HOST="unix:///var/run/docker.sock"
+   ```
+
+   Use your actual socket path if it differs. No output is expected. If Cosign is installed outside `/usr/bin`, `/usr/local/bin`, or `/opt/homebrew/bin`, set `NEMOCUA_COSIGN_BIN` to its absolute executable path as shown in the Linux setup.
+
+5. **Run each check and compare its output.**
+
+   | Command | What you should see |
+   | --- | --- |
+   | `ps -p 1 -o comm=` | `systemd` |
+   | `systemctl --user status` | Your systemd user manager's status, rather than a connection-to-bus error. Press `q` if the output opens in a pager. |
+   | `docker info` | A **Server** section with `OSType: linux`. |
+   | `cosign version` | Version information including a `GitVersion:` line. |
+
+   Continue when all checks pass. WSL2 uses the Linux credential backend; it does not use Windows Credential Manager.
+
+
+Once these checks pass, your platform setup is complete. Next, [build the CLI and start the NOCA gateway](#build-the-cli-and-start-the-gateway).
 
 </Tab>
 
 </Tabs>
 
+<a name="build-the-cli-and-start-the-gateway"></a>
+
 ### 2. Build the CLI and start the gateway
 
-From the same Bash terminal, build the CLI and add it to this terminal's `PATH`. If you already have a checkout, run these commands from its root starting with `go build`:
+1. **Build the CLI in the same Bash terminal.**
 
-```bash
-git clone https://github.com/NVIDIA/NemoCUA.git
-cd NemoCUA
-go build -o nemocua .
-export PATH="$PWD:$PATH"
-nemocua version
-```
+   If you already have a checkout, run these commands from its root starting with `go build`:
 
-For this source build, expect:
+   ```bash
+   git clone https://github.com/NVIDIA/NemoCUA.git
+   cd NemoCUA
+   go build -o nemocua .
+   export PATH="$PWD:$PATH"
+   ```
 
-```text
-nemocua dev (commit: none, built: unknown)
-```
+2. **Check the CLI version.**
 
-On Linux or WSL2, configure an unlocked Secret Service collection for credentials and check it before registering a target:
+   ```bash
+   nemocua version
+   ```
 
-```bash
-nemocua credentials configure --backend secret-service
-nemocua credentials doctor
-```
+   For this source build, expect:
 
-A headless Linux host can instead use the systemd backend when `systemd-creds --user` encryption and decryption are available. See [credential backend setup](https://github.com/NVIDIA/NemoCUA/blob/main/docs/credential-storage.md) before selecting that alternative. Resolve any credential check failures before continuing.
+   ```text
+   nemocua dev (commit: none, built: unknown)
+   ```
 
-Start the gateway as the same user:
+3. **Configure credentials on Linux or WSL2. Skip this step on macOS.**
 
-```bash
-nemocua gateway start
-nemocua gateway status
-```
+   Configure an unlocked Secret Service collection and check it before registering a target:
 
-Gateway status should report `connected`. NOCA downloads its pinned OpenShell runtime during gateway startup; you do not need to install OpenShell separately.
+   ```bash
+   nemocua credentials configure --backend secret-service
+   nemocua credentials doctor
+   ```
+
+   A headless Linux host can instead use the systemd backend when `systemd-creds --user` encryption and decryption are available. See [credential backend setup](https://github.com/NVIDIA/NemoCUA/blob/main/docs/credential-storage.md) before selecting that alternative. Resolve any credential check failures before continuing.
+
+4. **Start the gateway and check its status.**
+
+   ```bash
+   nemocua gateway start
+   nemocua gateway status
+   ```
+
+   Status should report `connected`. NOCA downloads its pinned OpenShell runtime during gateway startup; you do not need to install OpenShell separately.
 
 ### 3. Configure the model endpoint
 
-Have an API key and two model IDs from the [NVIDIA API catalog](https://build.nvidia.com) available to your account. Both models must support Chat Completions and forced tool calls; the general model must also accept screenshots. You can use the same model for both routes if it supports these requirements.
+1. **Choose your models and get an API key.**
 
-The following commands use NVIDIA's public endpoint, `https://integrate.api.nvidia.com`. Enter your key and model IDs when prompted. The key is hidden while you type:
+   Have an API key and two model IDs from the [NVIDIA API catalog](https://build.nvidia.com) available to your account. Both models must support Chat Completions and forced tool calls; the general model must also accept screenshots. You can use the same model for both routes if it supports these requirements.
 
-```bash
-printf 'NVIDIA API key: '
-read -r -s NVIDIA_API_KEY
-printf '\n'
-export NVIDIA_API_KEY
-read -r -p 'Planning model ID: ' PLANNING_MODEL
-read -r -p 'Vision-capable general model ID: ' GENERAL_MODEL
+2. **Enter the key and model IDs.**
 
-nemocua router provider create --name docs-nvidia --type nvidia \
-  --base-url https://integrate.api.nvidia.com --from-existing
-nemocua router route add --alias nemocua/planning --provider docs-nvidia \
-  --model "$PLANNING_MODEL" --timeout 600
-nemocua router route add --alias nemocua/general --provider docs-nvidia \
-  --model "$GENERAL_MODEL" --timeout 600
-nemocua router start
-nemocua router status
-nemocua router route list
-```
+   These commands use NVIDIA's public endpoint, `https://integrate.api.nvidia.com`. The key is hidden while you type:
 
-Check that the router is running and lists both routes with the model IDs you entered. The router reads the key from the terminal where you start it. The first task below will check upstream model access.
+   ```bash
+   printf 'NVIDIA API key: '
+   read -r -s NVIDIA_API_KEY
+   printf '\n'
+   export NVIDIA_API_KEY
+   read -r -p 'Planning model ID: ' PLANNING_MODEL
+   read -r -p 'Vision-capable general model ID: ' GENERAL_MODEL
+   ```
 
-These commands create provider `docs-nvidia` and routes `nemocua/planning` and `nemocua/general`. If you already use those names, inspect the existing configuration before making changes. Use `provider update` or `route update` rather than recreating them.
+3. **Create the provider and model routes.**
+
+   These commands create provider `docs-nvidia` and routes `nemocua/planning` and `nemocua/general`. If you already use those names, inspect the existing configuration before making changes. Use `provider update` or `route update` rather than recreating them.
+
+   ```bash
+   nemocua router provider create --name docs-nvidia --type nvidia \
+     --base-url https://integrate.api.nvidia.com --from-existing
+   nemocua router route add --alias nemocua/planning --provider docs-nvidia \
+     --model "$PLANNING_MODEL" --timeout 600
+   nemocua router route add --alias nemocua/general --provider docs-nvidia \
+     --model "$GENERAL_MODEL" --timeout 600
+   ```
+
+4. **Start the router and check the routes.**
+
+   The router reads the key from the terminal where you start it:
+
+   ```bash
+   nemocua router start
+   ```
+
+   | Command | What you should see |
+   | --- | --- |
+   | `nemocua router status` | The router is running. |
+   | `nemocua router route list` | Both routes, with the model IDs you entered. |
+
+   The first task below will check upstream model access.
 
 ### 4. Create the desktop target
 
-```bash
-nemocua vm create
-nemocua vm list
-```
+1. **Create the Ubuntu desktop.**
 
-Creation provisions an Ubuntu 24.04 desktop and installs the target controllers. Open the printed **View desktop** URL to see the desktop the agent will observe. Keep that desktop session available.
+   ```bash
+   nemocua vm create
+   nemocua vm list
+   ```
 
-Copy the printed VM name at the prompt, then check its services:
+   Creation provisions an Ubuntu 24.04 desktop and installs the target controllers. The VM list should include the new target.
 
-```bash
-read -r -p 'VM name from vm create: ' TARGET_VM
-nemocua vm test "$TARGET_VM"
-nemocua vm services status "$TARGET_VM"
-```
+2. **Open the desktop.**
 
-Continue when the SSH check succeeds and the computer, browser, and terminal services are ready.
+   Open the printed **View desktop** URL to see the desktop the agent will observe. Keep that desktop session available.
+
+3. **Enter the printed VM name and check its services.**
+
+   ```bash
+   read -r -p 'VM name from vm create: ' TARGET_VM
+   ```
+
+   | Command | What you should see |
+   | --- | --- |
+   | `nemocua vm test "$TARGET_VM"` | A successful SSH connectivity check. |
+   | `nemocua vm services status "$TARGET_VM"` | The computer, browser, and terminal services are ready. |
+
+   Continue when both checks pass.
 
 ### 5. Create and link the agent sandbox
 
-Sandbox creation pulls and verifies the agent image. Public images need no registry login. If the image or its signatures are private, authenticate Docker first with a GitHub token that has package access and `read:packages`:
+1. **Sign in to the registry only if the images are private.**
 
-```bash
-read -r -p 'GitHub username: ' GHCR_USER
-printf 'GitHub token with package access: '
-read -r -s GHCR_TOKEN
-printf '\n'
-printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GHCR_USER" --password-stdin
-unset GHCR_TOKEN
-```
+   Sandbox creation pulls and verifies the agent image. Public images need no registry login. If the image or its signatures are private, authenticate Docker with a GitHub token that has package access and `read:packages`:
 
-Create the sandbox and link it to your VM. Use an unused sandbox name; this guide uses `docs-native`:
+   ```bash
+   read -r -p 'GitHub username: ' GHCR_USER
+   printf 'GitHub token with package access: '
+   read -r -s GHCR_TOKEN
+   printf '\n'
+   printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GHCR_USER" --password-stdin
+   unset GHCR_TOKEN
+   ```
 
-```bash
-nemocua sandbox create --name docs-native
-nemocua sandbox link docs-native "$TARGET_VM"
-nemocua sandbox info docs-native
-nemocua router probe docs-native
-```
+2. **Create the sandbox.**
 
-If sandbox creation offers to link a target interactively, decline and use the explicit link command above. Check that `sandbox info` names your target and that the probe succeeds. The probe checks sandbox-to-router connectivity; it does not call your model provider.
+   Use an unused sandbox name; this guide uses `docs-native`:
+
+   ```bash
+   nemocua sandbox create --name docs-native
+   ```
+
+   If creation offers to link a target interactively, decline and use the explicit link command in the next step.
+
+3. **Link the sandbox to your desktop.**
+
+   ```bash
+   nemocua sandbox link docs-native "$TARGET_VM"
+   ```
+
+4. **Check the link and router connection.**
+
+   | Command | What you should see |
+   | --- | --- |
+   | `nemocua sandbox info docs-native` | Your target is listed as the linked VM. |
+   | `nemocua router probe docs-native` | A successful sandbox-to-router connectivity check. |
+
+   The probe does not call your model provider.
+
+**Setup complete.** Your agent is linked to the desktop. Next, [run your first task](#run-a-simple-experiment) and inspect its answer.
 
 ## Run a simple experiment
 
