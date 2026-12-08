@@ -2,7 +2,9 @@
 
 Set up NOCA, connect an agent to an Ubuntu desktop, and ask it to describe what it sees. You will then inspect the answer and the recorded actions behind it.
 
-Choose the setup for your platform below, then use the shared steps to configure models and run a task. The macOS path uses Colima and a Multipass Ubuntu desktop. Linux and Windows through WSL2 have documented provisioning limits marked below. The task sends requests to your model provider and may incur inference charges.
+The complete setup below uses an **Apple silicon Mac**, Colima for Docker, and Multipass for the Ubuntu desktop. Your model provider may charge for API requests.
+
+**Linux and Windows (WSL2):** The current controller packages cannot complete desktop setup and agent linking from these hosts. These setup sections are incomplete; confirm that compatible packages are available before following this quickstart.
 
 ## Setup
 
@@ -51,6 +53,10 @@ cosign version
 
 #### Linux setup
 
+**Setup is blocked with the current controller packages.** They do not support the credential format needed to set up the desktop and link it to the agent from a Linux host. Ask the maintainers whether compatible packages are available before continuing. See [current package compatibility](https://github.com/NVIDIA/NemoCUA/blob/main/hosted_docs/docs/quickstart/requirements.mdx#managed-deployment-availability).
+
+The prerequisites below let you check your host, but do not resolve this blocker.
+
 Use an amd64 or arm64 Linux host with Git, Go, Docker Engine, Cosign, and `lsof` installed. Creating the desktop below also requires Multipass and host virtualization support. Run commands in Bash as your normal user, with permission to access Docker:
 
 ```bash
@@ -69,8 +75,6 @@ export NEMOCUA_COSIGN_BIN="$(command -v cosign)"
 "$NEMOCUA_COSIGN_BIN" version
 ```
 
-**Engineering confirmation needed:** The [current platform requirements](https://github.com/NVIDIA/NemoCUA/blob/main/hosted_docs/docs/quickstart/requirements.mdx#managed-deployment-availability) document a Linux credential/package compatibility limit that blocks managed target provisioning and native sandbox linking. This quickstart's full Linux path needs compatible packages and validation before readers continue to desktop creation. Dependency installation commands also need to be qualified for a specific Linux distribution.
-
 </Tab>
 
 <Tab title="Windows (WSL2)" language="wsl2">
@@ -79,7 +83,11 @@ export NEMOCUA_COSIGN_BIN="$(command -v cosign)"
 
 #### Windows (WSL2) setup
 
-Run the Linux CLI inside Ubuntu on WSL2. These are not native Windows CLI instructions.
+**Setup is blocked with the current controller packages.** WSL2 runs the Linux CLI and has the same desktop setup and agent-linking blocker as Linux. Ask the maintainers for compatible packages and a supported desktop VM setup before continuing.
+
+The checks below prepare the WSL2 environment; they do not provide a complete path to a running agent.
+
+Run the Linux CLI inside Ubuntu on WSL2.
 
 If WSL2 is not installed, open PowerShell as administrator and run:
 
@@ -110,8 +118,6 @@ cosign version
 ```
 
 Use your actual socket path if it differs. Keep the checkout in the Linux filesystem, such as under `~/src`, and run the remaining commands in Ubuntu. WSL2 uses the Linux credential backend; it does not use Windows Credential Manager.
-
-**Engineering confirmation needed:** The Linux provisioning/linking limit above also applies here. Confirm the Ubuntu dependency setup, systemd user session, credential backend, and a supported desktop target path before publishing this as a complete WSL2 quickstart. Do not assume the Windows Multipass installation is usable from Ubuntu or that nested virtualization is available.
 
 </Tab>
 
