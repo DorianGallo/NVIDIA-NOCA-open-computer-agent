@@ -232,14 +232,29 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
 
 2. **Enter the key and model IDs.**
 
-   These commands use NVIDIA's public endpoint, `https://integrate.api.nvidia.com`. The key is hidden while you type:
+   These commands use NVIDIA's public endpoint, `https://integrate.api.nvidia.com`. Run each code block separately and finish entering its value before copying the next block.
+
+   Run this command, paste your API key at the prompt, and press Enter. The key is hidden while you type:
 
    ```bash
-   printf 'NVIDIA API key: '
-   read -r -s NVIDIA_API_KEY
-   printf '\n'
+   read -r -s -p 'NVIDIA API key: ' NVIDIA_API_KEY
+   ```
+
+   Make the key available to the router. This produces no output:
+
+   ```bash
    export NVIDIA_API_KEY
+   ```
+
+   Run this command, enter your planning model ID, and press Enter:
+
+   ```bash
    read -r -p 'Planning model ID: ' PLANNING_MODEL
+   ```
+
+   Run this command, enter your vision-capable general model ID, and press Enter:
+
+   ```bash
    read -r -p 'Vision-capable general model ID: ' GENERAL_MODEL
    ```
 
@@ -305,11 +320,23 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
 
    Sandbox creation pulls and verifies the agent image. Public images need no registry login. If the image or its signatures are private, authenticate Docker with a GitHub token that has package access and `read:packages`:
 
+   Run each block separately. At each prompt, enter the requested value and press Enter before copying the next block.
+
+   Enter your GitHub username:
+
    ```bash
    read -r -p 'GitHub username: ' GHCR_USER
-   printf 'GitHub token with package access: '
-   read -r -s GHCR_TOKEN
-   printf '\n'
+   ```
+
+   Enter your GitHub token. It is hidden while you type:
+
+   ```bash
+   read -r -s -p 'GitHub token with package access: ' GHCR_TOKEN
+   ```
+
+   Sign in using the values you entered:
+
+   ```bash
    printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GHCR_USER" --password-stdin
    unset GHCR_TOKEN
    ```
@@ -384,8 +411,15 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
 
    For an approval you want to grant, enter its request ID and approve it:
 
+   Run this command, enter the request ID, and press Enter:
+
    ```bash
    read -r -p 'Approval request ID: ' REQUEST_ID
+   ```
+
+   Then send the approval:
+
+   ```bash
    nemocua task respond docs-native --task-id docs-screenshot-1 \
      --request-id "$REQUEST_ID" --decision approve
    ```
