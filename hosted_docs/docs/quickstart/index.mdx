@@ -2,9 +2,7 @@
 
 Set up NOCA, connect an agent to an Ubuntu desktop, and ask it to describe what it sees. You will then inspect the answer and the recorded actions behind it.
 
-The complete setup below uses an **Apple silicon Mac**, Colima for Docker, and Multipass for the Ubuntu desktop. Your model provider may charge for API requests.
-
-**Linux and Windows (WSL2):** The current controller packages cannot complete desktop setup and agent linking from these hosts. These setup sections are incomplete; confirm that compatible packages are available before following this quickstart.
+Choose your platform below, then follow the shared steps to configure models and run a task. Keep the same Bash terminal open throughout. Your model provider may charge for API requests.
 
 ## Setup
 
@@ -53,10 +51,6 @@ cosign version
 
 #### Linux setup
 
-**Setup is blocked with the current controller packages.** They do not support the credential format needed to set up the desktop and link it to the agent from a Linux host. Ask the maintainers whether compatible packages are available before continuing. See [current package compatibility](https://github.com/NVIDIA/NemoCUA/blob/main/hosted_docs/docs/quickstart/requirements.mdx#managed-deployment-availability).
-
-The prerequisites below let you check your host, but do not resolve this blocker.
-
 Use an amd64 or arm64 Linux host with Git, Go, Docker Engine, Cosign, and `lsof` installed. Creating the desktop below also requires Multipass and host virtualization support. Run commands in Bash as your normal user, with permission to access Docker:
 
 ```bash
@@ -82,10 +76,6 @@ export NEMOCUA_COSIGN_BIN="$(command -v cosign)"
 <a name="windows-wsl2-setup"></a>
 
 #### Windows (WSL2) setup
-
-**Setup is blocked with the current controller packages.** WSL2 runs the Linux CLI and has the same desktop setup and agent-linking blocker as Linux. Ask the maintainers for compatible packages and a supported desktop VM setup before continuing.
-
-The checks below prepare the WSL2 environment; they do not provide a complete path to a running agent.
 
 Run the Linux CLI inside Ubuntu on WSL2.
 
@@ -278,10 +268,6 @@ Check all three:
 - **Evidence:** the events include a screenshot observation or saved artifact reference. Compare that observation with the answer.
 
 A successful start command or router probe alone does not mean the task completed. If the task is waiting for you, answer and resume it. Use a new task ID for a new experiment after a completed, failed, or stopped task.
-
-### Recorded example output
-
-_To be added from a verified run of this task: successful status, answer, and a short event-log excerpt._
 
 ## What you just did
 
