@@ -1,21 +1,26 @@
 # NVIDIA Open Computer Agent (NOCA)
 
+## When to use NOCA
+
+NOCA is an experimental toolkit for researchers studying the behavior and security of AI agents operating desktop applications, browsers, and terminals. Use it to run a task on an isolated target machine, configure the models used for planning and execution, and inspect the recorded actions and outcome.
+
+NOCA provides the agent and tools to configure, run, and inspect experiments. [NVIDIA OpenShell](https://github.com/NVIDIA/OpenShell) provides the sandbox the agent runs in, with runtime controls for filesystem and network access. The target machine is separate from the agent sandbox; its controllers act through the target user's session.
+
+Start with the [single-task quickstart](hosted_docs/docs/quickstart/index.mdx) to capture and describe a desktop, then inspect the result and saved execution events. The guide includes the task prompt, starting environment, model configuration, and success checks. For an application task, see the [photo colour-grading example](#repeat-a-photo-colour-grading-task).
+
+The project is named **NVIDIA Open Computer Agent (NOCA)**. During the rename, the repository remains `NVIDIA/NemoCUA`, the CLI command is `nemocua`, and package and image names may still use `nemocua`.
+
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue)](LICENSE)
 [![Security Policy](https://img.shields.io/badge/Security-Report%20a%20Vulnerability-red)](SECURITY.md)
 
-NOCA is a research project for studying how AI agents plan, use tools and assess results across desktop, browser and terminal environments. The repository provides an experimental agent implementation and tools to set up target machines, configure models, run tasks and inspect execution records.
-
 ## Research focus
 
-- **Planning and execution:** investigate how agents turn natural-language goals into actions across graphical applications, browsers and shells.
-- **Model configurations:** compare models used for planning, execution and assessment.
-- **Task analysis:** inspect recorded actions, intermediate state and outcomes to study agent behavior and failure cases.
+- **Planning and execution:** investigate how agents turn natural-language goals into actions across graphical applications, browsers, and shells.
+- **Model configurations:** compare planning and execution models while recording the configuration and starting conditions for each run. Planning and final assessment currently share the planner model configuration.
+- **Task analysis:** inspect recorded actions, intermediate state, and outcomes to study agent behavior and failure cases.
+- **Safety and security research:** inspect tool approvals and execution records, and study the boundary between the sandboxed agent and the target it controls. A completed task or a saved trace alone does not establish that security boundaries held.
 
-The code, setup guides and example runs support experimentation and evaluation.
-
-https://github.com/user-attachments/assets/d6643463-1858-4f4f-a8e6-17afe879b778
-
-An example experiment with eight VMs, eight sandboxes and eight tasks running in parallel, scripted from one terminal.
+The code, setup guides, and example runs support experimentation and evaluation. See the [architecture overview](docs/architecture.md) for the execution model and [agent architecture](agent/docs/architecture.md) for approvals and evidence-backed assessment.
 
 ## What is in this repository
 
@@ -39,29 +44,54 @@ See the [architecture overview](docs/architecture.md) and the [agent architectur
 
 ## Run an experiment
 
-You need Docker (Docker Engine, Docker Desktop or Colima), network access to download OpenShell, and either [Multipass](https://multipass.run) or an SSH-reachable machine to use as the target.
+Follow the [single-task quickstart](hosted_docs/docs/quickstart/index.mdx) for the complete sequence: install the CLI, start the gateway, configure model endpoints, create and link an Ubuntu target, run one task, inspect its result and events, and clean up.
 
-The CLI command is `nemocua`.
+Configure inference **before** starting the task. The quickstart uses NVIDIA Endpoints with a planning model and a vision-capable general model; it explains which model IDs and credentials you need. For other endpoints, see [model router setup](docs/cli/README.md#model-router-clean-start).
 
-Build the CLI from source, or download an archive from [GitHub Releases](https://github.com/NVIDIA/NemoCUA/releases):
+The first task asks the agent to take a screenshot and describe the desktop without changing applications or files. A successful run reports `state: completed` (native `status: succeeded`), returns a desktop description, and saves a screenshot observation or artifact reference. Inspect the result alongside the recorded events, rather than relying on task status alone.
 
-```bash
-git clone https://github.com/NVIDIA/NemoCUA.git
-cd NemoCUA
-go build -o nemocua .
+See [Verify the saved result](hosted_docs/docs/quickstart/index.mdx#6-verify-the-saved-result) for the inspection commands. Keep the target environment, prompt, model configuration, and task evidence with any results you share.
+
+### Repeat a photo colour-grading task
+
+The [GIMP colour-grading demo](https://github.com/NVIDIA/NemoCUA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/gimp-color-grade/README.md) supplies an existing task you can run and inspect. The agent uses an original/edited reference pair to apply the same style to another photo and saves `IMG_7318_edited.jpg` in `~/Pictures`.
+
+The runnable demos are currently proposed in [PR #42](https://github.com/NVIDIA/NemoCUA/pull/42). The links below point to that revision; its files are not yet on `main`. Follow its [shared setup](https://github.com/NVIDIA/NemoCUA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/README.md#before-you-start) and model requirements before the demo's run commands.
+
+| Experiment detail | Existing material |
+| --- | --- |
+| Task prompt | The exact request is in [`prompt.txt`](https://github.com/NVIDIA/NemoCUA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/gimp-color-grade/prompt.txt). |
+| Starting environment | A Multipass target with GIMP, Darktable, and three input photos. [`setup.sh`](https://github.com/NVIDIA/NemoCUA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/gimp-color-grade/setup.sh) prepares the VM; the [demo prerequisites](https://github.com/NVIDIA/NemoCUA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/gimp-color-grade/README.md#before-you-run) cover access to the gated OSWorld-V2 inputs. |
+| Model configuration | The [shared model settings](https://github.com/NVIDIA/NemoCUA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/README.md#model-settings) describe the recorded Opus 5.5 configuration and differences from CLI defaults. Use an endpoint available to your account and record the actual model IDs and settings. |
+| Run and reset | Follow [Run it](https://github.com/NVIDIA/NemoCUA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/gimp-color-grade/README.md#run-it). To repeat, use the shared guide's [reset instructions](https://github.com/NVIDIA/NemoCUA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/README.md#when-a-run-is-waiting-for-you) and a new task ID. |
+| Success checks | [What you should see](https://github.com/NVIDIA/NemoCUA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/gimp-color-grade/README.md#what-you-should-see) names the output file and reference image. Inspect the saved photo and compare its warmth, contrast, and saturation with the reference. The runnable demo has no automated grader. |
+
+For a model-comparison experiment, repeat the same task from the same prepared starting state with two planning models, keeping the execution model, prompt, inputs, and approval settings fixed. Planning and final assessment currently share a model configuration, so changing the planner changes the assessor too. Compare the saved photos against the same reference as well as inspecting each agent's assessment and recorded actions. See [model configuration](agent/docs/configuration.md#models) and [router configuration](hosted_docs/docs/docs/inference.mdx#routes-and-api-support) for the existing controls. Record any other differences between runs; identical inputs do not guarantee identical model behavior.
+
+### Inspect a recorded run
+
+A real OSWorld 2.1 run of the same colour-grading task is available in the [NOCA traces dataset](https://huggingface.co/datasets/ssam12345/OSWorld-NOCA-Traces). Task `061` in run `weekly-2.1-full-20261119T234636Z-c15bb5c` used agent revision `c15bb5c`. This is a recorded benchmark run, not output from the quickstart or a run of the current release. Dataset access is currently restricted.
+
+At prediction 7, the [trajectory](https://huggingface.co/datasets/ssam12345/OSWorld-NOCA-Traces/blob/main/osworld-v2/weekly-2.1-full-20261119T234636Z-c15bb5c/runs-a1/061-a1/20261120T090812549453Z/tasks/061/runs/20261120T090812801659Z/tasks/061/traj.jsonl) records a terminal action that saves the edited photo and checks the file. Selected output from that action, which returned code `0`:
+
+```text
+-rw-r--r-- 1 user user 8640099 Nov 20 17:14 IMG_7318_edited.jpg
+JPEG (6048, 8064) RGB 596
 ```
 
-Create a target VM and a sandbox, then run an example task:
+Selected fields from the same run's [summary](https://huggingface.co/datasets/ssam12345/OSWorld-NOCA-Traces/blob/main/osworld-v2/weekly-2.1-full-20261119T234636Z-c15bb5c/runs-a1/061-a1/20261120T090812549453Z/tasks/061/runs/20261120T090812801659Z/tasks/061/summary.json):
 
-```bash
-nemocua vm create                  # provision a local Ubuntu VM with the desktop services
-nemocua sandbox create             # create the agent sandbox and link it to the VM
-nemocua task start <sandbox-name> --task-id demo-task --query "open settings"
-nemocua task logs <sandbox-name> --task-id demo-task
-nemocua sandbox destroy <sandbox-name>
+```json
+{
+  "score": 1.0,
+  "predictions": 25,
+  "agent_status": "succeeded",
+  "terminal_commands": 7,
+  "used_requests": 27
+}
 ```
 
-Tasks need a model endpoint. Configure a provider and route first with the [model router setup](docs/cli/README.md#model-router-clean-start). Every command and option is in the [CLI documentation](docs/cli/README.md).
+The trace connects the saved file to an executed action, while the summary records the agent status, request counts, and benchmark score. The file check alone does not establish that the colour grade is correct. The benchmark score is separate from the agent's own assessment and is not a security evaluation. This run used terminal operations as well as desktop interactions; it was not a GUI-only run. For current runs, inspect [task events](agent/docs/guides/budgets-and-audit.md#audit-traces) alongside the result and saved artifacts.
 
 ## The agent
 
@@ -69,12 +99,14 @@ The agent is a Python package in [`agent/`](agent/), built on [Pydantic AI](http
 
 - **Agent roles:** a planner proposes steps, executors act through computer, browser or terminal tools, and an assessor evaluates results against task requirements.
 - **Approvals and feedback:** configurable tool approvals and input requests let a researcher inspect actions and provide feedback during a run.
-- **Model configuration:** each role can use a different OpenAI-compatible endpoint. No model weights are bundled.
+- **Model configuration:** planning and execution roles can use different OpenAI-compatible endpoints. The assessor uses the planner model configuration. No model weights are bundled.
 - **Tool access:** connect tools from [MCP servers](agent/docs/guides/mcp.md), or send direct controller requests without a model in [Lite mode](agent/docs/guides/lite.md).
 
 To run the agent on its own, follow the [agent README](agent/README.md).
 
 ## Example experiments
+
+Start with the [single-task quickstart](hosted_docs/docs/quickstart/index.mdx) for a runnable prompt, setup, and success checks. The recordings below illustrate more complex tasks; they are individual demonstrations, not benchmark results.
 
 Each recording shows an individual NOCA run, sped up to about three minutes with the steps captioned on screen. Results depend on the configured model, task and target environment.
 
@@ -107,6 +139,12 @@ https://github.com/user-attachments/assets/39b2c3c6-46de-4866-8d55-f90cdb7512fe
 In KiCad, it adds the missing analog front-end chip, wires it into the schematic and routes the copper on the board.
 
 https://github.com/user-attachments/assets/2b87ab4d-2849-4391-a2aa-ca0aa6e4cf0b
+
+### Run tasks in parallel
+
+After running and inspecting a single task, use the [CLI documentation](docs/cli/README.md) to manage additional target machines and sandboxes. This recording shows eight VMs, eight sandboxes, and eight tasks running in parallel, scripted from one terminal.
+
+https://github.com/user-attachments/assets/d6643463-1858-4f4f-a8e6-17afe879b778
 
 ## Documentation
 

@@ -11,6 +11,22 @@ Before using this workflow, check [managed deployment availability](/docs/quicks
 
 If you already have a registered target with working controllers, use its name in step 3 and omit VM creation. See [Target machines](/docs/docs/vm-byovm) to prepare one. For requests selected by a local coding agent instead of an autonomous task, use [Lite](/docs/docs/managed#lite).
 
+## Experiment setup
+
+This first task captures and describes the desktop without requesting changes to applications or files. Use these conditions when sharing or repeating the experiment:
+
+| Item | Configuration |
+| --- | --- |
+| Task prompt | `Take a screenshot of the current desktop and describe what is visible. Do not interact with applications or change files on the target.` |
+| Starting environment | An Ubuntu 24.04 Multipass desktop created in step 3, with its desktop session available and controller services running. Record the visible desktop state before each run. |
+| Agent | The native NOCA agent in the sandbox created in step 4. Record the CLI, agent image, and controller versions you use. |
+| Models | The provider and exact model IDs configured for `nemocua/planning` and `nemocua/general` in step 2. Planning and final assessment share the planner configuration; the general model supplies execution and vision unless overridden. |
+| Approvals | Native tool approvals remain enabled. Record any approval decisions or other researcher intervention. |
+| Success criteria | CLI `state: completed` (native `status: succeeded`), a description consistent with the visible desktop, and a saved screenshot observation or artifact reference. Check that the task made no application or file changes. |
+| Evidence | Save task status, result, and events from step 6, together with the referenced screenshot and the configuration above. |
+
+The commands below select model IDs available to your account rather than pinning a particular model. Include the actual IDs and available model version information when sharing a run. Reusing the prompt alone does not reproduce its starting conditions or guarantee the same model output.
+
 ## 1. Check Docker and start the gateway
 
 Set the [Docker Unix socket](/docs/quickstart/requirements#docker-socket) in this terminal first. For Colima, use the [macOS socket example](/docs/quickstart/requirements#docker-on-macos).
