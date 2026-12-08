@@ -18,30 +18,48 @@ Choose your operator platform: [macOS](index.mdx?language=macos#macos-setup) · 
 
 #### macOS setup
 
-Use an Apple silicon Mac. Open Terminal and start Bash:
+Use an Apple silicon Mac. Complete these steps in the same terminal.
 
-```bash
-bash
-```
+1. **Open Terminal and start Bash.**
 
-You need Go, Docker, Colima, Cosign, and Multipass. If you use Homebrew, install any missing tools with:
+   ```bash
+   bash
+   ```
 
-```bash
-brew install go docker colima cosign
-brew install --cask multipass
-```
+2. **Install any missing tools.** If you use Homebrew:
 
-Start the Linux Docker engine and check the tools:
+   ```bash
+   brew install go docker colima cosign
+   brew install --cask multipass
+   ```
 
-```bash
-colima start
-export DOCKER_HOST="unix://$HOME/.colima/default/docker.sock"
-docker info
-multipass list
-cosign version
-```
+   An “already installed” message is fine; continue to the checks below.
 
-`docker info` must reach the Linux engine, `multipass list` must reach the daemon, and `cosign version` must find the verifier. Keep this terminal open for the remaining steps.
+3. **Start the Linux Docker engine.**
+
+   ```bash
+   colima start
+   ```
+
+   Wait for startup to finish. If Colima is already running, continue.
+
+4. **Point this terminal at Colima's Docker socket.**
+
+   ```bash
+   export DOCKER_HOST="unix://$HOME/.colima/default/docker.sock"
+   ```
+
+   No output is expected.
+
+5. **Run each check below and compare its output.**
+
+   | Command | What you should see |
+   | --- | --- |
+   | `docker info` | A **Server** section with `Name: colima` and `OSType: linux`. Version numbers may differ. |
+   | `multipass list` | A VM list, or `No instances found.` if you have not created any VMs. Either means the Multipass service is reachable. |
+   | `cosign version` | Version information including a `GitVersion:` line. |
+
+   Continue only when all three checks pass. `cannot connect to the multipass socket` means the Multipass check failed, even if Homebrew says it is installed.
 
 </Tab>
 
