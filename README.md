@@ -6,7 +6,7 @@ NOCA is an experimental toolkit for researchers studying the behavior and securi
 
 NOCA provides the agent and tools to configure, run, and inspect experiments. [NVIDIA OpenShell](https://github.com/NVIDIA/OpenShell) provides the sandbox the agent runs in, with runtime controls for filesystem and network access. The target machine is separate from the agent sandbox; its controllers act through the target user's session.
 
-Start with the [single-task quickstart](hosted_docs/docs/quickstart/index.mdx) to capture and describe a desktop, then inspect the result and saved execution events. The guide includes the task prompt, starting environment, model configuration, and success checks. For an application task, see the [photo colour-grading example](#repeat-a-photo-colour-grading-task).
+Start with the [quickstart](hosted_docs/docs/quickstart/index.mdx) to set up NOCA, run your first task, and inspect its answer and recorded actions. Then choose a task from the [repeatable examples](https://github.com/NVIDIA/NemoCUA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/README.md).
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue)](LICENSE)
 [![Security Policy](https://img.shields.io/badge/Security-Report%20a%20Vulnerability-red)](SECURITY.md)
@@ -42,29 +42,11 @@ See the [architecture overview](docs/architecture.md) and the [agent architectur
 
 ## Run an experiment
 
-Follow the [single-task quickstart](hosted_docs/docs/quickstart/index.mdx) for the complete sequence: install the CLI, start the gateway, configure model endpoints, create and link an Ubuntu target, run one task, inspect its result and events, and clean up.
+Follow the [quickstart](hosted_docs/docs/quickstart/index.mdx) for setup commands, a first desktop observation task, and result checks. It keeps model endpoint setup before the first task and explains how to inspect the answer and event log.
 
-Configure inference **before** starting the task. The quickstart uses NVIDIA Endpoints with a planning model and a vision-capable general model; it explains which model IDs and credentials you need. For other endpoints, see [model router setup](docs/cli/README.md#model-router-clean-start).
+After that, choose a task from the [repeatable examples](https://github.com/NVIDIA/NemoCUA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/README.md). The landing page explains what each example does and links to its task prompt, input files, setup, model settings, and expected result. These materials are currently in [PR #42](https://github.com/NVIDIA/NemoCUA/pull/42); the link points to that revision while it is under review.
 
-The first task asks the agent to take a screenshot and describe the desktop without changing applications or files. A successful run reports `state: completed` (native `status: succeeded`), returns a desktop description, and saves a screenshot observation or artifact reference. Inspect the result alongside the recorded events, rather than relying on task status alone.
-
-See [Verify the saved result](hosted_docs/docs/quickstart/index.mdx#6-verify-the-saved-result) for the inspection commands. Keep the target environment, prompt, model configuration, and task evidence with any results you share.
-
-### Repeat a photo colour-grading task
-
-The [GIMP colour-grading demo](https://github.com/NVIDIA/NemoCUA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/gimp-color-grade/README.md) supplies an existing task you can run and inspect. The agent uses an original/edited reference pair to apply the same style to another photo and saves `IMG_7318_edited.jpg` in `~/Pictures`.
-
-The runnable demos are currently proposed in [PR #42](https://github.com/NVIDIA/NemoCUA/pull/42). The links below point to that revision; its files are not yet on `main`. Follow its [shared setup](https://github.com/NVIDIA/NemoCUA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/README.md#before-you-start) and model requirements before the demo's run commands.
-
-| Experiment detail | Existing material |
-| --- | --- |
-| Task prompt | The exact request is in [`prompt.txt`](https://github.com/NVIDIA/NemoCUA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/gimp-color-grade/prompt.txt). |
-| Starting environment | A Multipass target with GIMP, Darktable, and three input photos. [`setup.sh`](https://github.com/NVIDIA/NemoCUA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/gimp-color-grade/setup.sh) prepares the VM; the [demo prerequisites](https://github.com/NVIDIA/NemoCUA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/gimp-color-grade/README.md#before-you-run) cover access to the gated OSWorld-V2 inputs. |
-| Model configuration | The [shared model settings](https://github.com/NVIDIA/NemoCUA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/README.md#model-settings) describe the recorded Opus 5.5 configuration and differences from CLI defaults. Use an endpoint available to your account and record the actual model IDs and settings. |
-| Run and reset | Follow [Run it](https://github.com/NVIDIA/NemoCUA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/gimp-color-grade/README.md#run-it). To repeat, use the shared guide's [reset instructions](https://github.com/NVIDIA/NemoCUA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/README.md#when-a-run-is-waiting-for-you) and a new task ID. |
-| Success checks | [What you should see](https://github.com/NVIDIA/NemoCUA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/gimp-color-grade/README.md#what-you-should-see) names the output file and reference image. Inspect the saved photo and compare its warmth, contrast, and saturation with the reference. The runnable demo has no automated grader. |
-
-For a model-comparison experiment, repeat the same task from the same prepared starting state with two planning models, keeping the execution model, prompt, inputs, and approval settings fixed. Planning and final assessment currently share a model configuration, so changing the planner changes the assessor too. Compare the saved photos against the same reference as well as inspecting each agent's assessment and recorded actions. See [model configuration](agent/docs/configuration.md#models) and [router configuration](hosted_docs/docs/docs/inference.mdx#routes-and-api-support) for the existing controls. Record any other differences between runs; identical inputs do not guarantee identical model behavior.
+For example, the photo colour-grading task applies the style of an original/edited reference pair to another image. To compare planning models, repeat the same task from the same prepared starting state, keeping the execution model, prompt, inputs, and approval settings fixed. Planning and final assessment share a model configuration, so changing the planner changes the assessor too. Compare the saved images against the same reference and inspect where each run succeeded or got stuck.
 
 ### Inspect a recorded run
 
@@ -104,9 +86,9 @@ To run the agent on its own, follow the [agent README](agent/README.md).
 
 ## Example experiments
 
-Start with the [single-task quickstart](hosted_docs/docs/quickstart/index.mdx) for a runnable prompt, setup, and success checks. The recordings below illustrate more complex tasks; they are individual demonstrations, not benchmark results.
+For tasks you can run yourself, start with the [repeatable examples](https://github.com/NVIDIA/NemoCUA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/README.md).
 
-Each recording shows an individual NOCA run, sped up to about three minutes with the steps captioned on screen. Results depend on the configured model, task and target environment.
+The recordings below show individual NOCA runs, sped up to about three minutes with the steps captioned on screen. Results depend on the configured model, task, and target environment; these recordings are demonstrations, not benchmark results.
 
 ### Find where a photo was taken
 
