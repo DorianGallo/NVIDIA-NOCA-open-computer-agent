@@ -112,37 +112,37 @@ Each recording shows an individual NOCA run, sped up to about three minutes with
 
 From a single street photo, the agent reads the signs, matches the scene in Google Street View and returns the coordinates.
 
-https://github.com/user-attachments/assets/8cd154a8-71b7-4f92-9f50-07876b8655f0
+https://github.com/user-attachments/assets/2f68761d-dc42-4a77-93a1-262c21661948
 
 ### Book a train trip for two
 
 It plans a multi-leg rail journey on a booking site while following the traveler's constraints on dates, transfers and cost.
 
-https://github.com/user-attachments/assets/da739ef7-cf95-408b-bf85-b91bb732b55d
+https://github.com/user-attachments/assets/d3928f07-ad0a-4bce-8e09-d0762ca12348
 
 ### Rebuild a 3D part from a video
 
 It watches a reference video of a CAD session, then reproduces the part in SolveSpace and saves it.
 
-https://github.com/user-attachments/assets/bb4b1d4b-ee4a-4f1d-8ef5-3a388094662e
+https://github.com/user-attachments/assets/f2dd43c8-aed5-406a-ad79-3860633a15aa
 
 ### Resolve co-author comments in Overleaf
 
 It works through review comments in a shared LaTeX project while other authors are editing.
 
-https://github.com/user-attachments/assets/39b2c3c6-46de-4866-8d55-f90cdb7512fe
+https://github.com/user-attachments/assets/ab6fc91f-66b4-477d-a40b-54a517683398
 
 ### Fix a heart-rate monitor circuit board
 
 In KiCad, it adds the missing analog front-end chip, wires it into the schematic and routes the copper on the board.
 
-https://github.com/user-attachments/assets/2b87ab4d-2849-4391-a2aa-ca0aa6e4cf0b
+https://github.com/user-attachments/assets/038f621f-9bc9-4807-9cf4-c246461f04a9
 
 ### Run tasks in parallel
 
 After running and inspecting a single task, use the [CLI documentation](docs/cli/README.md) to manage additional target machines and sandboxes. This recording shows eight VMs, eight sandboxes, and eight tasks running in parallel, scripted from one terminal.
 
-https://github.com/user-attachments/assets/d6643463-1858-4f4f-a8e6-17afe879b778
+https://github.com/user-attachments/assets/e2138b01-bcf1-4cb4-9120-080ea8edf0b7
 
 ## Documentation
 
