@@ -8,8 +8,6 @@ NOCA provides the agent and tools to configure, run, and inspect experiments. [N
 
 Start with the [single-task quickstart](hosted_docs/docs/quickstart/index.mdx) to capture and describe a desktop, then inspect the result and saved execution events. The guide includes the task prompt, starting environment, model configuration, and success checks. For an application task, see the [photo colour-grading example](#repeat-a-photo-colour-grading-task).
 
-The project is named **NVIDIA Open Computer Agent (NOCA)**. During the rename, the repository remains `NVIDIA/NemoCUA`, the CLI command is `nemocua`, and package and image names may still use `nemocua`.
-
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue)](LICENSE)
 [![Security Policy](https://img.shields.io/badge/Security-Report%20a%20Vulnerability-red)](SECURITY.md)
 
