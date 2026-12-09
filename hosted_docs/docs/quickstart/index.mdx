@@ -110,7 +110,6 @@ Use an amd64 or arm64 Linux host.
 
    Continue when all checks pass.
 
-
 Once these checks pass, your platform setup is complete. Next, [build the CLI and start the NOCA gateway](#build-the-cli-and-start-the-gateway).
 
 </Tab>
@@ -169,7 +168,6 @@ Run the Linux CLI inside Ubuntu on WSL2.
    | `cosign version` | Version information including a `GitVersion:` line. |
 
    Continue when all checks pass. WSL2 uses the Linux credential backend; it does not use Windows Credential Manager.
-
 
 Once these checks pass, your platform setup is complete. Next, [build the CLI and start the NOCA gateway](#build-the-cli-and-start-the-gateway).
 
@@ -318,7 +316,7 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
 
 1. **Sign in to the registry only if the images are private.**
 
-   Sandbox creation pulls and verifies the agent image. Public images need no registry login. If the image or its signatures are private, authenticate Docker with a GitHub token that has package access and `read:packages`:
+   Sandbox creation pulls and verifies the agent image. Public images need no registry login. If the image or its signatures are private, create a [personal access token (classic)](https://github.com/settings/tokens) with `read:packages`. Authorize it for NVIDIA using **Configure SSO** before signing in.
 
    Run each block separately. At each prompt, enter the requested value and press Enter before copying the next block.
 
@@ -343,10 +341,10 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
 
 2. **Create the sandbox.**
 
-   Use an unused sandbox name; this guide uses `docs-native`:
+   Use an unused sandbox name; this guide uses `docs-native`. Select the published image tag explicitly:
 
    ```bash
-   nemocua sandbox create --name docs-native
+   nemocua sandbox create --name docs-native --base-tag v0.0.1-dev-v3
    ```
 
    If creation offers to link a target interactively, decline and use the explicit link command in the next step.
@@ -409,9 +407,7 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
 
 2. **Respond to the request.**
 
-   For an approval you want to grant, enter its request ID and approve it:
-
-   Run this command, enter the request ID, and press Enter:
+   For an approval you want to grant, run this command, enter its request ID, and press Enter:
 
    ```bash
    read -r -p 'Approval request ID: ' REQUEST_ID
