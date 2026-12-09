@@ -2,7 +2,7 @@
 
 ## When to use NOCA
 
-NOCA is an experimental toolkit for researchers studying the behavior and security of AI agents operating desktop applications, browsers, and terminals. Use it to run a task on an isolated target machine, configure the models used for planning and execution, and inspect the recorded actions and outcome.
+NOCA is an experimental toolkit for researchers evaluating how AI agents use desktop applications, browsers, and terminals. Use it to run a task on an isolated target machine, vary the models used for planning and execution, and inspect the recorded actions and outcome.
 
 NOCA provides the agent and tools to configure, run, and inspect experiments. [NVIDIA OpenShell](https://github.com/NVIDIA/OpenShell) provides the sandbox the agent runs in, with runtime controls for filesystem and network access. The target machine is separate from the agent sandbox; its controllers act through the target user's session.
 
@@ -14,19 +14,10 @@ Start with the [quickstart](hosted_docs/docs/quickstart/index.mdx) to set up NOC
 ## Research focus
 
 - **Planning and execution:** investigate how agents turn natural-language goals into actions across graphical applications, browsers and shells.
-- **Model configurations:** compare models used for planning and execution.
+- **Model configurations:** compare models used for planning, execution and assessment.
 - **Task analysis:** inspect recorded actions, intermediate state and outcomes to study agent behavior and failure cases.
-- **Safety and security research:** study tool approvals, execution records and the boundary between the sandboxed agent and the target it controls.
 
 The code, setup guides and example runs support experimentation and evaluation.
-
-## Run an experiment
-
-Follow the [quickstart](hosted_docs/docs/quickstart/index.mdx) to set up NOCA, run a desktop observation task and inspect the answer and event log.
-
-After that, choose a task from the [repeatable examples](https://github.com/NVIDIA/NemoCUA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/README.md). The landing page explains what each example does and links to its task prompt, input files, setup, model settings, and expected result.
-
-For example, the photo colour-grading task applies the style of an original/edited reference pair to another image.
 
 ## What is in this repository
 
@@ -47,6 +38,14 @@ For example, the photo colour-grading task applies the style of an original/edit
 4. Task state and execution events are saved for inspection. You can read logs, respond to input requests, review tool approvals and control task execution through the CLI.
 
 See the [architecture overview](docs/architecture.md) and the [agent architecture](agent/docs/architecture.md) for details.
+
+## Run an experiment
+
+Follow the [quickstart](hosted_docs/docs/quickstart/index.mdx) to set up NOCA, run a desktop observation task and inspect the answer and event log.
+
+After that, choose a task from the [repeatable examples](https://github.com/NVIDIA/NemoCUA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/README.md). The landing page explains what each example does and links to its task prompt, input files, setup, model settings, and expected result.
+
+For example, the photo colour-grading task applies the style of an original/edited reference pair to another image.
 
 ## The agent
 
