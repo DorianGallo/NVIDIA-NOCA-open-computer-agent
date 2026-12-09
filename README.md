@@ -2,7 +2,7 @@
 
 ## When to use NOCA
 
-NOCA is an experimental toolkit for researchers studying the safety, security and reliability of AI agents that use desktop applications, browsers and terminals. Use it to run a task on an isolated target machine, vary the models used for planning and execution, and inspect tool approvals, recorded actions and outcomes.
+NOCA is an experimental toolkit for researchers studying secure computer use by AI agents across desktop applications, browsers and terminals. Use it to run a task on an isolated target machine, vary the models used for planning and execution, and inspect tool approvals, recorded actions and outcomes.
 
 NOCA provides the agent and tools to configure, run, and inspect experiments. [NVIDIA OpenShell](https://github.com/NVIDIA/OpenShell) provides the sandbox the agent runs in, with runtime controls for filesystem and network access. The target machine is separate from the agent sandbox; its controllers act through the target user's session.
 
@@ -13,6 +13,7 @@ Start with the [quickstart](hosted_docs/docs/quickstart/index.mdx) to set up NOC
 
 ## Research focus
 
+- **Security controls:** study how sandbox policies, credential separation and tool approvals constrain agent access and actions.
 - **Planning and execution:** investigate how agents turn natural-language goals into actions across graphical applications, browsers and shells.
 - **Model configurations:** compare models used for planning, execution and assessment.
 - **Task analysis:** inspect recorded actions, intermediate state and outcomes to study agent behavior and failure cases.
