@@ -120,7 +120,7 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
 
 #### Windows (WSL2) setup
 
-Run the Linux CLI inside Ubuntu on WSL2.
+Run the Linux CLI inside Ubuntu on WSL2 and use a separate, existing Ubuntu desktop as the target. This path registers that desktop over SSH; it does not create a Multipass VM inside WSL2.
 
 1. **Install WSL2 if needed.**
 
@@ -158,7 +158,13 @@ Run the Linux CLI inside Ubuntu on WSL2.
 
    Use your actual socket path if it differs. No output is expected. If Cosign is installed outside `/usr/bin`, `/usr/local/bin`, or `/opt/homebrew/bin`, set `NEMOCUA_COSIGN_BIN` to its absolute executable path as shown in the Linux setup.
 
-5. **Run each check and compare its output.**
+5. **Prepare an existing desktop target.**
+
+   Use an SSH-accessible Ubuntu desktop with an active X11 session, password authentication and sudo access for controller installation. Both the WSL2 host and the agent sandbox must be able to reach the target's controller ports: 8000, 8001 and 8002.
+
+   Registration installs the controllers, but does not install a desktop environment or a VNC viewer. Keep the desktop accessible through its physical display or an existing remote-desktop connection. See the [existing-target requirements](https://github.com/NVIDIA/NemoCUA/blob/main/hosted_docs/docs/docs/vm-byovm.mdx#desktop-requirements).
+
+6. **Run each check and compare its output.**
 
    | Command | What you should see |
    | --- | --- |
@@ -168,6 +174,8 @@ Run the Linux CLI inside Ubuntu on WSL2.
    | `cosign version` | Version information including a `GitVersion:` line. |
 
    Continue when all checks pass. WSL2 uses the Linux credential backend; it does not use Windows Credential Manager.
+
+At **Create the desktop target** below, follow the WSL2 registration instructions instead of running `nemocua vm create`.
 
 Once these checks pass, your platform setup is complete. Next, [build the CLI and start the NOCA gateway](#build-the-cli-and-start-the-gateway).
 
@@ -286,7 +294,9 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
 
 ### 4. Create the desktop target
 
-1. **Create the Ubuntu desktop.**
+1. **Create or register the Ubuntu desktop.**
+
+   **macOS/Linux:** Create a managed Multipass desktop:
 
    ```bash
    nemocua vm create
@@ -295,14 +305,32 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
 
    Creation provisions an Ubuntu 24.04 desktop and installs the target controllers. The VM list should include the new target.
 
-2. **Open the desktop.**
-
-   Open the printed **View desktop** URL to see the desktop the agent will observe. Keep that desktop session available.
-
-3. **Enter the printed VM name and check its services.**
+   **Windows (WSL2):** Register the existing desktop prepared during WSL2 setup. Run this command by itself:
 
    ```bash
-   read -r -p 'VM name from vm create: ' TARGET_VM
+   nemocua vm add
+   ```
+
+   At the prompts, choose `byovm`, enter an unused target name, and supply the desktop's SSH address, port, username and password. Use the account that owns its graphical session. Wait for registration to finish, then check the target list:
+
+   ```bash
+   nemocua vm list
+   ```
+
+   Registration deploys the controllers into that desktop. It does not require Multipass.
+
+2. **Open the desktop.**
+
+   **macOS/Linux:** Open the printed **View desktop** URL to see the desktop the agent will observe. Keep that desktop session available.
+
+   **Windows (WSL2):** View the registered machine through its physical display or existing remote-desktop connection. Registration does not print a **View desktop** URL or create a noVNC tunnel. Keep its X11 session available.
+
+3. **Enter the target name and check its services.**
+
+   Copy the exact name from `vm list`, then enter it at the prompt:
+
+   ```bash
+   read -r -p 'Target name from vm list: ' TARGET_VM
    ```
 
    | Command | What you should see |
@@ -446,7 +474,7 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
    nemocua task result docs-native --task-id docs-screenshot-1
    ```
 
-   Compare the description with the desktop you can see in the **View desktop** window.
+   Compare the description with the desktop you can see in the **View desktop** window. For WSL2, compare it with the registered target's physical display or remote-desktop window.
 
 3. **Inspect the evidence.**
 
@@ -491,4 +519,4 @@ Keep the resources if you want to try another task. When finished:
    nemocua vm destroy "$TARGET_VM"
    ```
 
-   These commands leave the shared gateway and router running.
+   For a WSL2 target registered with `vm add`, this removes its NOCA registration; it does not delete the external machine. These commands leave the shared gateway and router running.
