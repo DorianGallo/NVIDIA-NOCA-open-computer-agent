@@ -423,7 +423,9 @@ func TestHostedDocsExplainInstallationAndComputerUse(t *testing.T) {
 			"../assets/videos/noca.mp4",
 		},
 		"hosted_docs/docs/quickstart/index.mdx": {
-			"/docs/quickstart/installation", "/docs/quickstart/requirements",
+			"git clone " + repositoryURL + ".git", "go build -o nemocua .",
+			"DOCKER_HOST", "nemocua gateway start", "nemocua router provider create",
+			"nemocua sandbox create", "nemocua task start", "nemocua task result",
 		},
 		"hosted_docs/docs/quickstart/installation.mdx": {
 			"curl -fsSL " + repositoryURL + "/releases/latest/download/install.sh | sh",
@@ -450,7 +452,7 @@ func TestHostedDocsExplainInstallationAndComputerUse(t *testing.T) {
 func TestGitHubMigrationDocsExplainDistribution(t *testing.T) {
 	for path, fragments := range map[string][]string{
 		"README.md": {
-			"git clone https://github.com/NVIDIA/NemoCUA.git",
+			"hosted_docs/docs/quickstart/index.mdx",
 			"ghcr.io/nvidia/nemocua",
 		},
 		"docs/cli/README.md": {
