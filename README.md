@@ -13,12 +13,20 @@ Start with the [quickstart](hosted_docs/docs/quickstart/index.mdx) to set up NOC
 
 ## Research focus
 
-- **Planning and execution:** investigate how agents turn natural-language goals into actions across graphical applications, browsers, and shells.
-- **Model configurations:** compare planning and execution models while recording the configuration and starting conditions for each run. Planning and final assessment currently share the planner model configuration.
-- **Task analysis:** inspect recorded actions, intermediate state, and outcomes to study agent behavior and failure cases.
-- **Safety and security research:** inspect tool approvals and execution records, and study the boundary between the sandboxed agent and the target it controls. A completed task or a saved trace alone does not establish that security boundaries held.
+- **Planning and execution:** investigate how agents turn natural-language goals into actions across graphical applications, browsers and shells.
+- **Model configurations:** compare models used for planning and execution.
+- **Task analysis:** inspect recorded actions, intermediate state and outcomes to study agent behavior and failure cases.
+- **Safety and security research:** study tool approvals, execution records and the boundary between the sandboxed agent and the target it controls.
 
-The code, setup guides, and example runs support experimentation and evaluation. See the [architecture overview](docs/architecture.md) for the execution model and [agent architecture](agent/docs/architecture.md) for approvals and evidence-backed assessment.
+The code, setup guides and example runs support experimentation and evaluation.
+
+## Run an experiment
+
+Follow the [quickstart](hosted_docs/docs/quickstart/index.mdx) to set up NOCA, run a desktop observation task and inspect the answer and event log.
+
+After that, choose a task from the [repeatable examples](https://github.com/NVIDIA/NemoCUA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/README.md). The landing page explains what each example does and links to its task prompt, input files, setup, model settings, and expected result.
+
+For example, the photo colour-grading task applies the style of an original/edited reference pair to another image.
 
 ## What is in this repository
 
@@ -40,13 +48,18 @@ The code, setup guides, and example runs support experimentation and evaluation.
 
 See the [architecture overview](docs/architecture.md) and the [agent architecture](agent/docs/architecture.md) for details.
 
-## Run an experiment
+## The agent
 
-Follow the [quickstart](hosted_docs/docs/quickstart/index.mdx) for setup commands, a first desktop observation task, and result checks. It keeps model endpoint setup before the first task and explains how to inspect the answer and event log.
+The agent is a Python package in [`agent/`](agent/), built on [Pydantic AI](https://ai.pydantic.dev). It is published as the container image `ghcr.io/nvidia/nemocua`, which the CLI pulls and verifies when it creates a sandbox.
 
-After that, choose a task from the [repeatable examples](https://github.com/NVIDIA/NemoCUA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/README.md). The landing page explains what each example does and links to its task prompt, input files, setup, model settings, and expected result. These materials are currently in [PR #42](https://github.com/NVIDIA/NemoCUA/pull/42); the link points to that revision while it is under review.
+- **Agent roles:** a planner proposes steps, executors act through computer, browser or terminal tools, and an assessor evaluates results against task requirements.
+- **Approvals and feedback:** configurable tool approvals and input requests let a researcher inspect actions and provide feedback during a run.
+- **Model configuration:** planning and execution roles can use different OpenAI-compatible endpoints. The assessor uses the planner model configuration. No model weights are bundled.
+- **Tool access:** connect tools from [MCP servers](agent/docs/guides/mcp.md), or send direct controller requests without a model in [Lite mode](agent/docs/guides/lite.md).
 
-For example, the photo colour-grading task applies the style of an original/edited reference pair to another image. To compare planning models, repeat the same task from the same prepared starting state, keeping the execution model, prompt, inputs, and approval settings fixed. Planning and final assessment share a model configuration, so changing the planner changes the assessor too. Compare the saved images against the same reference and inspect where each run succeeded or got stuck.
+To run the agent on its own, follow the [agent README](agent/README.md).
+
+## Example experiments
 
 ### Inspect a recorded run
 
@@ -71,24 +84,9 @@ Selected fields from the same run's [summary](https://huggingface.co/datasets/ss
 }
 ```
 
-The trace connects the saved file to an executed action, while the summary records the agent status, request counts, and benchmark score. The file check alone does not establish that the colour grade is correct. The benchmark score is separate from the agent's own assessment and is not a security evaluation. This run used terminal operations as well as desktop interactions; it was not a GUI-only run. For current runs, inspect [task events](agent/docs/guides/budgets-and-audit.md#audit-traces) alongside the result and saved artifacts.
+The summary reports task completion and the benchmark score. This run used terminal operations as well as desktop interactions. For your own runs, inspect [task events](agent/docs/guides/budgets-and-audit.md#audit-traces), the result and saved artifacts.
 
-## The agent
-
-The agent is a Python package in [`agent/`](agent/), built on [Pydantic AI](https://ai.pydantic.dev). It is published as the container image `ghcr.io/nvidia/nemocua`, which the CLI pulls and verifies when it creates a sandbox.
-
-- **Agent roles:** a planner proposes steps, executors act through computer, browser or terminal tools, and an assessor evaluates results against task requirements.
-- **Approvals and feedback:** configurable tool approvals and input requests let a researcher inspect actions and provide feedback during a run.
-- **Model configuration:** planning and execution roles can use different OpenAI-compatible endpoints. The assessor uses the planner model configuration. No model weights are bundled.
-- **Tool access:** connect tools from [MCP servers](agent/docs/guides/mcp.md), or send direct controller requests without a model in [Lite mode](agent/docs/guides/lite.md).
-
-To run the agent on its own, follow the [agent README](agent/README.md).
-
-## Example experiments
-
-For tasks you can run yourself, start with the [repeatable examples](https://github.com/NVIDIA/NemoCUA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/README.md).
-
-The recordings below show individual NOCA runs, sped up to about three minutes with the steps captioned on screen. Results depend on the configured model, task, and target environment; these recordings are demonstrations, not benchmark results.
+Each recording shows an individual NOCA run, sped up to about three minutes with the steps captioned on screen. Results depend on the configured model, task and target environment.
 
 ### Find where a photo was taken
 
@@ -122,7 +120,7 @@ https://github.com/user-attachments/assets/038f621f-9bc9-4807-9cf4-c246461f04a9
 
 ### Run tasks in parallel
 
-After running and inspecting a single task, use the [CLI documentation](docs/cli/README.md) to manage additional target machines and sandboxes. This recording shows eight VMs, eight sandboxes, and eight tasks running in parallel, scripted from one terminal.
+An example experiment with eight VMs, eight sandboxes and eight tasks running in parallel, scripted from one terminal.
 
 https://github.com/user-attachments/assets/e2138b01-bcf1-4cb4-9120-080ea8edf0b7
 
