@@ -51,8 +51,8 @@ jobs:
 
       - name: Check CLI reference against the built binary
         run: |
-          go build -o "${RUNNER_TEMP}/nemocua-docs" .
-          python3 hosted_docs/scripts/render_cli_reference.py --binary "${RUNNER_TEMP}/nemocua-docs" --check
+          go build -o "${RUNNER_TEMP}/noca-docs" .
+          python3 hosted_docs/scripts/render_cli_reference.py --binary "${RUNNER_TEMP}/noca-docs" --check
 
       - name: Lint
         uses: golangci/golangci-lint-action@v8
@@ -90,9 +90,9 @@ jobs:
 
       - name: Build and check native CLI
         run: |
-          go build -trimpath -o "${RUNNER_TEMP}/nemocua-macos" .
-          "${RUNNER_TEMP}/nemocua-macos" version
-          "${RUNNER_TEMP}/nemocua-macos" --help
+          go build -trimpath -o "${RUNNER_TEMP}/noca-macos" .
+          "${RUNNER_TEMP}/noca-macos" version
+          "${RUNNER_TEMP}/noca-macos" --help
 
   docs:
     name: Fern documentation checks

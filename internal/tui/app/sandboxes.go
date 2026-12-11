@@ -626,7 +626,7 @@ func (e BindingEditor) vmAdvertisedRoles(vm state.BYOVM) []state.BindingRole {
 }
 
 // toggleSelectedVMLink links, unlinks, or replaces the sandbox↔VM link
-// based on the highlighted VM. The CLI's `nemocua sandbox link` is
+// based on the highlighted VM. The CLI's `noca sandbox link` is
 // whole-VM (no per-role granularity), so a single key affects every role
 // the VM advertises.
 func (e BindingEditor) toggleSelectedVMLink(forceReplace bool) BindingEditor {

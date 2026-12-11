@@ -415,7 +415,7 @@ func TestPreflightNewRejectsIncompleteFinalDestruction(t *testing.T) {
 	}
 
 	err := (&Manager{}).PreflightNew(context.Background(), 18080)
-	if err == nil || !strings.Contains(err.Error(), "rerun `nemocua gateway destroy`") {
+	if err == nil || !strings.Contains(err.Error(), "rerun `noca gateway destroy`") {
 		t.Fatalf("PreflightNew() error = %v", err)
 	}
 }

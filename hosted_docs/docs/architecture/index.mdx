@@ -196,7 +196,7 @@ Unlink failure aborts removal. If instance deletion or later cleanup fails, comp
 
 <Accordion title="Installation and releases" id="installation-and-releases">
 
-CLI releases build Linux and macOS archives for amd64 and arm64. Managed gateway support is narrower: the pinned OpenShell runtime supports Linux amd64/arm64 and macOS arm64. Publishing a stable or development CLI release through the CLI release workflow produces `nemocua_<version>_<os>_<arch>.tar.gz`, checksums, installer scripts, and the `nemocua-cli.tar.gz` guidance-skill archive. Binary metadata includes version, source commit, and build date; distributions include license and notice material.
+CLI releases build Linux and macOS archives for amd64 and arm64. Managed gateway support is narrower: the pinned OpenShell runtime supports Linux amd64/arm64 and macOS arm64. Publishing a stable or development CLI release through the CLI release workflow produces `nemocua_<version>_<os>_<arch>.tar.gz`, checksums, installer scripts, and the `noca-cli.tar.gz` guidance-skill archive. Binary metadata includes version, source commit, and build date; distributions include license and notice material.
 
 CLI and signed controller packages use [NVIDIA/NemoCUA GitHub Releases](https://github.com/NVIDIA/NemoCUA/releases). Controller archive/manifest pairs can accompany CLI `v<version>` releases or controller-only `services-v<version>` releases; archives use the `nemocua-controllers-<platform>-v<version>` prefix. The controller source and native build scripts live under `controllers/` in this repository.
 
@@ -506,11 +506,11 @@ The host router exposes a fixed API base and resolves model aliases per request.
 
 ```bash
 # Run in a shell where NVIDIA_API_KEY is already exported.
-nemocua router provider create --name nvidia-prod --type nvidia --from-existing
-nemocua router route add --alias nemocua/planning --provider nvidia-prod --model '<available-model-id>' --timeout 60
-nemocua router route add --alias nemocua/general --provider nvidia-prod --model '<available-vision-model-id>' --timeout 60
-nemocua router start
-nemocua router probe <sandbox-id>
+noca router provider create --name nvidia-prod --type nvidia --from-existing
+noca router route add --alias nemocua/planning --provider nvidia-prod --model '<available-model-id>' --timeout 60
+noca router route add --alias nemocua/general --provider nvidia-prod --model '<available-vision-model-id>' --timeout 60
+noca router start
+noca router probe <sandbox-id>
 ```
 
 Screenshot-consuming models must support images. The probe checks sandbox-to-router connectivity using a built-in response; test a configured model separately to establish upstream access. See [Inference](/docs/docs/inference) for setup.

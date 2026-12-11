@@ -65,8 +65,8 @@ Publishing requires the NVIDIA organization's `FERN_TOKEN`. Configure production
 Build the intended CLI revision from the repository root. From `hosted_docs`, run:
 
 ```bash
-python3 scripts/render_cli_reference.py --binary /absolute/path/to/nemocua
-python3 scripts/render_cli_reference.py --binary /absolute/path/to/nemocua --check
+python3 scripts/render_cli_reference.py --binary /absolute/path/to/noca
+python3 scripts/render_cli_reference.py --binary /absolute/path/to/noca --check
 ```
 
 Go CI checks the reference against its compiled CLI. Home-relative defaults render as `~` for reproducibility; the raw capture retains actual output. Keep semantic notes in the renderer; verify runtime behavior against command handlers as well as generated help.

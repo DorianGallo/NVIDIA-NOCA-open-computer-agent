@@ -157,7 +157,7 @@ func TestExplicitRestartTargetsOnlyOneService(t *testing.T) {
 		t.Skip("user services")
 	}
 	var calls []string
-	a := Service{Home: t.TempDir(), Executable: "/bin/nemocua", Target: "a", Instance: "instance-a"}
+	a := Service{Home: t.TempDir(), Executable: "/bin/noca", Target: "a", Instance: "instance-a"}
 	a.Run = func(_ context.Context, name string, args ...string) error {
 		calls = append(calls, name+" "+strings.Join(args, " "))
 		return nil

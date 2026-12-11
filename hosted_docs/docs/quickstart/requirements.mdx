@@ -3,7 +3,7 @@ title: Platform Requirements
 description: Supported operator hosts, Docker and OpenShell setup, image verification, and target desktop prerequisites.
 ---
 
-The **operator host** runs `nemocua`, the OpenShell gateway, agent sandboxes, and the inference router. The **target** runs the computer, browser, and terminal controllers in the desktop session being controlled. They can be the same machine, but their requirements are separate.
+The **operator host** runs `noca`, the OpenShell gateway, agent sandboxes, and the inference router. The **target** runs the computer, browser, and terminal controllers in the desktop session being controlled. They can be the same machine, but their requirements are separate.
 
 ## Operator host
 
@@ -21,17 +21,17 @@ Run gateway, router, and sandbox commands as the same operator user, with a writ
 
 | Dependency | Required when | Check |
 | --- | --- | --- |
-| `nemocua` CLI | All workflows | `nemocua version` |
+| `noca` CLI | All workflows | `noca version` |
 | Docker CLI on `PATH` and a running Linux container engine | All managed sandboxes, including Lite | `docker info` and `docker ps` must succeed as the operator user against the selected socket. |
 | Cosign | Native/Lite sandbox creation with default image verification | Install on the operator host; see [Cosign lookup](#cosign-lookup). |
 | `lsof` | Host router listener checks; macOS gateway process/listener checks | Install at `/usr/bin/lsof` or `/usr/sbin/lsof` for router discovery. |
 | Multipass CLI and running daemon | Creating targets with `vm create` or managing existing Multipass targets | `multipass version` and `multipass list` must succeed. Existing remote/local targets do not require Multipass. |
 
-On a Linux operator host, VM registration stores credentials through a protected backend. Use either an unlocked Secret Service login collection on the user session bus, or the systemd backend with working `systemd-creds --user` encryption/decryption for that account. Configure the backend and check it with `nemocua credentials doctor` before registration; see [Credentials](/docs/docs/credentials#configure-and-diagnose).
+On a Linux operator host, VM registration stores credentials through a protected backend. Use either an unlocked Secret Service login collection on the user session bus, or the systemd backend with working `systemd-creds --user` encryption/decryption for that account. Configure the backend and check it with `noca credentials doctor` before registration; see [Credentials](/docs/docs/credentials#configure-and-diagnose).
 
 ### OpenShell runtime
 
-**OpenShell is used by every managed agent sandbox, including Lite.** `nemocua gateway start` resolves the pinned **v0.1.4** runtime, prepares its CLI/gateway/supervisor components, and starts the managed user service. A separate OpenShell installation is unnecessary. An existing exact-version binary can be reused; otherwise NOCA downloads and checksums the required assets into its versioned cache.
+**OpenShell is used by every managed agent sandbox, including Lite.** `noca gateway start` resolves the pinned **v0.1.4** runtime, prepares its CLI/gateway/supervisor components, and starts the managed user service. A separate OpenShell installation is unnecessary. An existing exact-version binary can be reused; otherwise NOCA downloads and checksums the required assets into its versioned cache.
 
 Allow outbound HTTPS for runtime downloads and container-image pulls. The selected agent image and its signature repository must be reachable during verified creation, including when image layers are already cached. Configure private-image credentials as described in [Image registry access](/docs/docs/managed#image-registry-access). Target controller downloads and package installation have their own network requirements below.
 

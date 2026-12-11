@@ -17,7 +17,7 @@ The word **managed** is important. NOCA does not adopt an arbitrary OpenShell ga
 ```text
 not configured
     |
-    | nemocua gateway start
+    | noca gateway start
     v
 provisioning
     |  resolve and hash binaries
@@ -29,11 +29,11 @@ provisioning
     v
 running <--------------------------+
     |                              |
-    | nemocua gateway stop         | nemocua gateway start
+    | noca gateway stop         | noca gateway start
     v                              |
 stopped ---------------------------+
     |
-    | nemocua gateway destroy
+    | noca gateway destroy
     |  temporarily restart if needed
     |  inventory and delete every hosted sandbox
     |  stop/remove/verify service
@@ -155,7 +155,7 @@ Status and info are observations and do not take the mutation lock. The current 
 
 ## Phase 0: prerequisites and binary resolution
 
-On the first `nemocua gateway start`, NOCA resolves three OpenShell `v0.1.4` components:
+On the first `noca gateway start`, NOCA resolves three OpenShell `v0.1.4` components:
 
 1. the host `openshell` CLI;
 2. the host `openshell-gateway` service executable;
@@ -226,7 +226,7 @@ OPENSHELL_DB_URL=sqlite:<canonical managed openshell.db>
 OPENSHELL_REPLICA_ID=<stable managed gateway name>
 ```
 
-Persisting `DOCKER_HOST` in the service definition is significant: restart through launchd or systemd does not depend on the shell that originally ran `nemocua gateway start`.
+Persisting `DOCKER_HOST` in the service definition is significant: restart through launchd or systemd does not depend on the shell that originally ran `noca gateway start`.
 
 ### Credentials
 
@@ -268,7 +268,7 @@ The fallback removes only the verified managed systemd link/definition, writes a
 
 ### Idempotency
 
-If the exact recorded service is already present and running, start updates/preserves lifecycle `running` without launching a duplicate. This is why repeated `nemocua gateway start` returns the same name and endpoint.
+If the exact recorded service is already present and running, start updates/preserves lifecycle `running` without launching a duplicate. This is why repeated `noca gateway start` returns the same name and endpoint.
 
 After service initiation, the manifest is saved as `running`, but the top-level start command is not complete yet: registration and network readiness must also succeed.
 
@@ -355,7 +355,7 @@ The built-in probe repairs the owned router policy block and checks this path wi
 
 ## Status, info, and select
 
-### `nemocua gateway status`
+### `noca gateway status`
 
 If no manifest exists, text output explains how to start and JSON returns:
 
@@ -367,17 +367,17 @@ Otherwise status calls the explicitly scoped OpenShell status endpoint. A connec
 
 The service observer then compares durable lifecycle to actual state. It inventories the recorded service, service executable/environment, database users, and port listeners. Its actual lifecycle and safety diagnostic override stale display assumptions. When the service is proven stopped, the visible status becomes `stopped`; an expected connection-refused diagnostic is suppressed.
 
-### `nemocua gateway info`
+### `noca gateway info`
 
 Info intentionally uses the same scoped status implementation. OpenShell's native `gateway info` can describe the independently active registration and does not honor explicit connection scope consistently, so NOCA does not merge it into the managed view.
 
-### `nemocua gateway select <name>`
+### `noca gateway select <name>`
 
 Select is a repair operation, not a way to adopt a gateway. The supplied name must exactly equal the manifest name. It rejects external names, rejects endpoint drift, adds the missing exact registration if necessary, and then selects it. With no manifest, it reports not configured.
 
 ## Stop lifecycle
 
-`nemocua gateway stop` acquires the mutation lock and loads the hash-validated manifest. It is idempotent.
+`noca gateway stop` acquires the mutation lock and loads the hash-validated manifest. It is idempotent.
 
 The service manager first prepares and verifies ownership. It then locates the exact observed service. For launchd it performs `bootout`; for systemd it performs `disable --now`; for standalone it sends `SIGTERM` to the verified PID.
 
@@ -405,7 +405,7 @@ The JSON stop contract reports the same gateway/server/ownership with `status` a
 
 ## Restart lifecycle
 
-`nemocua gateway start` with an existing stopped manifest never allocates a new name, endpoint, port, database, or credential identity. It:
+`noca gateway start` with an existing stopped manifest never allocates a new name, endpoint, port, database, or credential identity. It:
 
 1. validates the manifest structure and every recorded file hash;
 2. rejects old manifest schemas and reconciles exclusive ownership;
@@ -419,7 +419,7 @@ The persistence gate must verify the same sandbox object and saved file after a 
 
 ## Destroy lifecycle
 
-`nemocua gateway destroy` is intentionally stronger than stop. It permanently deletes **every live sandbox hosted by this gateway in every workspace**, not only locally tracked sandboxes or sandboxes carrying the current installation labels.
+`noca gateway destroy` is intentionally stronger than stop. It permanently deletes **every live sandbox hosted by this gateway in every workspace**, not only locally tracked sandboxes or sandboxes carrying the current installation labels.
 
 The command acquires the mutation lock, loads and validates the manifest, resolves the pinned runtime, and proves there is exactly one registration with the manifest name and endpoint. It refuses to mutate when:
 
@@ -517,13 +517,13 @@ It records the previously active OpenShell registration when a compatible CLI is
 
 The test then performs and asserts the following full sequence:
 
-1. Builds the current checkout into a temporary `nemocua` binary and prints its version.
+1. Builds the current checkout into a temporary `noca` binary and prints its version.
 2. Unless disabled, runs all Go tests and runs `golangci-lint` when installed.
 3. Starts a fresh gateway and asserts connected/owned/running JSON, generated name, manifest identity/endpoint, exact OpenShell version, and manifest CLI hash.
 4. Calls start again and proves name and endpoint are unchanged.
 5. Stops, observes stopped status, restarts, and proves the same gateway reconnects.
 6. Adds and activates an unreachable external decoy at `http://127.0.0.1:9`.
-7. Proves `nemocua gateway select <decoy>` is rejected.
+7. Proves `noca gateway select <decoy>` is rejected.
 8. Sets hostile OpenShell gateway, endpoint, and workspace environment variables for subsequent NOCA commands.
 9. Proves managed status and info still return the real connected identity without changing the active decoy.
 10. Proves the new gateway has no live sandboxes.
@@ -564,17 +564,17 @@ Automatic cleanup is best effort. A failed automatic gateway destroy prints the 
 
 | Command | Main effect | Preserved state | Important refusal conditions |
 | --- | --- | --- | --- |
-| `nemocua gateway start` | Provision or start the one manifest-owned service, reconcile registration, wait for pinned-version readiness | Existing name, endpoint, database, sandboxes, credentials | Manifest/hash drift, foreign service/PID/listener, endpoint drift, bad credentials, readiness timeout |
-| `nemocua gateway status` | Read explicitly scoped network status and enrich it with observed service state | Everything | Invalid manifest; otherwise connection failures are rendered as managed diagnostics |
-| `nemocua gateway info` | Same safe managed view as status | Everything | Same as status |
-| `nemocua gateway select <managed-name>` | Repair/add and select only the manifest registration | Gateway data and unrelated registrations | External name, endpoint drift, invalid/missing manifest |
-| `nemocua gateway stop` | Stop verified service and prove PID/database/listener/service quiescence | Registration, database, sandboxes, credentials, cache | Unverified ownership, lingering PID/database/listener/service |
-| `nemocua gateway destroy [--yes]` | Delete all hosted sandboxes, registry, service, registration, and gateway directory | Pinned binary cache and unrelated registrations | Missing/duplicate/drifted registration, denied confirmation, unsafe state, deletion or quiescence failure |
+| `noca gateway start` | Provision or start the one manifest-owned service, reconcile registration, wait for pinned-version readiness | Existing name, endpoint, database, sandboxes, credentials | Manifest/hash drift, foreign service/PID/listener, endpoint drift, bad credentials, readiness timeout |
+| `noca gateway status` | Read explicitly scoped network status and enrich it with observed service state | Everything | Invalid manifest; otherwise connection failures are rendered as managed diagnostics |
+| `noca gateway info` | Same safe managed view as status | Everything | Same as status |
+| `noca gateway select <managed-name>` | Repair/add and select only the manifest registration | Gateway data and unrelated registrations | External name, endpoint drift, invalid/missing manifest |
+| `noca gateway stop` | Stop verified service and prove PID/database/listener/service quiescence | Registration, database, sandboxes, credentials, cache | Unverified ownership, lingering PID/database/listener/service |
+| `noca gateway destroy [--yes]` | Delete all hosted sandboxes, registry, service, registration, and gateway directory | Pinned binary cache and unrelated registrations | Missing/duplicate/drifted registration, denied confirmation, unsafe state, deletion or quiescence failure |
 
 ## Practical recovery rules
 
-- If status says `stopped`, use `nemocua gateway start`; do not add a new registration manually.
-- If the active OpenShell selection was changed, normal NOCA operations remain manifest-scoped. Use `nemocua gateway select <manifest-name>` only when the OpenShell selection itself needs restoration.
+- If status says `stopped`, use `noca gateway start`; do not add a new registration manually.
+- If the active OpenShell selection was changed, normal NOCA operations remain manifest-scoped. Use `noca gateway select <manifest-name>` only when the OpenShell selection itself needs restoration.
 - If a recorded file hash changed, restore the exact managed file or intentionally destroy and reprovision after ensuring sandbox data is no longer needed. Do not edit the manifest to bless unknown state.
 - If an unknown PID holds the database or port, inspect it manually. NOCA will not terminate it.
 - If destroy partially fails, retain `~/.nemocua/openshell/gateway/` for diagnosis and retry. The teardown order is designed to keep identity evidence until service and registration removal have been proven safe.

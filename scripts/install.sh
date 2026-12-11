@@ -57,7 +57,7 @@ download "${release_url}/checksums.txt" "${tmp_dir}/checksums.txt"
 
 if [ "$version" = "latest" ]; then
 	if ! archive="$(awk -v platform="${os}_${arch}" '
-		$2 ~ ("^nemocua_[0-9]+\\.[0-9]+\\.[0-9]+(-dev-v[0-9]+)?_" platform "\\.tar\\.gz$") {
+		$2 ~ ("^noca_[0-9]+\\.[0-9]+\\.[0-9]+(-dev-v[0-9]+)?_" platform "\\.tar\\.gz$") {
 			name = $2
 			count++
 		}
@@ -67,7 +67,7 @@ if [ "$version" = "latest" ]; then
 		exit 1
 	fi
 else
-	archive="nemocua_${tag#v}_${os}_${arch}.tar.gz"
+	archive="noca_${tag#v}_${os}_${arch}.tar.gz"
 fi
 download "${release_url}/${archive}" "${tmp_dir}/${archive}"
 
@@ -90,13 +90,13 @@ download "${release_url}/${archive}" "${tmp_dir}/${archive}"
 	fi
 )
 
-tar -xzf "${tmp_dir}/${archive}" -C "$tmp_dir" nemocua
+tar -xzf "${tmp_dir}/${archive}" -C "$tmp_dir" noca
 mkdir -p "$install_dir"
-cp "${tmp_dir}/nemocua" "${install_dir}/nemocua"
-chmod 0755 "${install_dir}/nemocua"
+cp "${tmp_dir}/noca" "${install_dir}/noca"
+chmod 0755 "${install_dir}/noca"
 
-echo "Installed nemocua to ${install_dir}/nemocua"
+echo "Installed noca to ${install_dir}/noca"
 case ":$PATH:" in
 	*":${install_dir}:"*) ;;
-	*) echo "Add ${install_dir} to PATH before running nemocua." ;;
+	*) echo "Add ${install_dir} to PATH before running noca." ;;
 esac

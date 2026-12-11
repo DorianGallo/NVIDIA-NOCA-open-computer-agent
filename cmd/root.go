@@ -18,7 +18,7 @@ var (
 )
 
 var rootCmd = &cobra.Command{
-	Use:          "nemocua",
+	Use:          "noca",
 	Short:        "NVIDIA Open Computer Agent (NOCA) CLI",
 	Long:         "NVIDIA Open Computer Agent (NOCA) manages agent sandboxes, inference routing, and task execution.",
 	SilenceUsage: true,

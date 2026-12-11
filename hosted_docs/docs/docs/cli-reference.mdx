@@ -23,7 +23,7 @@ Angle-bracket values are positional placeholders; bracketed arguments are option
 List supported Lite action strings
 
 ```text
-nemocua actions [flags]
+noca actions [flags]
 ```
 
 ## agent-skill
@@ -31,8 +31,8 @@ nemocua actions [flags]
 Install NOCA Agent Skills
 
 ```text
-nemocua agent-skill [flags]
-nemocua agent-skill [command]
+noca agent-skill [flags]
+noca agent-skill [command]
 ```
 
 Subcommands: `install`, `uninstall`.
@@ -47,7 +47,7 @@ Subcommands: `install`, `uninstall`.
 Install the NOCA CLI skill for local agents
 
 ```text
-nemocua agent-skill install [flags]
+noca agent-skill install [flags]
 ```
 
 | Option | Meaning and default |
@@ -60,7 +60,7 @@ nemocua agent-skill install [flags]
 Uninstall the NOCA CLI skill from local agents
 
 ```text
-nemocua agent-skill uninstall [flags]
+noca agent-skill uninstall [flags]
 ```
 
 | Option | Meaning and default |
@@ -73,7 +73,7 @@ nemocua agent-skill uninstall [flags]
 Manage Linux saved credentials and explicit migration
 
 ```text
-nemocua credentials [command]
+noca credentials [command]
 ```
 
 Subcommands: `configure`, `delete`, `doctor`, `generations`, `inspect`, `migrate`, `prepare-gateway`, `put`, `read`.
@@ -87,7 +87,7 @@ These protected-backend commands target Linux. References do not contain secret 
 ### credentials configure
 
 ```text
-nemocua credentials configure [flags]
+noca credentials configure [flags]
 ```
 
 | Option | Meaning and default |
@@ -100,7 +100,7 @@ nemocua credentials configure [flags]
 Retire a generation after updating its consumers
 
 ```text
-nemocua credentials delete <reference> [flags]
+noca credentials delete <reference> [flags]
 ```
 
 | Option | Meaning and default |
@@ -113,7 +113,7 @@ Verify consumers before retirement. `--force` bypasses local reference checks; e
 ### credentials doctor
 
 ```text
-nemocua credentials doctor [flags]
+noca credentials doctor [flags]
 ```
 
 | Option | Meaning and default |
@@ -125,7 +125,7 @@ nemocua credentials doctor [flags]
 List non-secret recovery records, including interrupted writes
 
 ```text
-nemocua credentials generations [flags]
+noca credentials generations [flags]
 ```
 
 | Option | Meaning and default |
@@ -135,7 +135,7 @@ nemocua credentials generations [flags]
 ### credentials inspect
 
 ```text
-nemocua credentials inspect [flags]
+noca credentials inspect [flags]
 ```
 
 | Option | Meaning and default |
@@ -148,7 +148,7 @@ nemocua credentials inspect [flags]
 Migrate known application credentials with verified encrypted recovery copies
 
 ```text
-nemocua credentials migrate [flags]
+noca credentials migrate [flags]
 ```
 
 | Option | Meaning and default |
@@ -162,7 +162,7 @@ nemocua credentials migrate [flags]
 Restore protected gateway runtime keys before service start
 
 ```text
-nemocua credentials prepare-gateway [flags]
+noca credentials prepare-gateway [flags]
 ```
 
 | Option | Meaning and default |
@@ -175,7 +175,7 @@ nemocua credentials prepare-gateway [flags]
 Read a secret from stdin; print only its new reference
 
 ```text
-nemocua credentials put [flags]
+noca credentials put [flags]
 ```
 
 | Option | Meaning and default |
@@ -189,7 +189,7 @@ nemocua credentials put [flags]
 Explicitly reveal a saved credential to stdout
 
 ```text
-nemocua credentials read <reference> [flags]
+noca credentials read <reference> [flags]
 ```
 
 | Option | Meaning and default |
@@ -204,7 +204,7 @@ Requires `--raw` and explicitly reveals secret bytes to stdout.
 Manage the OpenShell gateway used by NOCA
 
 ```text
-nemocua gateway [command]
+noca gateway [command]
 ```
 
 Subcommands: `destroy`, `info`, `select`, `start`, `status`, `stop`.
@@ -214,7 +214,7 @@ Subcommands: `destroy`, `info`, `select`, `start`, `status`, `stop`.
 Destroy the NOCA-managed OpenShell gateway
 
 ```text
-nemocua gateway destroy [flags]
+noca gateway destroy [flags]
 ```
 
 | Option | Meaning and default |
@@ -228,7 +228,7 @@ Deletes every sandbox hosted by the managed gateway across workspaces and remove
 Show managed gateway details
 
 ```text
-nemocua gateway info [flags]
+noca gateway info [flags]
 ```
 
 ### gateway select
@@ -236,7 +236,7 @@ nemocua gateway info [flags]
 Restore and select the managed OpenShell gateway
 
 ```text
-nemocua gateway select <gateway> [flags]
+noca gateway select <gateway> [flags]
 ```
 
 Restores/selects the manifest's managed gateway. It does not adopt an arbitrary external gateway.
@@ -246,7 +246,7 @@ Restores/selects the manifest's managed gateway. It does not adopt an arbitrary 
 Start the OpenShell gateway
 
 ```text
-nemocua gateway start [flags]
+noca gateway start [flags]
 ```
 
 ### gateway status
@@ -254,7 +254,7 @@ nemocua gateway start [flags]
 Show gateway status and information
 
 ```text
-nemocua gateway status [flags]
+noca gateway status [flags]
 ```
 
 ### gateway stop
@@ -262,7 +262,7 @@ nemocua gateway status [flags]
 Stop the NOCA-managed OpenShell gateway
 
 ```text
-nemocua gateway stop [flags]
+noca gateway stop [flags]
 ```
 
 ## guardrail
@@ -270,7 +270,7 @@ nemocua gateway stop [flags]
 Manage the local NeMo Guardrails input-check service
 
 ```text
-nemocua guardrail [command]
+noca guardrail [command]
 ```
 
 Subcommands: `configure`, `disable`, `enable`, `setup`, `start`, `status`, `stop`.
@@ -280,7 +280,7 @@ Subcommands: `configure`, `disable`, `enable`, `setup`, `start`, `status`, `stop
 Configure the Guardrails model endpoint and API key
 
 ```text
-nemocua guardrail configure [flags]
+noca guardrail configure [flags]
 ```
 
 | Option | Meaning and default |
@@ -299,7 +299,7 @@ Requires the service to be stopped. Its endpoint is a direct API base including 
 Disable router input checks
 
 ```text
-nemocua guardrail disable [flags]
+noca guardrail disable [flags]
 ```
 
 ### guardrail enable
@@ -307,7 +307,7 @@ nemocua guardrail disable [flags]
 Enable router input checks after verifying Guardrails
 
 ```text
-nemocua guardrail enable [flags]
+noca guardrail enable [flags]
 ```
 
 ### guardrail setup
@@ -315,7 +315,7 @@ nemocua guardrail enable [flags]
 Build the Python 3.12 Guardrails image and install its policy
 
 ```text
-nemocua guardrail setup [flags]
+noca guardrail setup [flags]
 ```
 
 | Option | Meaning and default |
@@ -327,7 +327,7 @@ nemocua guardrail setup [flags]
 Start Guardrails and enable router input checks
 
 ```text
-nemocua guardrail start [flags]
+noca guardrail start [flags]
 ```
 
 ### guardrail status
@@ -335,7 +335,7 @@ nemocua guardrail start [flags]
 Show Guardrails service and router policy status
 
 ```text
-nemocua guardrail status [flags]
+noca guardrail status [flags]
 ```
 
 ### guardrail stop
@@ -343,7 +343,7 @@ nemocua guardrail status [flags]
 Stop managed Guardrails (router remains fail-closed)
 
 ```text
-nemocua guardrail stop [flags]
+noca guardrail stop [flags]
 ```
 
 Stops the service while router enforcement remains enabled. Protected requests fail closed until the service returns or checks are explicitly disabled.
@@ -353,8 +353,8 @@ Stops the service while router enforcement remains enabled. Protected requests f
 Register and inspect MCP servers
 
 ```text
-nemocua mcp [flags]
-nemocua mcp [command]
+noca mcp [flags]
+noca mcp [command]
 ```
 
 Subcommands: `add`, `audit`, `check`, `list`, `login`, `logout`, `relay`, `remove`.
@@ -364,7 +364,7 @@ Subcommands: `add`, `audit`, `check`, `list`, `login`, `logout`, `relay`, `remov
 Register an MCP server with a short capability summary
 
 ```text
-nemocua mcp add <name> [-- <stdio arguments...>] [flags]
+noca mcp add <name> [-- <stdio arguments...>] [flags]
 ```
 
 | Option | Meaning and default |
@@ -392,7 +392,7 @@ nemocua mcp add <name> [-- <stdio arguments...>] [flags]
 Inspect host-verified MCP approvals and execution outcomes
 
 ```text
-nemocua mcp audit <sandbox> --task-id <id> [flags]
+noca mcp audit <sandbox> --task-id <id> [flags]
 ```
 
 | Option | Meaning and default |
@@ -404,7 +404,7 @@ nemocua mcp audit <sandbox> --task-id <id> [flags]
 Check one MCP connection and catalog without a model or tool call
 
 ```text
-nemocua mcp check <name> [flags]
+noca mcp check <name> [flags]
 ```
 
 | Option | Meaning and default |
@@ -418,7 +418,7 @@ nemocua mcp check <name> [flags]
 List registered MCP servers without connecting
 
 ```text
-nemocua mcp list [flags]
+noca mcp list [flags]
 ```
 
 | Option | Meaning and default |
@@ -430,7 +430,7 @@ nemocua mcp list [flags]
 Authenticate an MCP server in this host's browser
 
 ```text
-nemocua mcp login <name> [flags]
+noca mcp login <name> [flags]
 ```
 
 | Option | Meaning and default |
@@ -448,7 +448,7 @@ nemocua mcp login <name> [flags]
 Clear this host's saved MCP OAuth credentials
 
 ```text
-nemocua mcp logout <name> [flags]
+noca mcp logout <name> [flags]
 ```
 
 | Option | Meaning and default |
@@ -460,7 +460,7 @@ nemocua mcp logout <name> [flags]
 Ensure a linked sandbox's relay, or serve MCP in the foreground for an unlinked sandbox
 
 ```text
-nemocua mcp relay <sandbox> [flags]
+noca mcp relay <sandbox> [flags]
 ```
 
 Native autonomous sandboxes only. Ensures a managed worker when linked, or serves foreground discovery when unlinked. Uses the default registry.
@@ -470,7 +470,7 @@ Native autonomous sandboxes only. Ensures a managed worker when linked, or serve
 Remove an MCP registration
 
 ```text
-nemocua mcp remove <name> [flags]
+noca mcp remove <name> [flags]
 ```
 
 | Option | Meaning and default |
@@ -482,7 +482,7 @@ nemocua mcp remove <name> [flags]
 Manage the NOCA Model Router
 
 ```text
-nemocua router [command]
+noca router [command]
 ```
 
 Subcommands: `probe`, `provider`, `route`, `start`, `status`, `stop`.
@@ -492,7 +492,7 @@ Subcommands: `probe`, `provider`, `route`, `start`, `status`, `stop`.
 Verify host-local router reachability from a sandbox
 
 ```text
-nemocua router probe <sandbox-id> [flags]
+noca router probe <sandbox-id> [flags]
 ```
 
 Repairs the owned sandbox-router policy block and tests a built-in response. It does not validate an upstream model, key, quota, or parser deployment.
@@ -502,7 +502,7 @@ Repairs the owned sandbox-router policy block and tests a built-in response. It 
 Manage upstream provider credentials
 
 ```text
-nemocua router provider [command]
+noca router provider [command]
 ```
 
 Subcommands: `create`, `delete`, `list`, `update`.
@@ -512,7 +512,7 @@ Subcommands: `create`, `delete`, `list`, `update`.
 Create upstream provider credentials
 
 ```text
-nemocua router provider create [flags]
+noca router provider create [flags]
 ```
 
 | Option | Meaning and default |
@@ -532,7 +532,7 @@ Choose one credential source. Raw `--api-key` arguments are rejected. Stdin keys
 Remove provider credentials
 
 ```text
-nemocua router provider delete <name> [flags]
+noca router provider delete <name> [flags]
 ```
 
 ### router provider list
@@ -540,7 +540,7 @@ nemocua router provider delete <name> [flags]
 List configured providers
 
 ```text
-nemocua router provider list [flags]
+noca router provider list [flags]
 ```
 
 ### router provider update
@@ -548,7 +548,7 @@ nemocua router provider list [flags]
 Update an existing provider's configuration
 
 ```text
-nemocua router provider update <name> [flags]
+noca router provider update <name> [flags]
 ```
 
 | Option | Meaning and default |
@@ -566,7 +566,7 @@ Updating an owned running router can restart it with this command's process envi
 Manage model alias routes
 
 ```text
-nemocua router route [command]
+noca router route [command]
 ```
 
 Subcommands: `add`, `list`, `remove`, `update`.
@@ -576,7 +576,7 @@ Subcommands: `add`, `list`, `remove`, `update`.
 Add a model alias route
 
 ```text
-nemocua router route add [flags]
+noca router route add [flags]
 ```
 
 | Option | Meaning and default |
@@ -592,7 +592,7 @@ nemocua router route add [flags]
 List all alias-to-model mappings
 
 ```text
-nemocua router route list [flags]
+noca router route list [flags]
 ```
 
 ### router route remove
@@ -600,7 +600,7 @@ nemocua router route list [flags]
 Remove a model alias route
 
 ```text
-nemocua router route remove <alias> [flags]
+noca router route remove <alias> [flags]
 ```
 
 ### router route update
@@ -608,7 +608,7 @@ nemocua router route remove <alias> [flags]
 Update an existing model alias route
 
 ```text
-nemocua router route update <alias> [flags]
+noca router route update <alias> [flags]
 ```
 
 | Option | Meaning and default |
@@ -624,7 +624,7 @@ nemocua router route update <alias> [flags]
 Start the NOCA Model Router
 
 ```text
-nemocua router start [flags]
+noca router start [flags]
 ```
 
 | Option | Meaning and default |
@@ -636,7 +636,7 @@ nemocua router start [flags]
 Show router health and active route table
 
 ```text
-nemocua router status [flags]
+noca router status [flags]
 ```
 
 ### router stop
@@ -644,7 +644,7 @@ nemocua router status [flags]
 Stop the NOCA Model Router
 
 ```text
-nemocua router stop [flags]
+noca router stop [flags]
 ```
 
 ## sandbox
@@ -652,7 +652,7 @@ nemocua router stop [flags]
 Manage sandboxes (provisioning, lifecycle, task execution)
 
 ```text
-nemocua sandbox [command]
+noca sandbox [command]
 ```
 
 Subcommands: `create`, `destroy`, `edit`, `info`, `link`, `list`, `log`, `mcp`, `skill`, `status`, `tools`, `unlink`, `upload`.
@@ -662,7 +662,7 @@ Subcommands: `create`, `destroy`, `edit`, `info`, `link`, `list`, `log`, `mcp`, 
 Create an agent sandbox. Register and link a target separately.
 
 ```text
-nemocua sandbox create [flags]
+noca sandbox create [flags]
 ```
 
 | Option | Meaning and default |
@@ -683,7 +683,7 @@ Creation provisions an agent sandbox. Register and link its target separately. N
 Destroy the selected sandbox and its filesystem.
 
 ```text
-nemocua sandbox destroy <target> [flags]
+noca sandbox destroy <target> [flags]
 ```
 
 Removes the sandbox and its filesystem, including task data and uploaded files. The registered target remains. Export required artifacts first.
@@ -693,7 +693,7 @@ Removes the sandbox and its filesystem, including task data and uploaded files. 
 Update sandbox interface flags
 
 ```text
-nemocua sandbox edit <target> [flags]
+noca sandbox edit <target> [flags]
 ```
 
 | Option | Meaning and default |
@@ -708,7 +708,7 @@ Specify `--parser` or `--no-parser`, not both. Codex rejects parser edits.
 Show sandbox config and interface mode
 
 ```text
-nemocua sandbox info <target> [flags]
+noca sandbox info <target> [flags]
 ```
 
 ### sandbox link
@@ -716,7 +716,7 @@ nemocua sandbox info <target> [flags]
 Link a sandbox to a registered VM
 
 ```text
-nemocua sandbox link <sandbox> <vm> [flags]
+noca sandbox link <sandbox> <vm> [flags]
 ```
 
 ### sandbox list
@@ -724,7 +724,7 @@ nemocua sandbox link <sandbox> <vm> [flags]
 List all sandboxes with their states
 
 ```text
-nemocua sandbox list [flags]
+noca sandbox list [flags]
 ```
 
 ### sandbox log
@@ -732,7 +732,7 @@ nemocua sandbox list [flags]
 Inspect persisted sandbox task events, interactively or as recent formatted rows.
 
 ```text
-nemocua sandbox log <target> [flags]
+noca sandbox log <target> [flags]
 ```
 
 | Option | Meaning and default |
@@ -746,7 +746,7 @@ For managed sandboxes, both the viewer and `--tail` read persisted task events. 
 Manage local MCP access for sandboxes
 
 ```text
-nemocua sandbox mcp [command]
+noca sandbox mcp [command]
 ```
 
 Subcommands: `sync`.
@@ -756,7 +756,7 @@ Subcommands: `sync`.
 Synchronize local MCP policy and discovery
 
 ```text
-nemocua sandbox mcp sync <target> [flags]
+noca sandbox mcp sync <target> [flags]
 ```
 
 ### sandbox skill
@@ -764,7 +764,7 @@ nemocua sandbox mcp sync <target> [flags]
 Manage skills in a sandbox
 
 ```text
-nemocua sandbox skill [command]
+noca sandbox skill [command]
 ```
 
 Subcommands: `upload`.
@@ -774,7 +774,7 @@ Subcommands: `upload`.
 Upload a directory containing SKILL.md and optional resources. Uploads are rejected if the destination already exists; directory contents are not merged. Start a new agent task to load changes.
 
 ```text
-nemocua sandbox skill upload <target> <skill-directory> [flags]
+noca sandbox skill upload <target> <skill-directory> [flags]
 ```
 
 Native and Codex sandboxes only. The directory must contain `SKILL.md`. Start a separate task to load uploaded skills.
@@ -784,7 +784,7 @@ Native and Codex sandboxes only. The directory must contain `SKILL.md`. Start a 
 Show the current sandbox state and interface
 
 ```text
-nemocua sandbox status <target> [flags]
+noca sandbox status <target> [flags]
 ```
 
 ### sandbox tools
@@ -792,7 +792,7 @@ nemocua sandbox status <target> [flags]
 List tools reported by the sandbox runtime
 
 ```text
-nemocua sandbox tools <target> [flags]
+noca sandbox tools <target> [flags]
 ```
 
 Supported for Lite controller-route discovery and the Codex tool catalog. Unsupported for autonomous native sandboxes.
@@ -802,7 +802,7 @@ Supported for Lite controller-route discovery and the Codex tool catalog. Unsupp
 Remove a sandbox's linked VM
 
 ```text
-nemocua sandbox unlink <sandbox> [flags]
+noca sandbox unlink <sandbox> [flags]
 ```
 
 ### sandbox upload
@@ -810,7 +810,7 @@ nemocua sandbox unlink <sandbox> [flags]
 Upload a file or directory through OpenShell. For directory uploads, destination is the parent directory: the source directory name is appended. Uploads are rejected if the destination already exists; directory contents are not merged.
 
 ```text
-nemocua sandbox upload <target> <local-path> [destination] [flags]
+noca sandbox upload <target> <local-path> [destination] [flags]
 ```
 
 | Option | Meaning and default |
@@ -824,7 +824,7 @@ For directory uploads, destination is the parent; the source basename is appende
 Manage persisted harness tasks and Lite service requests
 
 ```text
-nemocua task [command]
+noca task [command]
 ```
 
 Subcommands: `events`, `feedback`, `inject`, `list`, `logs`, `pause`, `respond`, `result`, `send`, `session`, `start`, `status`, `stop`, `view`.
@@ -834,7 +834,7 @@ Subcommands: `events`, `feedback`, `inject`, `list`, `logs`, `pause`, `respond`,
 Read persisted task events. --task-id is required. If --limit is provided, it must be a positive integer.
 
 ```text
-nemocua task events <target> --task-id <id> [--limit N] [flags]
+noca task events <target> --task-id <id> [--limit N] [flags]
 ```
 
 | Option | Meaning and default |
@@ -847,7 +847,7 @@ nemocua task events <target> --task-id <id> [--limit N] [flags]
 Inspect persisted feedback requests
 
 ```text
-nemocua task feedback [command]
+noca task feedback [command]
 ```
 
 Subcommands: `list`, `show`.
@@ -857,7 +857,7 @@ Subcommands: `list`, `show`.
 List feedback requests for a task
 
 ```text
-nemocua task feedback list <target> [flags]
+noca task feedback list <target> [flags]
 ```
 
 | Option | Meaning and default |
@@ -871,7 +871,7 @@ Lists input requests. Pending tool approvals are inspected through `task status`
 Show a specific feedback request using required task and request IDs
 
 ```text
-nemocua task feedback show <target> --task-id <id> --request-id <id> [flags]
+noca task feedback show <target> --task-id <id> --request-id <id> [flags]
 ```
 
 | Option | Meaning and default |
@@ -884,7 +884,7 @@ nemocua task feedback show <target> --task-id <id> --request-id <id> [flags]
 Inject a required user correction message and trigger replanning
 
 ```text
-nemocua task inject <target> --task-id <id> --message "..." [flags]
+noca task inject <target> --task-id <id> --message "..." [flags]
 ```
 
 | Option | Meaning and default |
@@ -897,7 +897,7 @@ nemocua task inject <target> --task-id <id> --message "..." [flags]
 List persisted tasks for a target
 
 ```text
-nemocua task list <target> [flags]
+noca task list <target> [flags]
 ```
 
 ### task logs
@@ -905,7 +905,7 @@ nemocua task list <target> [flags]
 Read persisted task log events. A positive --limit bounds the returned event list.
 
 ```text
-nemocua task logs <target> --task-id <id> [--limit N] [flags]
+noca task logs <target> --task-id <id> [--limit N] [flags]
 ```
 
 | Option | Meaning and default |
@@ -918,7 +918,7 @@ nemocua task logs <target> --task-id <id> [--limit N] [flags]
 Pause a running task cooperatively
 
 ```text
-nemocua task pause <target> [flags]
+noca task pause <target> [flags]
 ```
 
 | Option | Meaning and default |
@@ -930,7 +930,7 @@ nemocua task pause <target> [flags]
 Answer a pending request with text or a tool approval decision
 
 ```text
-nemocua task respond <target> --task-id <id> --request-id <id> [--message "..." | --decision approve|deny] [flags]
+noca task respond <target> --task-id <id> --request-id <id> [--message "..." | --decision approve|deny] [flags]
 ```
 
 | Option | Meaning and default |
@@ -947,7 +947,7 @@ Use `--message` for an input request or `--decision approve|deny` for an approva
 Read persisted task result
 
 ```text
-nemocua task result <target> [flags]
+noca task result <target> [flags]
 ```
 
 | Option | Meaning and default |
@@ -956,10 +956,10 @@ nemocua task result <target> [flags]
 
 ### task send
 
-Send one direct service request in the running Lite session. Paths must be routes listed by `nemocua sandbox tools`. This command does not use --task-id or persisted harness task state.
+Send one direct service request in the running Lite session. Paths must be routes listed by `noca sandbox tools`. This command does not use --task-id or persisted harness task state.
 
 ```text
-nemocua task send <target> --service <computer|browser|terminal> --method <GET|POST|DELETE> --path <service-path> [--json '<body>'] [--param key=value]... [--timeout <seconds>] [flags]
+noca task send <target> --service <computer|browser|terminal> --method <GET|POST|DELETE> --path <service-path> [--json '<body>'] [--param key=value]... [--timeout <seconds>] [flags]
 ```
 
 | Option | Meaning and default |
@@ -978,7 +978,7 @@ Lite only. Requires a linked target and running Lite session. Select a route fro
 Manage Lite sessions for a target
 
 ```text
-nemocua task session [command]
+noca task session [command]
 ```
 
 Subcommands: `start`, `status`, `terminate`.
@@ -988,7 +988,7 @@ Subcommands: `start`, `status`, `terminate`.
 Start a Lite session for a target. If --session-id is omitted, Lite mode generates one. Use --force to replace an existing running Lite session.
 
 ```text
-nemocua task session start <target> [--session-id <id>] [--force] [flags]
+noca task session start <target> [--session-id <id>] [--force] [flags]
 ```
 
 | Option | Meaning and default |
@@ -1001,7 +1001,7 @@ nemocua task session start <target> [--session-id <id>] [--force] [flags]
 Show the running Lite session, or the given or most recent one, with its recent requests.
 
 ```text
-nemocua task session status <target> [--session-id <id>] [--limit <n>] [flags]
+noca task session status <target> [--session-id <id>] [--limit <n>] [flags]
 ```
 
 | Option | Meaning and default |
@@ -1016,7 +1016,7 @@ Lite only. This inspection does not require a target link.
 Terminate the running Lite session and record its final status.
 
 ```text
-nemocua task session terminate <target> [--status succeeded|failed|interrupted] [flags]
+noca task session terminate <target> [--status succeeded|failed|interrupted] [flags]
 ```
 
 | Option | Meaning and default |
@@ -1028,7 +1028,7 @@ nemocua task session terminate <target> [--status succeeded|failed|interrupted] 
 Create a persisted task with --query, or resume it without --query.
 
 ```text
-nemocua task start <target> --task-id <id> [--query "..."] [flags]
+noca task start <target> --task-id <id> [--query "..."] [flags]
 ```
 
 | Option | Meaning and default |
@@ -1044,7 +1044,7 @@ nemocua task start <target> --task-id <id> [--query "..."] [flags]
 Query persisted task state
 
 ```text
-nemocua task status <target> [flags]
+noca task status <target> [flags]
 ```
 
 | Option | Meaning and default |
@@ -1056,7 +1056,7 @@ nemocua task status <target> [flags]
 Stop a running task cooperatively
 
 ```text
-nemocua task stop <target> [flags]
+noca task stop <target> [flags]
 ```
 
 | Option | Meaning and default |
@@ -1068,7 +1068,7 @@ nemocua task stop <target> [flags]
 Capture a desktop screenshot in the running Lite session. The result includes the saved image and the state_id that computer /actions requests need. This command does not use --task-id or persisted harness task state.
 
 ```text
-nemocua task view <target> [flags]
+noca task view <target> [flags]
 ```
 
 Lite only. Requires a linked target and running session. Preserve the returned state ID for computer actions.
@@ -1078,7 +1078,7 @@ Lite only. Requires a linked target and running session. Preserve the returned s
 Inspect host-managed file and folder transfers
 
 ```text
-nemocua transfer [command]
+noca transfer [command]
 ```
 
 Subcommands: `list`, `status`.
@@ -1086,7 +1086,7 @@ Subcommands: `list`, `status`.
 ### transfer list
 
 ```text
-nemocua transfer list <sandbox> [flags]
+noca transfer list <sandbox> [flags]
 ```
 
 | Option | Meaning and default |
@@ -1096,7 +1096,7 @@ nemocua transfer list <sandbox> [flags]
 ### transfer status
 
 ```text
-nemocua transfer status <sandbox> [flags]
+noca transfer status <sandbox> [flags]
 ```
 
 | Option | Meaning and default |
@@ -1109,7 +1109,7 @@ nemocua transfer status <sandbox> [flags]
 Interactive terminal UI for sandboxes, VMs, tasks, inference routing, logs, and settings.
 
 ```text
-nemocua tui [flags]
+noca tui [flags]
 ```
 
 ## version
@@ -1117,7 +1117,7 @@ nemocua tui [flags]
 Print CLI version
 
 ```text
-nemocua version [flags]
+noca version [flags]
 ```
 
 ## vm
@@ -1125,7 +1125,7 @@ nemocua version [flags]
 Manage local and BYOVM machines
 
 ```text
-nemocua vm [command]
+noca vm [command]
 ```
 
 Subcommands: `add`, `create`, `credentials`, `dashboard`, `destroy`, `list`, `remove`, `services`, `test`, `trust`, `tunnel`.
@@ -1135,8 +1135,8 @@ Subcommands: `add`, `create`, `credentials`, `dashboard`, `destroy`, `list`, `re
 Register an existing Multipass VM or external machine
 
 ```text
-nemocua vm add [flags]
-nemocua vm add [command]
+noca vm add [flags]
+noca vm add [command]
 ```
 
 Subcommands: `local`.
@@ -1160,7 +1160,7 @@ With no flags, opens interactive setup. Unattended registration requires name, u
 Register this machine and provision cached/downloaded services without SSH
 
 ```text
-nemocua vm add local [flags]
+noca vm add local [flags]
 ```
 
 | Option | Meaning and default |
@@ -1176,7 +1176,7 @@ Provisions controllers on the operator machine without SSH. Choose an advertised
 Create and provision a new local Multipass VM
 
 ```text
-nemocua vm create [flags]
+noca vm create [flags]
 ```
 
 | Option | Meaning and default |
@@ -1188,7 +1188,7 @@ nemocua vm create [flags]
 Print stored VM connection credentials
 
 ```text
-nemocua vm credentials <name> [flags]
+noca vm credentials <name> [flags]
 ```
 
 ### vm dashboard
@@ -1196,7 +1196,7 @@ nemocua vm credentials <name> [flags]
 Start a local web dashboard for registered VM desktops
 
 ```text
-nemocua vm dashboard [flags]
+noca vm dashboard [flags]
 ```
 
 ### vm destroy
@@ -1204,7 +1204,7 @@ nemocua vm dashboard [flags]
 Delete a Multipass VM and remove it from the registry
 
 ```text
-nemocua vm destroy <name> [flags]
+noca vm destroy <name> [flags]
 ```
 
 Deletes a managed Multipass instance and removes its registration. External BYOVM and local machines are not deleted.
@@ -1214,7 +1214,7 @@ Deletes a managed Multipass instance and removes its registration. External BYOV
 List registered VMs
 
 ```text
-nemocua vm list [flags]
+noca vm list [flags]
 ```
 
 ### vm remove
@@ -1222,7 +1222,7 @@ nemocua vm list [flags]
 Remove a VM from the local registry
 
 ```text
-nemocua vm remove <name> [flags]
+noca vm remove <name> [flags]
 ```
 
 Unlinks associated sandboxes and removes registration and local controller trust/credential state. Leaves the target machine running.
@@ -1232,7 +1232,7 @@ Unlinks associated sandboxes and removes registration and local controller trust
 Inspect and control the NOCA service bundle on a VM
 
 ```text
-nemocua vm services [command]
+noca vm services [command]
 ```
 
 Subcommands: `restart`, `start`, `status`, `stop`.
@@ -1242,7 +1242,7 @@ Subcommands: `restart`, `start`, `status`, `stop`.
 Safely stop and start VM services without rotating credentials
 
 ```text
-nemocua vm services restart <name> [flags]
+noca vm services restart <name> [flags]
 ```
 
 ### vm services start
@@ -1250,7 +1250,7 @@ nemocua vm services restart <name> [flags]
 Start the active NOCA service bundle without rotating credentials
 
 ```text
-nemocua vm services start <name> [flags]
+noca vm services start <name> [flags]
 ```
 
 ### vm services status
@@ -1258,7 +1258,7 @@ nemocua vm services start <name> [flags]
 Show process ownership and authenticated health for VM services
 
 ```text
-nemocua vm services status <name> [flags]
+noca vm services status <name> [flags]
 ```
 
 ### vm services stop
@@ -1266,7 +1266,7 @@ nemocua vm services status <name> [flags]
 Stop only service processes owned by the active NOCA package
 
 ```text
-nemocua vm services stop <name> [flags]
+noca vm services stop <name> [flags]
 ```
 
 ### vm test
@@ -1274,7 +1274,7 @@ nemocua vm services stop <name> [flags]
 Validate SSH connectivity, or service health for a local target
 
 ```text
-nemocua vm test <name> [flags]
+noca vm test <name> [flags]
 ```
 
 | Option | Meaning and default |
@@ -1286,7 +1286,7 @@ nemocua vm test <name> [flags]
 Pin an SSH host public key obtained through a trusted channel
 
 ```text
-nemocua vm trust [flags]
+noca vm trust [flags]
 ```
 
 | Option | Meaning and default |
@@ -1300,7 +1300,7 @@ nemocua vm trust [flags]
 Forward a VM noVNC desktop to localhost
 
 ```text
-nemocua vm tunnel <name> [flags]
+noca vm tunnel <name> [flags]
 ```
 
 | Option | Meaning and default |

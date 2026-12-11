@@ -1,12 +1,12 @@
 Supported Lite action domains:
 
-These actions are used to control and inspect the screen, browser, and terminal of a particular virtual machine through directly exposed tool services. Send them with `nemocua task send <sandbox> --service <service> --method <method> --path <path> [--json ...]` inside a session (`nemocua task session start <sandbox>`); `nemocua sandbox tools <sandbox>` lists every allowed route.
+These actions are used to control and inspect the screen, browser, and terminal of a particular virtual machine through directly exposed tool services. Send them with `noca task send <sandbox> --service <service> --method <method> --path <path> [--json ...]` inside a session (`noca task session start <sandbox>`); `noca sandbox tools <sandbox>` lists every allowed route.
 
 Direct service call format:
 - When calling the exposed services directly, use HTTP method + endpoint + JSON payload exactly as the tool implementation expects.
 - The shorthand strings below are a compact catalog; the real service contract is the structured request shape.
 - Browser calls are session-scoped and usually require `session_id`.
-- Computer actions act on an observed state: take a screenshot (`nemocua task view <sandbox>`) and pass its `state_id` with each action.
+- Computer actions act on an observed state: take a screenshot (`noca task view <sandbox>`) and pass its `state_id` with each action.
 - Terminal calls use operation-specific endpoints and payload keys like `command`, `path`, `content`, and `operation_id`.
 
 Browser:
@@ -27,7 +27,7 @@ Controls the desktop through the Computer Interaction service. Observe first: a 
 `screenshot | screen | click <target> [button] [count] | move_to <point> | drag <from> <to> | scroll <target> <direction> <amount> | type <text> | key_press <key> | hotkey <key>... | key_down_up <key> <duration_ms> | actions <action>... | accessibility_snapshot | accessibility_action <ref> <action>`
 
 Direct computer calls:
-- `GET /screenshot/` (or `nemocua task view <sandbox>`) to capture the desktop and get `state_id`
+- `GET /screenshot/` (or `noca task view <sandbox>`) to capture the desktop and get `state_id`
 - `POST /mouse/click` with `{"state_id":"<state_id>","target":{"point":{"space":"capture_px","x":120,"y":48}}}`
 - `POST /mouse/scroll` with `{"state_id":"<state_id>","target":{"point":{"space":"capture_px","x":400,"y":300}},"direction":"down","amount":3}`
 - `POST /keyboard/type` with `{"state_id":"<state_id>","target":{"focused":true},"text":"hello world"}`

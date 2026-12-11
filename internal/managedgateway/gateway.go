@@ -740,7 +740,7 @@ func (m *Manager) NewOwned(ctx context.Context, rt Runtime) (Manifest, error) {
 		return Manifest{}, fmt.Errorf("record gateway provisioning intent: %w", err)
 	}
 	if err := m.materializeProvisioning(plan); err != nil {
-		return Manifest{}, fmt.Errorf("gateway provisioning was recorded but artifact creation is incomplete; rerun `nemocua gateway start`: %w", err)
+		return Manifest{}, fmt.Errorf("gateway provisioning was recorded but artifact creation is incomplete; rerun `noca gateway start`: %w", err)
 	}
 	if err := m.ensureCredentials(ctx, value); err != nil {
 		return Manifest{}, err
@@ -1438,9 +1438,9 @@ func (m *Manager) Start(ctx context.Context, v *Manifest) error {
 func validateStartLifecycle(lifecycle string) error {
 	switch lifecycle {
 	case LifecycleStopping:
-		return errors.New("gateway stop is incomplete; rerun `nemocua gateway stop` before starting")
+		return errors.New("gateway stop is incomplete; rerun `noca gateway stop` before starting")
 	case LifecycleDestroying:
-		return errors.New("gateway destruction is incomplete; rerun `nemocua gateway destroy`")
+		return errors.New("gateway destruction is incomplete; rerun `noca gateway destroy`")
 	default:
 		return nil
 	}
@@ -1705,13 +1705,13 @@ func launchStandaloneProcess(v *Manifest) (int, error) {
 func (m *Manager) Stop(ctx context.Context, v *Manifest) error {
 	m.defaults()
 	if v.Lifecycle == LifecycleStarting {
-		return errors.New("gateway start is incomplete; rerun `nemocua gateway start` before stopping")
+		return errors.New("gateway start is incomplete; rerun `noca gateway start` before stopping")
 	}
 	if v.Lifecycle == LifecycleDestroying {
-		return errors.New("gateway destruction is incomplete; rerun `nemocua gateway destroy`")
+		return errors.New("gateway destruction is incomplete; rerun `noca gateway destroy`")
 	}
 	if v.Lifecycle == LifecycleProvisioning {
-		return errors.New("gateway provisioning is incomplete; rerun `nemocua gateway start`")
+		return errors.New("gateway provisioning is incomplete; rerun `noca gateway start`")
 	}
 	if err := m.Prepare(ctx, v); err != nil {
 		return err

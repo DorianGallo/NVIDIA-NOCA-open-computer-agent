@@ -1,6 +1,6 @@
 # NOCA Managed Harness Task Execution
 
-This document describes the task-execution path implemented by the `nemocua task` command group today.
+This document describes the task-execution path implemented by the `noca task` command group today.
 
 ![Implemented NOCA architecture](architecture.svg)
 
@@ -23,11 +23,11 @@ This document describes the task-execution path implemented by the `nemocua task
 
 This document defines the current behavior of:
 
-- `nemocua sandbox create [--name <name>] [--codex] [--parser] [--lite] [--base-tag <tag>] [--agent-image <image>] [--pull-policy always|missing|never] [--skip-image-verification]`, including exact-name validation, registry login, and refresh behavior for the selected sandbox base image
-- `nemocua task start <target> --task-id <id> [--query "..."]`
-- `nemocua task session start|status|terminate`, `nemocua task view <target>`, and direct `nemocua task send <target> --service ... --method ... --path ...` Lite requests
-- `nemocua task list|status|result|events|logs|pause|stop|inject|respond`
-- `nemocua task feedback list|show`
+- `noca sandbox create [--name <name>] [--codex] [--parser] [--lite] [--base-tag <tag>] [--agent-image <image>] [--pull-policy always|missing|never] [--skip-image-verification]`, including exact-name validation, registry login, and refresh behavior for the selected sandbox base image
+- `noca task start <target> --task-id <id> [--query "..."]`
+- `noca task session start|status|terminate`, `noca task view <target>`, and direct `noca task send <target> --service ... --method ... --path ...` Lite requests
+- `noca task list|status|result|events|logs|pause|stop|inject|respond`
+- `noca task feedback list|show`
 - the local preflight that requires a sandbox-to-VM link for task starts
 - the sandbox parser flag stored locally and mirrored into the sandbox agent config
 - task metadata written to `~/.nemocua/sandboxes.yaml`
@@ -37,13 +37,13 @@ This document does not define:
 
 - any stdin-driven JSON task protocol
 - any bridge process or control socket
-- direct in-container use of the agent's `lite-*` commands; callers should use the `nemocua task session` and lite request commands instead
+- direct in-container use of the agent's `lite-*` commands; callers should use the `noca task session` and lite request commands instead
 
 ### 1.2 Terminology
 
 | Term | Definition |
 |---|---|
-| **CLI** | The `nemocua` binary. In the implemented managed task flow, it launches and controls persisted harness tasks inside a sandbox through `openshell sandbox exec`. |
+| **CLI** | The `noca` binary. In the implemented managed task flow, it launches and controls persisted harness tasks inside a sandbox through `openshell sandbox exec`. |
 | **Managed sandbox** | An OpenShell-managed sandbox tracked in `~/.nemocua/sandboxes.yaml`. |
 
 ## OpenShell gateway contract
@@ -61,7 +61,7 @@ Gateway ownership is always `owned`; other manifest values are invalid. `select`
 Task commands, managed log reads, router policy repairs/probes, and VM unlink cleanup carry the exact manifest gateway and endpoint. Sandbox-specific calls carry the record's workspace, defaulting explicitly to `default`. Incomplete or mismatched bindings fail before runtime resolution. Router startup is independent of gateway availability and never creates OpenShell providers or inference routes. The generated sandbox policy authorizes the fixed HTTP endpoint `http://host.openshell.internal:8090/v1`; port overrides and conflicting advertised URLs are rejected. `router probe` repairs only the owned router policy block before probing. Inventory uses `--page-size`/`--page-token`; asynchronous accepted deletions are reconciled before removing state.
 
 OpenShell release archives and their separate official checksum manifests use fixed `v0.1.4` URLs. Exact external binaries are linked into the NOCA cache after a version probe; their targets are never overwritten or removed.
-| **Linked VM** | A VM record associated with a sandbox through `nemocua sandbox link <sandbox> <vm>`. Its IP is written into `/app/config/config.toml` inside the sandbox as `[services].base_host`. |
+| **Linked VM** | A VM record associated with a sandbox through `noca sandbox link <sandbox> <vm>`. Its IP is written into `/app/config/config.toml` inside the sandbox as `[services].base_host`. |
 | **Parser-enabled sandbox** | A sandbox whose local record has `parser_enabled: true` and whose in-sandbox `/app/config/config.toml` has `[parser].enabled = true`. |
 | **Harness task** | A persisted task managed by the native agent module or Codex entrypoint inside the sandbox. |
 | **Active task ID** | The task identifier stored as `active_task_id` in `~/.nemocua/sandboxes.yaml`. |
@@ -76,13 +76,13 @@ OpenShell release archives and their separate official checksum manifests use fi
 | Output protocol | Human-readable stdout for command status; JSON payloads are pretty-printed for read commands |
 | Task tracking | Local sandbox metadata (`active_task_id`, `active_task_runs_dir`, `last_task_start_at`) plus harness state under the internal runs directory |
 | Concurrency model | One active harness task per sandbox target |
-| Stop mechanism | `nemocua task stop <target> --task-id <id>` delegates to the harness stop command |
+| Stop mechanism | `noca task stop <target> --task-id <id>` delegates to the harness stop command |
 | VM requirement | `task start` requires the sandbox to be linked to a VM first |
-| Parser state | `nemocua sandbox create --parser` and `sandbox edit --parser/--no-parser` toggle only `[parser].enabled` in the sandbox agent config; Codex rejects parser creation and edit flags |
+| Parser state | `noca sandbox create --parser` and `sandbox edit --parser/--no-parser` toggle only `[parser].enabled` in the sandbox agent config; Codex rejects parser creation and edit flags |
 
 ### 1.4 Sandbox Base Image Credentials
 
-`nemocua sandbox create` prepares registry access before it invokes OpenShell. The native agent image comes from the GitHub Container Registry: the default is `ghcr.io/nvidia/nemocua:latest`, or `ghcr.io/nvidia/nemocua:<tag>` when `sandbox create --base-tag <tag>` is set; `--lite` uses the same image. `--codex` selects `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1`, allows an explicit `--agent-image` override, cannot be combined with `--base-tag`, `--parser`, or `--lite`, and uses the same GHCR credential flow as the native image.
+`noca sandbox create` prepares registry access before it invokes OpenShell. The native agent image comes from the GitHub Container Registry: the default is `ghcr.io/nvidia/nemocua:latest`, or `ghcr.io/nvidia/nemocua:<tag>` when `sandbox create --base-tag <tag>` is set; `--lite` uses the same image. `--codex` selects `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1`, allows an explicit `--agent-image` override, cannot be combined with `--base-tag`, `--parser`, or `--lite`, and uses the same GHCR credential flow as the native image.
 
 When a pull is required for a `ghcr.io` image and both `NEMOCUA_REGISTRY_USERNAME` and `NEMOCUA_REGISTRY_TOKEN` are set, the CLI logs Docker into `ghcr.io` through a temporary `DOCKER_CONFIG`, passing the token on stdin. A token without a username is rejected. Without them, and for every custom registry, the pull uses the operator's existing Docker credentials.
 
@@ -106,10 +106,10 @@ Archives from GitHub or S3 require an adjacent signed `<archive-name>.manifest.j
 The CLI controls active Windows and Linux service-package bundles through:
 
 ```bash
-nemocua vm services status <name>
-nemocua vm services start <name>
-nemocua vm services stop <name>
-nemocua vm services restart <name>
+noca vm services status <name>
+noca vm services start <name>
+noca vm services stop <name>
+noca vm services restart <name>
 ```
 
 The bundle consists of Computer on port `8000`, Browser on `8001`, and Terminal on `8002`. The remote `active-stage.json` marker is authoritative for the package version and directory. On Windows, the scheduled task is only a launcher and is not treated as proof that detached service processes remain alive. Start registers a one-time trigger for one minute later and also calls `Start-ScheduledTask` immediately. This preserves one retry if an interactive desktop becomes available by that trigger time. Authenticated readiness success clears the pending trigger without replacing the running task. An already-running start also clears the trigger, and the retry acquires the VM lock and skips an already-live bundle. Stop unregisters the exact active-version task, canceling any pending retry before processes are terminated. Linux launches the active stage's existing `run_executables.sh` in detached background mode and has no lifecycle supervisor.
@@ -131,7 +131,7 @@ Every lifecycle failure returns a nonzero process exit code. Text output renders
 ### 2.1 Start or Resume
 
 ```bash
-nemocua task start <target> --task-id <id> [--query "..."]
+noca task start <target> --task-id <id> [--query "..."]
 ```
 
 Behavior:
@@ -151,13 +151,13 @@ For a new native-agent task, `--approve-tools` pre-approves all available tools,
 ### 2.2 Read Commands
 
 ```bash
-nemocua task list <target>
-nemocua task status <target> --task-id <id>
-nemocua task result <target> --task-id <id>
-nemocua task events <target> --task-id <id> [--limit N]
-nemocua task logs <target> --task-id <id> [--limit N]
-nemocua task feedback list <target> --task-id <id>
-nemocua task feedback show <target> --task-id <id> --request-id <id>
+noca task list <target>
+noca task status <target> --task-id <id>
+noca task result <target> --task-id <id>
+noca task events <target> --task-id <id> [--limit N]
+noca task logs <target> --task-id <id> [--limit N]
+noca task feedback list <target> --task-id <id>
+noca task feedback show <target> --task-id <id> --request-id <id>
 ```
 
 Native tasks invoke `python3 -m nemocua_agent`; Codex invokes `/app/run_with_harness.py --config /app/config/config.toml --state-dir <runs-dir>`. Both use the shared SQLite task-store command envelope. Task logs read persisted events. Plan inspection and task destruction are unsupported for these runtimes.
@@ -165,10 +165,10 @@ Native tasks invoke `python3 -m nemocua_agent`; Codex invokes `/app/run_with_har
 ### 2.3 Control Commands
 
 ```bash
-nemocua task pause <target> --task-id <id>
-nemocua task stop <target> --task-id <id>
-nemocua task inject <target> --task-id <id> --message "..."
-nemocua task respond <target> --task-id <id> --request-id <id> --message "..."
+noca task pause <target> --task-id <id>
+noca task stop <target> --task-id <id>
+noca task inject <target> --task-id <id> --message "..."
+noca task respond <target> --task-id <id> --request-id <id> --message "..."
 ```
 
 `pause`, `inject`, and `respond` delegate to the harness and print a short confirmation or updated state. `stop` clears matching local active-task metadata after the runtime confirms termination.
@@ -176,10 +176,10 @@ nemocua task respond <target> --task-id <id> --request-id <id> --message "..."
 ### 2.4 Sandbox Runtime And Parser Flag
 
 ```bash
-nemocua sandbox create --codex
-nemocua sandbox create --parser
-nemocua sandbox edit <sandbox> --parser
-nemocua sandbox edit <sandbox> --no-parser
+noca sandbox create --codex
+noca sandbox create --parser
+noca sandbox edit <sandbox> --parser
+noca sandbox edit <sandbox> --no-parser
 ```
 
 Behavior:
@@ -194,12 +194,12 @@ Behavior:
 ### 2.5 Lite Entry Points
 
 ```bash
-nemocua task session start <target> [--session-id <id>] [--force]
-nemocua task view <target>
-nemocua task send <target> --service <computer|browser|terminal> --method <GET|POST|DELETE> --path <service-path> [--json '<body>'] [--param key=value]... [--timeout <seconds>]
-nemocua task session status <target> [--session-id <id>] [--limit <n>]
-nemocua task session terminate <target> [--status succeeded|failed|interrupted]
-nemocua sandbox tools <target>
+noca task session start <target> [--session-id <id>] [--force]
+noca task view <target>
+noca task send <target> --service <computer|browser|terminal> --method <GET|POST|DELETE> --path <service-path> [--json '<body>'] [--param key=value]... [--timeout <seconds>]
+noca task session status <target> [--session-id <id>] [--limit <n>]
+noca task session terminate <target> [--status succeeded|failed|interrupted]
+noca sandbox tools <target>
 ```
 
 These are the Lite task entrypoints. The `task` commands require a local sandbox record with `lite: true`; all except `task session status` also require a linked VM. `sandbox tools` on a Lite sandbox returns the Lite route catalog. `sandbox create --lite` creates a native-agent sandbox (`agent_runtime: native` plus `lite: true`), so each command runs the matching `lite-*` command of the native agent through the same `openshell sandbox exec` path as other native commands:
@@ -213,7 +213,7 @@ These are the Lite task entrypoints. The `task` commands require a local sandbox
 | `task session terminate` | `lite-terminate --status <status>` | 30 s |
 | `sandbox tools` | `lite-tools` | 30 s |
 
-The agent replies with its `{"ok","data","error"}` envelope. The CLI prints `data` as pretty-printed JSON, and an agent error surfaces as `nemocua-agent: <code>: <message>`. If the sandbox's agent image predates Lite, the CLI reports that the image does not support Lite mode and that the sandbox should be recreated with a newer agent image.
+The agent replies with its `{"ok","data","error"}` envelope. The CLI prints `data` as pretty-printed JSON, and an agent error surfaces as `noca-agent: <code>: <message>`. If the sandbox's agent image predates Lite, the CLI reports that the image does not support Lite mode and that the sandbox should be recreated with a newer agent image.
 
 `task session start` starts a Lite session; when `--session-id` is omitted, the agent generates the id. One session runs at a time: a start while a session is running fails with `session_running` unless `--force` is supplied, which ends the running session as `interrupted` first. Starting with an id that already exists fails with `session_exists`.
 
@@ -231,13 +231,13 @@ The agent stores Lite state in `<state_dir>/lite.sqlite3`, separate from `tasks.
 
 ```bash
 # CLI call
-nemocua task send sbx_lite --service browser --method POST --path /navigation/go_to_url --json '{"session_id":"browser-1","url":"https://example.com"}'
+noca task send sbx_lite --service browser --method POST --path /navigation/go_to_url --json '{"session_id":"browser-1","url":"https://example.com"}'
 
 # OpenShell exec argv
 openshell sandbox exec -n sbx_lite --no-tty --timeout 90 -- sh -c 'set -eu; if [ -f /app/runtime.env ]; then set -a; . /app/runtime.env; set +a; fi; exec "$@"' nemocua-native python3 -m nemocua_agent --config /app/config/config.toml [--mcp-registry /sandbox/.nemocua/mcp/servers.yaml] --state-dir /app/.nemocua_runs lite-request --service browser --method POST --path /navigation/go_to_url --json '{"session_id":"browser-1","url":"https://example.com"}'
 ```
 
-Lite sandboxes require `agent_runtime: native` and the current native agent commands. Create Lite sandboxes with `nemocua sandbox create --lite`.
+Lite sandboxes require `agent_runtime: native` and the current native agent commands. Create Lite sandboxes with `noca sandbox create --lite`.
 
 ---
 
@@ -320,7 +320,7 @@ The launch fails if any of the following is true:
 When the sandbox is not linked, the error message instructs the user to run:
 
 ```text
-nemocua sandbox link <sandbox> <vm>
+noca sandbox link <sandbox> <vm>
 ```
 
 ---
@@ -339,7 +339,7 @@ Before a start, the CLI asks the harness for active tasks on that target. If ano
 
 ### 5.2 Stop and Destroy
 
-`nemocua task stop` invokes the runtime stop command and waits for termination. If the stopped task matches `active_task_id`, the CLI clears `active_task_id` and `active_task_runs_dir` from local sandbox metadata.
+`noca task stop` invokes the runtime stop command and waits for termination. If the stopped task matches `active_task_id`, the CLI clears `active_task_id` and `active_task_runs_dir` from local sandbox metadata.
 
 ---
 
@@ -381,7 +381,7 @@ Native and Codex task launches redirect stdout and stderr to `<state-dir>/<task-
 
 The standard launcher uses `>agent.log 2>&1`, so each start or resume replaces that file's previous process output. Native launches using the MCP broker pass the same destination through `secure-launch --log-file`.
 
-`nemocua task logs <target> --task-id <id> [--limit N]` and the interactive `nemocua sandbox log <target>` viewer read persisted SQLite task events. These are separate from the raw stdout/stderr file. The interactive viewer shows the active task or all persisted tasks when idle, and labels that scope. `nemocua sandbox log <target> --tail N` prints recent OpenShell container logs without starting the interactive viewer.
+`noca task logs <target> --task-id <id> [--limit N]` and the interactive `noca sandbox log <target>` viewer read persisted SQLite task events. These are separate from the raw stdout/stderr file. The interactive viewer shows the active task or all persisted tasks when idle, and labels that scope. `noca sandbox log <target> --tail N` prints recent OpenShell container logs without starting the interactive viewer.
 
 ### 6.3 VM Link State
 

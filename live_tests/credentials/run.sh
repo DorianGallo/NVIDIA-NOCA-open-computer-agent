@@ -18,7 +18,7 @@ case "$(docker info --format '{{.Architecture}}')" in
 esac
 cd "$TASK_CLI_ROOT"
 export GOOS=linux GOARCH="$TASK_GOARCH"
-go build -o "$TASK_EVIDENCE/nemocua" .
+go build -o "$TASK_EVIDENCE/noca" .
 go build -o "$TASK_EVIDENCE/service-fixture" ./live_tests/credentials/fixture
 for package in vm sandboxcfg managedgateway guardrail; do
   TASK_BINARY=$package

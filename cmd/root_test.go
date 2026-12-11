@@ -48,6 +48,9 @@ func TestRootHelpHidesCompatibilityCommands(t *testing.T) {
 		t.Fatalf("Help() error = %v", err)
 	}
 	help := stdout.String()
+	if !strings.Contains(help, "\n  noca [command]\n") {
+		t.Fatalf("root help has incorrect command name:\n%s", help)
+	}
 	for _, command := range []string{"completion", "login", "logout"} {
 		if strings.Contains(help, "\n  "+command) {
 			t.Fatalf("root help exposes hidden command %q:\n%s", command, help)
@@ -242,7 +245,7 @@ func TestReadmeMentionsNeMoCUAServicesVersionForBYOVM(t *testing.T) {
 	text := string(data)
 	for _, fragment := range []string{
 		"nemocua_services_version",
-		"unset, `nemocua vm add` resolves the latest compatible published service release",
+		"unset, `noca vm add` resolves the latest compatible published service release",
 		"~/.nemocua/cache/services/",
 		"starts the packaged service binaries directly",
 	} {

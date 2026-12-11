@@ -45,11 +45,11 @@ reach, and a target machine running the NOCA computer, browser and terminal serv
 ```sh
 cd agent
 uv sync --locked --no-dev
-source .venv/bin/activate   # puts nemocua-agent on your PATH
-nemocua-agent --help
+source .venv/bin/activate   # puts noca-agent on your PATH
+noca-agent --help
 ```
 
-(Without activating, prefix each `nemocua-agent` command below with `uv run --frozen --no-dev`.)
+(Without activating, prefix each `noca-agent` command below with `uv run --frozen --no-dev`.)
 
 Create a file named `agent.toml`. Replace the `ca_file` path with your service CA, or
 leave that line out if the services use a publicly trusted certificate:
@@ -72,8 +72,8 @@ Provide secrets through the environment, then check the configuration and run a 
 export NEMOCUA_AGENT_MODELS__DEFAULT__API_KEY="<your-model-api-key>"
 export NEMOCUA_AGENT_SERVICES__AUTH_TOKEN="<your-service-token>"
 
-nemocua-agent --config agent.toml config --check
-nemocua-agent --config agent.toml run --task-id demo \
+noca-agent --config agent.toml config --check
+noca-agent --config agent.toml run --task-id demo \
   --query "Open the text editor and save a file named hello.txt containing 'hello'" \
   --mode sequential
 ```
@@ -85,10 +85,10 @@ your approval. Answer with `respond` and continue with `resume`, or add `--appro
 Follow a task with the same commands:
 
 ```sh
-nemocua-agent --config agent.toml status --task-id demo
-nemocua-agent --config agent.toml events --task-id demo --after 0
-nemocua-agent --config agent.toml respond --task-id demo --request-id <id> --decision approve
-nemocua-agent --config agent.toml resume --task-id demo
+noca-agent --config agent.toml status --task-id demo
+noca-agent --config agent.toml events --task-id demo --after 0
+noca-agent --config agent.toml respond --task-id demo --request-id <id> --decision approve
+noca-agent --config agent.toml resume --task-id demo
 ```
 
 See [Configuration](docs/configuration.md) for every setting and command.

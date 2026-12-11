@@ -26,10 +26,10 @@ Runtime selection is fixed at creation. Use a replacement sandbox to change mode
 Start the gateway and register a target whose controllers are working. Configure inference before launching autonomous tasks. The following creates a native sandbox and links registered target `desktop-1`:
 
 ```bash
-nemocua sandbox create --name cua-1
-nemocua sandbox link cua-1 desktop-1
-nemocua sandbox info cua-1
-nemocua sandbox status cua-1
+noca sandbox create --name cua-1
+noca sandbox link cua-1 desktop-1
+noca sandbox info cua-1
+noca sandbox status cua-1
 ```
 
 Use an unused name containing lowercase letters, digits, and hyphens, up to 19 characters. Omit `--name` to generate one. If interactive creation offers to link a target, either complete that prompt or decline it and run the explicit link command.
@@ -52,7 +52,7 @@ A ready sandbox is an execution environment, not an active task. Use the [Tasks]
 For example:
 
 ```bash
-nemocua sandbox create --name cua-versioned --base-tag '<agent-tag>'
+noca sandbox create --name cua-versioned --base-tag '<agent-tag>'
 ```
 
 Image selection, pull policy, and signature verification are independent. Set `--pull-policy` explicitly when the default is not appropriate:
@@ -68,7 +68,7 @@ Native and Lite creation verify the image's immutable repository digest with Cos
 To use a compatible unsigned development image, explicitly bypass verification for this creation:
 
 ```bash
-nemocua sandbox create --name cua-dev \
+noca sandbox create --name cua-dev \
   --agent-image '<your-agent-image:tag>' --skip-image-verification
 ```
 
@@ -89,10 +89,10 @@ The packaged native configuration sets `models.planner.model = "nemocua/planning
 Configure both aliases in the host router. They may map to the same upstream model or to different provider/model combinations. The model behind `nemocua/general` must support the tool calls and observations required by the task, including image input for screenshots.
 
 ```bash
-nemocua router probe cua-1
-nemocua task start cua-1 --task-id inspect-1 \
+noca router probe cua-1
+noca task start cua-1 --task-id inspect-1 \
   --query 'Inspect the current desktop and describe the visible applications.'
-nemocua task status cua-1 --task-id inspect-1
+noca task status cua-1 --task-id inspect-1
 ```
 
 Run `task start` after the probe succeeds. The probe verifies sandbox-to-router connectivity using a built-in response; model access and controller operations are exercised by the task.
@@ -108,9 +108,9 @@ Lite uses the native image without an autonomous planning loop. Each CLI command
 Use a registered target that is not linked to another sandbox:
 
 ```bash
-nemocua sandbox create --name lite-1 --lite
-nemocua sandbox link lite-1 desktop-1
-nemocua sandbox tools lite-1
+noca sandbox create --name lite-1 --lite
+noca sandbox link lite-1 desktop-1
+noca sandbox tools lite-1
 ```
 
 Inspect the deployed catalog before sending requests. Native/Lite image verification applies even when no reasoning model is configured. If reusing a target from another sandbox, finish or stop its work and unlink that sandbox first.
@@ -118,9 +118,9 @@ Inspect the deployed catalog before sending requests. Native/Lite image verifica
 ### Start and observe
 
 ```bash
-nemocua task session start lite-1 --session-id inspect-1
-nemocua task view lite-1
-nemocua task session status lite-1 --session-id inspect-1 --limit 20
+noca task session start lite-1 --session-id inspect-1
+noca task view lite-1
+noca task session status lite-1 --session-id inspect-1 --limit 20
 ```
 
 Omit `--session-id` to generate one. Only one Lite session can run at a time. Reuse it for subsequent requests; `--force` marks a running session interrupted before replacing it. Status selects the running or most recent session by default, or a specified ID, and accepts `--limit` from 1 to 1000.
@@ -132,14 +132,14 @@ A successful `view` provides a computer screenshot observation. Retain its `stat
 This example reads the target terminal's working directory:
 
 ```bash
-nemocua task send lite-1 --service terminal --method GET \
+noca task send lite-1 --service terminal --method GET \
   --path /command/working-directory
 ```
 
 For a computer action, use a current observation and coordinates derived from it:
 
 ```bash
-nemocua task send lite-1 --service computer --method POST --path /mouse/click \
+noca task send lite-1 --service computer --method POST --path /mouse/click \
   --json '{"state_id":"<state_id>","target":{"point":{"space":"capture_px","x":120,"y":48}}}'
 ```
 
@@ -165,8 +165,8 @@ Browser operations use a separate controller-issued `session_id`; terminal async
 Clean up any browser sessions or terminal work created by your requests, then record the outcome:
 
 ```bash
-nemocua task session terminate lite-1 --status succeeded
-nemocua task session status lite-1 --session-id inspect-1
+noca task session terminate lite-1 --status succeeded
+noca task session status lite-1 --session-id inspect-1
 ```
 
 Use `failed` or `interrupted` when appropriate. Termination records session state and preserves history; it does not undo actions, cancel all controller work, or delete the sandbox. Only session status can be inspected without a target link; start, view, send, and terminate require a link.
@@ -176,11 +176,11 @@ Use `failed` or `interrupted` when appropriate. Termination records session stat
 Codex runs inside a dedicated sandbox image through the same persisted task interface as native tasks. It uses the `nemocua/general` alias with the Responses API. Configure a compatible upstream endpoint/model; the router does not convert Chat Completions into Responses.
 
 ```bash
-nemocua sandbox create --name codex-1 --codex
-nemocua sandbox link codex-1 desktop-1
-nemocua router probe codex-1
-nemocua sandbox tools codex-1
-nemocua task start codex-1 --task-id inspect-1 \
+noca sandbox create --name codex-1 --codex
+noca sandbox link codex-1 desktop-1
+noca router probe codex-1
+noca sandbox tools codex-1
+noca task start codex-1 --task-id inspect-1 \
   --query 'Inspect the current desktop and describe the visible applications.'
 ```
 
@@ -195,7 +195,7 @@ Custom `--agent-image` references must contain the Codex runtime and task-runner
 Native and Lite can attach parser output to screenshot observations. Register `nemocua/parser` with `--capability parser` and a provider whose base URL is the complete parser POST endpoint. The packaged parser sends requests to `http://host.openshell.internal:8090/v1/completions`. After configuring that route, enable parsing:
 
 ```bash
-nemocua sandbox edit cua-1 --parser
+noca sandbox edit cua-1 --parser
 ```
 
 Disable it with `--no-parser`; do not supply both flags. `sandbox create --parser` enables it at creation. These flags modify only `[parser].enabled`, preserving its model, URL, credentials, and timeout. They do not deploy a parser, and link/unlink preserves the setting. See Inference for the parser request contract.
@@ -215,8 +215,8 @@ Upload files with `sandbox upload` and task-specific instructions with `sandbox 
 | `sandbox log <name> --tail 50` | Print recent formatted task-event rows |
 
 ```bash
-nemocua sandbox unlink cua-1
-nemocua sandbox destroy cua-1
+noca sandbox unlink cua-1
+noca sandbox destroy cua-1
 ```
 
 Unlink removes controller access from policy/configuration, clears the target link and associated relay state, and restores the default controller host. It preserves the sandbox. Destroy removes the sandbox filesystem, task/session databases, and uploaded inputs. Neither operation deletes the target machine or rolls back target effects. Save required artifacts before destruction.

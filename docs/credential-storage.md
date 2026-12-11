@@ -19,15 +19,15 @@ References contain no secret or resource name. Normal metadata, lists, health re
 ## Configure
 
 ```sh
-nemocua credentials configure --backend secret-service
-nemocua credentials doctor
+noca credentials configure --backend secret-service
+noca credentials doctor
 ```
 
 Create/unlock the default collection through the desktop's own controls. NOCA never invokes Secret Service unlock/prompt operations.
 
 For an explicitly managed headless account, select `--backend systemd`. Root uses the system host key. Unprivileged use requires a systemd version and configuration supporting user credentials. `doctor` performs an actual encryption/decryption round trip and fails when unsupported. Backend selection cannot silently switch. A metadata backup alone cannot recover OS-encrypted secrets on another machine.
 
-The default metadata root is `~/.nemocua`. `--root` and `NEMOCUA_CREDENTIAL_ROOT` select an absolute root. The trusted Python host adapter uses the same root and an installed `nemocua` command, or the absolute `NEMOCUA_CREDENTIAL_COMMAND` override. Do not expose the host vault or command to a sandbox.
+The default metadata root is `~/.nemocua`. `--root` and `NEMOCUA_CREDENTIAL_ROOT` select an absolute root. The trusted Python host adapter uses the same root and an installed `noca` command, or the absolute `NEMOCUA_CREDENTIAL_COMMAND` override. Do not expose the host vault or command to a sandbox.
 
 ## Saved sources
 
@@ -45,10 +45,10 @@ External environment sources and user-managed SSH identity files remain under th
 ## Migration and recovery
 
 ```sh
-nemocua credentials migrate --dry-run --agent-config /absolute/path/config.toml
-nemocua credentials migrate --agent-config /absolute/path/config.toml
-nemocua credentials inspect --agent-config /absolute/path/config.toml
-nemocua credentials generations
+noca credentials migrate --dry-run --agent-config /absolute/path/config.toml
+noca credentials migrate --agent-config /absolute/path/config.toml
+noca credentials inspect --agent-config /absolute/path/config.toml
+noca credentials generations
 ```
 
 Pass every separately owned agent configuration explicitly. Migration handles known application fields, legacy VM files, Guardrails, MCP keys, and the owned gateway. It preserves passwords, encryption keys, and signing identity, and does not revoke remote clients.
@@ -100,7 +100,7 @@ These are requirements enforced by the CLI installer. The current controller pac
 Rotation creates a new generation, updates/verifies clients, then retires the old generation. Linux service verifiers admit both generations during transition. After all clients are updated:
 
 ```sh
-nemocua credentials retire-service-tokens <vm> --clients-updated
+noca credentials retire-service-tokens <vm> --clients-updated
 ```
 
 This verifies the active token over TLS before removing previous remote verifiers. VM removal commits metadata first and retains a cleanup queue if the backend is unavailable. Gateway destruction retires keys after its service and registration are removed.

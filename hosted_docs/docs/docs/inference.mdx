@@ -27,12 +27,12 @@ Lite's direct computer, browser, and terminal requests use no reasoning-model ro
 For the following NVIDIA example, make `NVIDIA_API_KEY` available to the CLI process and use model IDs authorized for that account. Replace `<planning-model-id>` and `<vision-model-id>` with the provider's exact IDs. The model selected for `nemocua/general` must accept screenshot image input and the task's tool calls:
 
 ```bash
-nemocua router provider create --name nvidia-prod --type nvidia --from-existing
-nemocua router route add --alias nemocua/planning --provider nvidia-prod \
+noca router provider create --name nvidia-prod --type nvidia --from-existing
+noca router route add --alias nemocua/planning --provider nvidia-prod \
   --model '<planning-model-id>' --timeout 60
-nemocua router route add --alias nemocua/general --provider nvidia-prod \
+noca router route add --alias nemocua/general --provider nvidia-prod \
   --model '<vision-model-id>' --timeout 60
-nemocua router start
+noca router start
 ```
 
 `nvidia-prod` is the local provider-registration name. Each `--provider nvidia-prod` references that registration, while `--model` selects the upstream model. `--timeout 60` bounds each forwarded request in seconds; it does not set a whole-task execution deadline.
@@ -61,7 +61,7 @@ Choose one credential source when creating or updating a provider:
 Raw `--api-key` values are rejected. Environment-variable names and saved references can be persisted; raw provider keys are not saved in `~/.nemocua/router.yaml`.
 
 ```bash
-nemocua router provider update nvidia-prod --api-key-stdin < /path/to/private-key-file
+noca router provider update nvidia-prod --api-key-stdin < /path/to/private-key-file
 ```
 
 If a running owned router is restarted by the update, it inherits that process's key environment. A later independent `router start` still needs the configured variables. Stdin input does not persist a key for future shells. Use [Credentials](/docs/docs/credentials) for stored references and rotation.
@@ -69,10 +69,10 @@ If a running owned router is restarted by the update, it inherits that process's
 ## Routes and API support
 
 ```bash
-nemocua router provider list
-nemocua router provider update nvidia-prod --base-url https://integrate.api.nvidia.com
-nemocua router route list
-nemocua router route update nemocua/general --model '<vision-model-id>' --timeout 90
+noca router provider list
+noca router provider update nvidia-prod --base-url https://integrate.api.nvidia.com
+noca router route list
+noca router route update nemocua/general --model '<vision-model-id>' --timeout 90
 ```
 
 A route maps an alias to a provider registration, upstream model ID, request-handler capability, and timeout. `router route add` defaults to `--capability chat` and `--timeout 60`. Use `chat` for both Chat Completions and Responses forwarding; use `parser` for `nemocua/parser`. Requests select the alias through `X-Model-Id` when present, otherwise through the request body's `model` field. The router replaces the alias with the configured upstream model.
@@ -95,12 +95,12 @@ Use a screen parser to add element bounding boxes and labels to screenshot obser
 Deploy Omniparser to an accessible inference endpoint and configure its route. For NVCF, set `NVCF_API_KEY` and use the full function POST URL:
 
 ```bash
-nemocua router provider create --name screen-parser --type nvcf \
+noca router provider create --name screen-parser --type nvcf \
   --base-url 'https://api.nvcf.nvidia.com/v2/nvcf/pexec/functions/<function-id>' \
   --from-existing
-nemocua router route add --alias nemocua/parser --provider screen-parser \
+noca router route add --alias nemocua/parser --provider screen-parser \
   --model omni-parser --capability parser --timeout 30
-nemocua sandbox edit cua-1 --parser
+noca sandbox edit cua-1 --parser
 ```
 
 Parser requests use the router's `/v1/completions` endpoint and require a nonempty `image` string. The handler posts only the image field to the complete provider URL and returns the upstream response body and status. It does not translate model protocols or stream parser output. Do not split the function URL between provider and model fields. Provider credentials and a reachable deployment are required separately from installing NOCA.
@@ -110,8 +110,8 @@ Enable parsing with `sandbox create --parser` or `sandbox edit <sandbox> --parse
 ## Verify and diagnose
 
 ```bash
-nemocua router status
-nemocua router probe cua-1
+noca router status
+noca router probe cua-1
 ```
 
 Run the probe before the sandbox's first autonomous task and after gateway/router recovery or changes to managed router access. It starts the router if needed, repairs its managed sandbox-policy block and router URLs, and checks sandbox HTTP access through OpenShell. The request uses `X-Model-Id: nemocua/_probe` at `/v1/chat/completions`; the router returns a built-in response without calling a provider. No user-created `nemocua/_probe` route is needed.
@@ -135,11 +135,11 @@ NeMo Guardrails runs as a separate Docker service on the host. It checks user te
 | Service unavailable, error, modified input, or unknown result | HTTP 503, `guardrail_unavailable` |
 
 ```bash
-nemocua guardrail setup
-nemocua guardrail configure --endpoint https://integrate.api.nvidia.com/v1 \
+noca guardrail setup
+noca guardrail configure --endpoint https://integrate.api.nvidia.com/v1 \
   --model '<safety-model-id>' --api-key-env NVIDIA_API_KEY
-nemocua guardrail start
-nemocua guardrail status
+noca guardrail start
+noca guardrail status
 ```
 
 The safety model uses its own direct endpoint and credential configuration, independently of router aliases. `configure` requires the service to be stopped. `--api-key-stdin` saves a protected credential on Linux or a private file where file-backed storage applies; `--api-key-env` keeps an environment-variable reference. The default service binds host port 8000, which can conflict with local target controllers; use `--port` when needed. `--timeout-seconds` controls the router's check timeout.

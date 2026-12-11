@@ -63,7 +63,7 @@ def request_timeout(value: str) -> float:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = Parser(prog="nemocua-agent", description="NVIDIA Open Computer Agent (NOCA) agent CLI", allow_abbrev=False)
+    parser = Parser(prog="noca-agent", description="NVIDIA Open Computer Agent (NOCA) agent CLI", allow_abbrev=False)
     parser.add_argument("--config", type=Path, help="Explicit TOML configuration file")
     parser.add_argument("--state-dir", type=Path, help="Persistent local state directory")
     parser.add_argument("--mcp-registry", type=Path, help="Existing local MCP server registry file")

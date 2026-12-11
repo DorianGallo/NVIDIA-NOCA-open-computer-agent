@@ -22,7 +22,7 @@ var tuiCmd = &cobra.Command{
 		}
 		binary, err := os.Executable()
 		if err != nil {
-			return fmt.Errorf("resolve nemocua binary: %w", err)
+			return fmt.Errorf("resolve noca binary: %w", err)
 		}
 		return tui.Run(cmd.Context(), tui.Options{
 			Binary:   binary,

@@ -46,7 +46,7 @@ Creating a sandbox selects its runtime and image, provisions it through OpenShel
 
 Controller requests travel directly from sandbox to target over HTTPS. The inference router handles model traffic; it does not proxy controller actions. Target SSH supports deployment, lifecycle management, desktop tunneling, and native artifact transfers. Controller API calls do not travel through the SSH desktop tunnel.
 
-Before autonomous execution, `nemocua router probe <sandbox>` reconciles managed router access and sends a request from inside that sandbox to `nemocua/_probe`. The router returns a built-in response. This checks the sandbox-to-router path; the first actual model and controller requests exercise the remaining dependencies.
+Before autonomous execution, `noca router probe <sandbox>` reconciles managed router access and sends a request from inside that sandbox to `nemocua/_probe`. The router returns a built-in response. This checks the sandbox-to-router path; the first actual model and controller requests exercise the remaining dependencies.
 
 ## Inference and action selection
 

@@ -1,7 +1,7 @@
 # Native NOCA agent router E2E
 
 Each provider gets a **fresh managed gateway, router process, and native NOCA
-sandbox**. The installed `nemocua-agent` plans and executes a task using its
+sandbox**. The installed `noca-agent` plans and executes a task using its
 sandbox-local Bash tool (`task_command`), writes a nonce into a file in its task
 workspace, and exits. A separate sandbox exec scores the persisted native task
 observations and reads the file independently.
@@ -9,7 +9,7 @@ observations and reads the file independently.
 ```bash
 python3 live_tests/providers/run.py --vm local-mac                    # all three
 python3 live_tests/providers/run.py --vm local-mac openai anthropic   # selected providers
-python3 live_tests/providers/run.py --vm local-mac nvidia --cli ./nemocua
+python3 live_tests/providers/run.py --vm local-mac nvidia --cli ./noca
 ```
 
 Requires host Python 3.9+, Go (unless `--cli` is supplied), Docker, Cosign, and access to
@@ -98,10 +98,10 @@ router environment and are redacted from captured command logs.
   tokens and a 180-second request timeout; other limits use agent defaults.
   Requests follow the installed native agent's API behavior, rather than
   reproducing the sample curl bodies.
-- `run.py` provisions through `nemocua gateway start`, `router provider create`,
+- `run.py` provisions through `noca gateway start`, `router provider create`,
   `router route add`, `router start`, and `sandbox create`. It uploads the selected TOML
-  and a nonce-bearing task input using `nemocua sandbox upload`.
-- The task runs through **`nemocua task start --approve-tools`**, which passes
+  and a nonce-bearing task input using `noca sandbox upload`.
+- The task runs through **`noca task start --approve-tools`**, which passes
   the native agent's tool authorization option for this new isolated test task.
   Status polling uses `task status`. All available tools are pre-approved;
   any approval or human-input request fails the test. The wait has a
@@ -119,7 +119,7 @@ router environment and are redacted from captured command logs.
   cannot pass.
 
 Pass an existing, unlinked VM registration with `--vm` (for example `local-mac`).
-The runner links each fresh sandbox with `nemocua sandbox link` to satisfy the
+The runner links each fresh sandbox with `noca sandbox link` to satisfy the
 unchanged CLI's task-start requirement. It does not provision, start, or destroy
 the registered machine. The task asks for sandbox-local tools. Linking supplies the registered
 service configuration, but this test does not exercise those services. Sandboxes

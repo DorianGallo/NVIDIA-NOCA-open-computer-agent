@@ -16,7 +16,7 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-var ErrCredentialMigrationRequired = errors.New("VM credentials require explicit migration: run nemocua credentials migrate")
+var ErrCredentialMigrationRequired = errors.New("VM credentials require explicit migration: run noca credentials migrate")
 
 func (s *Store) ResolveCredentials(record Record) (Record, error) {
 	if s.Secrets == nil {

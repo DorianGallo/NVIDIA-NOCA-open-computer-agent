@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import time
 
-CLI = os.environ.get("CREDENTIAL_TEST_CLI", "/evidence/nemocua")
+CLI = os.environ.get("CREDENTIAL_TEST_CLI", "/evidence/noca")
 RESULTS = []
 
 

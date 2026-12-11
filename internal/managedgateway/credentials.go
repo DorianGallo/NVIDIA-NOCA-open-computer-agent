@@ -13,7 +13,7 @@ import (
 )
 
 var credentialStorageEnabled = credentials.Enabled
-var ErrCredentialMigrationRequired = errors.New("gateway credentials require explicit migration: run nemocua credentials migrate")
+var ErrCredentialMigrationRequired = errors.New("gateway credentials require explicit migration: run noca credentials migrate")
 
 func privateGatewayPaths(v Manifest) []string {
 	return []string{filepath.Join(v.TLSDir, "server", tlsKeyFilename), filepath.Join(v.TLSDir, "client", tlsKeyFilename), filepath.Join(v.JWTDir, signingKeyFilename)}

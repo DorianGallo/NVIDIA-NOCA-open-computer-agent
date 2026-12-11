@@ -451,7 +451,7 @@ func TestGatewaySelectWaitsForDestroyAndCannotRecreateRegistration(t *testing.T)
 	if selectLoadedDuringDestroy {
 		t.Fatal("gateway select loaded stale managed state while destroy held the mutation lock")
 	}
-	if got := selectOutput.String(); got != "No gateway configured. Run `nemocua gateway start`.\n" {
+	if got := selectOutput.String(); got != "No gateway configured. Run `noca gateway start`.\n" {
 		t.Fatalf("select output = %q", got)
 	}
 	if len(fake.argsHistory) != 6 {

@@ -125,7 +125,7 @@ def summary(result):
 async def rpc(settings, action, **args):
     identity = runtime_identity.get()
     if identity is None:
-        raise ModelRetry("Run nemocua mcp relay <sandbox> to ensure the linked sandbox relay is running, then launch a managed task")
+        raise ModelRetry("Run noca mcp relay <sandbox> to ensure the linked sandbox relay is running, then launch a managed task")
     return await control(relay_socket(settings), identity, "transfer", timeout=660, action=action, **args)
 
 

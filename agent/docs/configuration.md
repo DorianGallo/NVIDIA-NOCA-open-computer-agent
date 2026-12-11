@@ -1,6 +1,6 @@
 # Configuration
 
-This page covers the `nemocua-agent` commands and settings. MCP settings are in
+This page covers the `noca-agent` commands and settings. MCP settings are in
 [MCP servers](guides/mcp.md). For a first run, see the
 [quickstart](../README.md#quickstart).
 
@@ -9,7 +9,7 @@ This page covers the `nemocua-agent` commands and settings. MCP settings are in
 Global options come before the command:
 
 ```sh
-nemocua-agent [--config PATH] [--state-dir PATH] [--mcp-registry PATH] <command> ...
+noca-agent [--config PATH] [--state-dir PATH] [--mcp-registry PATH] <command> ...
 ```
 
 | Command | Purpose |

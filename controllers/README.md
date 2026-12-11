@@ -356,12 +356,12 @@ effects before retrying actions.
 The Go CLI can download signed packages, provision TLS/authentication, register a target, and connect an agent sandbox to the services:
 
 ```bash
-nemocua vm add local --name workstation
-nemocua vm services status workstation
-nemocua sandbox link my-sandbox workstation
+noca vm add local --name workstation
+noca vm services status workstation
+noca sandbox link my-sandbox workstation
 ```
 
-Use `nemocua vm add` for an SSH-accessible target. Registration and sandbox linking are orchestration features; direct HTTP clients do not need them. The [deployment guide](docs/deployment.md#secure-linux-package-compatibility) describes the secure Linux installer compatibility boundary.
+Use `noca vm add` for an SSH-accessible target. Registration and sandbox linking are orchestration features; direct HTTP clients do not need them. The [deployment guide](docs/deployment.md#secure-linux-package-compatibility) describes the secure Linux installer compatibility boundary.
 
 ## Observe before computer input
 

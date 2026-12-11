@@ -128,7 +128,7 @@ class NativeServiceSmokeTests(unittest.IsolatedAsyncioTestCase):
             result = await self.run_step(model, profile="browser_use")
             self.assertEqual(result.status, "completed", result.error)
             self.assertEqual(len(result.observations), 3)
-            self.assertIn("nemocua browser fixture", json.dumps(result.observations[-1].result).lower())
+            self.assertIn("noca browser fixture", json.dumps(result.observations[-1].result).lower())
             state = result.observations[1].result["result"]
             self.assertIn("interactive_elements", state)
             self.assertEqual(state["url"], os.environ["NEMOCUA_NATIVE_BROWSER_FIXTURE_URL"])
@@ -174,7 +174,7 @@ class NativeServiceSmokeTests(unittest.IsolatedAsyncioTestCase):
             await self.clients.browser("back")
             await self.clients.browser("refresh")
             content = await self.clients.browser("content")
-            self.assertIn("nemocua browser fixture", json.dumps(content).lower())
+            self.assertIn("noca browser fixture", json.dumps(content).lower())
         finally:
             if self.clients.browser_session_id:
                 await self.clients.browser("cleanup")

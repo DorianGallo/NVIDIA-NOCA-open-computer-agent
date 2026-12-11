@@ -1224,7 +1224,7 @@ func TestTaskPlanShowHelpMentionsExactOneSelectorRule(t *testing.T) {
 
 func TestLoginReturnsNotImplemented(t *testing.T) {
 	err := loginCmd.RunE(loginCmd, nil)
-	if err == nil || !strings.Contains(err.Error(), "nemocua login: not implemented") {
+	if err == nil || !strings.Contains(err.Error(), "noca login: not implemented") {
 		t.Fatalf("error = %v", err)
 	}
 }
@@ -1256,31 +1256,31 @@ func TestAgentSkillInstallWritesSelectedSkill(t *testing.T) {
 	if !strings.Contains(stdout.String(), "Installed Codex Skill") {
 		t.Fatalf("stdout = %q, want Installed Codex Skill", stdout.String())
 	}
-	if _, err := os.Stat(filepath.Join(home, ".codex", "skills", "nemocua-cli", "SKILL.md")); err != nil {
+	if _, err := os.Stat(filepath.Join(home, ".codex", "skills", "noca-cli", "SKILL.md")); err != nil {
 		t.Fatalf("expected Codex skill to be installed: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(home, ".claude", "skills", "nemocua-cli")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(home, ".claude", "skills", "noca-cli")); !os.IsNotExist(err) {
 		t.Fatalf("Claude skill should not be installed for --agent codex, stat error = %v", err)
 	}
 }
 
 func TestLogoutReturnsNotImplemented(t *testing.T) {
 	err := logoutCmd.RunE(logoutCmd, nil)
-	if err == nil || !strings.Contains(err.Error(), "nemocua logout: not implemented") {
+	if err == nil || !strings.Contains(err.Error(), "noca logout: not implemented") {
 		t.Fatalf("error = %v", err)
 	}
 }
 
 func TestStatusReturnsNotImplemented(t *testing.T) {
 	err := statusCmd.RunE(statusCmd, nil)
-	if err == nil || !strings.Contains(err.Error(), "nemocua status: not implemented") {
+	if err == nil || !strings.Contains(err.Error(), "noca status: not implemented") {
 		t.Fatalf("error = %v", err)
 	}
 }
 
 func TestUpgradeReturnsNotImplemented(t *testing.T) {
 	err := upgradeCmd.RunE(upgradeCmd, nil)
-	if err == nil || !strings.Contains(err.Error(), "nemocua upgrade: not implemented") {
+	if err == nil || !strings.Contains(err.Error(), "noca upgrade: not implemented") {
 		t.Fatalf("error = %v", err)
 	}
 }

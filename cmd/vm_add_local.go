@@ -36,7 +36,7 @@ func newVMAddLocalCommand() *cobra.Command {
 			if err := renderVMAddSummary(cmd.OutOrStdout(), record); err != nil {
 				return err
 			}
-			_, err = fmt.Fprintf(cmd.OutOrStdout(), "Manage services with: nemocua vm services status|start|stop|restart %s\nLink a sandbox with: nemocua sandbox link <sandbox-name> %s\nThe advertised address is %s; use --host to override automatic address detection.\n", record.DisplayName, record.DisplayName, record.Address)
+			_, err = fmt.Fprintf(cmd.OutOrStdout(), "Manage services with: noca vm services status|start|stop|restart %s\nLink a sandbox with: noca sandbox link <sandbox-name> %s\nThe advertised address is %s; use --host to override automatic address detection.\n", record.DisplayName, record.DisplayName, record.Address)
 			return err
 		},
 	}

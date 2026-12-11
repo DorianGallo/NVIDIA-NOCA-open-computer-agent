@@ -88,7 +88,7 @@ func (options *mcpAddOptions) run(cmd *cobra.Command, args []string) error {
 	if err := localmcp.SaveRegistry(path, registry); err != nil {
 		return err
 	}
-	_, err = fmt.Fprintf(cmd.OutOrStdout(), "MCP server %q registered. Run nemocua sandbox mcp sync <target> for an existing sandbox.\n", args[0])
+	_, err = fmt.Fprintf(cmd.OutOrStdout(), "MCP server %q registered. Run noca sandbox mcp sync <target> for an existing sandbox.\n", args[0])
 	return err
 }
 

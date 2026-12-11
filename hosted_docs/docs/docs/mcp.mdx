@@ -8,11 +8,11 @@ MCP extends the native agent with tools from registered servers. NOCA supports s
 ## Register a server
 
 ```bash
-nemocua mcp add research --url https://mcp.example.com/mcp \
+noca mcp add research --url https://mcp.example.com/mcp \
   --summary "Search and retrieve research documents"
-nemocua mcp add workspace --command <executable> \
+noca mcp add workspace --command <executable> \
   --summary "Read the approved workspace" --execution-host host -- <server-argument>
-nemocua mcp list
+noca mcp list
 ```
 
 Choose either `--url` or `--command`. An SSE URL ends in `/sse`. Pass stdio arguments after `--`; `--cwd` sets the working directory on the selected execution host. The executable and dependencies must exist there. Supply a capability summary of at most 600 characters. Use `--replace` to replace a registration and `mcp remove <name>` to remove it.
@@ -42,9 +42,9 @@ Bindings are repeatable where indicated in the [CLI Reference](/docs/docs/cli-re
 ## OAuth
 
 ```bash
-nemocua mcp add research --url https://mcp.example.com/mcp \
+noca mcp add research --url https://mcp.example.com/mcp \
   --summary "Search research documents" --oauth --replace
-nemocua mcp login research
+noca mcp login research
 ```
 
 OAuth runs on the operator machine with a loopback callback. During `mcp add`, use repeatable `--oauth-scope`, optional `--oauth-client-id`, and `--oauth-callback-host` / `--oauth-callback-port`. During `mcp login`, the corresponding options are `--scope`, `--client-id`, `--callback-host`, and `--callback-port`. Callback hosts are restricted to `localhost`, `127.0.0.1`, or `::1`. Port 0 selects an available port. Dynamic client registration is used when supported and no client ID is supplied. `login --force` replaces an existing authorization; `mcp logout <name>` removes local authorization state.
@@ -52,9 +52,9 @@ OAuth runs on the operator machine with a loopback callback. During `mcp add`, u
 ## Discovery and synchronization
 
 ```bash
-nemocua mcp check research
-nemocua sandbox mcp sync cua-1
-nemocua mcp check research --sandbox cua-1
+noca mcp check research
+noca sandbox mcp sync cua-1
+noca mcp check research --sandbox cua-1
 ```
 
 `mcp check` validates connection and tool discovery without invoking a model or server tool. `--timeout` accepts 1–300 seconds. A host-side check alone does not establish sandbox connectivity; use `--sandbox` for the selected runtime path.
@@ -76,7 +76,7 @@ flowchart LR
 A linked native sandbox receives a managed relay worker using launchd on macOS or a systemd user service on Linux. The host connects into the sandbox through OpenShell SSH and serves the protected socket at `/sandbox/.nemocua/mcp/relay/socket`.
 
 ```bash
-nemocua mcp relay cua-1
+noca mcp relay cua-1
 ```
 
 For a linked sandbox, this command ensures the managed worker is running. For an unlinked native sandbox, it serves foreground MCP discovery until stopped. `mcp relay` rejects `--registry`; it uses the synchronized default registry. Target artifact transfer requires a target link and registered SSH/SFTP access, independently of MCP server registrations.
@@ -84,7 +84,7 @@ For a linked sandbox, this command ensures the managed worker is running. For an
 ## Audit and recovery
 
 ```bash
-nemocua mcp audit cua-1 --task-id report-1
+noca mcp audit cua-1 --task-id report-1
 ```
 
 Audit records expose host-verified MCP approval decisions and execution outcomes for the selected sandbox and task. This command requires host MCP registrations; sandbox-executed MCP activity belongs to the runtime's task events. When tools are unavailable, check registration, authorization, execution location, discovery, and synchronization in that order. Reauthenticate expired OAuth credentials on the host. Use [Diagnostics and Recovery](/docs/docs/diagnostics) to inspect relay logs when host discovery succeeds but sandbox calls fail.

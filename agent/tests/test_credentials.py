@@ -88,8 +88,9 @@ class CredentialTests(unittest.TestCase):
     def test_path_discovery_accepts_a_trusted_system_executable(self):
         """Keep direct runs working with executables in protected system directories."""
         with patch.dict(os.environ, {"NEMOCUA_CREDENTIAL_COMMAND": ""}), \
-                patch.object(credentials.shutil, "which", return_value="/bin/sh"):
+                patch.object(credentials.shutil, "which", return_value="/bin/sh") as which:
             self.assertEqual(credentials._credential_command(), str(Path("/bin/sh").resolve()))
+            which.assert_called_once_with("noca")
 
     @unittest.skipIf(os.name == "nt", "POSIX executable ownership and permissions")
     def test_unsafe_path_discovery_never_receives_secret_bytes(self):
@@ -97,7 +98,7 @@ class CredentialTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
             root.chmod(0o777)
-            command = root / "nemocua"
+            command = root / "noca"
             command.write_text("#!/bin/sh\nexit 0\n"); command.chmod(0o755)
             with patch.dict(os.environ, {"NEMOCUA_CREDENTIAL_COMMAND": "", "PATH": str(root)}), \
                     patch.object(subprocess, "run") as run:
@@ -290,14 +291,14 @@ class CredentialTests(unittest.TestCase):
 
     def test_bridge_passes_values_only_on_stdin_and_returns_reference(self):
         completed = type("Result", (), {"returncode": 0, "stdout": json.dumps({"reference": REF}).encode(), "stderr": b""})()
-        with patch.dict(os.environ, {"NEMOCUA_CREDENTIAL_COMMAND": "/trusted/nemocua"}), patch("subprocess.run", return_value=completed) as run:
+        with patch.dict(os.environ, {"NEMOCUA_CREDENTIAL_COMMAND": "/trusted/noca"}), patch("subprocess.run", return_value=completed) as run:
             self.assertEqual(credentials.create("provider", "id", b"synthetic-secret"), REF)
             self.assertNotIn("synthetic-secret", repr(run.call_args.args))
             self.assertEqual(run.call_args.kwargs["input"], b"synthetic-secret")
 
     def test_backend_diagnostics_are_not_exposed(self):
         completed = type("Result", (), {"returncode": 1, "stdout": b"", "stderr": b"credential_locked secret-must-not-appear"})()
-        with patch.dict(os.environ, {"NEMOCUA_CREDENTIAL_COMMAND": "/trusted/nemocua"}), patch("subprocess.run", return_value=completed):
+        with patch.dict(os.environ, {"NEMOCUA_CREDENTIAL_COMMAND": "/trusted/noca"}), patch("subprocess.run", return_value=completed):
             with self.assertRaisesRegex(ConfigurationError, "^credential_locked$"):
                 credentials.read(REF)
 

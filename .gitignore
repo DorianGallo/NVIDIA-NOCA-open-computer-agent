@@ -1,6 +1,6 @@
 # Binaries
-/nemocua
-/nemocua-cli
+/noca
+/noca-cli
 *.exe
 *.exe~
 *.dll

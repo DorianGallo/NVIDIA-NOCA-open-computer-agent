@@ -16,19 +16,19 @@ import (
 func TestCredentialPreStartUsesPersistedNeMoCUAExecutable(t *testing.T) {
 	manifest := testOwnedManifest(t, "linux")
 	credentialStorageEnabled = func(string) bool { return true }
-	manager := Manager{GOOS: "linux", executablePath: func() (string, error) { return "/opt/NeMo CUA/nemocua", nil }}
+	manager := Manager{GOOS: "linux", executablePath: func() (string, error) { return "/opt/NeMo CUA/noca", nil }}
 	planned, data, err := manager.renderServiceDefinition(manifest)
 	if err != nil {
 		t.Fatal(err)
 	}
-	expected, err := quoteSystemdValue("/opt/NeMo CUA/nemocua", true)
+	expected, err := quoteSystemdValue("/opt/NeMo CUA/noca", true)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(string(data), "ExecStartPre="+expected+" credentials prepare-gateway") {
 		t.Fatal("wrong credential executable", string(data))
 	}
-	if planned.CredentialCLIPath != "/opt/NeMo CUA/nemocua" {
+	if planned.CredentialCLIPath != "/opt/NeMo CUA/noca" {
 		t.Fatal("executable was not persisted")
 	}
 	root, _ := quoteSystemdValue(credentials.DefaultRoot(), true)

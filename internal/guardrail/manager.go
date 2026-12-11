@@ -30,7 +30,7 @@ var dockerExecutablePath = systemcmd.DockerPath
 var hostUserIDs = func() (int, int) { return os.Getuid(), os.Getgid() }
 var credentialStorageEnabled = credentials.Enabled
 
-var ErrCredentialMigrationRequired = errors.New("guardrail credential migration required: run nemocua credentials migrate")
+var ErrCredentialMigrationRequired = errors.New("guardrail credential migration required: run noca credentials migrate")
 
 // SetCredentialStorageForTesting selects the explicit legacy adapter for tests
 // that exercise existing file and fake-Docker behavior on every host platform.

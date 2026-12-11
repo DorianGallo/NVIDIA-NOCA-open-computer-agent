@@ -13,7 +13,7 @@ import (
 	"strings"
 )
 
-const SkillName = "nemocua-cli"
+const SkillName = "noca-cli"
 
 type Agent string
 

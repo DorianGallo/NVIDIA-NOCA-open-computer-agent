@@ -19,7 +19,7 @@ import unittest
 class InstalledPackageTests(unittest.TestCase):
     def test_both_entrypoints_report_real_error_exit_codes(self):
         from test_config import VALID
-        executable = Path(sysconfig.get_path("scripts")) / ("nemocua-agent.exe" if os.name == "nt" else "nemocua-agent")
+        executable = Path(sysconfig.get_path("scripts")) / ("noca-agent.exe" if os.name == "nt" else "noca-agent")
         with tempfile.TemporaryDirectory() as directory:
             config = Path(directory) / "agent.toml"
             config.write_text(VALID + '\n[models.browser_use]\nmodel="browser"\nbase_url="https://browser.example/v1"\n[limits]\nmax_model_requests=80\n')
@@ -61,7 +61,7 @@ class InstalledPackageTests(unittest.TestCase):
         dist = importlib.metadata.distribution("nemocua-agent")
         direct = json.loads(dist.read_text("direct_url.json"))
         self.assertFalse(direct.get("dir_info", {}).get("editable", False))
-        executable = Path(sysconfig.get_path("scripts")) / ("nemocua-agent.exe" if os.name == "nt" else "nemocua-agent")
+        executable = Path(sysconfig.get_path("scripts")) / ("noca-agent.exe" if os.name == "nt" else "noca-agent")
         self.assertTrue(executable.is_file())
         # The audit hook makes unexpected networking/writes fail on every platform;
         # chmod additionally tests normal read-only package permissions on POSIX.

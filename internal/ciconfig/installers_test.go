@@ -61,8 +61,8 @@ func installerFixtures(t *testing.T) []installerFixture {
 		}
 	}
 	return []installerFixture{
-		{"install.sh", "nemocua_%s_" + runtime.GOOS + "_" + runtime.GOARCH + ".tar.gz", "nemocua", "NEMOCUA_INSTALL_BASE_URL", "NEMOCUA_INSTALL_VERSION", "bin/nemocua"},
-		{"install-agent-skill.sh", "nemocua-cli.tar.gz", "SKILL.md", "NEMOCUA_AGENT_SKILL_BASE_URL", "NEMOCUA_AGENT_SKILL_VERSION", ".codex/skills/nemocua-cli/SKILL.md"},
+		{"install.sh", "noca_%s_" + runtime.GOOS + "_" + runtime.GOARCH + ".tar.gz", "noca", "NEMOCUA_INSTALL_BASE_URL", "NEMOCUA_INSTALL_VERSION", "bin/noca"},
+		{"install-agent-skill.sh", "noca-cli.tar.gz", "SKILL.md", "NEMOCUA_AGENT_SKILL_BASE_URL", "NEMOCUA_AGENT_SKILL_VERSION", ".codex/skills/noca-cli/SKILL.md"},
 	}
 }
 
@@ -84,7 +84,7 @@ func runInstallerFixture(t *testing.T, fixture installerFixture, version, outcom
 	t.Setenv(fixture.tagEnv, version)
 	t.Setenv("NEMOCUA_INSTALL_DIR", filepath.Join(home, "bin"))
 	t.Setenv("NEMOCUA_AGENT_SKILL_AGENT", "codex")
-	t.Setenv("NEMOCUA_AGENT_SKILL_NAME", "nemocua-cli")
+	t.Setenv("NEMOCUA_AGENT_SKILL_NAME", "noca-cli")
 	command := exec.Command("sh", filepath.Join("..", "..", "scripts", fixture.script))
 	output, err := command.CombinedOutput()
 	assertInstallerResult(t, target, outcome, output, err)

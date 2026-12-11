@@ -1008,7 +1008,7 @@ func TestSandboxListShowsLinkedVMColumn(t *testing.T) {
 	if !strings.Contains(output, "INTERFACE") || !strings.Contains(output, "regular") || !strings.Contains(output, "lite") {
 		t.Fatalf("stdout = %q", output)
 	}
-	if !strings.Contains(output, "AGENT") || !strings.Contains(output, "nemocua") || !strings.Contains(output, "codex") {
+	if !strings.Contains(output, "AGENT") || !strings.Contains(output, "noca") || !strings.Contains(output, "codex") {
 		t.Fatalf("stdout = %q", output)
 	}
 	if !strings.Contains(output, "PARSER") || !strings.Contains(output, "true") {
@@ -1301,7 +1301,7 @@ func TestSandboxCreatePrintsLinkGuidanceWhenNotInteractive(t *testing.T) {
 		t.Fatalf("runSandboxCreate() error = %v", err)
 	}
 	output := stdout.String()
-	if !strings.Contains(output, "sandbox sbx_123 is not linked to a VM; use `nemocua sandbox link sbx_123 <vm>`") {
+	if !strings.Contains(output, "sandbox sbx_123 is not linked to a VM; use `noca sandbox link sbx_123 <vm>`") {
 		t.Fatalf("stdout = %q", output)
 	}
 }
@@ -1325,7 +1325,7 @@ func TestMaybePromptSandboxVMLinkShowsFriendlyGuidanceWhenNoVMsRegistered(t *tes
 	if !strings.Contains(output, "No available VMs for linking.") {
 		t.Fatalf("stdout = %q", output)
 	}
-	if !strings.Contains(output, "Later link with `nemocua sandbox link sbx_123 <vm>`.") {
+	if !strings.Contains(output, "Later link with `noca sandbox link sbx_123 <vm>`.") {
 		t.Fatalf("stdout = %q", output)
 	}
 	if strings.Contains(output, "Unable to suggest a VM for linking:") {
@@ -1352,7 +1352,7 @@ func TestMaybePromptSandboxVMLinkShowsFriendlyGuidanceWhenAllVMsOccupied(t *test
 	if !strings.Contains(output, "No available VMs for linking.") {
 		t.Fatalf("stdout = %q", output)
 	}
-	if !strings.Contains(output, "Create one with `nemocua vm create` or `nemocua vm add`, or unlink an existing sandbox first.") {
+	if !strings.Contains(output, "Create one with `noca vm create` or `noca vm add`, or unlink an existing sandbox first.") {
 		t.Fatalf("stdout = %q", output)
 	}
 	if strings.Contains(output, "Unable to suggest a VM for linking:") {
@@ -1449,7 +1449,7 @@ func TestSandboxCreateNotesSandboxSurvivesLinkFailure(t *testing.T) {
 	if !strings.Contains(output, "Sandbox sbx_123 was created successfully but is still unlinked because VM linking failed. It was not destroyed.") {
 		t.Fatalf("stdout = %q", output)
 	}
-	if !strings.Contains(output, "Finish setup with `nemocua sandbox link sbx_123 <vm>`.") {
+	if !strings.Contains(output, "Finish setup with `noca sandbox link sbx_123 <vm>`.") {
 		t.Fatalf("stdout = %q", output)
 	}
 }
@@ -1665,9 +1665,9 @@ func TestSandboxAgentLabelMarksLiteSandboxes(t *testing.T) {
 		record sandbox.Record
 		want   string
 	}{
-		{sandbox.Record{AgentRuntime: sandboxpkg.RuntimeNative}, "nemocua-agent"},
-		{sandbox.Record{AgentRuntime: sandboxpkg.RuntimeNative, Lite: true}, "nemocua-agent"},
-		{sandbox.Record{Lite: true}, "nemocua (recreate required)"},
+		{sandbox.Record{AgentRuntime: sandboxpkg.RuntimeNative}, "noca-agent"},
+		{sandbox.Record{AgentRuntime: sandboxpkg.RuntimeNative, Lite: true}, "noca-agent"},
+		{sandbox.Record{Lite: true}, "noca (recreate required)"},
 		{sandbox.Record{AgentRuntime: "codex"}, "codex"},
 	} {
 		if got := sandboxAgentLabel(test.record); got != test.want {

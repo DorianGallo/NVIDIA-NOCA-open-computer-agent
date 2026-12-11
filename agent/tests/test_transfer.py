@@ -129,7 +129,7 @@ class TransferRelayTests(unittest.IsolatedAsyncioTestCase):
         token = module.runtime_identity.set(None)
         try:
             with patch.object(module, 'control', new_callable=AsyncMock) as control:
-                with self.assertRaisesRegex(ModelRetry, 'nemocua mcp relay'):
+                with self.assertRaisesRegex(ModelRetry, 'noca mcp relay'):
                     await module.rpc(self.settings(), 'status', transfer_id='a' * 64)
                 control.assert_not_awaited()
         finally:

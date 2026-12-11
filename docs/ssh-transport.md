@@ -7,7 +7,7 @@ unknown key is trusted on first use (TOFU); a changed key is rejected.
 
 ## Managed Multipass VMs
 
-`nemocua vm create` installs the following server-side baseline on the base VM
+`noca vm create` installs the following server-side baseline on the base VM
 and each clone, including clones of an existing base:
 
 ```text
@@ -34,8 +34,8 @@ process, retaining console access in case SSH configuration is incorrect.
 After registration, inspect the actual connection:
 
 ```bash
-nemocua vm test <vm-name> --ssh-details
-nemocua vm test <vm-name> --ssh-details --output json
+noca vm test <vm-name> --ssh-details
+noca vm test <vm-name> --ssh-details --output json
 ```
 
 This authenticates and opens an SSH session without executing a remote
@@ -59,7 +59,7 @@ Transfer the public key to the CLI machine and verify its fingerprint over
 that trusted channel. Before `vm add` or any CLI connection to the target:
 
 ```bash
-nemocua vm trust --host 192.0.2.10 --port 22 --host-key-file ./vm-host.pub
+noca vm trust --host 192.0.2.10 --port 22 --host-key-file ./vm-host.pub
 ```
 
 Use the exact hostname/IP and port used for registration. The command accepts

@@ -18,7 +18,7 @@
 
   <rect class="box" x="45" y="95" width="325" height="135" fill="#eaf3ff"/>
   <text class="label" x="68" y="137">Operator / automation</text>
-  <text class="body" x="68" y="170">Invokes nemocua commands</text>
+  <text class="body" x="68" y="170">Invokes noca commands</text>
   <text class="note" x="68" y="198">Human or external harness</text>
 
   <rect class="box" x="455" y="95" width="505" height="135" fill="#e7efff"/>

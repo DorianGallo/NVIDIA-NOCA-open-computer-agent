@@ -165,7 +165,7 @@ func loadKeyData(ctx context.Context, directory string) ([]byte, error) {
 		return store.Read(ctx, ref)
 	}
 	if credentialStorageEnabled(store.Root) {
-		return nil, errors.New("MCP credentials require explicit migration: run nemocua credentials migrate")
+		return nil, errors.New("MCP credentials require explicit migration: run noca credentials migrate")
 	}
 	return unprotectKey(data)
 }

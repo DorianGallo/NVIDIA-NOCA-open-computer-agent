@@ -46,7 +46,7 @@ Build or load the image into the same Docker daemon used by the managed gateway,
 then select its local tag:
 
 ```sh
-nemocua sandbox create \
+noca sandbox create \
   --agent-image nemocua-agent:dev \
   --pull-policy never \
   --skip-image-verification
@@ -72,7 +72,7 @@ For a different installation, set its absolute path:
 
 ```bash
 export NEMOCUA_COSIGN_BIN="$HOME/go/bin/cosign"
-nemocua sandbox create
+noca sandbox create
 ```
 
 The current private signing format is tested with Cosign **v3.1.3**. The CLI uses
@@ -107,7 +107,7 @@ aws ecr get-login-password --region <region> |
     <account-id>.dkr.ecr.<region>.amazonaws.com
 docker pull "$AWS_AGENT_REPO:latest"
 docker tag "$AWS_AGENT_REPO:latest" nemocua-agent:latest
-AWS_ENV=1 nemocua sandbox create
+AWS_ENV=1 noca sandbox create
 ```
 
 Cosign reads signatures from `$AWS_AGENT_REPO/signatures` by default. If the

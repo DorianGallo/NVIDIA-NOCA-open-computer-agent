@@ -36,13 +36,13 @@ func TestLiveSignedAgentSandboxBuildAndNativeProtocol(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	image := "nemocua-cli-signed-smoke:" + time.Now().Format("20060102150405")
+	image := "noca-cli-signed-smoke:" + time.Now().Format("20060102150405")
 	buildSignedSmokeImage(t, ctx, docker, image, ref)
-	container := "nemocua-cli-signed-smoke-" + time.Now().Format("20060102150405")
+	container := "noca-cli-signed-smoke-" + time.Now().Format("20060102150405")
 	t.Cleanup(func() { _ = exec.Command(docker, "rm", "--force", container).Run() })
 	smokeDocker(t, ctx, docker, "run", "--detach", "--network", "none", "--pull", "never", "--name", container, "--entrypoint", "sleep", image, "infinity")
 	assertSmokeNonRoot(t, ctx, docker, container)
-	smokeDocker(t, ctx, docker, "exec", container, "/usr/local/bin/nemocua-agent", "--config", "/app/config/config.toml", "config", "--check")
+	smokeDocker(t, ctx, docker, "exec", container, "/usr/local/bin/noca-agent", "--config", "/app/config/config.toml", "config", "--check")
 	fixture := `from pathlib import Path; from nemocua_agent.store import Store; s=Store(Path('/app/.nemocua_runs'),create=True); s.create_task('smoke-task','offline inspection','parallel')`
 	smokeDocker(t, ctx, docker, "exec", container, "python3", "-c", fixture)
 	client := &harnesscli.Client{Runtime: smokeAgentRunner{docker: docker, container: container}, AgentRuntime: sandboxpkg.RuntimeNative}

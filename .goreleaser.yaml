@@ -7,9 +7,9 @@ release:
   name_template: "NVIDIA Open Computer Agent (NOCA) {{ .Tag }}"
 
 builds:
-  - id: nemocua
+  - id: noca
     main: .
-    binary: nemocua
+    binary: noca
     ldflags:
       - -s -w
       - -X github.com/NVIDIA/NemoCUA/internal/buildinfo.Version={{.Version}}
@@ -25,7 +25,7 @@ builds:
 archives:
   - id: default
     format: tar.gz
-    name_template: "nemocua_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    name_template: "noca_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
     files:
       - LICENSE
       - NOTICE

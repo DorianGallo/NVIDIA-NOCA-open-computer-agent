@@ -18,7 +18,7 @@ settings are no longer accepted. Configure the VM connection on the host.
 
 A managed task in a linked sandbox uses the host relay even if no MCP servers
 are registered. The Go CLI manages the linked sandbox's relay. To ensure it is
-running, execute `nemocua mcp relay <sandbox>` on the host. A standalone agent
+running, execute `noca mcp relay <sandbox>` on the host. A standalone agent
 without a managed runtime identity cannot use these transfer tools.
 
 ## Agent tools

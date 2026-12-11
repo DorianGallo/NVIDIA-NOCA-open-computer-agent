@@ -12,9 +12,9 @@ without model costs.
 Lite needs only the `[services]` section of the agent configuration. It does not need
 a model, a model provider or an API key.
 
-If you use the NOCA CLI, you rarely call these commands yourself: `nemocua task send`,
-`nemocua task view` and `nemocua task session` run them inside a sandbox. This page
-describes the underlying `nemocua-agent` commands.
+If you use the NOCA CLI, you rarely call these commands yourself: `noca task send`,
+`noca task view` and `noca task session` run them inside a sandbox. This page
+describes the underlying `noca-agent` commands.
 
 ## How it works
 
@@ -39,11 +39,11 @@ describes the underlying `nemocua-agent` commands.
 ## Example
 
 ```sh
-nemocua-agent lite-start --session-id demo
-nemocua-agent lite-view
-nemocua-agent lite-request --service terminal --method POST --path /command/execute \
+noca-agent lite-start --session-id demo
+noca-agent lite-view
+noca-agent lite-request --service terminal --method POST --path /command/execute \
   --json '{"command": "uname -a", "timeout": 30}' --timeout 60
-nemocua-agent lite-terminate
+noca-agent lite-terminate
 ```
 
 ## Sending requests

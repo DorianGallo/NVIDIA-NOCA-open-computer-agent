@@ -64,7 +64,7 @@ COPY LICENSE NOTICE README.md /opt/nemocua/
 RUN python3 /opt/nemocua/build-inputs/scripts/prepare-publishing.py capture
 USER agent
 WORKDIR /home/agent
-ENTRYPOINT ["nemocua-agent"]
+ENTRYPOINT ["noca-agent"]
 CMD ["--help"]
 
 # Build tools and source downloads stay out of the runnable software layer.

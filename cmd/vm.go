@@ -72,7 +72,7 @@ var vmCreateCmd = &cobra.Command{
 		}
 		_, _ = fmt.Fprintf(cmd.OutOrStdout(), "created vm %s at %s\n", record.DisplayName, record.Address)
 		_ = printVMAccessHints(cmd.OutOrStdout(), record)
-		_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Link a sandbox with: nemocua sandbox link <sandbox-name> %s\n", record.DisplayName)
+		_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Link a sandbox with: noca sandbox link <sandbox-name> %s\n", record.DisplayName)
 		return nil
 	},
 }
@@ -111,7 +111,7 @@ var vmAddCmd = &cobra.Command{
 		if err := printVMAccessHints(cmd.OutOrStdout(), record); err != nil {
 			return err
 		}
-		_, err = fmt.Fprintf(cmd.OutOrStdout(), "Link a sandbox with: nemocua sandbox link <sandbox-name> %s\n", record.DisplayName)
+		_, err = fmt.Fprintf(cmd.OutOrStdout(), "Link a sandbox with: noca sandbox link <sandbox-name> %s\n", record.DisplayName)
 		return err
 	},
 }
@@ -673,7 +673,7 @@ func printVMAccessHints(out io.Writer, record vm.Record) error {
 			return err
 		}
 	}
-	_, err := fmt.Fprintf(out, "View credentials with: nemocua vm credentials %s\n", record.DisplayName)
+	_, err := fmt.Fprintf(out, "View credentials with: noca vm credentials %s\n", record.DisplayName)
 	return err
 }
 
@@ -723,7 +723,7 @@ func noVNCTunnelCommand(record vm.Record) string {
 	if id == "" {
 		return ""
 	}
-	return fmt.Sprintf("nemocua vm tunnel %s --local-port %d", id, noVNCLocalPort(record))
+	return fmt.Sprintf("noca vm tunnel %s --local-port %d", id, noVNCLocalPort(record))
 }
 
 func noVNCWebURL(record vm.Record) string {

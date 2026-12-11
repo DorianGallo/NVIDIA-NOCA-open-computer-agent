@@ -21,7 +21,7 @@ class NativeRecoveryTests(unittest.TestCase):
         done = target + "-done"
         print("Native recovery evidence:", state, flush=True)
         (state / "manifest.json").write_text(json.dumps({"target": target, "done": done}), encoding="utf-8")
-        prefix = ["nemocua-agent", "--config", os.environ["NEMOCUA_NATIVE_ORCHESTRATOR_CONFIG"], "--state-dir", str(state)]
+        prefix = ["noca-agent", "--config", os.environ["NEMOCUA_NATIVE_ORCHESTRATOR_CONFIG"], "--state-dir", str(state)]
         count = 0
 
         def invoke(command, *args):

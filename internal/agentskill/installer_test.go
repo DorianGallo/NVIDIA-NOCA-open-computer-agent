@@ -36,11 +36,11 @@ func TestParseAgent(t *testing.T) {
 func TestInstallInstallsSkillForAllAgents(t *testing.T) {
 	home := t.TempDir()
 	source := fstest.MapFS{
-		"nemocua-cli/SKILL.md":                 {Data: []byte("skill")},
-		"nemocua-cli/agents/openai.yaml":       {Data: []byte("display_name: NeMoCUA CLI\n")},
-		"nemocua-cli/reference/commands.md":    {Data: []byte("commands")},
-		"nemocua-cli/prompts/sandbox-task.md":  {Data: []byte("prompt")},
-		"nemocua-cli/prompts/second-prompt.md": {Data: []byte("prompt two")},
+		"noca-cli/SKILL.md":                 {Data: []byte("skill")},
+		"noca-cli/agents/openai.yaml":       {Data: []byte("display_name: NeMoCUA CLI\n")},
+		"noca-cli/reference/commands.md":    {Data: []byte("commands")},
+		"noca-cli/prompts/sandbox-task.md":  {Data: []byte("prompt")},
+		"noca-cli/prompts/second-prompt.md": {Data: []byte("prompt two")},
 	}
 
 	results, err := Install(source, SkillName, home, AgentAll, false)
@@ -82,7 +82,7 @@ func TestInstallReplacesOnlyManagedSkill(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	source := fstest.MapFS{"nemocua-cli/SKILL.md": {Data: []byte("new")}}
+	source := fstest.MapFS{"noca-cli/SKILL.md": {Data: []byte("new")}}
 	if _, err := Install(source, SkillName, home, AgentCodex, false); err != nil {
 		t.Fatalf("Install() error = %v", err)
 	}
@@ -96,7 +96,7 @@ func TestInstallReplacesOnlyManagedSkill(t *testing.T) {
 
 func TestInstallDryRunDoesNotWrite(t *testing.T) {
 	home := t.TempDir()
-	source := fstest.MapFS{"nemocua-cli/SKILL.md": {Data: []byte("skill")}}
+	source := fstest.MapFS{"noca-cli/SKILL.md": {Data: []byte("skill")}}
 
 	results, err := Install(source, SkillName, home, AgentClaude, true)
 	if err != nil {
@@ -121,7 +121,7 @@ func TestInstallLeavesExistingSkillWhenStagingFails(t *testing.T) {
 	}
 
 	source := fstest.MapFS{
-		"nemocua-cli/" + strings.Repeat("a", 300): {Data: []byte("new")},
+		"noca-cli/" + strings.Repeat("a", 300): {Data: []byte("new")},
 	}
 	if _, err := Install(source, SkillName, home, AgentCodex, false); err == nil {
 		t.Fatal("Install() error = nil, want staging failure")

@@ -41,7 +41,7 @@ def capture(binary):
             check=True,
         )
         parsed = sections(run.stdout)
-        expected = "nemocua" + (" " + " ".join(path) if path else "")
+        expected = "noca" + (" " + " ".join(path) if path else "")
         usage = parsed.get("Usage", "")
         if not any(
             line.strip() == expected or line.strip().startswith(expected + " ")

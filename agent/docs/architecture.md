@@ -6,14 +6,14 @@ keeps state so that work can be paused, inspected and recovered.
 
 ## Overview
 
-The agent is a Python program, `nemocua-agent`, built on [Pydantic AI](https://ai.pydantic.dev).
+The agent is a Python program, `noca-agent`, built on [Pydantic AI](https://ai.pydantic.dev).
 It does not host the target machine itself. It controls a **target** (a VM or a physical
 machine) through three HTTPS **services** that run there, and it asks one or more models
 what to do next.
 
 ```mermaid
 flowchart LR
-    User([You / the NOCA CLI]) -->|run, status, respond, ...| CLI[nemocua-agent CLI]
+    User([You / the NOCA CLI]) -->|run, status, respond, ...| CLI[noca-agent CLI]
     CLI --> Orch[Orchestrator]
     Orch <--> Store[(Local SQLite store<br>+ artifacts)]
     Orch --> Planner[Planner]

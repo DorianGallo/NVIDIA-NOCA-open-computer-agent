@@ -138,19 +138,19 @@ jobs:
           version="${RELEASE_TAG#v}"
           commit="$(git rev-parse HEAD)"
           build_date="${RELEASE_CREATED_AT:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
-          archive="nemocua_${version}_${TARGET_GOOS}_${TARGET_GOARCH}.tar.gz"
+          archive="noca_${version}_${TARGET_GOOS}_${TARGET_GOARCH}.tar.gz"
           ldflags="-s -w -X github.com/NVIDIA/NemoCUA/internal/buildinfo.Version=${version} -X github.com/NVIDIA/NemoCUA/internal/buildinfo.Commit=${commit} -X github.com/NVIDIA/NemoCUA/internal/buildinfo.Date=${build_date}"
 
           mkdir -p dist package
           CGO_ENABLED=0 GOOS="${TARGET_GOOS}" GOARCH="${TARGET_GOARCH}" \
-            go build -trimpath -ldflags "${ldflags}" -o package/nemocua .
-          chmod 0755 package/nemocua
+            go build -trimpath -ldflags "${ldflags}" -o package/noca .
+          chmod 0755 package/noca
           cp LICENSE NOTICE THIRD-PARTY.txt THIRD_PARTY_NOTICES.md THIRD_PARTY_DEPENDENCIES.csv \
             THIRD_PARTY_DEPENDENCIES.csv.license THIRD_PARTY_NPM_DEPENDENCIES.csv \
             THIRD_PARTY_NPM_DEPENDENCIES.csv.license package/
           cp -R third_party package/
           tar -C package -czf "dist/${archive}" \
-            nemocua LICENSE NOTICE THIRD-PARTY.txt THIRD_PARTY_NOTICES.md THIRD_PARTY_DEPENDENCIES.csv \
+            noca LICENSE NOTICE THIRD-PARTY.txt THIRD_PARTY_NOTICES.md THIRD_PARTY_DEPENDENCIES.csv \
             THIRD_PARTY_DEPENDENCIES.csv.license THIRD_PARTY_NPM_DEPENDENCIES.csv \
             THIRD_PARTY_NPM_DEPENDENCIES.csv.license third_party
 
@@ -159,8 +159,8 @@ jobs:
       - name: Check native macOS CLI
         if: matrix.goos == 'darwin' && matrix.goarch == 'arm64'
         run: |
-          ./package/nemocua version
-          ./package/nemocua --help
+          ./package/noca version
+          ./package/noca --help
 
       - name: Upload packaged binary
         uses: actions/upload-artifact@v4
@@ -286,13 +286,13 @@ jobs:
       - name: Package skill and installers
         if: needs.build.result == 'success'
         run: |
-          tar -czf dist/nemocua-cli.tar.gz -C agent_skills/nemocua-cli . -C "${GITHUB_WORKSPACE}" LICENSE NOTICE
+          tar -czf dist/noca-cli.tar.gz -C agent_skills/noca-cli . -C "${GITHUB_WORKSPACE}" LICENSE NOTICE
           cp scripts/install.sh scripts/install-agent-skill.sh dist/
 
       - name: Generate checksums
         if: needs.build.result == 'success'
         working-directory: dist
-        run: sha256sum nemocua_*.tar.gz nemocua-cli.tar.gz install.sh install-agent-skill.sh agent-image.json > checksums.txt
+        run: sha256sum noca_*.tar.gz noca-cli.tar.gz install.sh install-agent-skill.sh agent-image.json > checksums.txt
 
       - name: Upload assets to GitHub Release
         env:

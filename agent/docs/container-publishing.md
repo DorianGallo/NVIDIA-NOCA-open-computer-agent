@@ -162,7 +162,7 @@ gh secret set COSIGN_PASSWORD --repo NVIDIA/NemoCUA
 GHCR authentication uses the workflow's `GITHUB_TOKEN` with `packages: write`.
 For an existing package, grant the `NVIDIA/NemoCUA` repository write access under
 the package's **Settings → Manage Actions access**. This applies to both
-`nemocua` and `nemocua/signatures`. A separate GHCR PAT is not configured.
+`noca` and `nemocua/signatures`. A separate GHCR PAT is not configured.
 
 Build staging tags can remain after a failed release. Consumer references use
 the signed release tag or digest. Existing source-delivery and legal review

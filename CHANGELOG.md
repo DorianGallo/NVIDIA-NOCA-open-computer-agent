@@ -14,7 +14,8 @@ Record notable NOCA changes here. Release entries should correspond to published
 
 ### Changed
 
-- Use NVIDIA Open Computer Agent (NOCA) as the public product name. The `nemocua` command, package identifiers, and download locations stay the same.
+- Use NVIDIA Open Computer Agent (NOCA) as the public project name.
+- Rename the CLI commands to `noca` and `noca-agent`, CLI release archives to `noca_<version>_<os>_<arch>.tar.gz`, and the local agent skill to `noca-cli`. Update installers, help, and command examples. Existing configuration paths, environment variables, Python package names, and container registry locations stay the same.
 
 - Added SPDX headers to NVIDIA-authored source files while preserving third-party licenses.
 - Moved VM service-package discovery and downloads to GitHub Releases, including optional GitHub authentication and prerelease selection.

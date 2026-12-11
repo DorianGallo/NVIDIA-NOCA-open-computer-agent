@@ -41,24 +41,25 @@ See the [architecture overview](docs/architecture.md) and the [agent architectur
 
 You need Docker (Docker Engine, Docker Desktop or Colima), network access to download OpenShell, and either [Multipass](https://multipass.run) or an SSH-reachable machine to use as the target.
 
-The CLI command is `nemocua`.
+The CLI command is `noca` (formerly `nemocua`). The Python agent command is `noca-agent`.
+Existing `~/.nemocua` settings and `NEMOCUA_*` environment variables still apply.
 
 Build the CLI from source, or download an archive from [GitHub Releases](https://github.com/NVIDIA/NemoCUA/releases):
 
 ```bash
 git clone https://github.com/NVIDIA/NemoCUA.git
 cd NemoCUA
-go build -o nemocua .
+go build -o noca .
 ```
 
 Create a target VM and a sandbox, then run an example task:
 
 ```bash
-nemocua vm create                  # provision a local Ubuntu VM with the desktop services
-nemocua sandbox create             # create the agent sandbox and link it to the VM
-nemocua task start <sandbox-name> --task-id demo-task --query "open settings"
-nemocua task logs <sandbox-name> --task-id demo-task
-nemocua sandbox destroy <sandbox-name>
+noca vm create                  # provision a local Ubuntu VM with the desktop services
+noca sandbox create             # create the agent sandbox and link it to the VM
+noca task start <sandbox-name> --task-id demo-task --query "open settings"
+noca task logs <sandbox-name> --task-id demo-task
+noca sandbox destroy <sandbox-name>
 ```
 
 Tasks need a model endpoint. Configure a provider and route first with the [model router setup](docs/cli/README.md#model-router-clean-start). Every command and option is in the [CLI documentation](docs/cli/README.md).

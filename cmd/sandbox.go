@@ -285,15 +285,15 @@ func sandboxAgentLabel(record sandbox.Record) string {
 	// The interface column marks Lite sandboxes. Lite sandboxes without a runtime
 	// predate Lite on the native agent and are unsupported; recreate them.
 	if record.Lite && strings.TrimSpace(record.AgentRuntime) == "" {
-		return "nemocua (recreate required)"
+		return "noca (recreate required)"
 	}
 	if record.AgentRuntime == sandboxpkg.RuntimeNative {
-		return "nemocua-agent"
+		return "noca-agent"
 	}
 	if strings.TrimSpace(record.AgentRuntime) == "codex" {
 		return "codex"
 	}
-	return "nemocua"
+	return "noca"
 }
 
 func sandboxInterfaceLabel(record sandbox.Record) string {
@@ -428,7 +428,7 @@ var resolveGatewayRuntime = func(stdout io.Writer) (gatewayCommandRunner, error)
 func resolveManifestBoundRuntime(stdout, stderr io.Writer) (*managedgateway.BoundRuntime, error) {
 	manifest, _, err := loadGatewayLifecycleState()
 	if os.IsNotExist(err) {
-		return nil, errors.New("no NeMoCUA-managed gateway is configured; run `nemocua gateway start`")
+		return nil, errors.New("no NeMoCUA-managed gateway is configured; run `noca gateway start`")
 	}
 	if err != nil {
 		return nil, err
@@ -449,7 +449,7 @@ func resolveManifestBoundRuntime(stdout, stderr io.Writer) (*managedgateway.Boun
 func resolveManifestScopedCommandRuntime(stdout io.Writer) (gatewayCommandRunner, error) {
 	manifest, _, err := loadGatewayLifecycleState()
 	if os.IsNotExist(err) {
-		return nil, errors.New("no NeMoCUA-managed gateway is configured; run `nemocua gateway start`")
+		return nil, errors.New("no NeMoCUA-managed gateway is configured; run `noca gateway start`")
 	}
 	if err != nil {
 		return nil, err
@@ -469,7 +469,7 @@ func resolveManifestScopedCommandRuntime(stdout io.Writer) (gatewayCommandRunner
 func resolveRuntimeForSandboxRecord(record sandbox.Record, stdout io.Writer) (gatewayCommandRunner, error) {
 	manifest, _, err := loadGatewayLifecycleState()
 	if os.IsNotExist(err) {
-		return nil, errors.New("no NeMoCUA-managed gateway is configured; run `nemocua gateway start`")
+		return nil, errors.New("no NeMoCUA-managed gateway is configured; run `noca gateway start`")
 	}
 	if err != nil {
 		return nil, err
@@ -698,7 +698,7 @@ func renderSandboxCreateResult(ctx context.Context, stdout io.Writer, view sandb
 		if _, writeErr := fmt.Fprintf(stdout, "Sandbox %s was created successfully but is still unlinked because VM linking failed. It was not destroyed.\n", view.Record.ID); writeErr != nil {
 			return err
 		}
-		if _, writeErr := fmt.Fprintf(stdout, "Finish setup with `nemocua sandbox link %s <vm>`.\n", view.Record.ID); writeErr != nil {
+		if _, writeErr := fmt.Fprintf(stdout, "Finish setup with `noca sandbox link %s <vm>`.\n", view.Record.ID); writeErr != nil {
 			return err
 		}
 		return err
@@ -723,7 +723,7 @@ func parserEditFlag(cmd *cobra.Command) (bool, bool, error) {
 
 func validateSandboxEditModeFlags(liteChanged bool) error {
 	if liteChanged {
-		return errors.New("sandbox edit cannot change --lite after creation: runtime conversion is not implemented; create a replacement with `nemocua sandbox create --lite`")
+		return errors.New("sandbox edit cannot change --lite after creation: runtime conversion is not implemented; create a replacement with `noca sandbox create --lite`")
 	}
 	return nil
 }
@@ -996,7 +996,7 @@ func maybePromptSandboxVMLink(ctx context.Context, stdout io.Writer, sandboxID s
 		return err
 	}
 	if !isInteractiveSession(stdout) {
-		_, err := fmt.Fprintf(stdout, "sandbox %s is not linked to a VM; use `nemocua sandbox link %s <vm>`\n", sandboxID, sandboxID)
+		_, err := fmt.Fprintf(stdout, "sandbox %s is not linked to a VM; use `noca sandbox link %s <vm>`\n", sandboxID, sandboxID)
 		return err
 	}
 
@@ -1010,7 +1010,7 @@ func maybePromptSandboxVMLink(ctx context.Context, stdout io.Writer, sandboxID s
 		return err
 	}
 	if !confirmed {
-		_, err := fmt.Fprintf(stdout, "sandbox %s is not linked to a VM; use `nemocua sandbox link %s <vm>`\n", sandboxID, sandboxID)
+		_, err := fmt.Fprintf(stdout, "sandbox %s is not linked to a VM; use `noca sandbox link %s <vm>`\n", sandboxID, sandboxID)
 		return err
 	}
 
@@ -1034,10 +1034,10 @@ func reportVMLinkSuggestionError(stdout io.Writer, sandboxID string, err error) 
 	if _, writeErr := fmt.Fprintln(stdout, "No available VMs for linking."); writeErr != nil {
 		return writeErr
 	}
-	if _, writeErr := fmt.Fprintln(stdout, "Create one with `nemocua vm create` or `nemocua vm add`, or unlink an existing sandbox first."); writeErr != nil {
+	if _, writeErr := fmt.Fprintln(stdout, "Create one with `noca vm create` or `noca vm add`, or unlink an existing sandbox first."); writeErr != nil {
 		return writeErr
 	}
-	_, writeErr := fmt.Fprintf(stdout, "Later link with `nemocua sandbox link %s <vm>`.\n", sandboxID)
+	_, writeErr := fmt.Fprintf(stdout, "Later link with `noca sandbox link %s <vm>`.\n", sandboxID)
 	return writeErr
 }
 

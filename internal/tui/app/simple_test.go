@@ -13,7 +13,7 @@ import (
 )
 
 // TestSimpleConfigDrillDown verifies that the Config panel starts at the
-// top-level of the nemocua command tree, descends into a group on Enter, and
+// top-level of the noca command tree, descends into a group on Enter, and
 // pops back out via Esc — the drill-down navigator pattern.
 func TestSimpleConfigDrillDown(t *testing.T) {
 	m := newSimpleDrillDownModel()
@@ -187,7 +187,7 @@ func TestSimpleRightPaneStaysReserved(t *testing.T) {
 		}
 	}
 	view := stripANSI(m.View())
-	for _, banned := range []string{"active target:", "no linked targets", "Selected", "Enter opens subcommands", "nemocua gateway"} {
+	for _, banned := range []string{"active target:", "no linked targets", "Selected", "Enter opens subcommands", "noca gateway"} {
 		if strings.Contains(view, banned) {
 			t.Fatalf("simple right pane found stale copy %q:\n%s", banned, limitLines(view, 60))
 		}

@@ -5,9 +5,9 @@ package agent_skills
 
 import "embed"
 
-const SkillName = "nemocua-cli"
+const SkillName = "noca-cli"
 
 // FS contains the editable skill source packaged into released binaries.
 //
-//go:embed nemocua-cli/**
+//go:embed noca-cli/**
 var FS embed.FS

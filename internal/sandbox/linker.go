@@ -25,7 +25,7 @@ var (
 		"/usr/bin/node*",
 		"/usr/bin/python*",
 		"/usr/local/bin/codex*",
-		"/usr/local/bin/nemocua-*",
+		"/usr/local/bin/noca-*",
 		"/usr/local/bin/node*",
 		"/usr/local/bin/python*",
 		"/usr/local/bin/uvicorn*",
@@ -126,11 +126,11 @@ func (l *Linker) ensureLinkedForTaskUnlocked(sandboxID string) (Record, error) {
 		return Record{}, err
 	}
 	if strings.TrimSpace(record.LinkedVM) == "" {
-		return Record{}, fmt.Errorf("sandbox %s is not linked to a VM; run `nemocua sandbox link %s <vm>` before sending a task", sandboxID, sandboxID)
+		return Record{}, fmt.Errorf("sandbox %s is not linked to a VM; run `noca sandbox link %s <vm>` before sending a task", sandboxID, sandboxID)
 	}
 	host := strings.TrimSpace(record.LinkedVMHost)
 	if host == "" {
-		return Record{}, fmt.Errorf("sandbox %s is linked to VM %s but has no VM host; run `nemocua sandbox link %s %s` to repair it", sandboxID, record.LinkedVM, sandboxID, record.LinkedVM)
+		return Record{}, fmt.Errorf("sandbox %s is linked to VM %s but has no VM host; run `noca sandbox link %s %s` to repair it", sandboxID, record.LinkedVM, sandboxID, record.LinkedVM)
 	}
 	vmRecords, err := l.VMs.Load()
 	if err != nil {
@@ -234,7 +234,7 @@ func (l *Linker) prepareLink(sandboxID, vmID string) (linkOperation, error) {
 	}
 	linkedSandboxID := BuildVMLinkIndex(sandboxRecords)[targetVM.ID]
 	if linkedSandboxID != "" && linkedSandboxID != sandboxID {
-		return linkOperation{}, fmt.Errorf("vm %s is already linked to sandbox %s; unlink it first with 'nemocua sandbox unlink %s'", targetVM.DisplayName, linkedSandboxID, linkedSandboxID)
+		return linkOperation{}, fmt.Errorf("vm %s is already linked to sandbox %s; unlink it first with 'noca sandbox unlink %s'", targetVM.DisplayName, linkedSandboxID, linkedSandboxID)
 	}
 	for n := range vmRecords {
 		if vmRecords[n].ID == sandboxRecord.LinkedVM {

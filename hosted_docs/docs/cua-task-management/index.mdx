@@ -18,7 +18,7 @@ Examples below use sandbox `cua-1` and task ID `report-1`. In task commands, the
 Probe the linked sandbox before starting its first task, and repeat the probe after gateway/router recovery or changes to managed router access:
 
 ```bash
-nemocua router probe cua-1
+noca router probe cua-1
 ```
 
 Continue after the probe succeeds. It reconciles the sandbox's managed router policy and inference URLs, starts the host router if needed, and requests a built-in response from inside the sandbox. It does not call `nemocua/planning` or `nemocua/general`, validate upstream credentials/model access, or check target-controller health. This is an explicit preflight command; `task start` does not run this probe automatically.
@@ -26,9 +26,9 @@ Continue after the probe succeeds. It reconciles the sandbox's managed router po
 Then launch the task:
 
 ```bash
-nemocua task start cua-1 --task-id report-1 \
+noca task start cua-1 --task-id report-1 \
   --query 'Read the report in the shared folder and summarize its findings.'
-nemocua task status cua-1 --task-id report-1
+noca task status cua-1 --task-id report-1
 ```
 
 `--query` creates a task with a previously unused ID. Task IDs contain 1–128 characters, start with an ASCII letter or digit, and otherwise accept ASCII letters, digits, `.`, `_`, and `-`. Start returns after the runtime acknowledges process ownership. Retain that ID for inspection and control; task execution continues asynchronously.
@@ -38,10 +38,10 @@ One active autonomous task is permitted per sandbox. `starting`, `running`, `awa
 ## Inspect state and results
 
 ```bash
-nemocua task list cua-1
-nemocua task status cua-1 --task-id report-1
-nemocua task events cua-1 --task-id report-1 --limit 100
-nemocua task result cua-1 --task-id report-1
+noca task list cua-1
+noca task status cua-1 --task-id report-1
+noca task events cua-1 --task-id report-1 --limit 100
+noca task result cua-1 --task-id report-1
 ```
 
 | Output | Interpretation |
@@ -69,8 +69,8 @@ Poll status until the transition you requested is recorded. A `completed` state 
 ## Pause and resume
 
 ```bash
-nemocua task pause cua-1 --task-id report-1
-nemocua task status cua-1 --task-id report-1
+noca task pause cua-1 --task-id report-1
+noca task status cua-1 --task-id report-1
 ```
 
 Pause is cooperative. Wait for `paused` before treating the pause as complete. The task retains its active slot and persisted context.
@@ -78,7 +78,7 @@ Pause is cooperative. Wait for `paused` before treating the pause as complete. T
 Resume with the same ID and **without `--query`**:
 
 ```bash
-nemocua task start cua-1 --task-id report-1
+noca task start cua-1 --task-id report-1
 ```
 
 Resume applies to a resumable persisted task, including recovery from interruption or continuation after feedback. Completed, failed, and stopped tasks cannot be restarted as new work under the same ID. Use a new ID for a new task.
@@ -86,7 +86,7 @@ Resume applies to a resumable persisted task, including recovery from interrupti
 ## Add guidance
 
 ```bash
-nemocua task inject cua-1 --task-id report-1 \
+noca task inject cua-1 --task-id report-1 \
   --message 'Use the report in the shared folder, not the local draft.'
 ```
 
@@ -97,11 +97,11 @@ Injection supplies a correction to task context. It does not answer a specific p
 ### Answer an input question
 
 ```bash
-nemocua task feedback list cua-1 --task-id report-1
-nemocua task feedback show cua-1 --task-id report-1 --request-id '<request-id>'
-nemocua task respond cua-1 --task-id report-1 --request-id '<request-id>' \
+noca task feedback list cua-1 --task-id report-1
+noca task feedback show cua-1 --task-id report-1 --request-id '<request-id>'
+noca task respond cua-1 --task-id report-1 --request-id '<request-id>' \
   --message 'Use the signed-in account and the shared report folder.'
-nemocua task start cua-1 --task-id report-1
+noca task start cua-1 --task-id report-1
 ```
 
 Use the ID returned by the actual request. `feedback list/show` exposes input requests; it is not the approval queue.
@@ -111,9 +111,9 @@ Use the ID returned by the actual request. `feedback list/show` exposes input re
 Pending tool approvals appear in task status. Inspect the tool, target, and arguments before submitting a decision:
 
 ```bash
-nemocua task respond cua-1 --task-id report-1 --request-id '<request-id>' \
+noca task respond cua-1 --task-id report-1 --request-id '<request-id>' \
   --decision approve
-nemocua task start cua-1 --task-id report-1
+noca task start cua-1 --task-id report-1
 ```
 
 Use `deny` to reject the request. `--message` and `--decision` are alternative forms and cannot be combined. A response supplies the requested input/decision; resuming advances a waiting task.
@@ -123,7 +123,7 @@ Use `deny` to reject the request. `--message` and `--decision` are alternative f
 Native tools require approval by default. To pre-approve ordinary tools for a **new native task**, set the policy at creation:
 
 ```bash
-nemocua task start cua-1 --task-id report-auto-1 --approve-tools \
+noca task start cua-1 --task-id report-auto-1 --approve-tools \
   --query 'Read the report and summarize its findings.'
 ```
 
@@ -132,8 +132,8 @@ Resume uses the saved policy; `--approve-tools` cannot enable a broader policy o
 ## Stop
 
 ```bash
-nemocua task stop cua-1 --task-id report-1
-nemocua task status cua-1 --task-id report-1
+noca task stop cua-1 --task-id report-1
+noca task status cua-1 --task-id report-1
 ```
 
 Stop requests cooperative termination and waits for persisted stopped state before clearing the matching host active-task pointer. A failed stop command requires inspection; it does not establish that execution ended.
@@ -143,9 +143,9 @@ Stopping keeps task history and completed target effects. A controller operation
 ## Logs and artifacts
 
 ```bash
-nemocua task logs cua-1 --task-id report-1 --limit 100
-nemocua sandbox log cua-1
-nemocua sandbox log cua-1 --tail 50
+noca task logs cua-1 --task-id report-1 --limit 100
+noca sandbox log cua-1
+noca sandbox log cua-1 --tail 50
 ```
 
 `task events` and `task logs` read persisted records; a positive `--limit` bounds the returned event list. The sandbox viewer follows the active task or shows persisted history when idle. `--tail` prints formatted event rows, not container stdout. These commands retrieve snapshots rather than a model-token stream.

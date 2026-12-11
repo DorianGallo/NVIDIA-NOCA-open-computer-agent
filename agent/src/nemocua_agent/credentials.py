@@ -33,7 +33,7 @@ def _error(code="credential_backend_unavailable"):
 def _credential_command() -> str:
     """Keep explicit trusted overrides and reject unsafe POSIX PATH discovery."""
     override = os.environ.get("NEMOCUA_CREDENTIAL_COMMAND")
-    command = override or shutil.which("nemocua")
+    command = override or shutil.which("noca")
     if not command or not Path(command).is_absolute():
         raise _error()
     if override or os.name == "nt":

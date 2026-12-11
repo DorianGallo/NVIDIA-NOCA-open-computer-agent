@@ -105,7 +105,7 @@ An open SSH port or a successful repository clone does not establish authenticat
 controller readiness.
 
 Native package deployment instead uses the [packaged launchers](docs/deployment.md#packaged-launchers)
-with the same transport requirements. The optional `nemocua vm add` workflow can
+with the same transport requirements. The optional `noca vm add` workflow can
 manage signed packages and target registration; see [SSH trust](../docs/ssh-transport.md)
 and [package compatibility](docs/deployment.md#secure-linux-package-compatibility).
 

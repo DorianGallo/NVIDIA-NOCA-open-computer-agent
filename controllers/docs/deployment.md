@@ -187,16 +187,16 @@ input permissions remain separate checks.
 The host CLI downloads or reuses a signed controller archive, verifies its manifest, provisions target authentication and TLS, and starts the bundle:
 
 ```bash
-nemocua vm add local --name workstation
-nemocua vm services status workstation
-nemocua vm services stop workstation
-nemocua vm services start workstation
-nemocua vm services restart workstation
+noca vm add local --name workstation
+noca vm services status workstation
+noca vm services stop workstation
+noca vm services start workstation
+noca vm services restart workstation
 ```
 
-Use `nemocua vm add` for an SSH-accessible target. Local registration bypasses SSH. `--service-tag` selects an explicit release; default resolution follows host configuration. The package version and available platform assets must match the target.
+Use `noca vm add` for an SSH-accessible target. Local registration bypasses SSH. `--service-tag` selects an explicit release; default resolution follows host configuration. The package version and available platform assets must match the target.
 
-Link a sandbox with `nemocua sandbox link <sandbox> <target>`. Linking configures service endpoints, bearer authentication, CA trust, and sandbox network policy. `vm services status` reports process ownership and authenticated health; a live computer service may still lack desktop readiness.
+Link a sandbox with `noca sandbox link <sandbox> <target>`. Linking configures service endpoints, bearer authentication, CA trust, and sandbox network policy. `vm services status` reports process ownership and authenticated health; a live computer service may still lack desktop readiness.
 
 ## Secure Linux package compatibility
 

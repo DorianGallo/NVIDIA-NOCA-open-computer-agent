@@ -31,7 +31,7 @@ Replace `https://controller.example.com` with the registered target address and 
 For a new SSH-accessible target, the CLI installs controllers and creates their TLS certificates and bearer token:
 
 ```bash
-nemocua vm add --kind byovm --name desktop-1 --host '<target-address>' \
+noca vm add --kind byovm --name desktop-1 --host '<target-address>' \
   --user '<ssh-user>' --password-stdin < /path/to/ssh-password-file
 ```
 
@@ -47,12 +47,12 @@ Windows target: <TEMP>\nemocua-services\<version>\service-tls\ca.pem
 Linked sandbox: /app/config/nemocua-service-ca.pem
 ```
 
-Target paths use the provisioning account's home or TEMP directory. `<version>` is the installed package version; `nemocua vm services status <vm-id> --output json` reports the package directory in `active_stage`.
+Target paths use the provisioning account's home or TEMP directory. `<version>` is the installed package version; `noca vm services status <vm-id> --output json` reports the package directory in `active_stage`.
 
 On the operator host, select `vms[].id` from `vm list` and calculate its CA path below. This uses Python 3 and respects `NEMOCUA_CREDENTIAL_ROOT`, which overrides `~/.nemocua`. The hash uses the VM ID, not its address or display name.
 
 ```bash
-nemocua vm list --output json
+noca vm list --output json
 NEMOCUA_VM_ID='desktop-1'  # Replace with the selected vms[].id.
 
 NEMOCUA_CA_PEM="$(python3 - "$NEMOCUA_VM_ID" <<'PY'
@@ -69,14 +69,14 @@ PY
 test -r "$NEMOCUA_CA_PEM" && printf 'CA certificate: %s\n' "$NEMOCUA_CA_PEM"
 ```
 
-`nemocua sandbox link <sandbox-name> <vm-id>` copies this CA into the sandbox and configures its controller client. For curl inside that sandbox, use `--cacert /app/config/nemocua-service-ca.pem`.
+`noca sandbox link <sandbox-name> <vm-id>` copies this CA into the sandbox and configures its controller client. For curl inside that sandbox, use `--cacert /app/config/nemocua-service-ca.pem`.
 
 ### Request and artifact examples
 
 Run these on the operator host using the PEM path calculated above. `vm credentials` displays `SERVICE_AUTH_TOKEN`; the address comes from `vms[].address` in `vm list`.
 
 ```bash
-nemocua vm credentials "$NEMOCUA_VM_ID"
+noca vm credentials "$NEMOCUA_VM_ID"
 NEMOCUA_TARGET_ADDRESS='<registered-target-address>'
 NEMOCUA_SERVICE_TOKEN='<SERVICE_AUTH_TOKEN>'
 

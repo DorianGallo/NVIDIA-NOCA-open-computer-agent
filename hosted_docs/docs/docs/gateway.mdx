@@ -24,9 +24,9 @@ OpenShell does not need a separate installation. Startup resolves exact-version 
 ## Start and inspect
 
 ```bash
-nemocua gateway start
-nemocua gateway status
-nemocua gateway info
+noca gateway start
+noca gateway status
+noca gateway info
 ```
 
 Startup creates or reconciles the managed service, prepares TLS and gateway credentials, and waits for a connected runtime. It does not create a sandbox or target. User RPCs use mutual TLS; OpenShell manages sandbox bearer-token lifecycle. The service uses a recorded Docker Unix endpoint and digest-pinned supervisor image.
@@ -50,7 +50,7 @@ The expected steady state is a connected gateway with lifecycle `running`. Lifec
 The manifest under `~/.nemocua/openshell/gateway` binds the service identity, endpoint, database, configuration, and trust material. Sandbox operations use that binding and the sandbox's recorded workspace. An unrelated active OpenShell registration does not replace it.
 
 ```bash
-nemocua gateway select '<managed-gateway-name>'
+noca gateway select '<managed-gateway-name>'
 ```
 
 Use the name shown by `gateway status`. `select` restores/selects that managed registration; it does not attach an arbitrary external gateway.
@@ -58,9 +58,9 @@ Use the name shown by `gateway status`. `select` restores/selects that managed r
 ## Stop and restart
 
 ```bash
-nemocua gateway stop
-nemocua gateway status
-nemocua gateway start
+noca gateway stop
+noca gateway status
+noca gateway start
 ```
 
 Stop reconciles the owned service, process, listener, and database holders before recording `stopped`. It preserves gateway state and cached runtime assets. Restart uses that state. Gateway stop is not task completion or target rollback: inspect task/controller outcomes separately, particularly when a stop interrupted execution. The router and target controllers can remain running.
@@ -78,7 +78,7 @@ Lifecycle mutations check executable, user, configuration, listener, and databas
 ## Destroy the gateway
 
 ```bash
-nemocua gateway destroy
+noca gateway destroy
 ```
 
 The command requests confirmation; `--yes` supplies it for noninteractive use. Destruction inventories every workspace, deletes **every sandbox hosted by this gateway**, clears the local sandbox registry, and removes the managed service, registration, and gateway state. The versioned OpenShell cache remains.

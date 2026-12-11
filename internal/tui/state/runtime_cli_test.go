@@ -1204,8 +1204,8 @@ func TestSubprocessCommandRunnerUsesNeMoCUABranding(t *testing.T) {
 	if err == nil {
 		t.Fatal("Run() error = nil, want missing binary error")
 	}
-	if !strings.Contains(err.Error(), "nemocua") {
-		t.Fatalf("error = %q, want nemocua branding", err.Error())
+	if !strings.Contains(err.Error(), "noca") {
+		t.Fatalf("error = %q, want noca branding", err.Error())
 	}
 }
 
@@ -1216,8 +1216,8 @@ func TestRunCLIJSONUsesNeMoCUABranding(t *testing.T) {
 	if err == nil {
 		t.Fatal("runCLIJSON() error = nil, want decode error")
 	}
-	if !strings.Contains(err.Error(), "nemocua") {
-		t.Fatalf("error = %q, want nemocua branding", err.Error())
+	if !strings.Contains(err.Error(), "noca") {
+		t.Fatalf("error = %q, want noca branding", err.Error())
 	}
 }
 
@@ -1229,7 +1229,7 @@ func TestCLIBackendRefreshUsesVersionCommandForBuild(t *testing.T) {
 			"--output json router status":        []byte(`{"healthy":true,"listen":":8090","metrics":[],"provider_stats":{},"route_metrics":{},"recent":[]}`),
 			"--output json router provider list": []byte(`{"providers":[]}`),
 			"--output json router route list":    []byte(`{"routes":[]}`),
-			"version":                            []byte("nemocua 0.3.7 (commit: abc1234, built: 2026-05-20T00:00:00Z)\n"),
+			"version":                            []byte("noca 0.3.7 (commit: abc1234, built: 2026-05-20T00:00:00Z)\n"),
 		},
 	}
 	backend := &CLIBackend{Commands: runner}
@@ -1250,7 +1250,7 @@ func TestCLIBackendRefreshTreatsNoActiveGatewayAsEmptySandboxList(t *testing.T) 
 			"--output json router status":        []byte(`{"healthy":true,"listen":":8090","metrics":[],"provider_stats":{},"route_metrics":{},"recent":[]}`),
 			"--output json router provider list": []byte(`{"providers":[]}`),
 			"--output json router route list":    []byte(`{"routes":[]}`),
-			"version":                            []byte("nemocua 0.3.7\n"),
+			"version":                            []byte("noca 0.3.7\n"),
 		},
 		errors: map[string]error{
 			"--output json sandbox list": errors.New("run openshell sandbox list: exit status 1: No active gateway. Set one with: openshell gateway select <name>"),
@@ -1278,7 +1278,7 @@ func TestCLIBackendRefreshTreatsStoppedGatewayAsEmptySandboxList(t *testing.T) {
 			"--output json router status":        []byte(`{"healthy":true,"listen":":8090","metrics":[],"provider_stats":{},"route_metrics":{},"recent":[]}`),
 			"--output json router provider list": []byte(`{"providers":[]}`),
 			"--output json router route list":    []byte(`{"routes":[]}`),
-			"version":                            []byte("nemocua 0.3.7\n"),
+			"version":                            []byte("noca 0.3.7\n"),
 		},
 		errors: map[string]error{
 			"gateway status":             connectionErr,
@@ -1307,7 +1307,7 @@ func TestCLIBackendRefreshTreatsTLSHandshakeAsStartingGateway(t *testing.T) {
 			"--output json router status":        []byte(`{"healthy":true,"listen":":8090","metrics":[],"provider_stats":{},"route_metrics":{},"recent":[]}`),
 			"--output json router provider list": []byte(`{"providers":[]}`),
 			"--output json router route list":    []byte(`{"routes":[]}`),
-			"version":                            []byte("nemocua 0.3.7\n"),
+			"version":                            []byte("noca 0.3.7\n"),
 		},
 		errors: map[string]error{
 			"gateway status":             startingErr,
@@ -1337,7 +1337,7 @@ func TestCLIBackendRefreshUsesGatewayStatusForHeader(t *testing.T) {
 			"--output json router provider list": []byte(`{"providers":[]}`),
 			"--output json router route list":    []byte(`{"routes":[]}`),
 			"gateway status":                     []byte("Gateway: openshell\nServer: https://example.test\nStatus: Connected\nVersion: 0.0.106\n"),
-			"version":                            []byte("nemocua 0.3.7\n"),
+			"version":                            []byte("noca 0.3.7\n"),
 		},
 	}
 	backend := &CLIBackend{Commands: runner}
@@ -1391,7 +1391,7 @@ func TestCLIBackendRefreshDecodesSandboxDetailFields(t *testing.T) {
 			"--output json router status":        []byte(`{"healthy":true,"listen":":8090","metrics":[],"provider_stats":{},"route_metrics":{},"recent":[]}`),
 			"--output json router provider list": []byte(`{"providers":[]}`),
 			"--output json router route list":    []byte(`{"routes":[]}`),
-			"version":                            []byte("nemocua 0.3.7\n"),
+			"version":                            []byte("noca 0.3.7\n"),
 		},
 	}
 	backend := &CLIBackend{Commands: runner}
@@ -1718,7 +1718,7 @@ func TestRouterSnapshotParsesRouteCapability(t *testing.T) {
 			"--output json router status":        []byte(`{"healthy":true,"listen":":8090","metrics":[],"provider_stats":{},"route_metrics":{},"recent":[]}`),
 			"--output json router provider list": []byte(`{"providers":[]}`),
 			"--output json router route list":    []byte(`{"routes":[{"alias":"nemocua/parser","provider":"nvcf-parser","model":"omni-parser","capability":"parser","timeout":30}]}`),
-			"version":                            []byte("nemocua 0.3.7\n"),
+			"version":                            []byte("noca 0.3.7\n"),
 		},
 	}
 	backend := &CLIBackend{Commands: runner}

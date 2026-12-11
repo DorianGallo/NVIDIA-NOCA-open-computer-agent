@@ -6,7 +6,7 @@ These tests exercise real Docker, OpenShell, router, and sandbox resources. They
 
 [`providers/run.py`](providers/README.md) creates a fresh gateway, router, and
 native agent sandbox for each of NVIDIA, OpenAI, and Anthropic. The installed
-NOCA agent starts through `nemocua task start`, reads an uploaded input,
+NOCA agent starts through `noca task start`, reads an uploaded input,
 and uses its `task_command` Bash tool to write a file. A separate sandbox exec
 waits for the agent to exit and scores the exact contents. An existing VM registration satisfies the CLI link requirement;
 the task itself uses only sandbox-local tools. Run
@@ -20,7 +20,7 @@ test account; credentials load from the root `.env` or `providers/.env`.
 - building and optionally testing the current checkout;
 - creation, idempotent start, status, info, stop, and restart of the single managed gateway;
 - the pinned OpenShell `v0.1.4` version and manifest-recorded CLI hash;
-- rejection of an external name by `nemocua gateway select`;
+- rejection of an external name by `noca gateway select`;
 - manifest scoping while an unreachable decoy registration is active and hostile `OPENSHELL_GATEWAY`, `OPENSHELL_GATEWAY_ENDPOINT`, and `OPENSHELL_WORKSPACE` values are set;
 - sandbox creation with structured identity readback and both installation ownership labels;
 - discovery of the generated sandbox name from `sandbox list`;

@@ -4,7 +4,7 @@ description: Run native, Codex, or Lite workflows against desktop, browser, and 
 max-toc-depth: 2
 ---
 
-NVIDIA Open Computer Agent (NOCA) provides a CLI, agent runtime, and three target-side controllers for computer-use automation. The `nemocua` CLI manages agent sandboxes through OpenShell, registers target machines, configures model routing, and starts or inspects tasks. The agent runs in a sandbox; the applications, desktop session, browser, and shell it controls run on the linked target.
+NVIDIA Open Computer Agent (NOCA) provides a CLI, agent runtime, and three target-side controllers for computer-use automation. The `noca` CLI manages agent sandboxes through OpenShell, registers target machines, configures model routing, and starts or inspects tasks. The agent runs in a sandbox; the applications, desktop session, browser, and shell it controls run on the linked target.
 
 The **operator host** runs the CLI and managed services. The **target** can be that same machine, a Multipass VM, another VM, or a physical machine. Registering a target, creating a sandbox, and linking them are separate operations.
 
@@ -64,7 +64,7 @@ Native tasks can transfer files and directories between their workspace and the 
 Image verification is enabled by default. To use your own compatible unsigned image, explicitly select it and bypass verification for that creation:
 
 ```bash
-nemocua sandbox create --name dev-agent \
+noca sandbox create --name dev-agent \
   --agent-image '<your-agent-image:tag>' --skip-image-verification
 ```
 

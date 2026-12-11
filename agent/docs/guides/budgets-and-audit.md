@@ -119,7 +119,7 @@ Every model and tool exchange is recorded in the task's event log. No external
 tracing service is needed. Read it with the `events` command:
 
 ```sh
-nemocua-agent --state-dir ./agent-state events --task-id example --after 0 --limit 1000
+noca-agent --state-dir ./agent-state events --task-id example --after 0 --limit 1000
 ```
 
 Use the `seq` of the last event as `--after` to fetch the next page. The trace is a

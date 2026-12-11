@@ -384,7 +384,7 @@ func shellQuote(value string) string {
 	return "'" + strings.ReplaceAll(value, "'", `'"'"'`) + "'"
 }
 
-// Both runtimes use nemocua-agent's SQLite schema and command envelope.
+// Both runtimes use noca-agent's SQLite schema and command envelope.
 func (c *Client) validateRuntime() error {
 	return sandboxpkg.ValidateRuntime(c.AgentRuntime)
 }

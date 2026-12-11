@@ -35,7 +35,7 @@ class NativeWorkflowTests(unittest.TestCase):
             if not sandbox:
                 command += ["--state-dir", str(evidence / "state")]
         else:
-            command = ["nemocua-agent", "--config", config, "--state-dir", str(evidence / "state"), operation]
+            command = ["noca-agent", "--config", config, "--state-dir", str(evidence / "state"), operation]
         result = subprocess.run([*command, "--task-id", task, *args], capture_output=True,
                                 text=True, timeout=900)
         self.assertTrue(result.stdout, "No JSON response; inspect runtime availability")

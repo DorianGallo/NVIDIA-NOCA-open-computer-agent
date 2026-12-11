@@ -111,7 +111,7 @@ assert_manifest_binary_hash() {
 }
 
 TMP_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/nemocua-e2e.XXXXXX")"
-CLI="${TMP_ROOT}/nemocua"
+CLI="${TMP_ROOT}/noca"
 
 ROUTER_CONFIG_EXISTED=0
 ROUTER_LOG_EXISTED=0
@@ -284,7 +284,7 @@ log "Create and select an unreachable decoy registration"
 DECOY_CREATED=1
 "${OS_BIN}" gateway select "${DECOY}"
 assert_decoy_active
-expect_failure "nemocua gateway select rejects external names" "${CLI}" gateway select "${DECOY}"
+expect_failure "noca gateway select rejects external names" "${CLI}" gateway select "${DECOY}"
 scoped_cli --output json gateway status >"${TMP_ROOT}/gateway-status.json"
 scoped_cli --output json gateway info >"${TMP_ROOT}/gateway-info.json"
 for file in gateway-status.json gateway-info.json; do

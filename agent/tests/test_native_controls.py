@@ -18,7 +18,7 @@ class NativeControlTests(unittest.TestCase):
     def test_browser_approvals_restore_the_real_session(self):
         state = Path(tempfile.mkdtemp(prefix="nemocua-native-browser-approval-"))
         print("Native browser approval evidence:", state, flush=True)
-        prefix = ["nemocua-agent", "--config", os.environ["NEMOCUA_NATIVE_ORCHESTRATOR_CONFIG"], "--state-dir", str(state)]
+        prefix = ["noca-agent", "--config", os.environ["NEMOCUA_NATIVE_ORCHESTRATOR_CONFIG"], "--state-dir", str(state)]
         count = 0
 
         def invoke(command, *args):
@@ -51,7 +51,7 @@ class NativeControlTests(unittest.TestCase):
         self.assertTrue(any("Example Domain" in str(o["result"]) for s in current["steps"] for o in s["observations"]))
 
     def test_clarification_approval_and_denial_through_fresh_processes(self):
-        commands = [["nemocua-agent"]]
+        commands = [["noca-agent"]]
         if os.environ.get("NEMOCUA_OUTER_CLI"):
             commands.append([os.environ["NEMOCUA_OUTER_CLI"], "task"])
         for prefix in commands:
@@ -144,7 +144,7 @@ class NativeControlTests(unittest.TestCase):
         state = Path(tempfile.mkdtemp(prefix=f"nemocua-native-{control}-"))
         target = f"/tmp/nemocua-{control}-" + uuid4().hex
         print(f"Native {control} evidence:", state, flush=True)
-        prefix = ["nemocua-agent", "--config", os.environ["NEMOCUA_NATIVE_ORCHESTRATOR_CONFIG"], "--state-dir", str(state)]
+        prefix = ["noca-agent", "--config", os.environ["NEMOCUA_NATIVE_ORCHESTRATOR_CONFIG"], "--state-dir", str(state)]
 
         def invocation(command, *args):
             if outer:

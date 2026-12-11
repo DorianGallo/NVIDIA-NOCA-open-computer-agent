@@ -1,6 +1,6 @@
 # Linux credential sources
 
-The trusted host agent resolves saved references through the installed NOCA CLI. Install matching CLI/agent versions, configure `nemocua credentials configure --backend secret-service` (or an explicitly supported headless `systemd` backend), then run `nemocua credentials doctor`.
+The trusted host agent resolves saved references through the installed NOCA CLI. Install matching CLI/agent versions, configure `noca credentials configure --backend secret-service` (or an explicitly supported headless `systemd` backend), then run `noca credentials doctor`.
 
 ```text
 host settings: *_ref --> trusted CLI pipe --> OS-protected store
@@ -33,7 +33,7 @@ MCP uses `authorization_ref` for a complete Authorization header, `headers_ref` 
 
 Linux OAuth and relay key files contain `NCU1:<reference>` markers. Existing plaintext Fernet keys must be explicitly migrated with the host CLI before use. Migration preserves the existing key, encrypted caches, and authorization database. Logout retires its cache key. Windows current-user DPAPI and the existing macOS adapter remain unchanged.
 
-Migrate known application files with `nemocua credentials migrate --agent-config /absolute/path/config.toml`. Pass each separately owned TOML explicitly. The CLI retains encrypted recovery copies and non-secret staging records; use `credentials inspect` and `credentials generations` to inspect them. Update dependent configurations and verify clients before explicitly deleting an old generation. External environment values, SSH identity files, remote copies, and backups remain under their owner's controls.
+Migrate known application files with `noca credentials migrate --agent-config /absolute/path/config.toml`. Pass each separately owned TOML explicitly. The CLI retains encrypted recovery copies and non-secret staging records; use `credentials inspect` and `credentials generations` to inspect them. Update dependent configurations and verify clients before explicitly deleting an old generation. External environment values, SSH identity files, remote copies, and backups remain under their owner's controls.
 
 The agent unit tests use synthetic credentials and an isolated test CLI. They
 check configuration sources, masking, key reference resolution, and retirement.

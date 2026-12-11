@@ -139,7 +139,7 @@ func TestVMCreatePrintsDefaultProgressToStderrWithoutVerbose(t *testing.T) {
 	if got := errOut.String(); !strings.Contains(got, "[CHECK] Checking Multipass availability") {
 		t.Fatalf("stderr = %q, want default progress milestone", got)
 	}
-	if got := out.String(); strings.Count(got, "\n") != 3 || !strings.Contains(got, "created vm vm-alpha at 192.168.64.8") || !strings.Contains(got, "View credentials with: nemocua vm credentials vm-alpha") || !strings.Contains(got, "Link a sandbox with: nemocua sandbox link <sandbox-name> vm-alpha") {
+	if got := out.String(); strings.Count(got, "\n") != 3 || !strings.Contains(got, "created vm vm-alpha at 192.168.64.8") || !strings.Contains(got, "View credentials with: noca vm credentials vm-alpha") || !strings.Contains(got, "Link a sandbox with: noca sandbox link <sandbox-name> vm-alpha") {
 		t.Fatalf("stdout = %q, want create confirmation plus credentials and linking guidance", got)
 	}
 }
@@ -340,10 +340,10 @@ func TestVMCreatePrintsDirectDesktopURLAndCredentialsHint(t *testing.T) {
 	}
 	noVNCPort := vm.MultipassNoVNCLocalPort("vm-alpha")
 	for _, want := range []string{
-		fmt.Sprintf("Desktop tunnel: nemocua vm tunnel vm-alpha --local-port %d", noVNCPort),
+		fmt.Sprintf("Desktop tunnel: noca vm tunnel vm-alpha --local-port %d", noVNCPort),
 		fmt.Sprintf("View desktop: http://127.0.0.1:%d/vnc.html?autoconnect=true&resize=scale", noVNCPort),
-		"View credentials with: nemocua vm credentials vm-alpha",
-		"Link a sandbox with: nemocua sandbox link <sandbox-name> vm-alpha",
+		"View credentials with: noca vm credentials vm-alpha",
+		"Link a sandbox with: noca sandbox link <sandbox-name> vm-alpha",
 	} {
 		if !strings.Contains(out.String(), want) {
 			t.Fatalf("stdout = %q, want %q", out.String(), want)
@@ -843,7 +843,7 @@ func TestVMAddUsesPrompterAndDelegatesToManager(t *testing.T) {
 		"VM registered successfully",
 		"NAME       HOST       PLATFORM  SERVICES_VERSION  STATUS",
 		"byovm-one  10.0.0.20  windows   0.0.60            ready",
-		"Link a sandbox with: nemocua sandbox link <sandbox-name> byovm-one",
+		"Link a sandbox with: noca sandbox link <sandbox-name> byovm-one",
 	} {
 		if !strings.Contains(output, want) {
 			t.Fatalf("output = %q, want %q", output, want)
@@ -1343,7 +1343,7 @@ func TestVMCredentialsPrintsStoredCredentials(t *testing.T) {
 		"VNC", "192.168.64.8:5901",
 		"VNC_PASSWORD", "vnc-secret",
 		"NOVNC", "http://127.0.0.1:16436/vnc.html?autoconnect=true&resize=scale",
-		"NOVNC_TUNNEL", "nemocua vm tunnel vm-alpha --local-port 16436",
+		"NOVNC_TUNNEL", "noca vm tunnel vm-alpha --local-port 16436",
 	} {
 		if !strings.Contains(out.String(), want) {
 			t.Fatalf("stdout = %q, want %q", out.String(), want)

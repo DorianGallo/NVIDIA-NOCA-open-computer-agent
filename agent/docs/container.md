@@ -34,7 +34,7 @@ APT repositories and build-backend ranges can change on later builds; the build
 does not claim byte-for-byte reproducibility.
 The package capture check rejects changes to reviewed runtime identities.
 
-The entrypoint is `nemocua-agent`, with `--help` as its default argument. There is
+The entrypoint is `noca-agent`, with `--help` as its default argument. There is
 no background server, exposed port, Docker socket or bundled target desktop/browser.
 Run/resume execute in the foreground and return the normal JSON and exit status.
 Use `--init` so orphaned subprocesses are reaped.
