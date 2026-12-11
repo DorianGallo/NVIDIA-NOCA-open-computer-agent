@@ -37,11 +37,12 @@ type ExtractedPackage struct {
 // Lite sandboxes use the native image; Codex uses a pinned runtime-specific tag.
 const (
 	DefaultImageRegistry    = "ghcr.io"
-	DefaultAgentImageRepo   = DefaultImageRegistry + "/nvidia/nemocua"
+	DefaultAgentImageRepo   = DefaultImageRegistry + "/nvidia/noca"
 	DefaultSandboxBaseImage = DefaultAgentImageRepo + ":latest"
-	CodexSandboxImageRepo   = DefaultAgentImageRepo
-	CodexSandboxImageTag    = "v0.1.0-dev-codex-v1"
-	CodexSandboxBaseImage   = CodexSandboxImageRepo + ":" + CodexSandboxImageTag
+	// The pinned Codex image was published separately; retain its location until migration.
+	CodexSandboxImageRepo = DefaultImageRegistry + "/nvidia/nemocua"
+	CodexSandboxImageTag  = "v0.1.0-dev-codex-v1"
+	CodexSandboxBaseImage = CodexSandboxImageRepo + ":" + CodexSandboxImageTag
 )
 
 const (

@@ -93,8 +93,8 @@ Use an amd64 or arm64 Linux host.
    If Cosign is installed outside `/usr/bin`, `/usr/local/bin`, or `/opt/homebrew/bin`, set its executable path:
 
    ```bash
-   export NEMOCUA_COSIGN_BIN="$(command -v cosign)"
-   "$NEMOCUA_COSIGN_BIN" version
+   export NOCA_COSIGN_BIN="$(command -v cosign)"
+   "$NOCA_COSIGN_BIN" version
    ```
 
    The version command should print a `GitVersion:` line.
@@ -156,7 +156,7 @@ Run the Linux CLI inside Ubuntu on WSL2 and use a separate, existing Ubuntu desk
    export DOCKER_HOST="unix:///var/run/docker.sock"
    ```
 
-   Use your actual socket path if it differs. No output is expected. If Cosign is installed outside `/usr/bin`, `/usr/local/bin`, or `/opt/homebrew/bin`, set `NEMOCUA_COSIGN_BIN` to its absolute executable path as shown in the Linux setup.
+   Use your actual socket path if it differs. No output is expected. If Cosign is installed outside `/usr/bin`, `/usr/local/bin`, or `/opt/homebrew/bin`, set `NOCA_COSIGN_BIN` to its absolute executable path as shown in the Linux setup.
 
 5. **Prepare an existing desktop target.**
 
@@ -175,7 +175,7 @@ Run the Linux CLI inside Ubuntu on WSL2 and use a separate, existing Ubuntu desk
 
    Continue when all checks pass. WSL2 uses the Linux credential backend; it does not use Windows Credential Manager.
 
-At **Create the desktop target** below, follow the WSL2 registration instructions instead of running `nemocua vm create`.
+At **Create the desktop target** below, follow the WSL2 registration instructions instead of running `noca vm create`.
 
 Once these checks pass, your platform setup is complete. Next, [build the CLI and start the NOCA gateway](#build-the-cli-and-start-the-gateway).
 
@@ -192,22 +192,22 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
    If you already have a checkout, run these commands from its root starting with `go build`:
 
    ```bash
-   git clone https://github.com/NVIDIA/NemoCUA.git
-   cd NemoCUA
-   go build -o nemocua .
+   git clone https://github.com/NVIDIA/NOCA.git
+   cd NOCA
+   go build -o noca .
    export PATH="$PWD:$PATH"
    ```
 
 2. **Check the CLI version.**
 
    ```bash
-   nemocua version
+   noca version
    ```
 
    For this source build, expect:
 
    ```text
-   nemocua dev (commit: none, built: unknown)
+   noca dev (commit: none, built: unknown)
    ```
 
 3. **[Skip this step on macOS] Configure credentials on Linux or WSL2.**
@@ -215,17 +215,17 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
    Configure an unlocked Secret Service collection and check it before registering a target:
 
    ```bash
-   nemocua credentials configure --backend secret-service
-   nemocua credentials doctor
+   noca credentials configure --backend secret-service
+   noca credentials doctor
    ```
 
-   A headless Linux host can instead use the systemd backend when `systemd-creds --user` encryption and decryption are available. See [credential backend setup](https://github.com/NVIDIA/NemoCUA/blob/main/docs/credential-storage.md) before selecting that alternative. Resolve any credential check failures before continuing.
+   A headless Linux host can instead use the systemd backend when `systemd-creds --user` encryption and decryption are available. See [credential backend setup](https://github.com/NVIDIA/NOCA/blob/main/docs/credential-storage.md) before selecting that alternative. Resolve any credential check failures before continuing.
 
 4. **Start the gateway and check its status.**
 
    ```bash
-   nemocua gateway start
-   nemocua gateway status
+   noca gateway start
+   noca gateway status
    ```
 
    Status should report `connected`. NOCA downloads its pinned OpenShell runtime during gateway startup; you do not need to install OpenShell separately.
@@ -266,14 +266,14 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
 
 3. **Create the provider and model routes.**
 
-   These commands create provider `docs-nvidia` and routes `nemocua/planning` and `nemocua/general`. If you already use those names, inspect the existing configuration before making changes. Use `provider update` or `route update` rather than recreating them.
+   These commands create provider `docs-nvidia` and routes `noca/planning` and `noca/general`. If you already use those names, inspect the existing configuration before making changes. Use `provider update` or `route update` rather than recreating them.
 
    ```bash
-   nemocua router provider create --name docs-nvidia --type nvidia \
+   noca router provider create --name docs-nvidia --type nvidia \
      --base-url https://integrate.api.nvidia.com --from-existing
-   nemocua router route add --alias nemocua/planning --provider docs-nvidia \
+   noca router route add --alias noca/planning --provider docs-nvidia \
      --model "$PLANNING_MODEL" --timeout 600
-   nemocua router route add --alias nemocua/general --provider docs-nvidia \
+   noca router route add --alias noca/general --provider docs-nvidia \
      --model "$GENERAL_MODEL" --timeout 600
    ```
 
@@ -282,13 +282,13 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
    The router reads the key from the terminal where you start it:
 
    ```bash
-   nemocua router start
+   noca router start
    ```
 
    | Command | What you should see |
    | --- | --- |
-   | `nemocua router status` | `Status: running (PID …)`. The PID and uptime will vary. |
-   | `nemocua router route list` | Both routes, with the model IDs you entered. |
+   | `noca router status` | `Status: running (PID …)`. The PID and uptime will vary. |
+   | `noca router route list` | Both routes, with the model IDs you entered. |
 
    The first task below will check upstream model access.
 
@@ -299,8 +299,8 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
    **macOS/Linux:** Create a managed Multipass desktop:
 
    ```bash
-   nemocua vm create
-   nemocua vm list
+   noca vm create
+   noca vm list
    ```
 
    Creation provisions an Ubuntu 24.04 desktop and installs the target controllers. The VM list should include the new target.
@@ -308,13 +308,13 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
    **Windows (WSL2):** Register the existing desktop prepared during WSL2 setup. Run this command by itself:
 
    ```bash
-   nemocua vm add
+   noca vm add
    ```
 
    At the prompts, choose `byovm`, enter an unused target name, and supply the desktop's SSH address, port, username and password. Use the account that owns its graphical session. Wait for registration to finish, then check the target list:
 
    ```bash
-   nemocua vm list
+   noca vm list
    ```
 
    Registration deploys the controllers into that desktop. It does not require Multipass.
@@ -335,8 +335,8 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
 
    | Command | What you should see |
    | --- | --- |
-   | `nemocua vm test "$TARGET_VM"` | A successful SSH connectivity check. |
-   | `nemocua vm services status "$TARGET_VM"` | The computer, browser, and terminal services are ready. |
+   | `noca vm test "$TARGET_VM"` | A successful SSH connectivity check. |
+   | `noca vm services status "$TARGET_VM"` | The computer, browser, and terminal services are ready. |
 
    Continue when both checks pass.
 
@@ -372,7 +372,7 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
    Use an unused sandbox name; this guide uses `docs-native`. Select the published image tag explicitly:
 
    ```bash
-   nemocua sandbox create --name docs-native --base-tag v0.0.1-dev-v3
+   noca sandbox create --name docs-native --base-tag v0.0.1-dev-v3
    ```
 
    If creation offers to link a target interactively, decline and use the explicit link command in the next step.
@@ -380,15 +380,15 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
 3. **Link the sandbox to your desktop.**
 
    ```bash
-   nemocua sandbox link docs-native "$TARGET_VM"
+   noca sandbox link docs-native "$TARGET_VM"
    ```
 
 4. **Check the link and router connection.**
 
    | Command | What you should see |
    | --- | --- |
-   | `nemocua sandbox info docs-native` | Your target is listed as the linked VM. |
-   | `nemocua router probe docs-native` | A successful sandbox-to-router connectivity check. |
+   | `noca sandbox info docs-native` | Your target is listed as the linked VM. |
+   | `noca router probe docs-native` | A successful sandbox-to-router connectivity check. |
 
    The probe does not call your model provider.
 
@@ -401,7 +401,7 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
    Ask the agent to capture and describe the desktop without changing files or applications. Use an unused task ID; this guide uses `docs-screenshot-1`:
 
    ```bash
-   nemocua task start docs-native --task-id docs-screenshot-1 \
+   noca task start docs-native --task-id docs-screenshot-1 \
      --query 'Take a screenshot of the current desktop and describe what is visible. Do not interact with applications or change files on the target.'
    ```
 
@@ -410,7 +410,7 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
 2. **Check progress.**
 
    ```bash
-   nemocua task status docs-native --task-id docs-screenshot-1
+   noca task status docs-native --task-id docs-screenshot-1
    ```
 
    Repeat this check until the task finishes or asks for input.
@@ -418,7 +418,7 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
 3. **Inspect the recorded activity.**
 
    ```bash
-   nemocua task events docs-native --task-id docs-screenshot-1 --limit 100
+   noca task events docs-native --task-id docs-screenshot-1 --limit 100
    ```
 
    Use these events to inspect model and tool activity. If the task is waiting for you, follow the steps below; otherwise continue to **Check the result**.
@@ -430,7 +430,7 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
    Approvals remain enabled. If the task is waiting, inspect the request in `task status` or list it:
 
    ```bash
-   nemocua task feedback list docs-native --task-id docs-screenshot-1
+   noca task feedback list docs-native --task-id docs-screenshot-1
    ```
 
 2. **Respond to the request.**
@@ -444,7 +444,7 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
    Then send the approval:
 
    ```bash
-   nemocua task respond docs-native --task-id docs-screenshot-1 \
+   noca task respond docs-native --task-id docs-screenshot-1 \
      --request-id "$REQUEST_ID" --decision approve
    ```
 
@@ -453,7 +453,7 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
 3. **Resume the same task.**
 
    ```bash
-   nemocua task start docs-native --task-id docs-screenshot-1
+   noca task start docs-native --task-id docs-screenshot-1
    ```
 
    Do not add `--query` when resuming an existing task.
@@ -463,7 +463,7 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
 1. **Confirm the task finished.**
 
    ```bash
-   nemocua task status docs-native --task-id docs-screenshot-1
+   noca task status docs-native --task-id docs-screenshot-1
    ```
 
    Look for CLI state `completed` (the native agent reports `succeeded`). A successful start command or router probe alone does not mean the task completed. If the task is waiting for you, answer and resume it.
@@ -471,7 +471,7 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
 2. **Read the answer.**
 
    ```bash
-   nemocua task result docs-native --task-id docs-screenshot-1
+   noca task result docs-native --task-id docs-screenshot-1
    ```
 
    Compare the description with the desktop you can see in the **View desktop** window. For WSL2, compare it with the registered target's physical display or remote-desktop window.
@@ -479,7 +479,7 @@ Once these checks pass, your platform setup is complete. Next, [build the CLI an
 3. **Inspect the evidence.**
 
    ```bash
-   nemocua task events docs-native --task-id docs-screenshot-1 --limit 100
+   noca task events docs-native --task-id docs-screenshot-1 --limit 100
    ```
 
    Look for a screenshot observation or saved artifact reference, and compare that observation with the answer. Use a new task ID for a new experiment after a completed, failed, or stopped task.
@@ -497,7 +497,7 @@ Use this setup to study agent behavior and compare outcomes with the requested t
 
 ## Choose another example
 
-Explore the [repeatable examples](https://github.com/NVIDIA/NemoCUA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/README.md) to choose your next task. Each example includes its prompt, input files, setup, and output checks.
+Explore the [repeatable examples](https://github.com/NVIDIA/NOCA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/README.md) to choose your next task. Each example includes its prompt, input files, setup, and output checks.
 
 ## Optional cleanup
 
@@ -510,13 +510,13 @@ Keep the resources if you want to try another task. When finished:
 2. **Remove the sandbox created here.**
 
    ```bash
-   nemocua sandbox destroy docs-native
+   noca sandbox destroy docs-native
    ```
 
 3. **Remove the desktop target created here.**
 
    ```bash
-   nemocua vm destroy "$TARGET_VM"
+   noca vm destroy "$TARGET_VM"
    ```
 
    For a WSL2 target registered with `vm add`, this removes its NOCA registration; it does not delete the external machine. These commands leave the shared gateway and router running.

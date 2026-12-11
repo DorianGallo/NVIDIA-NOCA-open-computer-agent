@@ -5,7 +5,7 @@
 The default base image is:
 
 ```text
-ghcr.io/nvidia/nemocua:latest
+ghcr.io/nvidia/noca:latest
 ```
 
 The CLI embeds [security/cosign.pub](../security/cosign.pub). No private key is included.

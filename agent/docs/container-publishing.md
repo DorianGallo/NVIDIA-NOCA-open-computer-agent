@@ -132,10 +132,10 @@ After CLI, controller, and native image builds pass, the publisher checks both
 platform digests and the source revision, creates a two-platform index, and
 signs and verifies both platform manifests and the index. It uses Cosign 3.1.3,
 the CLI's existing trusted public key, the private-signature format,
-and `ghcr.io/nvidia/nemocua/signatures`. The release tag is published only after
+and `ghcr.io/nvidia/noca/signatures`. The release tag is published only after
 signature verification. No production signing key reaches a build or PR job.
 
-The release image is `ghcr.io/nvidia/nemocua:<release-tag>`. Stable releases
+The release image is `ghcr.io/nvidia/noca:<release-tag>`. Stable releases
 update `latest` only when GitHub identifies that tag as its latest release and
 the release is not marked as a prerelease. Development releases publish only
 their version tag. Controller-only `services-v<version>` releases do not publish
@@ -154,15 +154,35 @@ Configure these repository or organization Actions secrets before releasing:
 For an existing local key, set the key contents and enter the password at the prompt:
 
 ```sh
-gh secret set COSIGN_PRIVATE_KEY --repo NVIDIA/NemoCUA \
+gh secret set COSIGN_PRIVATE_KEY --repo NVIDIA/NOCA \
   < "$HOME/.config/nemocua-signing/cosign.key"
-gh secret set COSIGN_PASSWORD --repo NVIDIA/NemoCUA
+gh secret set COSIGN_PASSWORD --repo NVIDIA/NOCA
 ```
 
 GHCR authentication uses the workflow's `GITHUB_TOKEN` with `packages: write`.
-For an existing package, grant the `NVIDIA/NemoCUA` repository write access under
-the package's **Settings → Manage Actions access**. This applies to both
-`noca` and `nemocua/signatures`. A separate GHCR PAT is not configured.
+Both the native-image job and the signing/publishing job already request this
+permission. The NVIDIA organization must also allow the workflow to create the
+new packages. Repository renaming does not rename GHCR packages or copy their
+access settings.
+
+For each package, open **Settings → Manage Actions access**, add `NVIDIA/NOCA`,
+and select **Write**, unless that access is already inherited from the linked
+repository. Check both packages separately:
+
+- [`noca`](https://github.com/orgs/NVIDIA/packages/container/noca/settings)
+- [`noca/signatures`](https://github.com/orgs/NVIDIA/packages/container/noca%2Fsignatures/settings)
+
+Image builds include the `org.opencontainers.image.source` label for
+`NVIDIA/NOCA`. Check the repository link and Actions access for the separate
+Cosign signature package as well. Existing Cosign and NGC secrets remain valid;
+a separate GHCR PAT is not required when package creation and access are allowed.
+Private pulls require read access to both packages. Set package visibility
+separately if anonymous pulls are intended.
+
+The new path receives images from future releases. Existing native release tags
+are not copied automatically. The separately published Codex tag
+`ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1` remains pinned to its existing location
+until that image is migrated.
 
 Build staging tags can remain after a failed release. Consumer references use
 the signed release tag or digest. Existing source-delivery and legal review

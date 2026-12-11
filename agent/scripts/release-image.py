@@ -11,7 +11,7 @@ import re
 import subprocess
 
 
-REPOSITORY = "ghcr.io/nvidia/nemocua"
+REPOSITORY = "ghcr.io/nvidia/noca"
 ARCHITECTURES = ("amd64", "arm64")
 TAG = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+(?:-dev-v[0-9]+)?\Z")
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}\Z")

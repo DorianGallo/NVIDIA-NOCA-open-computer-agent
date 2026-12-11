@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/NVIDIA/NemoCUA/internal/sandboxpkg"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -193,6 +194,23 @@ func TestGitHubReleaseQualifiesBothNativeAgentImages(t *testing.T) {
 	assertWorkflowFragments(t, actionsJobScript(t, workflow, "agent"), []string{
 		"docker tag nemocua-agent:release", "docker push", "release-image.py record", "--revision",
 	})
+}
+
+func TestAgentImagePublisherMatchesCLIRepositoryAndPermissions(t *testing.T) {
+	workflow := readActionsWorkflow(t, "release.yml")
+	repository := workflow.Env["AGENT_IMAGE_REPOSITORY"]
+	if repository != sandboxpkg.DefaultAgentImageRepo {
+		t.Fatalf("release image repository %q differs from CLI default %q", repository, sandboxpkg.DefaultAgentImageRepo)
+	}
+	script := readRepositoryFile(t, "agent/scripts/release-image.py")
+	if !strings.Contains(script, `REPOSITORY = "`+repository+`"`) {
+		t.Fatal("image publisher must use the workflow and CLI image repository")
+	}
+	for _, name := range []string{"agent", "agent_publish"} {
+		if workflow.Jobs[name].Permissions["packages"] != "write" {
+			t.Errorf("%s must have package write permission", name)
+		}
+	}
 }
 
 func TestGitHubReleaseSignsImagesBeforePublishingAssets(t *testing.T) {
@@ -423,9 +441,9 @@ func TestHostedDocsExplainInstallationAndComputerUse(t *testing.T) {
 			"../assets/videos/noca.mp4",
 		},
 		"hosted_docs/docs/quickstart/index.mdx": {
-			"git clone " + repositoryURL + ".git", "go build -o nemocua .",
-			"DOCKER_HOST", "nemocua gateway start", "nemocua router provider create",
-			"nemocua sandbox create", "nemocua task start", "nemocua task result",
+			"git clone https://github.com/NVIDIA/NOCA.git", "go build -o noca .",
+			"DOCKER_HOST", "noca gateway start", "noca router provider create",
+			"noca sandbox create", "noca task start", "noca task result",
 		},
 		"hosted_docs/docs/quickstart/installation.mdx": {
 			"curl -fsSL " + repositoryURL + "/releases/latest/download/install.sh | sh",
@@ -453,14 +471,14 @@ func TestGitHubMigrationDocsExplainDistribution(t *testing.T) {
 	for path, fragments := range map[string][]string{
 		"README.md": {
 			"hosted_docs/docs/quickstart/index.mdx",
-			"ghcr.io/nvidia/nemocua",
+			"ghcr.io/nvidia/noca",
 		},
 		"docs/cli/README.md": {
 			"services-v<version>",
 			"ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1",
 		},
 		"hosted_docs/docs/docs/vm-byovm.mdx":  {"GitHub", "GH_TOKEN", "GITHUB_TOKEN", ".manifest.json"},
-		"hosted_docs/docs/docs/managed.mdx":   {"ghcr.io/nvidia/nemocua:latest", "Cosign", "signature"},
+		"hosted_docs/docs/docs/managed.mdx":   {"ghcr.io/nvidia/noca:latest", "Cosign", "signature"},
 		"hosted_docs/docs/docs/inference.mdx": {"--type nvidia --from-existing", "NVIDIA providers default to the public API endpoint"},
 	} {
 		t.Run(path, func(t *testing.T) {

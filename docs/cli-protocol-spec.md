@@ -82,7 +82,7 @@ OpenShell release archives and their separate official checksum manifests use fi
 
 ### 1.4 Sandbox Base Image Credentials
 
-`noca sandbox create` prepares registry access before it invokes OpenShell. The native agent image comes from the GitHub Container Registry: the default is `ghcr.io/nvidia/nemocua:latest`, or `ghcr.io/nvidia/nemocua:<tag>` when `sandbox create --base-tag <tag>` is set; `--lite` uses the same image. `--codex` selects `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1`, allows an explicit `--agent-image` override, cannot be combined with `--base-tag`, `--parser`, or `--lite`, and uses the same GHCR credential flow as the native image.
+`noca sandbox create` prepares registry access before it invokes OpenShell. The native agent image comes from the GitHub Container Registry: the default is `ghcr.io/nvidia/noca:latest`, or `ghcr.io/nvidia/noca:<tag>` when `sandbox create --base-tag <tag>` is set; `--lite` uses the same image. `--codex` selects `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1`, allows an explicit `--agent-image` override, cannot be combined with `--base-tag`, `--parser`, or `--lite`, and uses the same GHCR credential flow as the native image.
 
 When a pull is required for a `ghcr.io` image and both `NEMOCUA_REGISTRY_USERNAME` and `NEMOCUA_REGISTRY_TOKEN` are set, the CLI logs Docker into `ghcr.io` through a temporary `DOCKER_CONFIG`, passing the token on stdin. A token without a username is rejected. Without them, and for every custom registry, the pull uses the operator's existing Docker credentials.
 

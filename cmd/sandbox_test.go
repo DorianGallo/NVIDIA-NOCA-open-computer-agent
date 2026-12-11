@@ -985,7 +985,7 @@ func TestSandboxListShowsLinkedVMColumn(t *testing.T) {
 
 	fake := &fakeLifecycleManager{
 		listViews: []sandbox.View{
-			{Record: sandbox.Record{ID: "sbx_1", State: "ready", LinkedVM: "vm-alpha", ParserEnabled: true, OpenShellVersion: "v0.0.25", SandboxPackage: "nemocua-ubuntu-24.04", SandboxBaseImage: "ghcr.io/nvidia/nemocua:v0.0.1"}},
+			{Record: sandbox.Record{ID: "sbx_1", State: "ready", LinkedVM: "vm-alpha", ParserEnabled: true, OpenShellVersion: "v0.0.25", SandboxPackage: "nemocua-ubuntu-24.04", SandboxBaseImage: "ghcr.io/nvidia/noca:v0.0.1"}},
 			{Record: sandbox.Record{ID: "sbx_2", State: "running", Lite: true, OpenShellVersion: "v0.0.26", AgentRuntime: "codex", SandboxPackage: "nemocua-ubuntu-24.04"}},
 		},
 	}
@@ -1020,7 +1020,7 @@ func TestSandboxListShowsLinkedVMColumn(t *testing.T) {
 	if !strings.Contains(output, "BASE_IMAGE") || !strings.Contains(output, "v0.0.1") || !strings.Contains(output, sandboxpkg.CodexSandboxImageTag) {
 		t.Fatalf("stdout = %q", output)
 	}
-	if strings.Contains(output, "ghcr.io/nvidia/nemocua:v0.0.1") {
+	if strings.Contains(output, "ghcr.io/nvidia/noca:v0.0.1") {
 		t.Fatalf("stdout = %q, want BASE_IMAGE tag only", output)
 	}
 }

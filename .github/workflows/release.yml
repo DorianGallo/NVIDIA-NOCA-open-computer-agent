@@ -17,7 +17,7 @@ concurrency:
 
 env:
   GO_VERSION: 1.26.12
-  AGENT_IMAGE_REPOSITORY: ghcr.io/nvidia/nemocua
+  AGENT_IMAGE_REPOSITORY: ghcr.io/nvidia/noca
 
 jobs:
   controllers:

@@ -81,6 +81,8 @@ class ImageReleaseTests(unittest.TestCase):
         metadata = json.loads((self.root / "agent-image.json").read_text())
         self.assertEqual(metadata["digest"], self.index_digest)
         self.assertEqual(metadata["platforms"], self.digests)
+        self.assertEqual(metadata["repository"], "ghcr.io/nvidia/noca")
+        self.assertEqual(metadata["signature_repository"], "ghcr.io/nvidia/noca/signatures")
         self.assertNotIn("test-key", json.dumps(self.calls))
 
     def test_failed_signature_verification_prevents_tag_promotion(self):

@@ -124,7 +124,7 @@ The full list is in the [documentation index](docs/README.md).
 ## Running in a sandbox
 
 The agent image is built from [`Dockerfile`](Dockerfile) and published as
-`ghcr.io/nvidia/nemocua`. The NOCA CLI creates a sandbox from that image, syncs your
+`ghcr.io/nvidia/noca`. The NOCA CLI creates a sandbox from that image, syncs your
 model and service configuration into it, and starts tasks inside it. See the
 [container guide](docs/container.md) to build and run the image yourself.
 

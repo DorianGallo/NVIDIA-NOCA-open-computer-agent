@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-ARG BASE_IMAGE=ghcr.io/nvidia/nemocua:latest
+ARG BASE_IMAGE=ghcr.io/nvidia/noca:latest
 FROM ${BASE_IMAGE}
 
 USER root
