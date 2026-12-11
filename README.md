@@ -1,21 +1,24 @@
 # NVIDIA Open Computer Agent (NOCA)
 
+## When to use NOCA
+
+NOCA is an experimental toolkit for researchers studying secure computer use by AI agents across desktop applications, browsers and terminals. Use it to run a task on an isolated target machine, vary the models used for planning and execution, and inspect tool approvals, recorded actions and outcomes.
+
+NOCA provides the agent and tools to configure, run, and inspect experiments. [NVIDIA OpenShell](https://github.com/NVIDIA/OpenShell) provides the sandbox the agent runs in, with runtime controls for filesystem and network access. The target machine is separate from the agent sandbox; its controllers act through the target user's session.
+
+Start with the [quickstart](hosted_docs/docs/quickstart/index.mdx) to set up NOCA, run your first task, and inspect its answer and recorded actions. Then choose a task from the [repeatable examples](https://github.com/NVIDIA/NemoCUA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/README.md).
+
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue)](LICENSE)
 [![Security Policy](https://img.shields.io/badge/Security-Report%20a%20Vulnerability-red)](SECURITY.md)
 
-NOCA is a research project for studying how AI agents plan, use tools and assess results across desktop, browser and terminal environments. The repository provides an experimental agent implementation and tools to set up target machines, configure models, run tasks and inspect execution records.
-
 ## Research focus
 
+- **Security controls:** study how sandbox policies, credential separation and tool approvals constrain agent access and actions.
 - **Planning and execution:** investigate how agents turn natural-language goals into actions across graphical applications, browsers and shells.
 - **Model configurations:** compare models used for planning, execution and assessment.
 - **Task analysis:** inspect recorded actions, intermediate state and outcomes to study agent behavior and failure cases.
 
 The code, setup guides and example runs support experimentation and evaluation.
-
-https://github.com/user-attachments/assets/d6643463-1858-4f4f-a8e6-17afe879b778
-
-An example experiment with eight VMs, eight sandboxes and eight tasks running in parallel, scripted from one terminal.
 
 ## What is in this repository
 
@@ -39,30 +42,11 @@ See the [architecture overview](docs/architecture.md) and the [agent architectur
 
 ## Run an experiment
 
-You need Docker (Docker Engine, Docker Desktop or Colima), network access to download OpenShell, and either [Multipass](https://multipass.run) or an SSH-reachable machine to use as the target.
+Follow the [quickstart](hosted_docs/docs/quickstart/index.mdx) to set up NOCA, run a desktop observation task and inspect the answer and event log.
 
-The CLI command is `noca` (formerly `nemocua`). The Python agent command is `noca-agent`.
-Existing `~/.nemocua` settings and `NEMOCUA_*` environment variables still apply.
+After that, choose a task from the [repeatable examples](https://github.com/NVIDIA/NemoCUA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/README.md). The landing page explains what each example does and links to its task prompt, input files, setup, model settings, and expected result.
 
-Build the CLI from source, or download an archive from [GitHub Releases](https://github.com/NVIDIA/NemoCUA/releases):
-
-```bash
-git clone https://github.com/NVIDIA/NemoCUA.git
-cd NemoCUA
-go build -o noca .
-```
-
-Create a target VM and a sandbox, then run an example task:
-
-```bash
-noca vm create                  # provision a local Ubuntu VM with the desktop services
-noca sandbox create             # create the agent sandbox and link it to the VM
-noca task start <sandbox-name> --task-id demo-task --query "open settings"
-noca task logs <sandbox-name> --task-id demo-task
-noca sandbox destroy <sandbox-name>
-```
-
-Tasks need a model endpoint. Configure a provider and route first with the [model router setup](docs/cli/README.md#model-router-clean-start). Every command and option is in the [CLI documentation](docs/cli/README.md).
+For example, the photo colour-grading task applies the style of an original/edited reference pair to another image.
 
 ## The agent
 
@@ -70,12 +54,37 @@ The agent is a Python package in [`agent/`](agent/), built on [Pydantic AI](http
 
 - **Agent roles:** a planner proposes steps, executors act through computer, browser or terminal tools, and an assessor evaluates results against task requirements.
 - **Approvals and feedback:** configurable tool approvals and input requests let a researcher inspect actions and provide feedback during a run.
-- **Model configuration:** each role can use a different OpenAI-compatible endpoint. No model weights are bundled.
+- **Model configuration:** planning and execution roles can use different OpenAI-compatible endpoints. The assessor uses the planner model configuration. No model weights are bundled.
 - **Tool access:** connect tools from [MCP servers](agent/docs/guides/mcp.md), or send direct controller requests without a model in [Lite mode](agent/docs/guides/lite.md).
 
 To run the agent on its own, follow the [agent README](agent/README.md).
 
 ## Example experiments
+
+### Inspect a recorded run
+
+A real OSWorld 2.1 run of the same colour-grading task is available in the [NOCA traces dataset](https://huggingface.co/datasets/ssam12345/OSWorld-NOCA-Traces). Task `061` in run `weekly-2.1-full-20261119T234636Z-c15bb5c` used agent revision `c15bb5c`. This is a recorded benchmark run, not output from the quickstart or a run of the current release. Dataset access is currently restricted.
+
+At prediction 7, the [trajectory](https://huggingface.co/datasets/ssam12345/OSWorld-NOCA-Traces/blob/main/osworld-v2/weekly-2.1-full-20261119T234636Z-c15bb5c/runs-a1/061-a1/20261120T090812549453Z/tasks/061/runs/20261120T090812801659Z/tasks/061/traj.jsonl) records a terminal action that saves the edited photo and checks the file. Selected output from that action, which returned code `0`:
+
+```text
+-rw-r--r-- 1 user user 8640099 Nov 20 17:14 IMG_7318_edited.jpg
+JPEG (6048, 8064) RGB 596
+```
+
+Selected fields from the same run's [summary](https://huggingface.co/datasets/ssam12345/OSWorld-NOCA-Traces/blob/main/osworld-v2/weekly-2.1-full-20261119T234636Z-c15bb5c/runs-a1/061-a1/20261120T090812549453Z/tasks/061/runs/20261120T090812801659Z/tasks/061/summary.json):
+
+```json
+{
+  "score": 1.0,
+  "predictions": 25,
+  "agent_status": "succeeded",
+  "terminal_commands": 7,
+  "used_requests": 27
+}
+```
+
+The summary reports task completion and the benchmark score. This run used terminal operations as well as desktop interactions. For your own runs, inspect [task events](agent/docs/guides/budgets-and-audit.md#audit-traces), the result and saved artifacts.
 
 Each recording shows an individual NOCA run, sped up to about three minutes with the steps captioned on screen. Results depend on the configured model, task and target environment.
 
@@ -83,31 +92,37 @@ Each recording shows an individual NOCA run, sped up to about three minutes with
 
 From a single street photo, the agent reads the signs, matches the scene in Google Street View and returns the coordinates.
 
-https://github.com/user-attachments/assets/8cd154a8-71b7-4f92-9f50-07876b8655f0
+https://github.com/user-attachments/assets/2f68761d-dc42-4a77-93a1-262c21661948
 
 ### Book a train trip for two
 
 It plans a multi-leg rail journey on a booking site while following the traveler's constraints on dates, transfers and cost.
 
-https://github.com/user-attachments/assets/da739ef7-cf95-408b-bf85-b91bb732b55d
+https://github.com/user-attachments/assets/d3928f07-ad0a-4bce-8e09-d0762ca12348
 
 ### Rebuild a 3D part from a video
 
 It watches a reference video of a CAD session, then reproduces the part in SolveSpace and saves it.
 
-https://github.com/user-attachments/assets/bb4b1d4b-ee4a-4f1d-8ef5-3a388094662e
+https://github.com/user-attachments/assets/f2dd43c8-aed5-406a-ad79-3860633a15aa
 
 ### Resolve co-author comments in Overleaf
 
 It works through review comments in a shared LaTeX project while other authors are editing.
 
-https://github.com/user-attachments/assets/39b2c3c6-46de-4866-8d55-f90cdb7512fe
+https://github.com/user-attachments/assets/ab6fc91f-66b4-477d-a40b-54a517683398
 
 ### Fix a heart-rate monitor circuit board
 
 In KiCad, it adds the missing analog front-end chip, wires it into the schematic and routes the copper on the board.
 
-https://github.com/user-attachments/assets/2b87ab4d-2849-4391-a2aa-ca0aa6e4cf0b
+https://github.com/user-attachments/assets/038f621f-9bc9-4807-9cf4-c246461f04a9
+
+### Run tasks in parallel
+
+An example experiment with eight VMs, eight sandboxes and eight tasks running in parallel, scripted from one terminal.
+
+https://github.com/user-attachments/assets/e2138b01-bcf1-4cb4-9120-080ea8edf0b7
 
 ## Documentation
 
