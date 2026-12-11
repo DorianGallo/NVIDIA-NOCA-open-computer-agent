@@ -2,7 +2,7 @@
 
 Use isolated synthetic credentials. These tests do not migrate a developer's real home, replace an existing service deployment, or contact a paid inference provider.
 
-From the CLI checkout, with Go 1.26.11 and Docker available:
+From the CLI checkout, with Go 1.26.12 and Docker available:
 
 ```sh
 bash live_tests/credentials/run.sh "$PWD/agent" "$PWD/controllers" /absolute/evidence

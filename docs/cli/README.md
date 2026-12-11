@@ -911,7 +911,7 @@ go build -o noca .
 
 ### Run tests
 
-Use Go `1.26.11` to match CI.
+Use Go `1.26.12` to match CI.
 
 ```bash
 go test ./...
@@ -945,7 +945,7 @@ contract checks, GitHub CI, and signed package release requirements.
 
 ### CI
 
-[GitHub Actions CI](../../.github/workflows/ci.yml) runs on pushes to `main`, pull requests, and manual dispatch. It uses Go `1.26.11` for tests, vet, build, vulnerability checks, lint, and a cognitive-complexity limit of 15. The Node.js 22 documentation job runs a clean install, audit, and Fern configuration, MDX, and strict link checks; it does not deploy the site.
+[GitHub Actions CI](../../.github/workflows/ci.yml) runs on pushes to `main`, pull requests, and manual dispatch. It uses Go `1.26.12` for tests, vet, build, vulnerability checks, lint, and a cognitive-complexity limit of 15. The Node.js 22 documentation job runs a clean install, audit, and Fern configuration, MDX, and strict link checks; it does not deploy the site.
 
 [Agent CI](../../.github/workflows/ci-agent.yml) checks agent changes independently.
 It runs source and installed-wheel tests, plus native Linux AMD64 and ARM64
@@ -1103,7 +1103,7 @@ NVIDIA-authored project code is licensed under the Apache License 2.0; see [LICE
 | [`internal/vmdashboard/assets/vendor/novnc/lib/vendor/pako/`](../../internal/vmdashboard/assets/vendor/novnc/lib/vendor/pako) | pako | MIT | [`internal/vmdashboard/assets/vendor/novnc/lib/vendor/pako/LICENSE`](../../internal/vmdashboard/assets/vendor/novnc/lib/vendor/pako/LICENSE) and retained copy [`third_party/licenses/vendor/noVNC/LICENSE.pako-MIT`](../../third_party/licenses/vendor/noVNC/LICENSE.pako-MIT) |
 | Generated noVNC bundle | Babel helpers | MIT | [`internal/vmdashboard/assets/vendor/novnc/licenses/babel/LICENSE`](../../internal/vmdashboard/assets/vendor/novnc/licenses/babel/LICENSE) and retained copy [`third_party/licenses/vendor/babel/LICENSE`](../../third_party/licenses/vendor/babel/LICENSE) |
 | Generated noVNC bundle | regenerator-runtime | MIT | [`internal/vmdashboard/assets/vendor/novnc/licenses/regenerator-runtime/LICENSE`](../../internal/vmdashboard/assets/vendor/novnc/licenses/regenerator-runtime/LICENSE) and retained copy [`third_party/licenses/vendor/regenerator-runtime/LICENSE`](../../third_party/licenses/vendor/regenerator-runtime/LICENSE) |
-| [`third_party/licenses/go-stdlib/go1.26.11/`](../../third_party/licenses/go-stdlib/go1.26.11) | Go 1.26.11 runtime and standard library | BSD-3-Clause and additional permissive notices | [`LICENSE`](../../third_party/licenses/go-stdlib/go1.26.11/LICENSE), [`PATENTS`](../../third_party/licenses/go-stdlib/go1.26.11/PATENTS), and [`THIRD_PARTY_NOTICES`](../../third_party/licenses/go-stdlib/go1.26.11/THIRD_PARTY_NOTICES) |
+| [`third_party/licenses/go-stdlib/go1.26.12/`](../../third_party/licenses/go-stdlib/go1.26.12) | Go 1.26.12 runtime and standard library | BSD-3-Clause and additional permissive notices | [`LICENSE`](../../third_party/licenses/go-stdlib/go1.26.12/LICENSE), [`PATENTS`](../../third_party/licenses/go-stdlib/go1.26.12/PATENTS), and [`THIRD_PARTY_NOTICES`](../../third_party/licenses/go-stdlib/go1.26.12/THIRD_PARTY_NOTICES) |
 | [`third_party/licenses/go/`](../../third_party/licenses/go) | Versioned Go modules listed in [`THIRD_PARTY_DEPENDENCIES.csv`](../../THIRD_PARTY_DEPENDENCIES.csv) | Per component: MIT, BSD-2-Clause, BSD-3-Clause, or Apache-2.0 | Retained `LICENSE`, `LICENSE.txt`, `NOTICE`, `PATENTS`, and license-declaration `README.md` files in the versioned module directories |
 | [`third_party/licenses/npm/`](../../third_party/licenses/npm) | `eval`, `format`, `khroma`, `require-like`, minimatch, and its matcher and brace-expansion dependencies | MIT and BlueOak-1.0.0, per component | Retained upstream license files or README declarations in each versioned package directory |
 | [Shared package licenses](../../third_party/licenses/README.md) | Python, Rust, native, and Ubuntu package notices used by the controllers and agent image | Per-component terms, including GPL/LGPL, runtime exceptions, and Microsoft runtime terms | [Combined summary](../../third_party/licenses/SUMMARY.csv), retained notices grouped by package/version, and source provenance |

@@ -1,5 +1,5 @@
 Name,Version,License
-Go runtime and standard library,1.26.11,BSD-3-Clause AND additional permissive notices
+Go runtime and standard library,1.26.12,BSD-3-Clause AND additional permissive notices
 charm.land/bubbles/v2,2.1.0,MIT
 charm.land/bubbletea/v2,2.0.6,MIT
 charm.land/lipgloss/v2,2.0.3,MIT
@@ -59,8 +59,8 @@ github.com/subosito/gotenv,1.6.0,MIT
 github.com/xo/terminfo,v0.0.0-20220910002029-abceb7e1c41e,MIT
 github.com/yosida95/uritemplate/v3,3.0.2,BSD-3-Clause
 go.yaml.in/yaml/v3,3.0.4,MIT AND Apache-2.0
-golang.org/x/crypto,0.59.0,BSD-3-Clause
-golang.org/x/net,0.62.0,BSD-3-Clause
+golang.org/x/crypto,0.60.0,BSD-3-Clause
+golang.org/x/net,0.64.0,BSD-3-Clause
 golang.org/x/oauth2,0.35.0,BSD-3-Clause
 golang.org/x/sync,0.25.0,BSD-3-Clause
 golang.org/x/sys,0.50.0,BSD-3-Clause

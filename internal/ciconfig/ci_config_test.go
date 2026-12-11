@@ -604,8 +604,8 @@ func TestGoToolchainSecurityBaseline(t *testing.T) {
 		t.Fatal("go.mod has no Go version directive")
 	}
 	minimum := match[1]
-	if version.Compare("go"+minimum, "go1.26.11") < 0 {
-		t.Fatalf("Go minimum %s predates the GO-2026-6859 fix", minimum)
+	if version.Compare("go"+minimum, "go1.26.12") < 0 {
+		t.Fatalf("Go minimum %s predates the GO-2026-7049, GO-2026-7051, and GO-2026-7052 fixes", minimum)
 	}
 	for _, name := range []string{"ci.yml", "release.yml"} {
 		if got := readActionsWorkflow(t, name).Env["GO_VERSION"]; got != minimum {
