@@ -13,7 +13,7 @@ case "$BENCHMARK" in
   2.1) harness="$HOME/osworld/weekly-2.1" ;;
   *) echo "::error::unknown benchmark '$BENCHMARK'"; exit 1 ;;
 esac
-run_dir="$harness/results_nemocua/$RUN"
+run_dir="$harness/results_noca/$RUN"
 out="${RUNNER_TEMP:-/tmp}/osworld-report"
 rm -rf "$out" && mkdir -p "$out"
 
@@ -31,7 +31,7 @@ fi
 
 if [ -z "${NVIDIA_API_KEY:-}" ]; then
   NVIDIA_API_KEY=$(aws secretsmanager get-secret-value --region us-east-1 \
-    --secret-id "${NVIDIA_API_KEY_SECRET_ID:-nemocua-bench/nvidia-api-key}" --query SecretString --output text 2>/dev/null) \
+    --secret-id "${NVIDIA_API_KEY_SECRET_ID:-noca-bench/nvidia-api-key}" --query SecretString --output text 2>/dev/null) \
     || { NVIDIA_API_KEY=""; echo "::warning::no gateway key; the report has no failure analysis"; }
 fi
 export NVIDIA_API_KEY
