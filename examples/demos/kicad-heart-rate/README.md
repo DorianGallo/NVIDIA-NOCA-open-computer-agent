@@ -46,7 +46,7 @@ noca task start demo --task-id kicad-1 --approve-tools --query "$(cat prompt.txt
 
 Expect two to three hours. The run does not tell you when it finishes or pauses, so [follow it and answer anything it is waiting for](../README.md#follow-the-run).
 
-The first `setup.sh` on a VM installs KiCad from the KiCad project's package archive, which is a large download.
+Setup checks `kicad-cli version` and installs KiCad 10 from the project's package archive if needed. This can be a large download. If version 10 is still unavailable, setup stops before resetting the project.
 
 ## What you should see
 
