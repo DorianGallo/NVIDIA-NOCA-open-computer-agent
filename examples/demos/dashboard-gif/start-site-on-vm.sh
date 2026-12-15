@@ -9,12 +9,25 @@ set -euo pipefail
 # shellcheck source=../common/site.sh
 . "$1"
 
-site="$HOME/website"
+# Keep the document root separate from user files and server logs.
+demo="$HOME/.local/share/noca-dashboard-demo"
+mkdir -p "$HOME/.local/share" "$HOME/Desktop"
+if mkdir -m 700 "$demo" 2>/dev/null; then
+  touch "$demo/.noca-demo"
+elif [[ -L "$demo" || ! -f "$demo/.noca-demo" ]]; then
+  echo "Refusing to replace an unrecognized dashboard directory at $demo" >&2
+  exit 1
+fi
 
+# The sample dashboard is a self-contained HTML file. Publish only that file.
+next="$(mktemp -d "$demo/staging.XXXXXXXXXX")"
+trap 'rm -rf -- "$next"' EXIT
+unzip -p /tmp/website.zip index.html > "$next/index.html"
+test -s "$next/index.html"
+site="$demo/site"
 server=(python3 -m http.server 4000 --bind 127.0.0.1 --directory "$site")
 stop_demo_site 4000 "${server[@]}"
-mkdir -p "$site" "$HOME/Desktop"
-unzip -qo /tmp/website.zip -d "$site"
+rm -rf -- "$site"
+mv -T "$next" "$site"
 rm -f /tmp/website.zip "$HOME/Desktop/promo.gif"
-
-start_demo_site 4000 "$HOME/dashboard-server.log" "${server[@]}"
+start_demo_site 4000 "$demo/server.log" "${server[@]}"
