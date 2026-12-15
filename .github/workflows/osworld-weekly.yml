@@ -108,9 +108,10 @@ jobs:
                 '[osworld-report]'*)
                   # "[osworld-report] <1.0|2.1> <run name>": rebuild that run's report, run no tasks.
                   run=false
-                  read -r _ benchmark report_run _ <<< "$MESSAGE"
+                  read -r marker benchmark report_run extra <<< "$MESSAGE"
+                  [[ "$marker" == '[osworld-report]' && -z "$extra" ]] || { echo "::error::invalid report marker"; exit 1; }
                   case "$benchmark" in 1.0|2.1) ;; *) echo "::error::usage: [osworld-report] <1.0|2.1> <run name>"; exit 1 ;; esac
-                  [[ $report_run =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::bad run name '$report_run'"; exit 1; } ;;
+                  [[ $report_run =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || { echo "::error::bad run name '$report_run'"; exit 1; } ;;
                 *) run=false ;;
               esac ;;
           esac
@@ -155,6 +156,7 @@ jobs:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
         # exec: the script itself gets the cancel signal, so it can stop the run and its VMs cleanly.
         run: |
+          [[ $CONCURRENCY =~ ^([1-9]|[12][0-9]|30)$ ]] || { echo "::error::concurrency must be 1-30"; exit 1; }
           case "$BENCHMARK" in
             1.0) harness="$HOME/osworld/september-2026-osworld-1.0" ;;
             2.1) harness="$HOME/osworld/weekly-2.1"
