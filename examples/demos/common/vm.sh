@@ -4,9 +4,9 @@
 #
 # Helpers shared by the demo setup scripts. Source this file; do not run it.
 #
-# The demos target a VM made by `nemocua vm create`: a local Multipass instance
+# The demos target a VM made by `noca vm create`: a local Multipass instance
 # running Ubuntu 24.04 with an Xfce desktop on display :1, owned by the user
-# `ubuntu`. The VM name NemoCUA prints (vm-<number>) is also the Multipass
+# `ubuntu`. The VM name NOCA prints (vm-<number>) is also the Multipass
 # instance name, so these helpers reach the VM with the `multipass` command.
 
 set -euo pipefail
@@ -17,15 +17,15 @@ VM_DISPLAY="${VM_DISPLAY:-:1}"
 
 demo_require_vm() {
   if [ "$#" -lt 1 ] || [ -z "${1:-}" ]; then
-    echo "usage: $(basename "$0") <vm-name>   (see: nemocua vm list)" >&2
+    echo "usage: $(basename "$0") <vm-name>   (see: noca vm list)" >&2
     exit 2
   fi
   if ! command -v multipass >/dev/null 2>&1; then
-    echo "multipass is not installed; these scripts only support VMs from 'nemocua vm create'" >&2
+    echo "multipass is not installed; these scripts only support VMs from 'noca vm create'" >&2
     exit 1
   fi
   if ! multipass info "$1" >/dev/null 2>&1; then
-    echo "no Multipass instance named '$1' (see: nemocua vm list)" >&2
+    echo "no Multipass instance named '$1' (see: noca vm list)" >&2
     exit 1
   fi
 }

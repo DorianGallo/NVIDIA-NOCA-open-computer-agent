@@ -6,7 +6,7 @@ NOCA is an experimental toolkit for researchers studying secure computer use by 
 
 NOCA provides the agent and tools to configure, run, and inspect experiments. [NVIDIA OpenShell](https://github.com/NVIDIA/OpenShell) provides the sandbox the agent runs in, with runtime controls for filesystem and network access. The target machine is separate from the agent sandbox; its controllers act through the target user's session.
 
-Start with the [quickstart](hosted_docs/docs/quickstart/index.mdx) to set up NOCA, run your first task, and inspect its answer and recorded actions. Then choose a task from the [repeatable examples](https://github.com/NVIDIA/NOCA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/README.md).
+Start with the [quickstart](hosted_docs/docs/quickstart/index.mdx) to set up NOCA, run your first task, and inspect its answer and recorded actions. Then choose a task from the [repeatable examples](examples/demos/README.md).
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue)](LICENSE)
 [![Security Policy](https://img.shields.io/badge/Security-Report%20a%20Vulnerability-red)](SECURITY.md)
@@ -44,7 +44,7 @@ See the [architecture overview](docs/architecture.md) and the [agent architectur
 
 Follow the [quickstart](hosted_docs/docs/quickstart/index.mdx) to set up NOCA, run a desktop observation task and inspect the answer and event log.
 
-After that, choose a task from the [repeatable examples](https://github.com/NVIDIA/NOCA/blob/80034a6a5331ad31cf63062fb286019ddcca2973/examples/demos/README.md). The landing page explains what each example does and links to its task prompt, input files, setup, model settings, and expected result.
+After that, choose a task from the [repeatable examples](examples/demos/README.md). The landing page explains what each example does and links to its task prompt, input files, setup, model settings, and expected result.
 
 For example, the photo colour-grading task applies the style of an original/edited reference pair to another image.
 
