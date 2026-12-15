@@ -1,7 +1,7 @@
 Go 1.26.12 runtime and standard-library third-party notices
 
 The notices below are reproduced from Go 1.26.12 source files selected for
-NeMoCUA's CGO-disabled Linux and macOS amd64 and arm64 builds.
+NOCA's CGO-disabled Linux and macOS amd64 and arm64 builds.
 
 Sun Microsystems math code
 --------------------------

@@ -330,7 +330,7 @@
     },
     {
       "path": "third_party/licenses/go-stdlib/go1.26.12/THIRD_PARTY_NOTICES",
-      "sha256": "035afd7e8090bbc424943426a2fc63c3b2a7ab54573c87cb890302a7dc26c920",
+      "sha256": "12ec6976d7c5fd78dd1f58ffd15ea8d445daf81a095003d7bba94ee5916f4e7d",
       "sources": [
         {
           "inventory": "THIRD_PARTY_DEPENDENCIES.csv",
