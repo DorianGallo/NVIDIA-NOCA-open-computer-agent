@@ -115,14 +115,24 @@ noca/planning  my-provider  <model-id>  chat        600
 
 #### Refresh the VM base
 
-`noca vm create` builds a base VM named `noca-vm-base` the first time, and makes every later VM by cloning it. A new VM therefore gets the services that were installed when the base was built, even after you update the CLI or pass `--service-tag`, and it still reports `ready`. If the services version above is older than you expect, remove the base and create the VM again so that the base is rebuilt:
+The first `noca vm create` builds `noca-vm-base`. Later VMs inherit its controllers even when you supply a new `--service-tag`. Check the running version with `noca vm services status <vm-name>`. A VM can report `ready` with older controllers.
+
+If the versions differ, finish any running tasks first. Check `multipass list` and confirm you can permanently delete the cached base. Keep the existing target until you have saved anything you need. Set `NOCA_TAG` to the release used by your CLI and sandbox in step 1.
 
 ```bash
 multipass delete --purge noca-vm-base
-noca vm create
+noca vm create --service-tag "$NOCA_TAG"
 ```
 
-`noca vm credentials <vm-name>` shows the "View desktop" link again.
+Copy the **new** VM name from the output. If `demo` is linked to the previous VM, run `noca sandbox unlink demo` first. Then link and verify the replacement.
+
+```bash
+noca sandbox link demo <new-vm-name>
+noca sandbox info demo
+noca vm services status <new-vm-name>
+```
+
+Check that the linked VM matches the new name and all three controllers are ready. Use that same name for `./setup.sh <vm-name>` and `noca vm credentials <vm-name>` to view the new desktop.
 
 ## Run a demo
 
@@ -172,6 +182,7 @@ To repeat a demo, run `./setup.sh <vm-name>` again and start a task with a new `
 When you are done:
 
 ```bash
+noca sandbox unlink demo
 noca sandbox destroy demo
 noca vm destroy <vm-name>
 ```
