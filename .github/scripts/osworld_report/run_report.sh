@@ -8,6 +8,7 @@
 # host's AWS Secrets Manager key is used), RUN_URL, GITHUB_STEP_SUMMARY, RUNNER_TEMP.
 set -uo pipefail
 : "${BENCHMARK:?}" "${RUN:?}"
+[[ $RUN =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || { echo "::error::invalid run folder name"; exit 1; }
 case "$BENCHMARK" in
   1.0) harness="$HOME/osworld/september-2026-osworld-1.0" ;;
   2.1) harness="$HOME/osworld/weekly-2.1" ;;
