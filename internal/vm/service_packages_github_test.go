@@ -84,14 +84,14 @@ func TestGitHubReleaseRequiresManifestAssetBeforeDownloadingArchive(t *testing.T
 	assertServicePairAbsent(t, filepath.Join(manager.CacheDir, release.Assets[0].Name))
 }
 
-func TestGitHubServiceReleaseDoesNotSelectLegacyArchiveNames(t *testing.T) {
-	for _, prefix := range []string{"nemocua-controllers-", "nemocua-services-"} {
+func TestGitHubServiceReleaseRequiresExactControllerPrefix(t *testing.T) {
+	for _, prefix := range []string{"other-controllers-", "other-services-", "noca-services-", "other-noca-controllers-"} {
 		release, _, _ := signedGitHubReleaseFixture(t, "windows", "1.2.3")
 		for i := range release.Assets {
 			release.Assets[i].Name = strings.Replace(release.Assets[i].Name, "noca-controllers-", prefix, 1)
 		}
 		if _, ok := githubServiceReleaseForPlatform(release, "windows"); ok {
-			t.Errorf("legacy archive prefix %q matched the controller package lookup", prefix)
+			t.Errorf("unexpected archive prefix %q matched the controller package lookup", prefix)
 		}
 	}
 }
