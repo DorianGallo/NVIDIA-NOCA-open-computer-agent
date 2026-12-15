@@ -526,7 +526,7 @@ func TestGitHubMigrationDocsExplainDistribution(t *testing.T) {
 			"noca_<version>_<os>_<arch>.tar.gz",
 			repositoryURL + "/releases/download/$NOCA_TAG/install.sh",
 			repositoryURL + "/releases/download/$NOCA_TAG/install-agent-skill.sh",
-			"ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1",
+			sandboxpkg.CodexSandboxBaseImage,
 		},
 		"hosted_docs/docs/docs/vm-byovm.mdx":  {"GitHub", "GH_TOKEN", "GITHUB_TOKEN", ".manifest.json"},
 		"hosted_docs/docs/docs/managed.mdx":   {"ghcr.io/nvidia/noca:latest", "Cosign", "signature"},

@@ -1052,7 +1052,7 @@ func TestManagerRequiresCodexForPublishedImage(t *testing.T) {
 			t.Fatalf("opts=%+v: expected rejection before runtime initialization, got %v", opts, err)
 		}
 	}
-	const want = "ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1"
+	const want = sandboxpkg.CodexSandboxImageRepo + ":v0.1.0-dev-codex-v1"
 	if got := selectedBaseImageForCreateOptions(CreateOptions{Codex: true}); got != want {
 		t.Fatalf("default Codex image = %q, want %q", got, want)
 	}

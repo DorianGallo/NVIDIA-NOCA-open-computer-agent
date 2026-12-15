@@ -130,7 +130,8 @@ func testPackageRuntimeConfiguration(t *testing.T, runtime string) {
 }
 
 func TestExplicitCodexDigestRetainsProviderConfiguration(t *testing.T) {
-	files, err := EmbeddedFiles(PackageConfig{AgentRuntime: RuntimeCodex, BaseImage: "ghcr.io/nvidia/nemocua@sha256:57c657a372d39b8a456b0b92140f3e1b7a9c272a1103132479f5bc24615b717f"})
+	const image = CodexSandboxImageRepo + "@sha256:57c657a372d39b8a456b0b92140f3e1b7a9c272a1103132479f5bc24615b717f"
+	files, err := EmbeddedFiles(PackageConfig{AgentRuntime: RuntimeCodex, BaseImage: image})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -790,7 +791,7 @@ func TestImageRegistry(t *testing.T) {
 		"ghcr.io/team/agent@sha256:abc":           "ghcr.io",
 		"registry.example.com:5000/agent:v1":      "registry.example.com:5000",
 		"localhost/agent:dev":                     "localhost",
-		"noca-agent:latest":                    "docker.io",
+		"noca-agent:latest":                       "docker.io",
 		"library/ubuntu:24.04":                    "docker.io",
 		"123.dkr.ecr.us-east-2.amazonaws.com/a:b": "123.dkr.ecr.us-east-2.amazonaws.com",
 	} {
