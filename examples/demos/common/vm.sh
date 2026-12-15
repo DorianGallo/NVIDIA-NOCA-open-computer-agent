@@ -63,12 +63,24 @@ vm_open() {
   vm_run "$vm" "DISPLAY=$VM_DISPLAY nohup setsid $* >/dev/null 2>&1 &"
 }
 
-# vm_start_site <vm> <local script>: stage the server script and its helper.
-vm_start_site() {
-  local vm="$1" script="$2" remote helper
-  remote="/tmp/demo-script-$$-$(basename "$script")"
-  helper="/tmp/demo-site-$$.sh"
-  vm_push "$vm" "$(dirname "${BASH_SOURCE[0]}")/site.sh" "$helper"
-  vm_push "$vm" "$script" "$remote"
-  multipass exec "$vm" -- sudo -u "$VM_USER" -H bash "$remote" "$helper"
-}
+# vm_start_site <vm> <demo directory> <input file>...
+# Upload into a private directory owned by the Multipass login user. Only
+# serialize the reset and startup, so a slow upload never blocks a running site.
+vm_start_site() (
+  vm="$1"
+  dir="$2"
+  shift 2
+  stage="$(multipass exec "$vm" -- mktemp -d /tmp/noca-site.XXXXXXXXXX)"
+  if [[ ! "$stage" =~ ^/tmp/noca-site\.[[:alnum:]]{10}$ ]]; then
+    echo "Could not create the demo staging directory" >&2
+    exit 1
+  fi
+  trap 'multipass exec "$vm" -- sudo rm -rf -- "$stage"' EXIT
+  for file in "$dir/../common/site.sh" "$dir/start-site-on-vm.sh" "$@"; do
+    multipass transfer "$file" "$vm:$stage/${file##*/}"
+  done
+  multipass exec "$vm" -- sudo chown -R -- "$VM_USER" "$stage"
+  # --close keeps the long-running server from inheriting the setup lock.
+  multipass exec "$vm" -- sudo -u "$VM_USER" -H \
+    flock --close "$VM_HOME/.noca-${dir##*/}.lock" bash "$stage/start-site-on-vm.sh" "$stage"
+)

@@ -34,9 +34,6 @@ vm_sudo "$vm" "
   fi
 "
 
-vm_push "$vm" "$here/inputs/trippza_site.zip" "/tmp/trippza_site.zip"
-vm_push "$vm" "$here/inputs/initial_state.json" "/tmp/trippza_initial_state.json"
-vm_push "$vm" "$here/inputs/desktop_file.zip" "/tmp/trippza_desktop.zip"
-
-vm_start_site "$vm" "$here/start-site-on-vm.sh"
+vm_start_site "$vm" "$here" \
+  "$here/inputs/trippza_site.zip" "$here/inputs/initial_state.json" "$here/inputs/desktop_file.zip"
 echo "Ready: the Trippza site is running on $vm at http://localhost:3000."

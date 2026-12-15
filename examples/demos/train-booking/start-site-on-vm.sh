@@ -6,23 +6,19 @@
 # the Desktop files from /tmp, then starts the site on http://localhost:3000.
 
 set -euo pipefail
+stage="$1"
 # shellcheck source=../common/site.sh
-. "$1"
+. "$stage/site.sh"
 
 site="$HOME/.local/share/trippza-demo"
 
-server=(node "$site/server.js")
-stop_demo_site 3000 "${server[@]}"
 mkdir -p "$HOME/.local/share" "$HOME/Desktop"
-if [ -d "$site" ]; then
-  mv "$site" "$site.old.$$"
-  rm -r "$HOME/.local/share/trippza-demo.old.$$"
-fi
-mkdir -p "$site"
+next="$(mktemp -d "$HOME/.local/share/trippza-stage.XXXXXXXXXX")"
+trap 'rm -rf -- "$next"' EXIT
 
 # The site archive was made on Windows, so its entries use backslashes. Python
 # turns those into folders; some unzip builds do not.
-python3 - "$site" /tmp/trippza_site.zip <<'PY'
+python3 - "$next" "$stage/trippza_site.zip" <<'PY'
 import pathlib
 import sys
 import zipfile
@@ -41,9 +37,16 @@ with zipfile.ZipFile(sys.argv[2]) as archive:
         target.write_bytes(archive.read(info))
 PY
 
-cp /tmp/trippza_initial_state.json "$site/initial_state.json"
-unzip -qo /tmp/trippza_desktop.zip -d "$HOME/Desktop/"
-rm -f /tmp/trippza_site.zip /tmp/trippza_initial_state.json /tmp/trippza_desktop.zip
+# Validate all inputs before stopping the running site or resetting its data.
+test -s "$next/server.js"
+python3 -m json.tool "$stage/initial_state.json" >/dev/null
+cp "$stage/initial_state.json" "$next/initial_state.json"
+unzip -tq "$stage/desktop_file.zip" >/dev/null
 
+server=(node "$site/server.js")
+stop_demo_site 3000 "${server[@]}"
+rm -rf -- "$site"
+mv -T "$next" "$site"
+unzip -qo "$stage/desktop_file.zip" -d "$HOME/Desktop/"
 cd "$site"
 start_demo_site 3000 "$site/server.log" "${server[@]}"

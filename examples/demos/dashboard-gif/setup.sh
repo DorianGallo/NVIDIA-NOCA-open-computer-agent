@@ -30,6 +30,5 @@ vm_sudo "$vm" "
   fi
 "
 
-vm_push "$vm" "$here/inputs/website.zip" "/tmp/website.zip"
-vm_start_site "$vm" "$here/start-site-on-vm.sh"
+vm_start_site "$vm" "$here" "$here/inputs/website.zip"
 echo "Ready: the dashboard is running on $vm at http://localhost:4000."
