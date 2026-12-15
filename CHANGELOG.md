@@ -28,7 +28,7 @@ Record notable NOCA changes here. Release entries should correspond to published
 
 - Use NVIDIA Open Computer Agent (NOCA) as the public project name.
 - Rename the CLI commands to `noca` and `noca-agent`, CLI release archives to `noca_<version>_<os>_<arch>.tar.gz`, and the local agent skill to `noca-cli`. Update installers, help, and command examples.
-- **Breaking change** — Rename `NEMOCUA_*` environment variables to `NOCA_*` in shell profiles, CI, service definitions and deployment scripts. In `config.yaml`, rename `nemocua_services_version` to `noca_services_version`. The old names are no longer read. Deploy the CLI, controller packages and agent image from the same release together. Older controllers expect different TLS and authentication variable names.
+- **Breaking change** — Switch to the `NOCA_*` environment variable prefix in shell profiles, CI, service definitions and deployment scripts. In `config.yaml`, move the services version setting to `noca_services_version`. The old names are no longer read. Deploy the CLI, controller packages and agent image from the same release together. Older controllers expect different TLS and authentication variable names.
 
 - Added SPDX headers to NVIDIA-authored source files while preserving third-party licenses.
 - Moved VM service-package discovery and downloads to GitHub Releases, including optional GitHub authentication and prerelease selection.
