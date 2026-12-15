@@ -306,6 +306,10 @@ The local coding agent manages reasoning, action sequencing, and visual context.
 
 ### Task control
 
+![NOCA native task flow showing start, status, feedback, resume and result commands](../../assets/img/noca-message-schema.png)
+
+When a task needs input, use `noca task feedback list` to find the request ID. Answer with `noca task respond`, then resume with `noca task start` using the same task ID and omitting `--query`.
+
 #### Concurrent launch prevention
 
 ```mermaid

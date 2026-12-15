@@ -807,6 +807,6 @@ The release workflow also publishes checksummed installer scripts and a `noca-cl
 
 ## Protocol Reference
 
-`docs/cli-protocol-spec.md` describes a broader task protocol design. It should not be read as the current managed-sandbox implementation in this branch.
+The [CLI task reference](cli-protocol-spec.md) describes how the CLI launches, controls and inspects managed tasks. The [native task flow](noca-message-schema.png) shows how to answer a request and resume the same task.
 
-See [noca-message-schema.png](noca-message-schema.png) for the visual reference of inbound messages and outbound events.
+![NOCA native task flow from launch through feedback and completion](noca-message-schema.svg)

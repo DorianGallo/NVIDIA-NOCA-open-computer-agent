@@ -284,19 +284,9 @@ The runtime `--state-dir` value is an internal CLI implementation detail and is 
 
 ### 4.1 Sequence
 
-```
-User / Harness             CLI                        Sandbox              Services VM
-  |                          |                           |                     |
-  | task start sbx --task-id |                           |                     |
-  | --query "..."            | ensure linked_vm exists   |                     |
-  |------------------------->|                           |                     |
-  |                          | list active harness tasks |                     |
-  |                          |-------------------------->|                     |
-  |                          | launch run_with_harness.py|                     |
-  |                          |-------------------------->| connect via config  |
-  |                          | wait for visible status   |                     |
-  |<-------------------------| store active_task_id      |                     |
-```
+![NOCA native task flow showing start, status, feedback, resume and result commands](noca-message-schema.svg)
+
+The CLI checks the VM link and existing tasks before launching the sandbox runtime. Once the runtime acknowledges startup, the CLI records the active task ID. Use `noca task status` to check progress and `noca task result` to read the outcome.
 
 ### 4.2 Success Output
 
