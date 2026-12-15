@@ -1,4 +1,4 @@
-/* Bundled from vendored noVNC lib/rfb.js for NeMoCUA VM Dashboard offline runtime. */
+/* Bundled from vendored noVNC lib/rfb.js for NOCA VM Dashboard offline runtime. */
 (function () {
   var modules = {
 "util/int.js": function (require, module, exports) {
