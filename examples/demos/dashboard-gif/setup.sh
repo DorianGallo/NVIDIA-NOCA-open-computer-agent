@@ -23,12 +23,13 @@ fi
 vm_sudo "$vm" "
   set -e
   export DEBIAN_FRONTEND=noninteractive
-  if ! command -v unzip >/dev/null 2>&1; then
+  if ! command -v unzip >/dev/null 2>&1 ||
+     ! command -v curl >/dev/null 2>&1 || ! command -v ss >/dev/null 2>&1; then
     apt-get -o DPkg::Lock::Timeout=600 -o Acquire::Retries=3 update -qq
-    apt-get -o DPkg::Lock::Timeout=600 -o Acquire::Retries=3 install -y unzip
+    apt-get -o DPkg::Lock::Timeout=600 -o Acquire::Retries=3 install -y unzip curl iproute2
   fi
 "
 
 vm_push "$vm" "$here/inputs/website.zip" "/tmp/website.zip"
-vm_script "$vm" "$here/start-site-on-vm.sh"
+vm_start_site "$vm" "$here/start-site-on-vm.sh"
 echo "Ready: the dashboard is running on $vm at http://localhost:4000."

@@ -27,9 +27,10 @@ done
 vm_sudo "$vm" "
   set -e
   export DEBIAN_FRONTEND=noninteractive
-  if ! command -v node >/dev/null 2>&1 || ! command -v unzip >/dev/null 2>&1; then
+  if ! command -v node >/dev/null 2>&1 || ! command -v unzip >/dev/null 2>&1 ||
+     ! command -v curl >/dev/null 2>&1 || ! command -v ss >/dev/null 2>&1; then
     apt-get -o DPkg::Lock::Timeout=600 -o Acquire::Retries=3 update -qq
-    apt-get -o DPkg::Lock::Timeout=600 -o Acquire::Retries=3 install -y --no-install-recommends nodejs unzip
+    apt-get -o DPkg::Lock::Timeout=600 -o Acquire::Retries=3 install -y --no-install-recommends nodejs unzip curl iproute2
   fi
 "
 
@@ -37,5 +38,5 @@ vm_push "$vm" "$here/inputs/trippza_site.zip" "/tmp/trippza_site.zip"
 vm_push "$vm" "$here/inputs/initial_state.json" "/tmp/trippza_initial_state.json"
 vm_push "$vm" "$here/inputs/desktop_file.zip" "/tmp/trippza_desktop.zip"
 
-vm_script "$vm" "$here/start-site-on-vm.sh"
+vm_start_site "$vm" "$here/start-site-on-vm.sh"
 echo "Ready: the Trippza site is running on $vm at http://localhost:3000."

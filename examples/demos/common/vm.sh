@@ -12,6 +12,8 @@
 set -euo pipefail
 
 VM_USER="${VM_USER:-ubuntu}"
+# Used by the setup scripts that source this file.
+# shellcheck disable=SC2034
 VM_HOME="/home/${VM_USER}"
 VM_DISPLAY="${VM_DISPLAY:-:1}"
 
@@ -61,12 +63,12 @@ vm_open() {
   vm_run "$vm" "DISPLAY=$VM_DISPLAY nohup setsid $* >/dev/null 2>&1 &"
 }
 
-# vm_script <vm> <local script> [args...]: copy a script into the VM and run it
-# with bash as the desktop user.
-vm_script() {
-  local vm="$1" script="$2" remote
-  shift 2
+# vm_start_site <vm> <local script>: stage the server script and its helper.
+vm_start_site() {
+  local vm="$1" script="$2" remote helper
   remote="/tmp/demo-script-$$-$(basename "$script")"
+  helper="/tmp/demo-site-$$.sh"
+  vm_push "$vm" "$(dirname "${BASH_SOURCE[0]}")/site.sh" "$helper"
   vm_push "$vm" "$script" "$remote"
-  multipass exec "$vm" -- sudo -u "$VM_USER" -H bash "$remote" "$@"
+  multipass exec "$vm" -- sudo -u "$VM_USER" -H bash "$remote" "$helper"
 }

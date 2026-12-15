@@ -6,10 +6,13 @@
 # the Desktop files from /tmp, then starts the site on http://localhost:3000.
 
 set -euo pipefail
+# shellcheck source=../common/site.sh
+. "$1"
 
 site="$HOME/.local/share/trippza-demo"
 
-pkill -f "$site/server.js" || true
+server=(node "$site/server.js")
+stop_demo_site 3000 "${server[@]}"
 mkdir -p "$HOME/.local/share" "$HOME/Desktop"
 if [ -d "$site" ]; then
   mv "$site" "$site.old.$$"
@@ -43,13 +46,4 @@ unzip -qo /tmp/trippza_desktop.zip -d "$HOME/Desktop/"
 rm -f /tmp/trippza_site.zip /tmp/trippza_initial_state.json /tmp/trippza_desktop.zip
 
 cd "$site"
-nohup setsid node "$site/server.js" > "$site/server.log" 2>&1 &
-
-for _ in $(seq 1 30); do
-  if curl -fsS -o /dev/null http://localhost:3000/ 2>/dev/null; then
-    exit 0
-  fi
-  sleep 1
-done
-echo "the booking site did not start; see $site/server.log" >&2
-exit 1
+start_demo_site 3000 "$site/server.log" "${server[@]}"
