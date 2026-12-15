@@ -41,7 +41,7 @@ This checklist applies to the current GitHub migration branch. Completed items d
 ## Internal dependencies and public usability
 
 - [x] Use GHCR for the default native agent image and GitHub Releases for VM service packages.
-- [x] Select the official GHCR Codex image tag `v0.0.2-codex`.
+- [ ] Before advertising the optional Codex runtime, verify the [separately published image](agent/docs/container-publishing.md) and its signature using the default CLI image selection.
 - [ ] Replace or clearly document internal model endpoint defaults and environment-specific parser deployments.
 - [ ] Publish or mirror agent images and signatures while preserving mandatory image verification.
 - [x] Resolve VM service packages from GitHub Releases while preserving required archive/manifest verification.
