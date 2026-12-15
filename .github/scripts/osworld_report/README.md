@@ -12,7 +12,7 @@ After every full OSWorld 1.0 or 2.1 run, the `osworld-weekly` workflow writes on
   set, environment, settings, scoring rules and commands. All of it is read from the run folder:
   `results.csv`, `updates.log`, `tasks.json` and the settings snapshot `launch/settings-*.txt`.
 - **A task-by-task comparison** with the latest earlier full run of the same benchmark, whatever
-  model it used, found through `s3://osworld-runner-729428182847-us-east-1/reports/index.jsonl`.
+  model it used, found through `reports/index.jsonl` in the configured S3 bucket.
 - **Known failures:** every task below 1.0, explained by an LLM failure analysis. The categories
   are agent error, grader issue, task or eval ambiguity, simulated user, environment, step budget
   and harness gave up, each with a confidence and a one-line fix.
@@ -62,7 +62,10 @@ The workflow then rebuilds that run's report and index line without running any 
 
 ## Running it by hand
 
-On the runner host, with the gateway key in `NVIDIA_API_KEY`:
+For a manual run, set `NVIDIA_API_KEY` for model analysis and `OSWORLD_REPORT_BUCKET` to
+an S3 URI for comparisons and publication. Without a bucket, Python runs locally and
+refuses `--publish`. The workflow wrapper defaults to the runner account's OSWorld bucket
+in us-east-1 and uses the same bucket for rebuilds and uploads.
 
 ```bash
 python3 .github/scripts/osworld_report/osworld_report.py --benchmark 2.1 \

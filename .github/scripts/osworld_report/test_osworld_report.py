@@ -174,13 +174,32 @@ class ReportTests(unittest.TestCase):
             read_index.assert_not_called()
             self.assertFalse(out.exists())
 
+    def test_publish_requires_bucket(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(rep, "BUCKET", ""), \
+                mock.patch.object(rep.argparse.ArgumentParser, "error", side_effect=ValueError) as error:
+            root = make_run(Path(tmp))
+            with self.assertRaises(ValueError):
+                rep.main(["--benchmark", "2.1", "--run-dir", str(root), "--out-dir", tmp, "--publish"])
+            self.assertIn("OSWORLD_REPORT_BUCKET", error.call_args.args[0])
+
+    def test_publish_uses_configured_bucket_for_reports_and_index(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(rep, "BUCKET", "s3://test"), \
+                mock.patch.object(rep, "s3_read", return_value=None), mock.patch.object(rep, "s3_write") as write:
+            root = make_run(Path(tmp))
+            rep.main(["--benchmark", "2.1", "--run-dir", str(root), "--out-dir", tmp, "--publish", "--no-analysis"])
+            uris = [call.args[0] for call in write.call_args_list]
+            self.assertEqual(len(uris), 4)
+            self.assertTrue(all(uri.startswith("s3://test/") for uri in uris))
+            self.assertIn(f"s3://test/results/{root.name}/REPORT.md", uris)
+            self.assertEqual(uris[-1], "s3://test/reports/index.jsonl")
+
     def test_main_writes_report_without_analysis(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = make_run(Path(tmp))
             out = Path(tmp) / "out"
-            with mock.patch.object(rep, "read_index", return_value=[]), \
-                    mock.patch.object(rep, "s3_read", return_value=None):
+            with mock.patch.object(rep, "BUCKET", ""), mock.patch.object(rep.subprocess, "run") as command:
                 rep.main(["--benchmark", "2.1", "--run-dir", str(root), "--out-dir", str(out), "--no-analysis"])
+                command.assert_not_called()
             data = json.loads((out / "osworld2.1_astra6.2_xhigh_2026-11-21.json").read_text())
             md = (out / "osworld2.1_astra6.2_xhigh_2026-11-21.md").read_text()
         self.assertEqual((data["pass"], data["tasks"]), (1, 3))
