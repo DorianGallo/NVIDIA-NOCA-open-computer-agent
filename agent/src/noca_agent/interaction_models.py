@@ -3,8 +3,9 @@
 
 """Agent tool schemas for the Computer Interaction v1 action contract.
 
-Verified against nemocua-services main-ax (852fe1a). The service owns state validation,
-capability checks, action admission and execution; these models describe inputs.
+Verified against the original controller repository at main-ax (852fe1a).
+These models describe inputs. The service validates state, checks capabilities
+and handles action admission and execution.
 """
 
 from typing import Annotated, Literal
