@@ -36,7 +36,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from failure_analysis import CATEGORIES, TaskContext, analyse_all, gateway_from_env  # noqa: E402
 from run_data import Run, TaskResult, load_run  # noqa: E402
 
-BUCKET = os.environ.get("OSWORLD_REPORT_BUCKET", "s3://osworld-runner-729428182847-us-east-1")
+BUCKET = os.environ.get("OSWORLD_REPORT_BUCKET", "").rstrip("/")
 RUN_PREFIX = {"1.0": "results/osworld-1.0", "2.1": "results"}
 # Tokens, keys and cookies must never reach the report, even if a log or finding quotes one.
 _SECRET = re.compile(r"(nvapi-[\w-]{20,}|sk-[\w-]{20,}|glpat-[\w-]{20,}|ghp_\w{20,}|AKIA[0-9A-Z]{16}|\b[0-9a-f]{40}\b)")
@@ -59,6 +59,8 @@ def fmt(score: float | None) -> str:
 # ---- S3 index and decisions -------------------------------------------------------------------
 
 def s3_read(uri: str) -> str | None:
+    if not BUCKET:
+        return None
     proc = subprocess.run(["aws", "s3", "cp", "--only-show-errors", uri, "-"], capture_output=True, text=True)
     return proc.stdout if proc.returncode == 0 else None
 
@@ -80,6 +82,8 @@ def previous_entry(index: list[dict], run: Run) -> dict | None:
 
 
 def run_s3(run: Run) -> str:
+    if not BUCKET:
+        return str(run.root)
     return f"{BUCKET}/{RUN_PREFIX[run.benchmark]}/{run.name}"
 
 
@@ -385,6 +389,8 @@ def main(argv: list[str] | None = None) -> int:
     if run.mode != "full":
         print(f"{run.name} is a {run.mode} run; reports are written for full runs only.")
         return 0
+    if args.publish and not BUCKET.startswith("s3://"):
+        ap.error("--publish requires OSWORLD_REPORT_BUCKET set to an S3 URI")
     index = read_index()
     prev = next((e for e in index if e["run"] == args.previous_run), None) if args.previous_run \
         else previous_entry(index, run)

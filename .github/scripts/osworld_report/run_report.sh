@@ -14,6 +14,12 @@ case "$BENCHMARK" in
   2.1) harness="$HOME/osworld/weekly-2.1" ;;
   *) echo "::error::unknown benchmark '$BENCHMARK'"; exit 1 ;;
 esac
+if [ -z "${OSWORLD_REPORT_BUCKET:-}" ]; then
+  account=$(aws sts get-caller-identity --query Account --output text) || exit 1
+  [[ $account =~ ^[0-9]{12}$ ]] || { echo "::error::invalid AWS account"; exit 1; }
+  OSWORLD_REPORT_BUCKET="s3://osworld-runner-$account-us-east-1"
+fi
+export OSWORLD_REPORT_BUCKET="${OSWORLD_REPORT_BUCKET%/}"
 run_dir="$harness/results_noca/$RUN"
 out="${RUNNER_TEMP:-/tmp}/osworld-report"
 rm -rf "$out" && mkdir -p "$out"
@@ -22,11 +28,11 @@ if [ ! -f "$run_dir/results.csv" ]; then
   # A rebuild of a run whose host copy was removed: fetch what the report reads (no recordings).
   prefix=$([ "$BENCHMARK" = 1.0 ] && echo results/osworld-1.0 || echo results)
   echo "fetching $RUN from S3"
-  aws s3 sync --only-show-errors "s3://osworld-runner-729428182847-us-east-1/$prefix/$RUN" "$out/run/$RUN" \
+  aws s3 sync --only-show-errors "$OSWORLD_REPORT_BUCKET/$prefix/$RUN" "$out/run/$RUN" \
     --exclude '*.mp4' --exclude '*.webm' --exclude '*.png' --exclude '*.jpg' --exclude '*.sqlite3-shm' \
     || { echo "::error::cannot fetch $RUN from S3"; exit 1; }
   # results.csv holds the host paths of the task logs; point them at the downloaded copy.
-  sed -i "s#$run_dir/#$out/run/$RUN/#g" "$out/run/$RUN/results.csv"
+  sed -i "s#$run_dir/#$out/run/$RUN/#g" "$out/run/$RUN/results.csv" || exit 1
   run_dir="$out/run/$RUN"
 fi
 
