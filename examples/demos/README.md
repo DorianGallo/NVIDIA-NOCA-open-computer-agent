@@ -16,20 +16,34 @@ The first two are the quickest. The photo demo is the only one that needs no dow
 
 **Already set up?** Go straight to [Check that everything is ready](#check-that-everything-is-ready), then do only the steps whose check fails. The sandbox must be linked to the VM you will run `setup.sh` against.
 
-**New here?** This is the whole one-time setup, in order. You do not need to follow the quick start or the router guide as well.
+**New here?** Use one Bash session for the steps below. Replace the angle-bracket placeholders with your values before running each command.
 
-1. **Install the tools.** You need Docker and [Multipass](https://multipass.run). Multipass is required here even though the CLI also supports other targets, because the setup scripts copy files into the VM with the `multipass` command.
+1. **Get the tools and demo files.** Install Git, Docker, Cosign and [Multipass](https://multipass.run) on macOS or Linux. Check the [platform prerequisites](../../hosted_docs/docs/quickstart/index.mdx#1-prepare-your-platform) and start Docker. The demo scripts use Multipass to copy files into an Ubuntu VM.
 
-   Then get the `noca` CLI and put it on your `PATH`, since every command below calls it as `noca`. Either download an archive from [GitHub Releases](https://github.com/NVIDIA/NOCA/releases), or build it with Go:
+   Both CLI installation options need a checkout containing `examples/demos/`. The CLI archive only supplies the executable and its notices. If you already have the demo files, start at the repository root and skip the clone.
 
    ```bash
    git clone https://github.com/NVIDIA/NOCA.git
    cd NOCA
-   go build -o noca .
-   export PATH="$PWD:$PATH"
    ```
 
-   The `export` lasts for the current shell. Add it to your shell profile, or copy `noca` into a folder already on your `PATH`, to keep it.
+   Choose a [release](https://github.com/NVIDIA/NOCA/releases) with CLI archives, signed controller packages and `agent-image.json`. Enter the full tag including the leading `v`. Use it for the CLI, VM and sandbox.
+
+   ```bash
+   read -r -p 'NOCA release tag: ' NOCA_TAG
+   ```
+
+   - **Archive.** Extract your platform's `noca_` archive from that release and put the `noca` executable on your `PATH`.
+   - **Source.** With Go installed, build the selected release in a separate directory so your demo checkout stays in place.
+
+     ```bash
+     cli_dir="$(mktemp -d)"
+     git clone --branch "$NOCA_TAG" --single-branch https://github.com/NVIDIA/NOCA.git "$cli_dir"
+     (cd "$cli_dir" && go build -o noca .)
+     export PATH="$cli_dir:$PATH"
+     ```
+
+   Run `noca version` to check the CLI. Source builds report `dev`. On Linux, [configure the credential backend](../../hosted_docs/docs/quickstart/index.mdx#2-build-the-cli-and-start-the-gateway) before registering a target.
 
 2. **Start the gateway.**
 
@@ -37,11 +51,13 @@ The first two are the quickest. The photo demo is the only one that needs no dow
    noca gateway start
    ```
 
-3. **Add a model provider and the two routes.** Use the endpoint, key and model ID for your own account; the model must accept images and tool calls, including forced tool calls (a `tool_choice` that requires a tool), which the planner uses. The example is for an NVIDIA endpoint; `--type` also takes `openai`, `anthropic` and `local`. See [Model settings](#model-settings) for what we used.
+3. **Add a model provider and the two routes.** Use the endpoint, key and model ID for your own account. The model must accept images and tool calls, including forced tool calls (a `tool_choice` that requires a tool), which the planner uses. The example uses an NVIDIA endpoint. The `--type` flag also takes `openai`, `anthropic` and `local`. See [Model settings](#model-settings) for what we used.
 
    ```bash
-   export NVIDIA_API_KEY="<your-api-key>"
-   noca router provider create --name my-provider --type nvidia --base-url <provider-base-url> --from-existing
+   read -r -s -p 'NVIDIA API key: ' NVIDIA_API_KEY
+   echo
+   export NVIDIA_API_KEY
+   noca router provider create --name my-provider --type nvidia --base-url '<provider-base-url>' --from-existing
    noca router route add --alias noca/planning --provider my-provider --model '<model-id>' --timeout 600
    noca router route add --alias noca/general  --provider my-provider --model '<model-id>' --timeout 600
    ```
@@ -55,17 +71,17 @@ The first two are the quickest. The photo demo is the only one that needs no dow
 5. **Create the VM.** This prints the VM name (`vm-<number>`) and a "View desktop" link. Open the link in a browser to watch the agent work.
 
    ```bash
-   noca vm create
+   noca vm create --service-tag "$NOCA_TAG"
    ```
 
 6. **Create the sandbox and link it to the VM.**
 
    ```bash
-   noca sandbox create --name demo
+   noca sandbox create --name demo --base-tag "$NOCA_TAG" --pull-policy always
    noca sandbox link demo <vm-name>
    ```
 
-   `sandbox create` pulls the agent image `ghcr.io/nvidia/noca:latest` and verifies its signature. To use a specific release instead, add `--base-tag <tag>`.
+   `sandbox create` pulls the selected `ghcr.io/nvidia/noca` image and verifies its signature.
 
 ### Check that everything is ready
 
@@ -77,7 +93,7 @@ Run these before the first demo. Each one should match the middle column; if it 
 | `noca router status` | `Status: running`, then a table listing both `noca/planning` and `noca/general` | Steps 3 and 4 |
 | `noca vm list` | A row for your VM with `STATUS` `ready` and `demo` under `LINKED_SANDBOX` | Steps 5 and 6 |
 | `multipass exec <vm-name> -- ls /opt/noca/services` | A folder named for the services version of the CLI release you are using, for example `0.0.1` | [Refresh the VM base](#refresh-the-vm-base) |
-| `noca sandbox status demo` | The sandbox running and linked to your VM | Step 6 |
+| `noca sandbox info demo` | The sandbox running and linked to your VM | Step 6 |
 | `noca router probe demo` | Success. This checks that the sandbox can reach the router. | Steps 4 and 6 |
 
 For example, a working gateway and router print:
