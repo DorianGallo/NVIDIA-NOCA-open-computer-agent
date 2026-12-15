@@ -50,9 +50,12 @@ without restoring a full base package inventory to this summary.
 
 ## Source delivery
 
-Sources for additions, distribution patches, incorporated native libraries,
-Rust closure, and base-version supplements are delivered inside the final image at
-`/opt/nemocua/open-source/sources/`. The [NVIDIA base archive](https://developer.download.nvidia.com/assets/dlfw/cuda_dl_base-26.10-cuda13.4-devel-ubuntu24.04.tar)
+Current NOCA images deliver sources for additions, distribution patches,
+incorporated native libraries, Rust dependencies and base-version supplements
+under `/opt/noca/open-source/sources/`. Check the image's own
+`/opt/noca/open-source/SOURCE_INDEX.json` for the exact paths and hashes.
+The checked-in index records older test builds.
+The [NVIDIA base archive](https://developer.download.nvidia.com/assets/dlfw/cuda_dl_base-26.10-cuda13.4-devel-ubuntu24.04.tar)
 covers the other base versions. Upstream download URLs record build inputs;
 they are not used as the recipient delivery location.
 
