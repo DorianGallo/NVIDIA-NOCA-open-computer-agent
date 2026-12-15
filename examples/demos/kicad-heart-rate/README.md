@@ -33,6 +33,8 @@ The input files belong to the OSWorld-V2 benchmark (task 107) and are not part o
 
 ## Run it
 
+**Save your work first.** Setup closes KiCad and removes `~/Desktop/heart_rate_project` and `~/Desktop/heart_rate_project_completed.zip` on the VM before restoring the seed project. Copy your work elsewhere or use a fresh VM.
+
 From the repository root:
 
 ```bash
