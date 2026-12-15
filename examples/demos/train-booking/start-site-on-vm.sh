@@ -43,7 +43,7 @@ unzip -qo /tmp/trippza_desktop.zip -d "$HOME/Desktop/"
 rm -f /tmp/trippza_site.zip /tmp/trippza_initial_state.json /tmp/trippza_desktop.zip
 
 cd "$site"
-nohup setsid node server.js > "$site/server.log" 2>&1 &
+nohup setsid node "$site/server.js" > "$site/server.log" 2>&1 &
 
 for _ in $(seq 1 30); do
   if curl -fsS -o /dev/null http://localhost:3000/ 2>/dev/null; then
