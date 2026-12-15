@@ -104,7 +104,7 @@ jobs:
   osworld:
     name: OSWorld ${{ needs.plan.outputs.benchmark }} (${{ needs.plan.outputs.mode }}, GPT 6.2 Astra)
     needs: plan
-    if: github.repository == 'NVIDIA/NemoCUA' && needs.plan.outputs.run == 'true'
+    if: github.repository == 'NVIDIA/NOCA' && needs.plan.outputs.run == 'true'
     runs-on: [self-hosted, osworld]
     # The model gateway key is the environment secret NVIDIA_API_KEY. Limit the environment's
     # deployment branches so only approved branches can read it. Without the secret, the host
@@ -133,8 +133,8 @@ jobs:
           # 1 unless a manual run turned it off (schedules and pushes have no input, so they get 1).
           # format(): a missing input is '' here, while `inputs.accessibility == false` would be true.
           OSWORLD_ACCESSIBILITY: ${{ format('{0}', inputs.accessibility) != 'false' && '1' || '0' }}
-          NEMOCUA_REF: ${{ github.ref_name }}
-          NEMOCUA_SHA: ${{ github.sha }}
+          NOCA_REF: ${{ github.ref_name }}
+          NOCA_SHA: ${{ github.sha }}
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
         # exec: the script itself gets the cancel signal, so it can stop the run and its VMs cleanly.
         run: |
