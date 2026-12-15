@@ -66,7 +66,7 @@ On the runner host, with the gateway key in `NVIDIA_API_KEY`:
 
 ```bash
 python3 .github/scripts/osworld_report/osworld_report.py --benchmark 2.1 \
-  --run-dir ~/osworld/weekly-2.1/results_nemocua/<run> --out-dir /tmp/report [--publish] [--no-analysis]
+  --run-dir ~/osworld/weekly-2.1/results_noca/<run> --out-dir /tmp/report [--publish] [--no-analysis]
 ```
 
 Tests, which are offline:

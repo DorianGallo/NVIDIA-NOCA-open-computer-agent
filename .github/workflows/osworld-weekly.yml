@@ -192,7 +192,7 @@ jobs:
   report:
     name: OSWorld ${{ needs.plan.outputs.benchmark }} report (${{ needs.plan.outputs.report_run }})
     needs: plan
-    if: github.repository == 'NVIDIA/NemoCUA' && needs.plan.outputs.report_run != ''
+    if: github.repository == 'NVIDIA/NOCA' && needs.plan.outputs.report_run != ''
     runs-on: [self-hosted, osworld]
     environment: model-gateway
     concurrency:
