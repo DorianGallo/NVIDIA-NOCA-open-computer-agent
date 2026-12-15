@@ -803,7 +803,7 @@ The GitHub Actions release workflow builds Linux and macOS CLI archives for x86-
 
 The [NVIDIA/NOCA releases](https://github.com/NVIDIA/NOCA/releases) include signed controller packages alongside CLI archives under `v<version>` tags. Controller-only releases use `services-v<version>`. Native and Lite agent images use `ghcr.io/nvidia/noca` with signature verification enabled by default (`--skip-image-verification` permits unsigned development images); the optional Codex image uses the pinned `ghcr.io/nvidia/nemocua:v0.1.0-dev-codex-v1` tag.
 
-The release workflow also publishes checksummed installer scripts and a `noca-cli.tar.gz` skill archive. The installers use GitHub release paths and versioned CLI archive names. Pin a CLI release with `NOCA_INSTALL_VERSION` or `NOCA_AGENT_SKILL_VERSION` when the repository's latest release is not a CLI release. Hosted site links remain placeholders; no site deployment is configured. Repository access, image access, and model-provider credentials are separate.
+The release workflow also publishes checksummed installer scripts and a `noca-cli.tar.gz` skill archive. The installers use GitHub release paths and versioned CLI archive names. Pin a CLI release with `NOCA_INSTALL_VERSION` or `NOCA_AGENT_SKILL_VERSION` when the repository's latest release is not a CLI release. The [operator handbook](../hosted_docs/README.md) uses Fern for previews, staging and production publishing. Repository access, image access, and model-provider credentials are separate.
 
 ## Protocol Reference
 

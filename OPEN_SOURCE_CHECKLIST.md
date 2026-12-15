@@ -60,7 +60,7 @@ This checklist applies to the current GitHub migration branch. Completed items d
 - [x] Import and refresh the inventories and license tree required by release packaging.
 - [ ] Validate the four Linux/macOS x86-64/ARM64 release archives and checksums.
 - [ ] Configure release provenance and signing.
-- [ ] Enable GitHub Pages with source **GitHub Actions** so `.github/workflows/pages.yml` can deploy the documentation site.
+- [ ] Publish the [Fern handbook](hosted_docs/README.md) using [publish-docs.yml](.github/workflows/publish-docs.yml) after domain approval. Verify anonymous access and the quickstart at the production URL, then update the repository homepage and retire the legacy GitHub Pages site.
 - [x] Remove GitLab CI configuration and CI-only Sonar jobs; retain GitHub Actions workflows.
 
 ## Validation
