@@ -69,7 +69,7 @@ func TestServiceInstallAndRemove(t *testing.T) {
 		t.Skip("user services")
 	}
 	var calls []string
-	service := Service{Home: t.TempDir(), Executable: "/tmp/NeMo CUA/bin", Config: "/tmp/config file", Target: "sandbox", Instance: "instance"}
+	service := Service{Home: t.TempDir(), Executable: "/tmp/NOCA Tools/bin", Config: "/tmp/config file", Target: "sandbox", Instance: "instance"}
 	service.Run = func(_ context.Context, name string, args ...string) error {
 		calls = append(calls, name+" "+strings.Join(args, " "))
 		if name == "launchctl" && args[0] == "print" {
