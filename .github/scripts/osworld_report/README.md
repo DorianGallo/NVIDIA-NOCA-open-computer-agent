@@ -24,8 +24,10 @@ generated without model analysis.
 - **The basics behind the result:** model versions and role settings, agent build and skills, task
   set, environment, settings, scoring rules and commands. All of it is read from the run folder:
   `results.csv`, `updates.log`, `tasks.json` and the settings snapshot `launch/settings-*.txt`.
-- **A task-by-task comparison** with the latest earlier full run of the same benchmark, whatever
-  model it used, found through `reports/index.jsonl` in the configured S3 bucket.
+- **A task-by-task comparison** with the latest compatible full run in `reports/index.jsonl`.
+  For 2.1 the judge and simulated user must both match. Older index entries without these
+  fields are skipped. The first Sol/Terra run establishes a new baseline. Use `--previous-run`
+  for an explicit comparison. The 1.0 comparison still uses the latest earlier 1.0 full run.
 - **Known failures:** every task below 1.0, explained by an LLM failure analysis. The categories
   are agent error, grader issue, task or eval ambiguity, simulated user, environment, step budget
   and harness gave up, each with a confidence and a one-line fix.

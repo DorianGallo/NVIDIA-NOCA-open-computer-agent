@@ -11,7 +11,7 @@
 # The agent runs on GPT 6.2 Astra, with OSWorld's accessibility tree on by default (both versions).
 # After a full run, .github/scripts/osworld_report writes the run report
 # (osworld<benchmark>_<model><version>_<effort>_<date>.md): the settings and commands behind the
-# result, a task-by-task comparison with the latest earlier full run of the same benchmark, and an
+# result, a task-by-task comparison with the latest compatible full run, and an
 # LLM failure analysis of every task below 1.0. It is uploaded as an artifact and to S3 (reports/).
 # A pushed commit whose message starts with "[osworld-report] <1.0|2.1> <run name>" rebuilds the
 # report of that run (e.g. after a counting decision in its S3 decisions.json) without running tasks.
