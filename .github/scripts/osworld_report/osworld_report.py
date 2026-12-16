@@ -356,10 +356,12 @@ def render(run: Run, scores: dict, prev: dict | None, prev_scores: dict, finding
         "The run was started by NOCA's `osworld-weekly` GitHub workflow (a schedule, a manual dispatch, or a "
         "pushed commit whose message starts with `[osworld-full]` or `[osworld-2.1-full]`). On the self-hosted "
         "`osworld` runner it ran:", "", "```bash",
+        *(["source .github/scripts/osworld_openrouter.sh", f"BENCHMARK={run.benchmark}",
+           "configure_osworld_models", "load_openrouter_key || exit 1"]
+          if s.get("OSWORLD_AGENT_MODEL") == "astra-openrouter" else []),
         f"OSWORLD_AGENT_MODEL={setting(run, 'OSWORLD_AGENT_MODEL', 'opus')} bash {harness}/scripts/launch/weekly_run.sh "
         f"\"$GITHUB_WORKSPACE\" {run.mode} <concurrency>", "```", "",
         f"- **Driver arguments:** `{setting(run, 'driver_args')}`.",
-        f"- **Model key:** {setting(run, 'NVIDIA_API_KEY_SOURCE', 'the workflow secret')}.",
         f"- **Results:** `{run_s3(run)}/`.",
         "", "## Known failures", "",
         *failure_section(run, scores, prev_scores, findings, decisions), "",
@@ -420,7 +422,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"analysing {len(contexts)} tasks with {gateway.model} ({args.workers} at a time)")
         findings = analyse_all(contexts, gateway, args.budget_tokens, args.workers)
     elif below:
-        print("no failure analysis: " + ("--no-analysis" if args.no_analysis else "NVIDIA_API_KEY is not set"))
+        print("no failure analysis: " + ("--no-analysis" if args.no_analysis else "OPENROUTER_API_KEY is not set"))
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     name = run.report_name
