@@ -7,11 +7,11 @@
 
 <h3 align="center">Run AI agents across multiple desktops from one terminal.</h3>
 
-<!-- Replace the Paper and Blog placeholders in both rows when the URLs are available. -->
 <p align="center">
   <a href="https://github.com/NVIDIA"><img src="docs/readme/nvidia.svg" alt="NVIDIA"></a>
-  <a href=""><img src="docs/readme/paper.svg" alt="Paper arXiv"></a>
-  <a href=""><img src="docs/readme/blog.svg" alt="Blog NVIDIA"></a>
+  <picture><img src="docs/readme/arxiv.svg" alt="arXiv coming soon"></picture>
+  <a href="https://github.com/NVIDIA/NOCA/blob/main/whitepaper/noca-whitepaper-preview.pdf"><img src="docs/readme/paper.svg" alt="Paper on GitHub (preview PDF)"></a>
+  <a href="https://research.nvidia.com/ai-security/five-controls-help-keep-computer-use-agents-within-scope"><img src="docs/readme/blog.svg" alt="Blog NVIDIA"></a>
   <a href="LICENSE"><img src="docs/readme/license.svg" alt="License: Apache 2.0"></a>
 </p>
 
@@ -21,8 +21,8 @@
   <a href="https://nvidia-noca.docs.buildwithfern.com/noca/docs/quickstart">Quick Start</a> &nbsp;·&nbsp;
   <a href="docs/cli/README.md">CLI Reference</a> &nbsp;·&nbsp;
   <a href="examples/demos/README.md">Examples</a> &nbsp;·&nbsp;
-  <a href="">Paper</a> &nbsp;·&nbsp;
-  <a href="">Blog</a> &nbsp;·&nbsp;
+  <a href="https://github.com/NVIDIA/NOCA/blob/main/whitepaper/noca-whitepaper-preview.pdf">Paper</a> &nbsp;·&nbsp;
+  <a href="https://research.nvidia.com/ai-security/five-controls-help-keep-computer-use-agents-within-scope">Blog</a> &nbsp;·&nbsp;
   <a href="SECURITY.md">Security</a>
   </strong>
 </p>
