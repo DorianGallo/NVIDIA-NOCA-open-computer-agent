@@ -1,0 +1,165 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+"""Exercise the default path through the real SDK, including managed aliases."""
+
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+import httpx2
+from pydantic import ValidationError
+from pydantic_ai.messages import ToolCallPart
+from pydantic_ai.tools import ToolDefinition
+
+from noca_agent.audit import AuditHooks
+from noca_agent.clients import ServiceClients
+from noca_agent.compatibility import ModelCompatibility, compatibility
+from noca_agent.config import ModelSettings, Settings, load_settings
+from noca_agent.executor import configured_model, execute_step
+from noca_agent.interaction_models import RefTarget
+from noca_agent.planner import Plan, create_plan
+
+
+def entry(identity, **kwargs):
+    return ModelSettings(model="noca/general", base_url="https://mock.invalid/v1",
+                         profile_model=identity, **kwargs)
+
+
+class CompatibilityTests(unittest.IsolatedAsyncioTestCase):
+    def test_role_fallback_and_switching_the_upstream_never_modify_an_alias(self):
+        planner = entry("anthropic:claude-opus-5-5")
+        general = entry("local:nvidia/Gemma-4-31B-IT-NVFP4")
+        settings = Settings(models={"planner": planner, "default": general})
+        self.assertEqual(settings.compatibility_for("planner"), ModelCompatibility())
+        self.assertEqual(settings.compatibility_for("computer_use").coordinate_scale, 1000)
+        self.assertIsNone(general.coordinate_scale)
+        for identity in ["openai:gpt-6-luna", "nvidia:openai/openai/gpt-6.2-astra",
+                         "local:not-gemma-4-31b-it", "local:unknown", "nvidia:nvidia/zai-org/glm-5.3-flash"]:
+            general.profile_model = identity
+            self.assertEqual(settings.compatibility_for("computer_use"), ModelCompatibility())
+        self.assertEqual(general.model, "noca/general")
+        self.assertEqual(Settings().compatibility_for("computer_use"), ModelCompatibility())
+
+    def test_environment_explicit_overrides_and_bounds(self):
+        settings = load_settings(environ={
+            "NOCA_AGENT_MODELS__DEFAULT__BASE_URL": "http://localhost:8080/v1",
+            "NOCA_AGENT_MODELS__DEFAULT__MODEL": "custom",
+            "NOCA_AGENT_MODELS__DEFAULT__COORDINATE_SCALE": "1000",
+            "NOCA_AGENT_MODELS__DEFAULT__FLAT_ACTIONS": "true",
+        })
+        self.assertEqual(settings.compatibility_for("computer_use"),
+                         ModelCompatibility(coordinate_scale=1000, flat_actions=True))
+        self.assertIsNone(compatibility(entry("local:gemma-4-31b-it", coordinate_scale="pixels")).coordinate_scale)
+        self.assertFalse(compatibility(entry("local:qwen4-35b-a3b-nvfp4", flat_actions=False)).flat_actions)
+        for invalid in [False, True, 0, -1, 1.1, 1_000_001, "automatic"]:
+            with self.subTest(invalid=invalid), self.assertRaises(ValidationError):
+                entry("local:alias", coordinate_scale=invalid)
+
+    async def test_repair_does_not_change_mcp_authorization(self):
+        hooks = AuditHooks()
+        hooks.repair_json_arguments = True
+        raw = {"items": "[1,2]"}
+        call = ToolCallPart("mcp_catalog", raw)
+        tool = ToolDefinition(name=call.tool_name, parameters_json_schema={
+            "type": "object", "properties": {"items": {"type": "array"}}})
+        self.assertIs(await hooks.before_tool_validate(None, call=call, tool_def=tool, args=raw), raw)
+
+    async def _request(self, model, *, planning=False, stringified=False):
+        requests = []
+
+        def provider(request):
+            requests.append(json.loads(request.content))
+            if planning:
+                name = "propose_plan"
+                args = {"steps": [{"id": "one", "description": "Check the screen", "profile": "computer_use"}]}
+            else:
+                name = "terminate"
+                args = {"status": "completed", "conclusion": "Finished", "evidence": "[]" if stringified else []}
+            message = {"role": "assistant", "content": None, "tool_calls": [
+                {"type": "function", "id": "call-1",
+                 "function": {"name": name, "arguments": json.dumps(args)}}]}
+            return httpx2.Response(200, json={
+                "object": "chat.completion", "model": "noca/general", "created": 1, "id": "r1",
+                "choices": [{"index": 0, "message": message, "finish_reason": "tool_calls"}]})
+
+        settings = Settings(models={"default": model}, skills={"enabled": False})
+        async with configured_model(model, 10, transport=httpx2.MockTransport(provider)) as selected:
+            if planning:
+                result = await create_plan("Check the screen", settings=settings, request_budget=1, model=selected)
+                self.assertIsInstance(result.output, Plan)
+            else:
+                with tempfile.TemporaryDirectory() as d:
+                    async with ServiceClients(settings, transport=httpx2.MockTransport(provider)) as clients:
+                        result = await execute_step(step_id="a", instructions="Finish", profile="computer_use",
+                                                    settings=settings, clients=clients, workspace=Path(d),
+                                                    request_budget=1, approval_required=lambda *a: True, model=selected)
+                        self.assertEqual(result.status, "completed", result.error)
+        self.assertEqual(len(requests), 1)
+        request, = requests
+        self.assertEqual(request["model"], model.model)
+        return request, {t["function"]["name"]: t["function"]["parameters"] for t in request["tools"]}
+
+    async def test_hosted_pattern_limit_affects_advertisement_only(self):
+        for identity in ("openai:moonshotai/kimi-k3.1-pro", "local:deepseek/deepseek-v4.1-flash-1214",
+                         "openai:z-ai/glm-5.3-flash"):
+            for mode in ("native", "tagged_unions"):
+                model = entry(identity, schema_compatibility=mode)
+                for planning in (True, False):
+                    with self.subTest(identity=identity, mode=mode, planning=planning):
+                        body, tools = await self._request(model, planning=planning)
+                        self.assertEqual(body["tool_choice"], "required")
+                        self.assertNotIn('"pattern":', json.dumps(tools))
+                        if planning:
+                            step = tools["propose_plan"]["$defs"]["PlanStep"]
+                            self.assertIn("description", step["required"])
+                            self.assertNotIn("skills", step["properties"])
+                        else:
+                            self.assertEqual(tools["computer_action"]["properties"]["actions"]["maxItems"], 20)
+        with self.assertRaises(ValidationError):
+            RefTarget(ref="mistyped")
+        with self.assertRaises(ValidationError):
+            Plan.model_validate({"steps": [{"id": "one", "description": " ", "profile": "computer_use"}]})
+
+    async def test_qwen_flattening_keeps_forced_calls_and_typed_output(self):
+        for identity in ("local:Qwen4-35B-A3B-NVFP4", "nvidia:nvidia/qwen/qwen3.6-35b-a3b"):
+            request, tools = await self._request(entry(identity), stringified=True)
+            self.assertEqual(request["tool_choice"], "required")
+            actions = tools["computer_action"]["properties"]["actions"]
+            self.assertEqual(actions["items"]["type"], "object")
+            self.assertEqual(actions["maxItems"], 20)
+
+    async def test_managed_hub_uses_upstream_identity_and_respects_overrides(self):
+        model = ModelSettings(model="noca/general", base_url="http://host.openshell.internal:8090/v1",
+                              profile_model="nvidia:nvidia/nvidia/nemotron-3.5-super-vl")
+        for override, choice in ((None, "auto"), (True, "required"), (False, "auto")):
+            model.force_tool_calls = override
+            for planning in (True, False):
+                with self.subTest(override=override, planning=planning):
+                    request, _ = await self._request(model, planning=planning)
+                    self.assertEqual(request["tool_choice"], choice)
+                    self.assertIs(request["parallel_tool_calls"], False)
+        model.force_tool_calls = None
+        model.profile_model = "nvidia:nvidia/nemotron-3.5-super-vl"
+        self.assertIsNone(compatibility(model).force_tool_calls)
+        model.profile_model = "nvidia:openai/openai/gpt-6.2-astra"
+        self.assertEqual(compatibility(model), ModelCompatibility())
+        self.assertEqual(model.model, "noca/general")
+
+    async def test_nemotron_and_cloud_use_independent_settings(self):
+        hub = ModelSettings(model="nvidia/nvidia/nemotron-3.5-super-vl", base_url="https://inference-api.nvidia.com/v1")
+        request, tools = await self._request(hub)
+        self.assertEqual(request["tool_choice"], "auto")
+        self.assertIs(request["parallel_tool_calls"], False)
+        self.assertEqual(tools["zoom_screenshot"]["properties"]["x"]["type"], "number")
+        for identity, choice in (("anthropic:claude-opus-5-5", "auto"), ("openai:gpt-6-luna", "required"),
+                                 ("nvidia:openai/openai/gpt-6.2-astra", "required"), ("local:opaque", "required")):
+            request, tools = await self._request(entry(identity))
+            self.assertEqual(request["tool_choice"], choice)
+            self.assertNotIn("parallel_tool_calls", request)
+            self.assertEqual(tools["zoom_screenshot"]["properties"]["x"]["type"], "integer")
+            self.assertIn("oneOf", tools["computer_action"]["properties"]["actions"]["items"])
+            self.assertIn("pattern", tools["computer_action"]["$defs"]["RefTarget"]["properties"]["ref"])
+            _, planner = await self._request(entry(identity), planning=True)
+            self.assertEqual(planner["propose_plan"]["$defs"]["PlanStep"]["required"], ["id"])

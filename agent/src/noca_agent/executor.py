@@ -61,13 +61,15 @@ from .model_compat import FlatActionSchema, needs_flat_actions
 from .compaction import (CompactionError, ExecutorCompaction, archive_lineage, as_plain_conversation, read_archive,
                          referenced_archives)
 from .clients import ServiceClients, ServiceError, model_headers, tls_context
+from .compatibility import compatibility
 from .config import ModelSettings, Settings
 from .mcp import MCPConnectionError, mcp_tools, server_summary
 from .mcp_relay_protocol import RelayError
 from .interaction_models import Action
 from .visual_tools import select_artifact, visual_tools
-from .profiles import PROFILE_INSTRUCTIONS, profile_tools
-from .tool_schemas import TaggedUnionJsonSchemaTransformer
+from .profiles import PROFILE_INSTRUCTIONS, profile_instructions, profile_tools
+from .tool_schemas import (PatternFreeJsonSchemaTransformer, PatternFreeTaggedUnionTransformer,
+                           TaggedUnionJsonSchemaTransformer)
 
 Profile = Literal["computer_use", "browser_use", "terminal_use"]
 
@@ -375,13 +377,22 @@ async def configured_model(settings: ModelSettings, timeout: float, *, transport
             model_settings["openai_reasoning_effort"] = settings.reasoning_effort
         if settings.temperature is not None:
             model_settings["temperature"] = settings.temperature
+        compat = compatibility(settings)
+        if compat.parallel_tool_calls is not None:
+            model_settings["parallel_tool_calls"] = compat.parallel_tool_calls
         selected_type = StreamingChatModel if stream_chat else OpenAIChatModel
         if settings.api == "responses":
             selected_type = OpenAIResponsesModel
             # Continuation remains in the local checkpoint, not provider storage.
             model_settings["openai_store"] = False
         profile = backend_model_profile(settings.profile_model)
-        if settings.schema_compatibility == "tagged_unions":
+        if compat.force_tool_calls is not None:
+            profile["supports_forced_tool_choice"] = compat.force_tool_calls
+        tagged = settings.schema_compatibility == "tagged_unions"
+        if compat.omit_tool_patterns:
+            profile["json_schema_transformer"] = (PatternFreeTaggedUnionTransformer if tagged
+                                                  else PatternFreeJsonSchemaTransformer)
+        elif tagged:
             profile["json_schema_transformer"] = TaggedUnionJsonSchemaTransformer
         try:
             yield selected_type(
@@ -432,6 +443,13 @@ class _RunHooks(AuditHooks):
     async def after_model_request(self, ctx, *, request_context, response):
         self.approval_pending = False
         return await super().after_model_request(ctx, request_context=request_context, response=response)
+
+    async def before_output_validate(self, ctx, *, output_context, output):
+        call = output_context.tool_call
+        if self.repair_json_arguments and call is not None and call.tool_name == "terminate":
+            return self.repair_arguments(output, output_context.tool_def, "tool_args_repaired",
+                                         call_id=call.tool_call_id, tool=call.tool_name)
+        return output
 
     async def after_tool_validate(self, ctx, *, call, tool_def, args):
         # The SDK validates the whole batch before executing it. Detect approval
@@ -775,7 +793,12 @@ async def execute_step(
     hooks = _RunHooks(limit, workspace.resolve() / "artifacts", clients, cancel, approval_required,
                       on_request, on_substep, substeps, substep_limit, audit, before_prediction, retry,
                       budget_notice)
+    compat = settings.compatibility_for(profile)
+    hooks.repair_json_arguments = compat.repair_json_arguments
+    scale = compat.coordinate_scale if profile == "computer_use" else None
     hooks.observations = list(observations or [])
+    if scale and hooks.observations:
+        clients.interaction.restore_geometry(hooks.observations)
     hooks.operation_ids = set(operation_ids or [])
     clients.operation_ids.update(hooks.operation_ids)
     usage = RunUsage()
@@ -944,14 +967,19 @@ async def execute_step(
         # Assigned skills live in the instructions, so compaction never drops them;
         # the rest of the profile's catalog stays loadable on demand.
         assigned = list(skills) if settings.skills.enabled else []
+        flat = []
+        if compat.flat_actions:
+            flat.append(FlatActionSchema(compact=True))
+        elif compat.flat_actions is None and needs_flat_actions(selected_model.model_name):
+            flat.append(FlatActionSchema())
         toolsets, search_capabilities = mcp_tools(settings, on_event=hooks.emit)
         agent = Agent(
             selected_model,
-            instructions=PROFILE_INSTRUCTIONS[profile] + assigned_instructions(assigned) + server_summary(settings),
+            instructions=profile_instructions(profile, scale) + assigned_instructions(assigned) + server_summary(settings),
             toolsets=toolsets,
             tools=[*profile_tools(profile, clients, workspace), inspect_image, step_details,
                    recall_context,  # Existing archives remain usable when new compaction is disabled.
-                   *(visual_tools(hooks.observations) if profile == "computer_use" else [])],
+                   *(visual_tools(hooks.observations, scale) if profile == "computer_use" else [])],
             output_type=[
                 ToolOutput(terminate, name="terminate"),
                 ToolOutput(ask_user, name="ask_user"),
@@ -963,7 +991,7 @@ async def execute_step(
             capabilities=[hooks, *search_capabilities,
                           *(deferred_capabilities([s for s in skills_for(profile) if s.name not in assigned])
                             if settings.skills.enabled else []),
-                          *([FlatActionSchema()] if needs_flat_actions(selected_model.model_name) else [])],
+                          *flat],
         )
         status, output, error, human, uncertain = "failed", None, None, None, None
         with capture_run_messages() as messages:

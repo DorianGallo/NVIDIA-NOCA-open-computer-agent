@@ -146,13 +146,46 @@ do not configure. It can be left out if every role has an entry.
   available for recovery. Older agents reject the `stream` key. Removing it lets
   them read the configuration but cannot restore a streaming chat checkpoint.
 - Authentication is optional for endpoints that accept anonymous requests.
-- **Tool schema compatibility.** By default tool schemas are sent in the model SDK's
-  native form. If an endpoint cannot handle tagged unions, set
+- **Tool schema compatibility.** The agent starts with the SDK's native schemas
+  and applies the model-specific adjustments below. If an endpoint cannot handle tagged unions, set
   `schema_compatibility = "tagged_unions"` on that model's entry (for example
   `models.computer_use`). It rewrites unions that carry distinct string tags from `oneOf`
   to `anyOf`, and lone `const` values to single-value `enum`, keeping array bounds and
   local validation. Changing this setting changes the execution configuration, so it
   applies to new tasks, not continuations of existing ones.
+
+### Open-weight models
+
+Select a model as usual. The native agent matches exact upstream IDs per role
+using the router's `profile_model`, or `model` for a direct connection. It keeps
+the routing alias and makes no extra model request. Unrecognized IDs, GPT and
+Opus keep their existing defaults.
+
+For recognized variants of Nemotron 3.5 Super VL, Gemma 4 31B IT, Qwen3.6 35B
+A3B, Qwen4 35B A3B, Qwen3.8 Flash Next, GLM 5.3 Flash, Kimi K3.1 Pro and
+DeepSeek V4.1 Flash 1214, the planner advertises required step fields and
+available skills. The agent can decode a JSON array or object sent as a string
+when the field requires a container. Local validation and approvals still apply.
+
+- Nemotron and Gemma use a 0–1000 grid for screenshot targets and zoom.
+  The agent converts targets with the referenced screenshot's dimensions.
+  Desktop coordinates and accessibility references retain their original units.
+- Nemotron disables parallel calls. Chat uses automatic tool choice on NVIDIA
+  Inference Hub and for its full `nvidia/nvidia/nemotron-3.5-super-vl` ID
+  behind the managed router.
+- Qwen3.6 and Qwen4 advertise one action object with an `action` selector.
+  Kimi, DeepSeek and GLM omit unsupported regular expressions in tool schemas.
+
+Custom deployments can override individual defaults on the model entry.
+`coordinate_scale` accepts `"pixels"` or an integer from 1 to 1000000.
+Use 1 for fractional coordinates. Optional boolean fields are `flat_actions`,
+`constrained_planner_schema`, `repair_json_arguments`, `omit_tool_patterns`,
+`parallel_tool_calls` and `force_tool_calls`. Setting `force_tool_calls = false`
+allows automatic tool choice. The agent still validates the result.
+
+Finish active tasks before switching coordinate units or upgrading a pixel-based
+task to a model that now uses a grid. The agent rejects incompatible checkpoints
+so a previously approved click cannot move to a different location.
 
 ## Services
 

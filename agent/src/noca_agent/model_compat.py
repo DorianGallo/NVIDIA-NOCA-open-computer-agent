@@ -44,11 +44,12 @@ def flatten_actions(schema: dict) -> dict:
     The discriminated union is unchanged for validation, which still applies each
     action's exact fields and limits; only the advertised schema is flattened.
     """
-    items = schema.get("properties", {}).get("actions", {}).get("items", {})
+    flattened = deepcopy(schema)
+    items = flattened.get("properties", {}).get("actions", {}).get("items", {})
     variants = items.get("oneOf") or items.get("anyOf")
     if not variants:
         return schema
-    defs = schema.get("$defs", {})
+    defs = flattened.get("$defs", {})
     resolve = lambda s: defs[s["$ref"].rsplit("/", 1)[-1]] if "$ref" in s else s
     kinds, fields, usage = [], {}, []
     for variant in map(resolve, variants):
@@ -62,7 +63,6 @@ def flatten_actions(schema: dict) -> dict:
             fields.setdefault(name, []).append(prop)
             names.append(name + ("*" if name in variant.get("required", ()) else ""))
         usage.append(f"{label}: {', '.join(names) or 'no fields'}")
-    flattened = deepcopy(schema)
     flattened["properties"]["actions"]["items"] = {
         "type": "object",
         "properties": {"action": {"type": "string", "enum": list(dict.fromkeys(kinds))},
@@ -72,6 +72,28 @@ def flatten_actions(schema: dict) -> dict:
                        "(* = required): " + "; ".join(usage),
     }
     return flattened
+
+
+def _prune_action_definitions(schema: dict) -> dict:
+    """Keep only definitions reachable from the flattened tool, including nested targets."""
+    defs = schema.get("$defs")
+    if not defs:
+        return schema
+    used = set()
+    pending = [v for k, v in schema.items() if k != "$defs"]
+    while pending:
+        node = pending.pop()
+        if isinstance(node, list):
+            pending.extend(node)
+        elif isinstance(node, dict):
+            pending.extend(node.values())
+            ref = node.get("$ref")
+            if isinstance(ref, str) and ref.startswith("#/$defs/"):
+                key = ref.removeprefix("#/$defs/").split("/", 1)[0].replace("~1", "/").replace("~0", "~")
+                if key in defs and key not in used:
+                    used.add(key)
+                    pending.append(defs[key])
+    return {**schema, "$defs": {k: v for k, v in defs.items() if k in used}}
 
 
 # Vertex rejects tool schemas with length limits nested in this one (HTTP 400).
@@ -87,26 +109,39 @@ def without_length_limits(schema):
     return schema
 
 
+def _decode_json(value):
+    if isinstance(value, str):
+        try:
+            return json.loads(value)
+        except (ValueError, RecursionError):
+            pass  # Let the tool validator report malformed arguments and request a retry.
+    return value
+
+
 class FlatActionSchema(AbstractCapability):
+    """Use the Gemini workaround by default, or trim unused definitions and retain bounds."""
+
+    def __init__(self, *, compact: bool = False):
+        self.compact = compact
+
     async def prepare_tools(self, ctx, tool_defs):
-        return [replace(t, parameters_json_schema=without_length_limits(flatten_actions(t.parameters_json_schema)))
+        adapt = _prune_action_definitions if self.compact else without_length_limits
+        return [replace(t, parameters_json_schema=adapt(flatten_actions(t.parameters_json_schema)))
                 if t.name == "computer_action" else t for t in tool_defs]
 
     async def before_tool_validate(self, ctx, *, call, tool_def, args):
-        if call.tool_name != "computer_action":
+        # Compact mode changes only the schema. JSON argument repair has its own
+        # setting, and explicit nulls (e.g. set_value.value) must reach validation.
+        if self.compact or call.tool_name != "computer_action":
             return args
-        decoded = json.loads(args) if isinstance(args, str) else args
+        decoded = _decode_json(args)
         if not isinstance(decoded, dict) or not isinstance(decoded.get("actions"), list):
             return args
         actions = []
         for action in decoded["actions"]:
-            if isinstance(action, str):
-                try:
-                    action = json.loads(action)
-                except ValueError:
-                    pass  # Validation reports it.
+            action = _decode_json(action)
             if isinstance(action, dict):
-                # Flattened fields a model fills with null are not part of that action.
+                # Gemini pads unused fields with null.
                 action = {k: v for k, v in action.items() if v is not None}
             actions.append(action)
         return {**decoded, "actions": actions}

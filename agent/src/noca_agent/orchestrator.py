@@ -164,7 +164,16 @@ class Orchestrator:
         # must still reject continuation against incompatible execution settings.
         if self.execution_context:
             data["execution_context"] = self.execution_context
+        # A pre-upgrade approval in pixels cannot authorize a grid action.
+        scale = self.settings.compatibility_for("computer_use").coordinate_scale
+        if scale is not None:
+            data["computer_coordinate_scale"] = scale
         for model in data["models"].values():
+            # Preserve existing checkpoint identities when no override is set.
+            for key in ("coordinate_scale", "flat_actions", "constrained_planner_schema",
+                        "repair_json_arguments", "parallel_tool_calls", "force_tool_calls", "omit_tool_patterns"):
+                if model.get(key) is None:
+                    model.pop(key, None)
             if model.get("profile_model") is None:
                 model.pop("profile_model", None)
             if model.get("schema_compatibility") == "native":

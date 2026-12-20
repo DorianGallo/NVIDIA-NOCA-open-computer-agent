@@ -63,3 +63,19 @@ class TaggedUnionJsonSchemaTransformer(OpenAIJsonSchemaTransformer):
         if "const" in schema and "enum" not in schema:
             schema["enum"] = [schema.pop("const")]
         return super().transform(schema)
+
+
+class _OmitToolPatterns:
+    """Some tool grammars reject regexes. Keep property names, literals and local validators intact."""
+    def transform(self, schema):
+        if isinstance(schema.get("pattern"), str):
+            schema.pop("pattern")
+        return super().transform(schema)
+
+
+class PatternFreeJsonSchemaTransformer(_OmitToolPatterns, OpenAIJsonSchemaTransformer):
+    pass
+
+
+class PatternFreeTaggedUnionTransformer(_OmitToolPatterns, TaggedUnionJsonSchemaTransformer):
+    pass

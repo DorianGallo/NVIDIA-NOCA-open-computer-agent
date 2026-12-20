@@ -19,6 +19,8 @@ from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError
 from pydantic_ai.models.wrapper import WrapperModel
 from pydantic_ai.usage import RequestUsage
 
+from .argument_repair import decode_json_strings
+
 
 # Provider statuses that describe a temporary condition, not a rejected request.
 RETRYABLE_STATUS = frozenset({408, 409, 425, 429, 500, 502, 503, 504, 529})
@@ -126,6 +128,7 @@ class AuditHooks(Hooks):
         self.audit = audit
         self.audit_request = on_request
         self.retry_policy = retry
+        self.repair_json_arguments = False
         self._pause = pause
         self.turn = 0
         self.request_id = None
@@ -177,6 +180,22 @@ class AuditHooks(Hooks):
     async def on_model_request_error(self, ctx, *, request_context, error):
         self.emit("model_error", error=type(error).__name__)
         raise error
+
+    def repair_arguments(self, args, tool_def, event, **metadata):
+        schema = getattr(tool_def, "parameters_json_schema", None)
+        if not self.repair_json_arguments or not schema:
+            return args
+        fixed, paths = decode_json_strings(args, schema)
+        if paths:
+            self.emit(event, repair="json_string", paths=paths, **metadata)
+        return fixed
+
+    async def before_tool_validate(self, ctx, *, call, tool_def, args):
+        # MCP approval and relay bind the exact arguments returned by the model.
+        if call.tool_name.startswith("mcp_"):
+            return args
+        return self.repair_arguments(args, tool_def, "tool_args_repaired",
+                                     call_id=call.tool_call_id, tool=call.tool_name)
 
     async def on_tool_validate_error(self, ctx, *, call, tool_def, args, error):
         self.emit("tool_validation_error", call_id=call.tool_call_id, tool=call.tool_name,
