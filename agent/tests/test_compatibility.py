@@ -42,6 +42,28 @@ class CompatibilityTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(general.model, "noca/general")
         self.assertEqual(Settings().compatibility_for("computer_use"), ModelCompatibility())
 
+    def test_unset_compatibility_options_do_not_appear_in_config(self):
+        model = entry("openai:gpt-6-luna")
+        options = set(ModelCompatibility.__dataclass_fields__)
+        self.assertTrue(options.isdisjoint(model.model_dump(mode="json")))
+        model.force_tool_calls = False
+        model.coordinate_scale = "pixels"
+        saved = model.model_dump(mode="json")
+        self.assertIs(saved["force_tool_calls"], False)
+        self.assertEqual(saved["coordinate_scale"], "pixels")
+        self.assertEqual(ModelSettings.model_validate(saved), model)
+
+    async def test_qwen_flash_next_keeps_default_planner_and_tool_schema(self):
+        name = "nvidia/qwen/qwen3.8-flash-next"
+        direct = ModelSettings(model=name, base_url="https://inference-api.nvidia.com/v1")
+        for model in (direct, entry("nvidia:" + name)):
+            with self.subTest(model=model.model):
+                self.assertEqual(compatibility(model), ModelCompatibility())
+                _, tools = await self._request(model)
+                self.assertIn("oneOf", tools["computer_action"]["properties"]["actions"]["items"])
+                _, planner = await self._request(model, planning=True)
+                self.assertEqual(planner["propose_plan"]["$defs"]["PlanStep"]["required"], ["id"])
+
     def test_environment_explicit_overrides_and_bounds(self):
         settings = load_settings(environ={
             "NOCA_AGENT_MODELS__DEFAULT__BASE_URL": "http://localhost:8080/v1",

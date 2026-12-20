@@ -57,7 +57,7 @@ from pydantic_ai.profiles.openai import openai_model_profile
 from .audit import AuditHooks, ModelRetryPolicy
 from .ledger import step_details as read_step_details
 from .skill_library import assigned_instructions, deferred_capabilities, skills_for
-from .model_compat import FlatActionSchema, needs_flat_actions
+from .model_compat import CompactActionSchema, FlatActionSchema, needs_flat_actions
 from .compaction import (CompactionError, ExecutorCompaction, archive_lineage, as_plain_conversation, read_archive,
                          referenced_archives)
 from .clients import ServiceClients, ServiceError, model_headers, tls_context
@@ -969,7 +969,7 @@ async def execute_step(
         assigned = list(skills) if settings.skills.enabled else []
         flat = []
         if compat.flat_actions:
-            flat.append(FlatActionSchema(compact=True))
+            flat.append(CompactActionSchema())
         elif compat.flat_actions is None and needs_flat_actions(selected_model.model_name):
             flat.append(FlatActionSchema())
         toolsets, search_capabilities = mcp_tools(settings, on_event=hooks.emit)

@@ -162,7 +162,7 @@ the routing alias and makes no extra model request. Unrecognized IDs, GPT and
 Opus keep their existing defaults.
 
 For recognized variants of Nemotron 3.5 Super VL, Gemma 4 31B IT, Qwen3.6 35B
-A3B, Qwen4 35B A3B, Qwen3.8 Flash Next, GLM 5.3 Flash, Kimi K3.1 Pro and
+A3B, Qwen4 35B A3B, GLM 5.3 Flash, Kimi K3.1 Pro and
 DeepSeek V4.1 Flash 1214, the planner advertises required step fields and
 available skills. The agent can decode a JSON array or object sent as a string
 when the field requires a container. Local validation and approvals still apply.

@@ -60,8 +60,7 @@ def compatibility(model: ModelSettings | None) -> ModelCompatibility:
     name = name.lower()
     nemotron = name in _NEMOTRON
     qwen = name in _QWEN
-    flash_next = name == "nvidia/qwen/qwen3.8-flash-next"
-    known = nemotron or qwen or name in _GEMMA or name in _PATTERN_LIMITED or flash_next
+    known = nemotron or qwen or name in _GEMMA or name in _PATTERN_LIMITED
     force = model.force_tool_calls
     # The Hub decoder can run to the token cap on forced Chat tool calls.
     # A managed alias hides the hostname. Match only the Hub's full model ID
