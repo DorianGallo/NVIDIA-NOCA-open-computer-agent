@@ -29,7 +29,7 @@ Configuration:
     - VNC_PASSWORD: VNC password for authentication
 
 Usage:
-    python linux_ssh_setup.py <ip> <username> <password>
+    python linux_ssh_setup.py <ip> <username>
 
 Note:
     The services run as the regular user (not root) to ensure proper X11 authentication
@@ -38,6 +38,7 @@ Note:
 """
 
 import argparse
+from getpass import getpass
 import logging
 import os
 import re
@@ -46,6 +47,7 @@ import sys
 import textwrap
 import time
 from typing import Optional, Tuple
+from urllib.parse import urlsplit
 
 import paramiko
 from paramiko.ssh_exception import AuthenticationException, SSHException
@@ -65,7 +67,6 @@ def load_env_config() -> tuple:
         "VNC_DISPLAY": "",
         "VNC_RESOLUTION": "1920x1080",
         "VNC_PASSWORD": "your_secure_vnc_password_here",
-        "NVCF_API_KEY": "",  # NVIDIA Cloud Functions API key
     }
     config_file = "config.env"
 
@@ -136,7 +137,7 @@ class LinuxSSHSetup:
         """Establish SSH connection to the Linux machine."""
         try:
             self.ssh_client = paramiko.SSHClient()
-            self.ssh_client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+            self.ssh_client.load_system_host_keys()
 
             self.logger.info(
                 f"Connecting to {self.hostname}:{self.port} as {self.username}"
@@ -155,10 +156,10 @@ class LinuxSSHSetup:
             self.logger.error("Authentication failed - check username/password")
             return False
         except SSHException as e:
-            self.logger.error(f"SSH connection failed: {e}")
+            self.logger.error(f"SSH connection failed: {self._redact_command_for_log(str(e))}")
             return False
         except Exception as e:
-            self.logger.error(f"Unexpected error during connection: {e}")
+            self.logger.error(f"Unexpected error during connection: {self._redact_command_for_log(str(e))}")
             return False
 
     def disconnect(self):
@@ -168,7 +169,8 @@ class LinuxSSHSetup:
             self.logger.info("SSH connection closed")
 
     def execute(
-        self, command: str, timeout: int = 300, use_sudo: Optional[bool] = None
+        self, command: str, timeout: int = 300, use_sudo: Optional[bool] = None,
+        *, input_data: Optional[str] = None,
     ) -> Tuple[bool, str, str]:
         """
         Execute a command on the remote Linux machine.
@@ -176,6 +178,7 @@ class LinuxSSHSetup:
         Args:
             command: Command to execute
             timeout: Command timeout in seconds
+            input_data: Private stdin for a command run without sudo
 
         Returns:
             Tuple of (success, stdout, stderr)
@@ -214,46 +217,41 @@ class LinuxSSHSetup:
             else:
                 needs_sudo = use_sudo
 
-            # Add sudo if needed and not already present
-            if needs_sudo and not command.startswith("sudo "):
-                # Check if we're already root
-                stdin, stdout, stderr = self.ssh_client.exec_command(
-                    "whoami", timeout=10
-                )
-                if stdout.read().decode().strip() != "root":
-                    # Not root, use sudo with password
-                    command = f"echo '{self.password}' | sudo -S {command}"
+            explicit_sudo = command.startswith("sudo ")
+            if input_data is not None and (use_sudo is not False or explicit_sudo):
+                return False, "", "Private command input requires an unprivileged command"
 
-            # Execute the command
+            sudo_input = False
+            if explicit_sudo and use_sudo is not False:
+                command = "sudo -S -p '' " + command.removeprefix("sudo ")
+                sudo_input = True
+            elif needs_sudo and not explicit_sudo:
+                with self.ssh_client.exec_command("id -u", timeout=10)[1] as identity:
+                    if identity.read().decode().strip() != "0":
+                        command = "sudo -S -p '' -- " + command
+                        sudo_input = True
+
             stdin, stdout, stderr = self.ssh_client.exec_command(
-                command, timeout=timeout, get_pty=True
+                command, timeout=timeout, get_pty=input_data is None and not sudo_input
             )
+            if sudo_input or input_data is not None:
+                # Keep one output stream when there is no terminal to merge it.
+                stdout.channel.set_combine_stderr(True)
+                stdin.write(self.password + "\n" if sudo_input else input_data)
+                stdin.flush()
+                stdin.channel.shutdown_write()
 
-            # Read output
             stdout_output = stdout.read().decode("utf-8", errors="ignore")
             stderr_output = stderr.read().decode("utf-8", errors="ignore")
             exit_code = stdout.channel.recv_exit_status()
 
             success = exit_code == 0
+            if input_data is not None:
+                # A subprocess can echo its input even without an SSH terminal.
+                return success, "", "" if success else f"Private command failed with exit code {exit_code}"
 
-            # Filter out sudo password prompt from output
-            if "[sudo] password for" in stdout_output:
-                stdout_output = "\n".join(
-                    [
-                        line
-                        for line in stdout_output.split("\n")
-                        if not line.strip().startswith("[sudo] password for")
-                    ]
-                )
-            if "[sudo] password for" in stderr_output:
-                stderr_output = "\n".join(
-                    [
-                        line
-                        for line in stderr_output.split("\n")
-                        if not line.strip().startswith("[sudo] password for")
-                    ]
-                )
-
+            stdout_output = self._redact_command_for_log(stdout_output)
+            stderr_output = self._redact_command_for_log(stderr_output)
             if stdout_output.strip():
                 self.logger.info(f"STDOUT:\n{stdout_output}")
             if stderr_output.strip():
@@ -264,7 +262,8 @@ class LinuxSSHSetup:
             return success, stdout_output, stderr_output
 
         except Exception as e:
-            error_msg = f"Error executing command: {e}"
+            detail = type(e).__name__ if input_data is not None else self._redact_command_for_log(str(e))
+            error_msg = f"Error executing command: {detail}"
             self.logger.error(error_msg)
             return False, "", error_msg
 
@@ -291,7 +290,7 @@ class LinuxSSHSetup:
 
             # Execute each command
             for cmd in commands:
-                self.logger.info(f"Executing in shell: {cmd}")
+                self.logger.info(f"Executing in shell: {self._redact_command_for_log(cmd)}")
                 shell.send(cmd + "\n")
                 time.sleep(5)  # Give command time to execute
 
@@ -302,15 +301,24 @@ class LinuxSSHSetup:
             # Close shell
             shell.close()
 
-            return True, output, ""
+            return True, self._redact_command_for_log(output), ""
 
         except Exception as e:
-            error_msg = f"Error in interactive session: {e}"
+            error_msg = f"Error in interactive session: {self._redact_command_for_log(str(e))}"
             self.logger.error(error_msg)
             return False, "", error_msg
 
     def _redact_command_for_log(self, command: str) -> str:
-        """Hide credentials embedded in command strings before logging."""
+        """Hide known credentials and passwords in URLs before reporting output."""
+        values = {
+            self.password,
+            getattr(self, "git_token", ""),
+            self.config.get("NVCF_API_KEY", ""),
+            self.config.get("VNC_PASSWORD", ""),
+            os.environ.get("NVCF_API_KEY", ""),
+        }
+        for value in sorted(filter(None, values), key=len, reverse=True):
+            command = command.replace(value, "<redacted>")
         return re.sub(r"(https?://[^:\s/]+:)[^@\s]+@", r"\1<redacted>@", command)
 
     def install_git(self) -> bool:
@@ -498,113 +506,94 @@ class LinuxSSHSetup:
         """Clone repository and run setup scripts."""
         self.logger.info("=== Setting up Repository ===")
 
-        # Check if repository already exists
-        success, output, _ = self.execute(f"test -d {self.target_dir} && echo EXISTS")
-
-        if "EXISTS" in output:
-            self.logger.info(f"Repository directory {self.target_dir} already exists")
-            # Just use the existing repository
+        target = shlex.quote(self.target_dir)
+        _, output, _ = self.execute(f"test -d {target} && echo EXISTS", use_sudo=False)
+        if output.strip() == "EXISTS":
+            self.logger.info("Reusing the existing controller checkout")
             return self._run_setup_scripts()
 
-        # Create target directory and clone
-        self.logger.info(
-            f"Creating directory and cloning repository to {self.target_dir}..."
+        success, _, error = self.execute(
+            f"sudo install -d -o {shlex.quote(self.username)} -- {shlex.quote(self.checkout_dir)}"
         )
-        self.execute(f"mkdir -p {self.checkout_dir}")
-
-        # Clone repository with token
-        remote = f"https://{self.repo_url}"
-        if self.git_token not in ("", "sample_token", "your_github_token_here", "project_access_token"):
-            remote = f"https://x-access-token:{self.git_token}@{self.repo_url}"
-        clone_command = f"git clone {remote} {self.checkout_dir}"
-        success, stdout, stderr = self.execute(clone_command, timeout=300)
-
         if not success:
-            self.logger.error(f"Failed to clone repository: {stderr}")
+            self.logger.error(f"Failed to prepare the checkout directory: {error}")
             return False
 
-        # Run setup and start scripts
+        if not self._clone_repository():
+            return False
         return self._run_setup_scripts()
 
-    def setup_environment_variables(self) -> bool:
-        """Setup environment variables on the remote machine."""
-        self.logger.info("=== Setting up Environment Variables ===")
-
-        # Create an environment file that can be sourced
-        env_file_path = f"{self.target_dir}/.env"
-
-        # Build the environment file content
-        env_content = []
-        env_content.append("# Environment variables for noca-services")
-        env_content.append("# Auto-generated by setup script")
-        env_content.append("")
-
-        # Add all config variables as exports
-        for key, value in self.config.items():
-            # Skip empty values
-            if (
-                value
-                and value != "sample_token"
-                and value != "your_secure_vnc_password_here"
-            ):
-                env_content.append(f'export {key}="{value}"')
-                if (
-                    key != "GIT_TOKEN" and key != "VNC_PASSWORD"
-                ):  # Don't log sensitive values
-                    self.logger.info(f"Setting {key}={value}")
-                else:
-                    self.logger.info(f"Setting {key}=<hidden>")
-
-        # Check if NVCF_API_KEY was in config, if not check local environment
-        if "NVCF_API_KEY" not in self.config or not self.config.get("NVCF_API_KEY"):
-            local_api_key = os.environ.get("NVCF_API_KEY")
-            if local_api_key:
-                env_content.append(f'export NVCF_API_KEY="{local_api_key}"')
-                self.logger.info(
-                    "Found NVCF_API_KEY in local environment, passing it to remote"
-                )
-                self.logger.info("Setting NVCF_API_KEY=<hidden>")
-
-        # Join all lines
-        env_file_content = "\n".join(env_content)
-
-        # Write the environment file
-        self.logger.info(f"Writing environment variables to {env_file_path}")
-        write_cmd = f"""sudo bash -c 'cat > {env_file_path} << "ENVEOF"
-{env_file_content}
-ENVEOF'"""
-
-        success, _, err = self.execute(write_cmd)
-        if not success:
-            self.logger.error(f"Failed to write environment file: {err}")
+    def _clone_repository(self) -> bool:
+        remote = self.repo_url if "://" in self.repo_url else f"https://{self.repo_url}"
+        try:
+            parsed = urlsplit(remote)
+        except ValueError:
+            self.logger.error("Invalid REPO_URL")
             return False
+        if (parsed.scheme != "https" or not parsed.hostname or parsed.username is not None
+                or parsed.query or parsed.fragment):
+            self.logger.error("REPO_URL must be an HTTPS URL without embedded credentials")
+            return False
+        clone = f"clone -- {shlex.quote(remote)} {shlex.quote(self.checkout_dir)}"
+        if self.git_token not in ("", "sample_token", "your_github_token_here", "project_access_token"):
+            # Git reads the token from a private askpass helper. The remote URL and
+            # process arguments contain no credential, including in .git/config.
+            command = """set -eu
+umask 077
+auth_dir=$(mktemp -d)
+trap 'rm -rf -- "$auth_dir"' EXIT
+trap 'exit 1' HUP INT TERM
+cat > "$auth_dir/token"
+cat > "$auth_dir/askpass" <<'EOF'
+#!/bin/sh
+cat -- "${0%/*}/token"
+EOF
+chmod 700 "$auth_dir/askpass"
+export GIT_ASKPASS="$auth_dir/askpass" GIT_TERMINAL_PROMPT=0
+""" + f"git -c credential.helper= -c credential.username=x-access-token {clone}"
+            success, _, error = self.execute(
+                command, timeout=300, use_sudo=False, input_data=self.git_token + "\n"
+            )
+        else:
+            success, _, error = self.execute(
+                f"GIT_TERMINAL_PROMPT=0 git {clone}", timeout=300, use_sudo=False
+            )
+        if not success:
+            self.logger.error(f"Failed to clone repository: {error}")
+        return success
 
-        # Make it readable
-        self.execute(f"sudo chmod 644 {env_file_path}")
-
-        # Also write to /etc/environment for system-wide access (for services)
-        self.logger.info("Setting system-wide environment variables...")
+    def setup_environment_variables(self) -> bool:
+        """Write private controller configuration without setup credentials."""
+        setup_only = {"REPO_URL", "REPO_SUBDIR", "TARGET_DIR", "GIT_TOKEN", "VNC_PASSWORD", "NVCF_API_KEY"}
+        exports = []
         for key, value in self.config.items():
-            if (
-                value
-                and value != "sample_token"
-                and value != "your_secure_vnc_password_here"
+            if not value or key.upper() in setup_only:
+                continue
+            if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", key):
+                self.logger.error("Invalid variable name in controller configuration")
+                return False
+            # Controller auth and TLS use file paths, not inline secret values.
+            if not key.upper().endswith("_FILE") and re.search(
+                r"PASSWORD|(?:^|_)(?:TOKEN|SECRET|CREDENTIALS?|AUTHORIZATION|COOKIE)(?:_|$)|(?:API|PRIVATE)_KEY",
+                key.upper(),
             ):
-                # Append to /etc/environment
-                self.execute(
-                    f"echo '{key}=\"{value}\"' | sudo tee -a /etc/environment > /dev/null"
-                )
-
-        # Add NVCF_API_KEY if available
-        if "NVCF_API_KEY" not in self.config or not self.config.get("NVCF_API_KEY"):
-            local_api_key = os.environ.get("NVCF_API_KEY")
-            if local_api_key:
-                self.execute(
-                    f"echo 'NVCF_API_KEY=\"{local_api_key}\"' | sudo tee -a /etc/environment > /dev/null"
-                )
-
-        self.logger.info("✅ Environment variables configured")
-        return True
+                continue
+            exports.append(f"export {key}={shlex.quote(value)}")
+        target = shlex.quote(self.target_dir)
+        command = f"""set -eu
+umask 077
+cd -- {target}
+tmp=$(mktemp .env.XXXXXXXX)
+trap 'rm -f -- "$tmp"' EXIT
+cat > "$tmp"
+mv -fT -- "$tmp" .env
+"""
+        success, _, error = self.execute(
+            command, use_sudo=False, input_data="\n".join(exports) + "\n"
+        )
+        if not success:
+            self.logger.error(f"Failed to write private controller configuration: {error}")
+        return success
 
     def check_listening_ports(self) -> bool:
         """Check listening ports and verify if services are running."""
@@ -753,16 +742,16 @@ ENVEOF'"""
             self.logger.warning(f"Setup script failed: {stderr}")
             return False
 
-        # Setup environment variables before starting services
+        # The interactive controllers run as the SSH user.
+        self.logger.info("Changing ownership of the target directory to regular user...")
+        success, _, error = self.execute(
+            f"sudo chown -R -- {shlex.quote(self.username)} {shlex.quote(self.target_dir)}"
+        )
+        if not success:
+            self.logger.error(f"Failed to set controller directory ownership: {error}")
+            return False
         if not self.setup_environment_variables():
-            self.logger.warning(
-                "Failed to setup environment variables, continuing anyway..."
-            )
-
-        # Change ownership of the target directory to the regular user
-        # This ensures the user can run services without sudo
-        self.logger.info("Changing ownership of target directory to regular user...")
-        self.execute(f"sudo chown -R {self.username}:{self.username} {self.target_dir}")
+            return False
 
         if self._use_existing_vnc():
             self.logger.info("Using existing VNC; leaving .Xauthority unchanged")
@@ -785,7 +774,7 @@ ENVEOF'"""
         self.logger.info("Starting services in interactive shell session...")
 
         commands = [
-            f"cd {self.target_dir}",
+            f"cd -- {shlex.quote(self.target_dir)} || exit 1",
             "pkill -f 'computer_controller' || true",
             "pkill -f 'browser_controller' || true",
             "pkill -f 'terminal_controller' || true",
@@ -809,9 +798,12 @@ ENVEOF'"""
                     "test -f ~/.Xauthority && export XAUTHORITY=$HOME/.Xauthority || true"
                 )
         else:
+            success, _, error = self.execute("sudo rm -rf -- ~/.Xauthority")
+            if not success:
+                self.logger.error(f"Failed to reset the managed Xauthority file: {error}")
+                return False
             commands.extend(
                 [
-                    "sudo rm -rf ~/.Xauthority",
                     "touch ~/.Xauthority",
                     "chmod 600 ~/.Xauthority",
                     f"env -u XAUTHORITY xauth add {display} . $(mcookie)",
@@ -826,7 +818,7 @@ ENVEOF'"""
         commands.append("export COMPUTER_INTERACTION_RELOAD=0")
         commands.extend(
             [
-                "set -a; if [ -f .env ]; then . ./.env; elif [ -f config.env ]; then . ./config.env; elif [ -f config.env.linux ]; then . ./config.env.linux; fi; set +a",
+                "set -a; . ./.env || exit 1; set +a",
                 "mkdir -p logs",
                 "export COMPUTER_INTERACTION_PORT=8000",
                 "nohup bash -lc 'cd browser_controller && exec ../venv/bin/python launcher.py' > logs/browser_controller.log 2>&1 & echo $! > logs/browser_controller.pid",
@@ -1425,70 +1417,35 @@ exit 1
         self.logger.info("Configuring TigerVNC password...")
 
         # Create VNC directory
-        self.execute("mkdir -p ~/.vnc")
-
-        # Set VNC password using vncpasswd
-        # First find vncpasswd binary
         vncpasswd_cmd = "vncpasswd"
-        vnc_paths = [
+        for vnc_path in (
             "/usr/bin/vncpasswd",
             "/usr/local/bin/vncpasswd",
             "/opt/tigervnc/bin/vncpasswd",
             "/usr/sbin/vncpasswd",
-        ]
-
-        for vnc_path in vnc_paths:
-            success, output, _ = self.execute(f"test -x {vnc_path} && echo 'FOUND'")
-            if success and "FOUND" in output:
+        ):
+            success, output, _ = self.execute(
+                f"test -x {vnc_path} && echo FOUND", use_sudo=False
+            )
+            if success and output.strip() == "FOUND":
                 vncpasswd_cmd = vnc_path
-                self.logger.info(f"Found vncpasswd at: {vnc_path}")
                 break
 
-        # First check if vncpasswd supports -f flag (newer versions)
-        success, help_output, _ = self.execute(
-            f"{vncpasswd_cmd} --help 2>&1 | grep -e '-f' || true"
+        command = f"""set -eu
+umask 077
+mkdir -p "$HOME/.vnc"
+tmp=$(mktemp "$HOME/.vnc/passwd.XXXXXXXX")
+trap 'rm -f -- "$tmp"' EXIT
+{vncpasswd_cmd} -f > "$tmp"
+test -s "$tmp"
+mv -fT -- "$tmp" "$HOME/.vnc/passwd"
+"""
+        success, _, error = self.execute(
+            command, use_sudo=False, input_data=password + "\n"
         )
-
-        if help_output and "-f" in help_output:
-            # Newer version with -f flag
-            password_cmd = (
-                f"{vncpasswd_cmd} -f <<< $'{password}\\n{password}' > ~/.vnc/passwd"
-            )
-        else:
-            # Older version using printf
-            password_cmd = f"printf '{password}\\n{password}\\nn\\n' | {vncpasswd_cmd}"
-
-        success, output, err = self.execute(password_cmd)
         if not success:
-            self.logger.warning(f"First password method failed: {err}")
-            # Try alternative method
-            password_cmd = f"echo -e '{password}\\n{password}\\n' | {vncpasswd_cmd}"
-            success, output, err = self.execute(password_cmd)
-            if not success:
-                self.logger.error(f"Failed to set VNC password: {err}")
-                return False
-
-        # Ensure correct permissions on password file
-        self.execute("chmod 600 ~/.vnc/passwd")
-
-        # Check if password file exists and has correct size
-        success, output, _ = self.execute(
-            "test -f ~/.vnc/passwd && stat -c '%s %a' ~/.vnc/passwd || echo 'MISSING'"
-        )
-
-        if "MISSING" not in output and output.strip():
-            size, perms = output.strip().split()
-            if int(size) > 0:
-                self.logger.info(
-                    f"✅ VNC password file created (size: {size} bytes, permissions: {perms})"
-                )
-                return True
-            else:
-                self.logger.error("VNC password file is empty")
-                return False
-        else:
-            self.logger.error("VNC password file not created in expected location")
-            return False
+            self.logger.error(f"Failed to set the VNC password: {error}")
+        return success
 
     def _start_vnc_server(self, display_num: int) -> bool:
         """Start TigerVNC server using modern systemd approach."""
@@ -1521,7 +1478,10 @@ exit 1
             )
             # Add new entry
             users_config = f":{display_num}={self.username}"
-            self.execute(f"echo '{users_config}' | sudo tee -a {vnc_users_file}")
+            self.execute(
+                "sudo sh -c 'printf \"%s\\n\" \"$1\" >> \"$2\"' sh "
+                f"{shlex.quote(users_config)} {shlex.quote(vnc_users_file)}"
+            )
 
         # Step 2: Create the user's VNC config directory and files
         self.logger.info("Setting up user VNC configuration...")
@@ -1632,26 +1592,11 @@ alwaysshared"""
         # If systemd approach fails, try the legacy method with proper password path
         self.logger.warning("Systemd approach failed, trying legacy vncserver...")
 
-        # Find vncpasswd binary for legacy method
-        vncpasswd_cmd = "vncpasswd"
-        for vnc_path in [
-            "/usr/bin/vncpasswd",
-            "/usr/local/bin/vncpasswd",
-            "/opt/tigervnc/bin/vncpasswd",
-            "/usr/sbin/vncpasswd",
-        ]:
-            success, output, _ = self.execute(f"test -x {vnc_path} && echo 'FOUND'")
-            if success and "FOUND" in output:
-                vncpasswd_cmd = vnc_path
-                break
-
-        # Make sure password file exists in the right location
-        self.execute(
-            "test -f ~/.vnc/passwd || {0} -f <<< $'{1}\\n{1}' > ~/.vnc/passwd".format(
-                vncpasswd_cmd, self.config.get("VNC_PASSWORD", "sample_vnc")
-            )
-        )
-        self.execute("chmod 600 ~/.vnc/passwd")
+        # Reuse the password file already installed by setup_vnc.
+        success, _, _ = self.execute('test -s "$HOME/.vnc/passwd"', use_sudo=False)
+        if not success:
+            self.logger.error("The VNC password file is missing")
+            return False
 
         # Find Xvnc binary
         xvnc_cmd = "Xvnc"
@@ -1852,13 +1797,21 @@ def main():
     )
     parser.add_argument("hostname", help="IP address or hostname of the Linux machine")
     parser.add_argument("username", help="Username for SSH connection")
-    parser.add_argument("password", help="Password for SSH connection")
+    parser.add_argument("--password-stdin", action="store_true", help="Read the SSH password from stdin")
     parser.add_argument("--port", type=int, default=22, help="SSH port (default: 22)")
 
     args = parser.parse_args()
 
-    # Create setup instance and run
-    setup = LinuxSSHSetup(args.hostname, args.username, args.password, args.port)
+    if args.password_stdin:
+        password = sys.stdin.readline().rstrip("\r\n")
+    elif sys.stdin.isatty():
+        password = getpass("SSH password: ")
+    else:
+        parser.error("Use --password-stdin when running without a terminal")
+    if not password:
+        parser.error("SSH password must not be empty")
+
+    setup = LinuxSSHSetup(args.hostname, args.username, password, args.port)
     success = setup.run_full_setup()
 
     if success:
