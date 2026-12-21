@@ -23,41 +23,32 @@ class ModelCompatibility:
     force_tool_calls: bool | None = None
 
 
-# Match the entire upstream ID. A vendor or a local gateway alone does not
-# identify a model's coordinate system or the server's tool decoder.
+# Use complete release names. Publishers, gateways and local servers can
+# give the same weights different namespaces.
 _HUB_NEMOTRON = "nvidia/nvidia/nemotron-3.5-super-vl"
 _NEMOTRON = {
-    "nemotron-3.5-super-vl", "nvidia/nemotron-3.5-super-vl",
-    _HUB_NEMOTRON,
+    "nemotron-3.5-super-vl",
+    "nvidia-nemotron-3.5-super-vl-120b-a12b-bf16",
 }
-_GEMMA = {
-    "gemma-4-31b-it", "google/gemma-4-31b-it", "nvidia/google/gemma-4-31b-it",
-    "gemma-4-31b-it-nvfp4", "nvidia/gemma-4-31b-it-nvfp4",
-}
-_QWEN = {
-    "qwen4-35b-a3b-nvfp4", "nvidia/qwen4-35b-a3b-nvfp4",
-    "qwen4-35b-a3b", "qwen/qwen4-35b-a3b", "qwen3.6-35b-a3b",
-    "qwen/qwen3.6-35b-a3b", "nvidia/qwen/qwen3.6-35b-a3b",
-}
+_GEMMA = {"gemma-4-31b-it", "gemma-4-31b-it-nvfp4"}
+_QWEN = {"qwen4-35b-a3b-nvfp4", "qwen4-35b-a3b", "qwen3.6-35b-a3b"}
 
 
-# The hosted tool grammars on these routes reject the nonblank and
-# accessibility-ref regexes even with otherwise valid native tool schemas.
-_PATTERN_LIMITED = {
-    "moonshotai/kimi-k3.1-pro", "deepseek/deepseek-v4.1-flash-1214",
-    "z-ai/glm-5.3-flash",
-}
+# Some servers reject regexes in the advertised tool schemas for these models.
+_PATTERN_LIMITED = {"kimi-k3.1-pro", "deepseek-v4.1-flash-1214", "glm-5.3-flash"}
 
 
 def compatibility(model: ModelSettings | None) -> ModelCompatibility:
     if model is None:
         return ModelCompatibility()
-    name = model.profile_model or model.model
-    provider, separator, upstream = name.partition(":")
+    upstream = (model.profile_model or model.model).lower()
+    provider, separator, identifier = upstream.partition(":")
     if model.profile_model and separator and provider in {"openai", "local", "nvidia", "nvcf", "anthropic"}:
         # The managed router supplies provider_type:upstream_id.
-        name = upstream
-    name = name.lower()
+        upstream = identifier
+    # Only strip a namespace from plain model IDs. Keep URLs, unknown provider
+    # prefixes and variant tags opaque, and distinguish Flash from FlashX.
+    name = upstream if any(c in upstream for c in ":?#") else upstream.rsplit("/", 1)[-1]
     nemotron = name in _NEMOTRON
     qwen = name in _QWEN
     known = nemotron or qwen or name in _GEMMA or name in _PATTERN_LIMITED
@@ -66,7 +57,7 @@ def compatibility(model: ModelSettings | None) -> ModelCompatibility:
     # A managed alias hides the hostname. Match only the Hub's full model ID
     # supplied by the router, never the provider type or the alias alone.
     managed_hub = (model.base_url == "http://host.openshell.internal:8090/v1"
-                   and model.profile_model is not None and name == _HUB_NEMOTRON)
+                   and model.profile_model is not None and upstream == _HUB_NEMOTRON)
     if (force is None and nemotron and model.api == "chat"
             and (managed_hub or urlsplit(model.base_url).hostname == "inference-api.nvidia.com")):
         force = False

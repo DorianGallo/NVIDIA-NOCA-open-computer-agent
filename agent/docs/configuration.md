@@ -156,10 +156,14 @@ do not configure. It can be left out if every role has an entry.
 
 ### Open-weight models
 
-Select a model as usual. The native agent matches exact upstream IDs per role
-using the router's `profile_model`, or `model` for a direct connection. It keeps
-the routing alias and makes no extra model request. Unrecognized IDs, GPT and
-Opus keep their existing defaults.
+Select a model as usual. For each role, the native agent checks `profile_model`
+when available and otherwise uses `model`. It matches the complete release name
+after the last slash, ignoring capitalization. For example, `GLM-5.3-Flash`,
+`zai-org/GLM-5.3-Flash` and `team/models/glm-5.3-flash` get the same defaults.
+`GLM-5.3-FlashX` and custom aliases such as `team/assistant` keep the existing
+defaults unless an upstream profile identifies a supported release. The agent
+preserves the routing alias and makes no extra model request. GPT and Opus keep
+their existing defaults.
 
 For recognized variants of Nemotron 3.5 Super VL, Gemma 4 31B IT, Qwen3.6 35B
 A3B, Qwen4 35B A3B, GLM 5.3 Flash, Kimi K3.1 Pro and

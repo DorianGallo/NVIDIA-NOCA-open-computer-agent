@@ -36,11 +36,50 @@ class CompatibilityTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(settings.compatibility_for("computer_use").coordinate_scale, 1000)
         self.assertIsNone(general.coordinate_scale)
         for identity in ["openai:gpt-6-luna", "nvidia:openai/openai/gpt-6.2-astra",
-                         "local:not-gemma-4-31b-it", "local:unknown", "nvidia:nvidia/zai-org/glm-5.3-flash"]:
+                         "local:not-gemma-4-31b-it", "local:unknown", "nvidia:nvidia/zai-org/glm-5.3-flashx"]:
             general.profile_model = identity
             self.assertEqual(settings.compatibility_for("computer_use"), ModelCompatibility())
         self.assertEqual(general.model, "noca/general")
         self.assertEqual(Settings().compatibility_for("computer_use"), ModelCompatibility())
+
+    def test_release_names_match_across_namespaces_without_changing_routes(self):
+        for reference, names in (
+            ("z-ai/glm-5.3-flash", ("GLM-5.3-Flash", "zai-org/GLM-5.3-Flash",
+                                    "nvidia/zai-org/glm-5.3-flash", "team/models/GlM-5.3-FLASH")),
+            ("moonshotai/kimi-k3.1-pro", ("Kimi-K3.1-Pro", "nvidia/moonshotai/Kimi-K3.1-Pro")),
+            ("deepseek/deepseek-v4.1-flash-1214", ("deepseek-ai/DeepSeek-V4.1-Flash-1214",
+                                                   "DeepSeek-V4.1-Flash-1214")),
+            ("nvidia/nemotron-3.5-super-vl", ("lab/Nemotron-3.5-Super-VL",
+                                              "nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16")),
+            ("google/gemma-4-31b-it", ("lab/Gemma-4-31B-IT",)),
+            ("qwen/qwen4-35b-a3b", ("lab/Qwen4-35B-A3B",)),
+            ("qwen/qwen3.6-35b-a3b", ("lab/Qwen3.6-35B-A3B",)),
+        ):
+            expected = compatibility(entry("openai:" + reference))
+            self.assertNotEqual(expected, ModelCompatibility())
+            for name in names:
+                with self.subTest(name=name):
+                    direct = ModelSettings(model=name, base_url="http://localhost:8000/v1")
+                    managed = entry("local:" + name)
+                    self.assertEqual(compatibility(direct), expected)
+                    self.assertEqual(compatibility(managed), expected)
+                    self.assertEqual(direct.model, name)
+                    self.assertEqual(managed.model, "noca/general")
+
+    def test_similar_names_and_routing_aliases_do_not_enable_defaults(self):
+        for name in ("z-ai/glm-5.3-flashx", "lab/glm-5.3-flash-finetune", "lab/my-glm-5.3-flash",
+                     "lab/glm-5.3-flash:preview", "lab/nemotron-3.5-super-vl-preview",
+                     "deepseek-ai/DeepSeek-V4.1-Flash-1017", "deepseek/deepseek-v4.1-flash",
+                     "team/qwen3.8-flash-next", "GLM-5.3-Flash/gpt-6-luna", "lab/opaque",
+                     "https://example.invalid/?id=lab/GLM-5.3-Flash", "unknown:lab/GLM-5.3-Flash"):
+            with self.subTest(name=name):
+                self.assertEqual(compatibility(entry("local:" + name)), ModelCompatibility())
+        for profile in ("anthropic:claude-opus-5-5", "openai:gpt-6-luna", "local:opaque",
+                        "unknown:lab/GLM-5.3-Flash"):
+            model = ModelSettings(model="lab/GLM-5.3-Flash", profile_model=profile,
+                                  base_url="http://host.openshell.internal:8090/v1")
+            self.assertEqual(compatibility(model), ModelCompatibility())
+        self.assertFalse(compatibility(entry("local:lab/GLM-5.3-Flash", omit_tool_patterns=False)).omit_tool_patterns)
 
     def test_unset_compatibility_options_do_not_appear_in_config(self):
         model = entry("openai:gpt-6-luna")
@@ -125,7 +164,8 @@ class CompatibilityTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_hosted_pattern_limit_affects_advertisement_only(self):
         for identity in ("openai:moonshotai/kimi-k3.1-pro", "local:deepseek/deepseek-v4.1-flash-1214",
-                         "openai:z-ai/glm-5.3-flash"):
+                         "openai:z-ai/glm-5.3-flash", "nvidia:nvidia/zai-org/glm-5.3-flash",
+                         "local:lab/GLM-5.3-Flash"):
             for mode in ("native", "tagged_unions"):
                 model = entry(identity, schema_compatibility=mode)
                 for planning in (True, False):

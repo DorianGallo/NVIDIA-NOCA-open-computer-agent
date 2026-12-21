@@ -119,7 +119,9 @@ Supported roles are `default`, `planner`, `computer_use`, `browser_use`, `termin
 
 Select a model as usual. The native agent uses the upstream `profile_model` or direct
 `model` ID to adjust tool schemas and screenshot units for recognized open-weight
-models. Each role resolves independently without a setup command or test request.
+models. The agent matches the complete name after the last slash, ignoring case.
+For example, `GLM-5.3-Flash` and `team/models/glm-5.3-flash` match the same release.
+Each role resolves independently without a setup command or test request.
 GPT, Opus and unknown IDs keep their existing defaults. Explicit settings override
 automatic choices. Finish tasks before changing coordinate units, including when
 upgrading a Nemotron or Gemma task from pixels to a 0–1000 grid.
