@@ -160,16 +160,14 @@ Select a model as usual. For each role, the native agent checks `profile_model`
 when available and otherwise uses `model`. It matches the complete release name
 after the last slash, ignoring capitalization. For example, `GLM-5.3-Flash`,
 `zai-org/GLM-5.3-Flash` and `team/models/glm-5.3-flash` get the same defaults.
-`GLM-5.3-FlashX` and custom aliases such as `team/assistant` keep the existing
-defaults unless an upstream profile identifies a supported release. The agent
-preserves the routing alias and makes no extra model request. GPT and Opus keep
-their existing defaults.
+The agent keeps the routing alias and makes no discovery request. A custom
+alias such as `team/assistant` needs a recognizable upstream profile for
+automatic matching. GPT, Opus, Gemini and Qwen3.8 keep their existing defaults.
 
 For recognized variants of Nemotron 3.5 Super VL, Gemma 4 31B IT, Qwen3.6 35B
 A3B, Qwen4 35B A3B, GLM 5.3 Flash, Kimi K3.1 Pro and
 DeepSeek V4.1 Flash 1214, the planner advertises required step fields and
-available skills. The agent can decode a JSON array or object sent as a string
-when the field requires a container. Local validation and approvals still apply.
+available skills. Only those releases get the following defaults.
 
 - Nemotron and Gemma use a 0–1000 grid for screenshot targets and zoom.
   The agent converts targets with the referenced screenshot's dimensions.
@@ -179,6 +177,20 @@ when the field requires a container. Local validation and approvals still apply.
   behind the managed router.
 - Qwen3.6 and Qwen4 advertise one action object with an `action` selector.
   Kimi, DeepSeek and GLM omit unsupported regular expressions in tool schemas.
+
+Other releases in the Qwen3 and Qwen4 (except Qwen3.8), DeepSeek, Kimi, GLM,
+Gemma and Nemotron families keep their original first request. For example,
+`GLM-5.3-FlashX` gets family recovery only. Across these families, the agent
+can decode a JSON array or object sent as a string when the tool field
+requires a container. Text fields and MCP arguments stay unchanged.
+
+For Qwen, DeepSeek, Kimi and GLM, if the provider explicitly rejects regular
+expressions in a tool schema, the agent can retry without those expressions.
+Qwen can also switch to a simpler action schema after a provider rejects the
+action union or during an existing correction turn for malformed actions.
+The agent switches schemas at most once per planning call or execution step.
+Retries use the existing request and retry limits. Local validation and
+approvals still apply.
 
 Custom deployments can override individual defaults on the model entry.
 `coordinate_scale` accepts `"pixels"` or an integer from 1 to 1000000.

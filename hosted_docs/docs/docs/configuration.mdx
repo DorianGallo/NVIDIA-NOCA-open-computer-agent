@@ -122,8 +122,17 @@ Select a model as usual. The native agent uses the upstream `profile_model` or d
 models. The agent matches the complete name after the last slash, ignoring case.
 For example, `GLM-5.3-Flash` and `team/models/glm-5.3-flash` match the same release.
 Each role resolves independently without a setup command or test request.
-GPT, Opus and unknown IDs keep their existing defaults. Explicit settings override
-automatic choices. Finish tasks before changing coordinate units, including when
+GPT, Opus, Gemini, Qwen3.8 and unknown IDs keep their existing defaults.
+
+Other releases in the Qwen3 and Qwen4 (except Qwen3.8), DeepSeek, Kimi, GLM,
+Gemma and Nemotron families keep their original first request. The agent
+can decode a JSON string when a tool field requires an array or object.
+Qwen, DeepSeek, Kimi and GLM can retry if a provider explicitly rejects
+regular expressions in tool schemas. Qwen can also recover from unsupported
+or malformed action formats. Recovery respects existing request limits,
+validation and approvals. Explicit settings override automatic choices.
+
+Finish tasks before changing coordinate units, including when
 upgrading a Nemotron or Gemma task from pixels to a 0–1000 grid.
 
 The agent stops a chat stream if the decoded response exceeds 50 MiB, including event framing. Keep the same streaming setting when resuming a chat task. Before downgrading to an agent that predates streaming, finish active streaming tasks or retain a compatible agent and the original configuration for recovery. Older agents reject the `stream` key, and removing it cannot restore a streaming chat checkpoint.

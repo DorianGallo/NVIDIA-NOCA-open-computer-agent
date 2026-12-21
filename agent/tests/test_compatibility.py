@@ -36,7 +36,7 @@ class CompatibilityTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(settings.compatibility_for("computer_use").coordinate_scale, 1000)
         self.assertIsNone(general.coordinate_scale)
         for identity in ["openai:gpt-6-luna", "nvidia:openai/openai/gpt-6.2-astra",
-                         "local:not-gemma-4-31b-it", "local:unknown", "nvidia:nvidia/zai-org/glm-5.3-flashx"]:
+                         "local:not-gemma-4-31b-it", "local:unknown", "nvidia:nvidia/zai-org/not-glm-5.3-flash"]:
             general.profile_model = identity
             self.assertEqual(settings.compatibility_for("computer_use"), ModelCompatibility())
         self.assertEqual(general.model, "noca/general")
@@ -67,9 +67,8 @@ class CompatibilityTests(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(managed.model, "noca/general")
 
     def test_similar_names_and_routing_aliases_do_not_enable_defaults(self):
-        for name in ("z-ai/glm-5.3-flashx", "lab/glm-5.3-flash-finetune", "lab/my-glm-5.3-flash",
-                     "lab/glm-5.3-flash:preview", "lab/nemotron-3.5-super-vl-preview",
-                     "deepseek-ai/DeepSeek-V4.1-Flash-1017", "deepseek/deepseek-v4.1-flash",
+        for name in ("lab/my-glm-5.3-flash", "lab/glm-5.3-flash:preview", "lab/deepseeker-v4",
+                     "qwen3.8-27b", "lab/Qwen3-8-Flash-Next", "lab/Qwen30", "lab/Qwen2.5-72b",
                      "team/qwen3.8-flash-next", "GLM-5.3-Flash/gpt-6-luna", "lab/opaque",
                      "https://example.invalid/?id=lab/GLM-5.3-Flash", "unknown:lab/GLM-5.3-Flash"):
             with self.subTest(name=name):
@@ -80,6 +79,23 @@ class CompatibilityTests(unittest.IsolatedAsyncioTestCase):
                                   base_url="http://host.openshell.internal:8090/v1")
             self.assertEqual(compatibility(model), ModelCompatibility())
         self.assertFalse(compatibility(entry("local:lab/GLM-5.3-Flash", omit_tool_patterns=False)).omit_tool_patterns)
+
+    def test_other_releases_get_only_conservative_family_defaults(self):
+        for name in ("GLM-5.3-FlashX", "glm-5.3-flash-finetune", "GLM-5.4", "Kimi-K3", "Kimi-K2.6",
+                     "DeepSeek-V4.1-Flash-1017", "DeepSeek-V4.1-Flash", "deepseek-r1",
+                     "Qwen3.5-9B", "qwen3-vl-8b-instruct", "qwen4-27b",
+                     "nemotron-3.5-super-vl-preview", "gemma-4-26b-a4b-it"):
+            with self.subTest(name=name):
+                expected = ModelCompatibility(
+                    repair_json_arguments=True,
+                    retry_without_patterns=not name.startswith(("nemotron", "gemma")),
+                    retry_flat_actions=name.lower().startswith("qwen"),
+                )
+                self.assertEqual(compatibility(entry("local:lab/" + name)), expected)
+                self.assertEqual(compatibility(ModelSettings(model=name, base_url="http://localhost/v1")), expected)
+        explicit = entry("local:qwen3.5-9b", flat_actions=False, omit_tool_patterns=False,
+                         repair_json_arguments=False)
+        self.assertEqual(compatibility(explicit), ModelCompatibility(flat_actions=False))
 
     def test_unset_compatibility_options_do_not_appear_in_config(self):
         model = entry("openai:gpt-6-luna")

@@ -8,8 +8,13 @@ from __future__ import annotations
 from copy import deepcopy
 from dataclasses import replace
 import json
+import re
 
 from pydantic_ai.capabilities import AbstractCapability
+from pydantic_ai.exceptions import ModelHTTPError
+
+from .compatibility import ModelCompatibility
+from .tool_schemas import WithoutPatterns
 
 
 def needs_flat_actions(model_name: str) -> bool:
@@ -134,9 +139,65 @@ def _prune_action_definitions(schema: dict) -> dict:
     return {**schema, "$defs": {k: v for k, v in defs.items() if k in used}}
 
 
+def _compact_action(tool):
+    if tool.name != "computer_action":
+        return tool
+    original = tool.parameters_json_schema
+    flat = flatten_actions(original)
+    if flat is original:
+        return tool
+    return replace(tool, parameters_json_schema=_prune_action_definitions(flat))
+
+
 class CompactActionSchema(AbstractCapability):
     """Flatten the advertised actions only. Preserve bounds and the original validation."""
 
     async def prepare_tools(self, ctx, tool_defs):
-        return [replace(t, parameters_json_schema=_prune_action_definitions(flatten_actions(t.parameters_json_schema)))
-                if t.name == "computer_action" else t for t in tool_defs]
+        return [_compact_action(t) for t in tool_defs]
+
+
+def _provider_message(body) -> str:
+    if isinstance(body, dict):
+        body = body.get("error", body)
+    if isinstance(body, dict):
+        # OpenRouter may wrap the upstream error in metadata.raw.
+        metadata = body.get("metadata")
+        raw = metadata.get("raw") if isinstance(metadata, dict) else None
+        if isinstance(raw, str) and len(raw) <= 4096:
+            return raw.lower()
+        return " ".join(body[k][:1024] for k in ("message", "param", "detail", "code")
+                        if isinstance(body.get(k), str)).lower()
+    return body[:4096].lower() if isinstance(body, str) else ""
+
+
+def rejected_schema(error: Exception, compat: ModelCompatibility) -> str | None:
+    """Identify explicit provider schema errors. Never log provider text."""
+    if not (compat.retry_without_patterns or compat.retry_flat_actions):
+        return None
+    if not isinstance(error, ModelHTTPError) or error.status_code not in (400, 422):
+        return None
+    message = _provider_message(error.body)
+    if not re.search(r"tool schema|function schema|schema for (?:function|tool)|tools?\[|function\.parameters", message):
+        return None
+    if not re.search(r"unsupported|not (?:supported|allowed|permitted)|does not support|invalid schema|"
+                     r"invalid tool schema|unrecognized keyword|unknown keyword", message):
+        return None
+    if compat.retry_without_patterns and re.search(r"\b(pattern|regex|regular expression)\b", message):
+        return "omit_patterns"
+    if (compat.retry_flat_actions and ("computer_action" in message or "properties.actions" in message)
+            and re.search(r"\b(oneof|anyof|discriminator|tagged union)\b", message)):
+        return "flat_actions"
+    return None
+
+
+def adapt_tool_schemas(params, mode: str):
+    """Only replace the advertised definitions. Keep local validators and tool handlers."""
+    if mode == "flat_actions":
+        return replace(params, function_tools=[_compact_action(t) for t in params.function_tools])
+
+    def omit(tool):
+        schema = WithoutPatterns(tool.parameters_json_schema).walk()
+        return replace(tool, parameters_json_schema=schema)
+
+    return replace(params, function_tools=[omit(t) for t in params.function_tools],
+                   output_tools=[omit(t) for t in params.output_tools])

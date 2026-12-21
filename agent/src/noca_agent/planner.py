@@ -216,6 +216,7 @@ class _PlanningRequests(AuditHooks):
     def __init__(self, limit: int | None, on_request=None, audit=None, retry=None, *, settings, context):
         super().__init__(audit, retry=retry)
         compatibility = settings.compatibility_for("planner")
+        self.compatibility = compatibility
         self.repair_json_arguments = compatibility.repair_json_arguments
         self.plan_settings = settings if compatibility.constrained_planner_schema else None
         self.replacement = context.get("plan") is not None

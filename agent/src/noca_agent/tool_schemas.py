@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from pydantic_ai.profiles import JsonSchemaTransformer
 from pydantic_ai.profiles.openai import OpenAIJsonSchemaTransformer
 
 
@@ -71,6 +72,10 @@ class _OmitToolPatterns:
         if isinstance(schema.get("pattern"), str):
             schema.pop("pattern")
         return super().transform(schema)
+
+
+class WithoutPatterns(_OmitToolPatterns, JsonSchemaTransformer):
+    """Remove only schema patterns before the SDK applies its normal profile."""
 
 
 class PatternFreeJsonSchemaTransformer(_OmitToolPatterns, OpenAIJsonSchemaTransformer):

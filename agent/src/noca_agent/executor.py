@@ -794,6 +794,7 @@ async def execute_step(
                       on_request, on_substep, substeps, substep_limit, audit, before_prediction, retry,
                       budget_notice)
     compat = settings.compatibility_for(profile)
+    hooks.compatibility = compat
     hooks.repair_json_arguments = compat.repair_json_arguments
     scale = compat.coordinate_scale if profile == "computer_use" else None
     hooks.observations = list(observations or [])

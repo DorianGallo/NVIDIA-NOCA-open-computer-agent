@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import re
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
@@ -19,6 +20,8 @@ class ModelCompatibility:
     omit_tool_patterns: bool = False
     constrained_planner_schema: bool = False
     repair_json_arguments: bool = False
+    retry_without_patterns: bool = False
+    retry_flat_actions: bool = False
     parallel_tool_calls: bool | None = None
     force_tool_calls: bool | None = None
 
@@ -38,6 +41,21 @@ _QWEN = {"qwen4-35b-a3b-nvfp4", "qwen4-35b-a3b", "qwen3.6-35b-a3b"}
 _PATTERN_LIMITED = {"kimi-k3.1-pro", "deepseek-v4.1-flash-1214", "glm-5.3-flash"}
 
 
+def _family(name: str) -> str | None:
+    """Match a release prefix, never a publisher, hostname or arbitrary substring."""
+    if not re.fullmatch(r"[a-z0-9]+(?:[-._][a-z0-9]+)*", name):
+        return None
+    if re.match(r"qwen-?3[.-]8(?:[.-]|$)", name):
+        return None
+    if re.match(r"qwen-?[34](?:[.-]|$)", name):
+        return "qwen"
+    if re.match(r"(?:nvidia-)?nemotron(?:-|$)", name):
+        return "nemotron"
+    if match := re.match(r"(deepseek|kimi|glm|gemma)(?:-|[0-9]|$)", name):
+        return match[1]
+    return None
+
+
 def compatibility(model: ModelSettings | None) -> ModelCompatibility:
     if model is None:
         return ModelCompatibility()
@@ -49,6 +67,7 @@ def compatibility(model: ModelSettings | None) -> ModelCompatibility:
     # Only strip a namespace from plain model IDs. Keep URLs, unknown provider
     # prefixes and variant tags opaque, and distinguish Flash from FlashX.
     name = upstream if any(c in upstream for c in ":?#") else upstream.rsplit("/", 1)[-1]
+    family = _family(name)
     nemotron = name in _NEMOTRON
     qwen = name in _QWEN
     known = nemotron or qwen or name in _GEMMA or name in _PATTERN_LIMITED
@@ -70,7 +89,11 @@ def compatibility(model: ModelSettings | None) -> ModelCompatibility:
         omit_tool_patterns=name in _PATTERN_LIMITED if model.omit_tool_patterns is None else model.omit_tool_patterns,
         constrained_planner_schema=(known if model.constrained_planner_schema is None
                                     else model.constrained_planner_schema),
-        repair_json_arguments=known if model.repair_json_arguments is None else model.repair_json_arguments,
+        repair_json_arguments=(family is not None if model.repair_json_arguments is None
+                               else model.repair_json_arguments),
+        retry_without_patterns=(family in {"qwen", "deepseek", "kimi", "glm"}
+                                and name not in _PATTERN_LIMITED and model.omit_tool_patterns is None),
+        retry_flat_actions=family == "qwen" and not qwen and model.flat_actions is None,
         force_tool_calls=force,
         parallel_tool_calls=False if nemotron and model.parallel_tool_calls is None else model.parallel_tool_calls,
     )
