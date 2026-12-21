@@ -164,6 +164,10 @@ class Orchestrator:
         # must still reject continuation against incompatible execution settings.
         if self.execution_context:
             data["execution_context"] = self.execution_context
+        # A pre-upgrade approval in pixels cannot authorize a grid action.
+        scale = self.settings.compatibility_for("computer_use").coordinate_scale
+        if scale is not None:
+            data["computer_coordinate_scale"] = scale
         for model in data["models"].values():
             if model.get("profile_model") is None:
                 model.pop("profile_model", None)
