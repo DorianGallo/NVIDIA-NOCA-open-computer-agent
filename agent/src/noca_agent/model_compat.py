@@ -185,7 +185,8 @@ def rejected_schema(error: Exception, compat: ModelCompatibility) -> str | None:
     if compat.retry_without_patterns and re.search(r"\b(pattern|regex|regular expression)\b", message):
         return "omit_patterns"
     if (compat.retry_flat_actions and ("computer_action" in message or "properties.actions" in message)
-            and re.search(r"\b(oneof|anyof|discriminator|tagged union)\b", message)):
+            and (re.search(r"\b(oneof|discriminator|tagged union)\b", message)
+                 or re.search(r"\bactions\.items\.anyof\b", message))):
         return "flat_actions"
     return None
 

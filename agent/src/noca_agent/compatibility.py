@@ -45,7 +45,7 @@ def _family(name: str) -> str | None:
     """Match a release prefix, never a publisher, hostname or arbitrary substring."""
     if not re.fullmatch(r"[a-z0-9]+(?:[-._][a-z0-9]+)*", name):
         return None
-    if re.match(r"qwen-?3[.-]8(?:[.-]|$)", name):
+    if re.match(r"qwen-?3(?:\.8(?!\d)|-8(?:[-._]|$))", name):
         return None
     if re.match(r"qwen-?[34](?:[.-]|$)", name):
         return "qwen"

@@ -68,7 +68,8 @@ class CompatibilityTests(unittest.IsolatedAsyncioTestCase):
 
     def test_similar_names_and_routing_aliases_do_not_enable_defaults(self):
         for name in ("lab/my-glm-5.3-flash", "lab/glm-5.3-flash:preview", "lab/deepseeker-v4",
-                     "qwen3.8-27b", "lab/Qwen3-8-Flash-Next", "lab/Qwen30", "lab/Qwen2.5-72b",
+                     "qwen3.8-27b", "lab/Qwen3-8-Flash-Next", "lab/Qwen3.8_flash_next", "lab/Qwen3.8VL",
+                     "lab/Qwen30", "lab/Qwen2.5-72b",
                      "team/qwen3.8-flash-next", "GLM-5.3-Flash/gpt-6-luna", "lab/opaque",
                      "https://example.invalid/?id=lab/GLM-5.3-Flash", "unknown:lab/GLM-5.3-Flash"):
             with self.subTest(name=name):
@@ -78,6 +79,9 @@ class CompatibilityTests(unittest.IsolatedAsyncioTestCase):
             model = ModelSettings(model="lab/GLM-5.3-Flash", profile_model=profile,
                                   base_url="http://host.openshell.internal:8090/v1")
             self.assertEqual(compatibility(model), ModelCompatibility())
+        for name in ("Qwen3.8_flash_next", "Qwen-3.8VL", "Qwen3-8_flash-next"):
+            direct = ModelSettings(model=name, base_url="http://localhost:8000/v1")
+            self.assertEqual(compatibility(direct), ModelCompatibility())
         self.assertFalse(compatibility(entry("local:lab/GLM-5.3-Flash", omit_tool_patterns=False)).omit_tool_patterns)
 
     def test_other_releases_get_only_conservative_family_defaults(self):

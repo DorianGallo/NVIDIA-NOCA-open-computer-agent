@@ -118,16 +118,29 @@ class SchemaFallbackTests(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(result.error, "model_http_400")
                     self.assertEqual(len(sent), 1)
         for message in ("Invalid input", "Unsupported tool schema", "The user pattern is not supported",
+                        "Invalid schema for function 'computer_action': anyOf is not supported",
                         "Invalid schema for function 'other_tool': oneOf is not supported"):
             result, sent, _ = await self.run_agent("local:qwen3-vl-8b", [reject(message)])
             self.assertEqual(result.error, "model_http_400")
             self.assertEqual(len(sent), 1)
 
+    async def test_nested_argument_error_keeps_the_original_action_schema(self):
+        bad = reply("computer_action", {"state_id": "a", "actions": [
+            {"action": "hotkey", "keys": "Ctrl"}]})
+        end = reply("terminate", {"status": "completed", "conclusion": "Done", "evidence": []})
+        result, sent, events = await self.run_agent("local:qwen3.5-9b", [bad, end])
+        self.assertEqual(result.status, "completed")
+        self.assertIn("oneOf", actions(sent[1])["items"])
+        self.assertTrue(any(e["event"] == "tool_validation_error" for e in events))
+        self.assertFalse(any(e["event"] == "schema_fallback" for e in events))
+
     async def test_recovery_is_bounded_and_respects_explicit_settings(self):
         for overrides, count in (({}, 2), ({"budget": 1}, 1), ({"retries": 0}, 1),
                                  ({"omit_tool_patterns": False}, 1)):
             with self.subTest(overrides=overrides):
-                result, sent, _ = await self.run_agent("local:deepseek-v4-pro", [reject(PATTERN) for _ in range(3)],
-                                                       planner=True, **overrides)
+                result, sent, events = await self.run_agent(
+                    "local:deepseek-v4-pro", [reject(PATTERN) for _ in range(3)], planner=True, **overrides)
                 self.assertEqual(len(sent), count)
+                self.assertEqual(sum(e["event"] == "schema_fallback" for e in events), count - 1)
+                self.assertEqual(sum(e["event"] == "model_retry" for e in events), count - 1)
                 self.assertIsNone(result.output)

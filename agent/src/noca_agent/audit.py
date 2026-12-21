@@ -212,7 +212,7 @@ class AuditHooks(Hooks):
         if (self.compatibility.retry_flat_actions and self.schema_mode is None
                 and call.tool_name == "computer_action" and isinstance(error, ValidationError)):
             issues = error.errors(include_input=False, include_url=False)
-            if any(e["loc"][:1] == ("actions",) and e["type"] in
+            if any(e["loc"][:1] == ("actions",) and len(e["loc"]) <= 2 and e["type"] in
                    {"list_type", "dict_type", "model_attributes_type", "union_tag_invalid", "union_tag_not_found"}
                    for e in issues):
                 self.schema_mode = "flat_actions"
@@ -261,12 +261,16 @@ class _RetryModel(WrapperModel):
                 elapsed = time.monotonic() - started
                 policy = self.hooks.retry_policy
                 delay = policy.delay(error, retry, elapsed)
+                schema_retry = False
                 if (delay is None and self.hooks.schema_mode is None and retry <= policy.retries
                         and elapsed < policy.window_seconds):
                     mode = rejected_schema(error, self.hooks.compatibility)
                     if mode:
                         adapted = adapt_tool_schemas(model_request_parameters, mode)
                         if adapted != model_request_parameters:
+                            # Confirm the request budget before reporting a schema retry.
+                            self.hooks.reserve_retry()
+                            schema_retry = True
                             self.hooks.schema_mode = mode
                             model_request_parameters = adapted
                             self.hooks.emit("schema_fallback", mode=mode, reason="provider_rejection")
@@ -276,8 +280,9 @@ class _RetryModel(WrapperModel):
                 self.hooks.emit("model_error", error=type(error).__name__)
                 self.hooks.emit("model_retry", attempt=retry + 1, error=type(error).__name__,
                                 status=getattr(error, "status_code", None), delay_seconds=round(delay, 2))
-                await self.hooks.pause(delay)
-                self.hooks.reserve_retry()
+                if not schema_retry:
+                    await self.hooks.pause(delay)
+                    self.hooks.reserve_retry()
                 continue
             if (response.finish_reason == "content_filter"
                     and self.hooks.retry_policy.retry_filtered(retry + 1, filtered + 1, time.monotonic() - started)):
